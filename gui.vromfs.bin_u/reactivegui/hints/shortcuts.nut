@@ -47,6 +47,19 @@ let mkAntiAirMenuParams = @(scale) { shortcutAxis = [antiAirMenuShortcutHeight *
   combinationGap = hdpx(5)
 }
 
+
+let daguiHintKeys = freeze({ keyboardButtonPad = [0, 13], keyboardButtonMargin = [0, px("2@dp")],
+  texOffs = [0, 13], screenOffs = [0, 13] })
+
+let hudMinorParams = { shortcutAxis = [shHud(3), shHud(3)]
+  gamepadButtonSize = [shHud(3), shHud(3)]
+  keyboardButtonSize = [SIZE_TO_CONTENT, shHud(3)]
+  keyboardButtonMinWidth = shHud(3)
+  keyboardButtonTextFont = Fonts.small_text_hud
+  combinationGap = 0
+  ...daguiHintKeys
+}
+
 let shortcutsParamsByPlace = {
   defaultP = { shortcutAxis = [shHud(6), shHud(6)]
     gamepadButtonSize = [shHud(4), shHud(4)]
@@ -56,6 +69,7 @@ let shortcutsParamsByPlace = {
     keyboardButtonTextFont = Fonts.medium_text_hud
     combinationGap = shHud(1)
   }
+  hudMinor = hudMinorParams
   chatHint = { shortcutAxis = [fpx(30), fpx(30)]
     gamepadButtonSize = [fpx(30), fpx(30)]
     keyboardButtonSize = [SIZE_TO_CONTENT, fpx(22)]
@@ -100,6 +114,21 @@ let getPlaceParams = @(place, scale) place == "antiAirMenu" ? mkAntiAirMenuParam
 let hasImage = @(shortcutConfig) shortcutConfig?.buttonImage
   && shortcutConfig?.buttonImage != ""
 
+
+
+
+let hvCroppedMouseImages = ["mouse_left", "mouse_right", "mouse_center", "mouse_neutral_buttons"]
+let hCroppedMouseImages = ["mouse_center_down"]
+let hasImageName = @(image, names) names.findvalue(@(name) image.endswith($"#{name}")) != null
+
+function getCroppedImagePadding(image, size) {
+  if (hasImageName(image, hvCroppedMouseImages))
+    return [size[1] * 7 / 74, size[0] * 15 / 74]
+  if (hasImageName(image, hCroppedMouseImages))
+    return [0, size[0] * 15 / 74]
+  return null
+}
+
 let mkActivationTypeImage = @(imageName, width) {
   size = width
   rendObj = ROBJ_IMAGE
@@ -114,13 +143,20 @@ function gamepadButton(shortcutConfig, override, isAxis = true, addChildrend = [
   let buttonSize = isAxis ? sizeParam.shortcutAxis : sizeParam.gamepadButtonSize
   local image = shortcutConfig.buttonImage
   image = image.slice(0, 1) == "#" ? $"!{image.slice(1, image.len())}" : image
-  let children = {
-    size = buttonSize
+  let imagePadding = getCroppedImagePadding(image, buttonSize)
+  let imageComp = {
+    size = imagePadding == null ? buttonSize : FLEX
     rendObj = ROBJ_IMAGE
     image = Picture(image)
     color = colors.white
     keepAspect = true
   }
+  let children = imagePadding == null ? imageComp
+    : {
+        size = buttonSize
+        padding = imagePadding
+        children = imageComp
+      }
   return addChildrend.len() == 0 ? children
     : {
         flow = FLOW_HORIZONTAL

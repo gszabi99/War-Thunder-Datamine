@@ -3,6 +3,7 @@ from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
 from "console" import register_command
 from "dagor.math" import E3DCOLOR
 from "blkLoad" import tryLoadBlk
+from "%rGui/hydrophoneMeasureHints.nut" import mkHydrophoneMeasureHints
 from "%rGui/globals/ui_library.nut" import *
 
 let sonarDebugEnabled = Watched(false)
@@ -84,7 +85,6 @@ let hydrophoneMeasureIndication = {
   script = getDasScriptByPath("%rGui/hydrophoneMeasure.das")
   drawFunc = "draw_hydrophone_measure"
   setupFunc = "setup_data"
-  font = Fonts.tiny_text_hud
   coneRadius = HP_CONE_RADIUS
   gainRadius = HP_GAIN_RADIUS
   bearingArrWidth = HP_BEARING_ARR_WIDTH
@@ -131,12 +131,14 @@ function getActiveSonarInterceptIndication() {
 }
 
 function sonarIndication() {
+  let hydrophoneMeasureHints = mkHydrophoneMeasureHints(HP_CONE_RADIUS)
   return @(){
     watch = sonarDebugEnabled
     size = FLEX
     children = [
       getActiveSonarIndication()
       hydrophoneMeasureIndication
+      hydrophoneMeasureHints
       sonarDebugEnabled.get() ? sonarIndicationDebug : null
       getActiveSonarInterceptIndication()
     ]
