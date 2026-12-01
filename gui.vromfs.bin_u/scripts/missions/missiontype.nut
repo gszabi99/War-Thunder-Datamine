@@ -191,7 +191,7 @@ enumsAddTypes(g_mission_type, {
   INF_CTR = {  
     reMisName = regexp2(@"_infctr$")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_HUMAN | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpBlkPath = "%gui/help/missionInfCounterattack.blk"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
