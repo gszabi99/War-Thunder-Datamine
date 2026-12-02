@@ -100,6 +100,8 @@
         220.0,
         250.0
       ],
+      "is_subs_play": false,
+      "spawnAtPeriscopeDepth": true,
       "allowedUnitTypes": {
         "isAirplanesAllowed": true,
         "isTanksAllowed": false,
@@ -510,6 +512,11 @@
           {
             "value": true,
             "var": "pt_ship_spawn_enable"
+          },
+          {
+            "value": true,
+            "var": "is_subs_play",
+            "fromDescriptor": "is_subs_play"
           }
         ],
         "unitPutToSleep": {
@@ -541,7 +548,9 @@
       "onFailed": {}
     }
   },
-  "variables": {},
+  "variables": {
+    "is_subs_play": false
+  },
   "dialogs": {},
   "airfields": {},
   "effects": {},

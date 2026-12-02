@@ -196,7 +196,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": true
             }
           },
           {
@@ -231,7 +232,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": true
             }
           },
           {
@@ -266,7 +268,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": true
             }
           },
           {
@@ -301,7 +304,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": true
             }
           }
         ]
@@ -491,10 +495,16 @@
               "value": "sozdaem imya skvada esmincev so spavn zonami"
             },
             {
+              "value": "sozdaem imya skvada submarines so spavn zonami"
+            },
+            {
               "value": "sobiraem stroku lokalizacii dlya kruzerov"
             },
             {
               "value": "sobiraem stroku lokalizacii dlya esmincev"
+            },
+            {
+              "value": "sobiraem stroku lokalizacii dlya podvodnyh lodok"
             },
             {
               "value": "stavim kruzernyj spavn dlya igrokov v zavisimosti ot togo, ch'ya armiya"
@@ -553,12 +563,20 @@
               "var": "pt_generate_spawns_destroyers_squad_name"
             },
             {
+              "value": "port_",
+              "var": "pt_generate_spawns_sub_squad_name"
+            },
+            {
               "value": "missions/",
               "var": "pt_generate_spawn_cruisers_loc_string"
             },
             {
               "value": "missions/",
               "var": "pt_generate_spawn_destroyers_loc_string"
+            },
+            {
+              "value": "missions/",
+              "var": "pt_generate_spawn_sub_loc_string"
             },
             {
               "value": "port_",
@@ -638,6 +656,16 @@
               "var": "pt_generate_spawns_destroyers_squad_name"
             },
             {
+              "value": "@pt_generate_spawns_cur_idx",
+              "digits": 2,
+              "var": "pt_generate_spawns_sub_squad_name"
+            },
+            {
+              "value": "_player_sub_spawns_squad",
+              "digits": 0,
+              "var": "pt_generate_spawns_sub_squad_name"
+            },
+            {
               "value": "",
               "digits": 0,
               "var": "pt_generate_spawn_cruisers_loc_string",
@@ -658,6 +686,17 @@
               "value": "_destroyers",
               "digits": 0,
               "var": "pt_generate_spawn_destroyers_loc_string"
+            },
+            {
+              "value": "",
+              "digits": 0,
+              "var": "pt_generate_spawn_sub_loc_string",
+              "input_var": "@pt_generate_spawns_port_var_name"
+            },
+            {
+              "value": "_submarines",
+              "digits": 0,
+              "var": "pt_generate_spawn_sub_loc_string"
             },
             {
               "value": "_t1_rearm_area",
@@ -816,7 +855,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": false
             }
           },
           "triggerEnable": {
@@ -864,7 +904,8 @@
               "type_light_cruiser": true,
               "type_heavy_cruiser": true,
               "type_battlecruiser": true,
-              "type_battleship": true
+              "type_battleship": true,
+              "type_submarine": false
             }
           },
           "triggerEnable": {
@@ -898,7 +939,7 @@
               "value": "stavim spavn dlya komandy A"
             },
             {
-              "value": "stavim zonu zahvata i spavny dlya samoletov"
+              "value": "stavim spavn dlya podvodnyh lodok, potom zonu zahvata i spavny dlya samoletov"
             }
           ],
           "missionMarkAsRespawnPoint": {
@@ -933,11 +974,12 @@
               "type_light_cruiser": false,
               "type_heavy_cruiser": false,
               "type_battlecruiser": false,
-              "type_battleship": false
+              "type_battleship": false,
+              "type_submarine": false
             }
           },
           "triggerEnable": {
-            "target": "pt_generate_spawns_capture_zone_set"
+            "target": "pt_generate_spawns_submarines_check_exist"
           }
         },
         "else_actions": {
@@ -946,7 +988,7 @@
               "value": "stavim spavn dlya komandy B"
             },
             {
-              "value": "stavim zonu zahvata i spavn dlya samoletov"
+              "value": "stavim spavn dlya podvodnyh lodok, potom zonu zahvata i spavn dlya samoletov"
             }
           ],
           "missionMarkAsRespawnPoint": {
@@ -981,7 +1023,203 @@
               "type_light_cruiser": false,
               "type_heavy_cruiser": false,
               "type_battlecruiser": false,
-              "type_battleship": false
+              "type_battleship": false,
+              "type_submarine": false
+            }
+          },
+          "triggerEnable": {
+            "target": "pt_generate_spawns_submarines_check_exist"
+          }
+        }
+      },
+      "pt_generate_spawns_submarines_check_exist": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "@pt_generate_spawns_sub_squad_name",
+            "type": "squad"
+          },
+          "varCompareBool": {
+            "var_value": "pt_ship_spawn_enable",
+            "value": true,
+            "comparasion_func": "equal"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "est' skvad dlya podvodnyh lodok"
+          },
+          "triggerEnable": {
+            "target": "pt_generate_spawns_submarines_posible"
+          }
+        },
+        "else_actions": {
+          "comment": {
+            "value": "net spavna dlya podvodnyh lodok - srazu idem na zonu zahvata"
+          },
+          "triggerEnable": {
+            "target": "pt_generate_spawns_capture_zone_set"
+          }
+        }
+      },
+      "pt_generate_spawns_submarines_posible": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "is_subs_play",
+            "type": "var"
+          },
+          "varCompareBool": {
+            "var_value": "is_subs_play",
+            "value": true,
+            "comparasion_func": "equal"
+          }
+        },
+        "actions": {
+          "triggerEnable": {
+            "target": "pt_generate_spawns_submarines_place"
+          }
+        },
+        "else_actions": {
+          "triggerEnable": {
+            "target": "pt_generate_spawns_capture_zone_set"
+          }
+        }
+      },
+      "pt_generate_spawns_submarines_place": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "varCompareInt": {
+            "var_value": "pt_generate_spawns_army_idx",
+            "value": 1,
+            "comparasion_func": "equal"
+          }
+        },
+        "actions": {
+          "comment": [
+            {
+              "value": "stavim spavn podvodnyh lodok dlya komandy A"
+            },
+            {
+              "value": "stavim zonu zahvata i spavny dlya samoletov"
+            }
+          ],
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_generate_spawn_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_generate_spawns_sub_squad_name",
+            "team": "A",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": true,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "helicopter": false,
+              "tank": false,
+              "ship": true,
+              "boat": false,
+              "type_frigate": false,
+              "type_destroyer": false,
+              "type_light_cruiser": false,
+              "type_heavy_cruiser": false,
+              "type_battlecruiser": false,
+              "type_battleship": false,
+              "type_submarine": true
+            }
+          },
+          "triggerEnable": {
+            "target": "pt_generate_spawns_capture_zone_set"
+          }
+        },
+        "else_actions": {
+          "comment": [
+            {
+              "value": "stavim spavn podvodnyh lodok dlya komandy B"
+            },
+            {
+              "value": "stavim zonu zahvata i spavn dlya samoletov"
+            }
+          ],
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_generate_spawn_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_generate_spawns_sub_squad_name",
+            "team": "B",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": false,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "helicopter": false,
+              "tank": false,
+              "ship": true,
+              "boat": false,
+              "type_frigate": false,
+              "type_destroyer": false,
+              "type_light_cruiser": false,
+              "type_heavy_cruiser": false,
+              "type_battlecruiser": false,
+              "type_battleship": false,
+              "type_submarine": true
             }
           },
           "triggerEnable": {
@@ -1516,6 +1754,12 @@
               "value": "sobiraem stroku lokalizacii dlya esmincev"
             },
             {
+              "value": "sozdaem imya skvada podvodnyh lodok so spavn zonami"
+            },
+            {
+              "value": "sobiraem stroku lokalizacii dlya podvodnyh lodok"
+            },
+            {
               "value": "sobiraem imya peremennoj hranyashchej znachenie tajmera"
             },
             {
@@ -1575,6 +1819,14 @@
             {
               "value": "missions/",
               "var": "pt_turning_spawns_destroyers_loc_string"
+            },
+            {
+              "value": "port_",
+              "var": "pt_turning_spawns_sub_squad_name"
+            },
+            {
+              "value": "missions/",
+              "var": "pt_turning_spawns_sub_loc_string"
             },
             {
               "value": "pt_port_",
@@ -1678,6 +1930,27 @@
               "value": "_destroyers",
               "digits": 0,
               "var": "pt_turning_spawns_destroyers_loc_string"
+            },
+            {
+              "value": "@pt_turning_spawns_cur_idx",
+              "digits": 2,
+              "var": "pt_turning_spawns_sub_squad_name"
+            },
+            {
+              "value": "_player_sub_spawns_squad",
+              "digits": 0,
+              "var": "pt_turning_spawns_sub_squad_name"
+            },
+            {
+              "value": "",
+              "digits": 0,
+              "var": "pt_turning_spawns_sub_loc_string",
+              "input_var": "@pt_turning_spawns_port_var_name"
+            },
+            {
+              "value": "_submarines",
+              "digits": 0,
+              "var": "pt_turning_spawns_sub_loc_string"
             },
             {
               "value": "@pt_turning_spawns_cur_idx",
@@ -2294,7 +2567,10 @@
               "value": " ",
               "logtype": "screen_and_log"
             }
-          ]
+          ],
+          "triggerEnable": {
+            "target": "pt_port_turning_t1_submarines_spawns_off"
+          }
         },
         "else_actions": {
           "comment": {
@@ -2304,6 +2580,62 @@
             "target": "pt_port_turning_t1_default_spawns_off"
           }
         }
+      },
+      "pt_port_turning_t1_submarines_spawns_off": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "type": "squad"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "est' spavn podvodnyh lodok, ubivaem ego"
+          },
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "team": "A",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": true,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "none_can_spawn": true,
+              "helicopter": false,
+              "tank": false,
+              "ship": false,
+              "boat": false
+            }
+          }
+        },
+        "else_actions": {}
       },
       "pt_port_turning_t1_default_spawns_off": {
         "is_enabled": false,
@@ -2457,7 +2789,10 @@
               "value": " ",
               "logtype": "screen_and_log"
             }
-          ]
+          ],
+          "triggerEnable": {
+            "target": "pt_port_turning_t2_submarines_spawns_off"
+          }
         },
         "else_actions": {
           "comment": {
@@ -2467,6 +2802,62 @@
             "target": "pt_port_turning_t2_default_spawns_off"
           }
         }
+      },
+      "pt_port_turning_t2_submarines_spawns_off": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "type": "squad"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "est' spavn podvodnyh lodok, ubivaem ego"
+          },
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "team": "B",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": true,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "none_can_spawn": true,
+              "helicopter": false,
+              "tank": false,
+              "ship": false,
+              "boat": false
+            }
+          }
+        },
+        "else_actions": {}
       },
       "pt_port_turning_t2_default_spawns_off": {
         "is_enabled": false,
@@ -2577,7 +2968,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -2611,7 +3003,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -2628,7 +3021,10 @@
               "value": " ",
               "logtype": "screen_and_log"
             }
-          ]
+          ],
+          "triggerEnable": {
+            "target": "pt_port_turning_t1_submarines_spawns_on"
+          }
         },
         "else_actions": {
           "comment": {
@@ -2638,6 +3034,80 @@
             "target": "pt_port_turning_t1_default_spawns_on"
           }
         }
+      },
+      "pt_port_turning_t1_submarines_spawns_on": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": [
+            {
+              "target": "is_subs_play",
+              "type": "var"
+            },
+            {
+              "target": "@pt_turning_spawns_sub_squad_name",
+              "type": "squad"
+            }
+          ],
+          "varCompareBool": {
+            "var_value": "is_subs_play",
+            "value": true,
+            "comparasion_func": "equal"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "est' spavn podvodnyh lodok, vklyuchaem ego"
+          },
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "team": "A",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": true,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "none_can_spawn": false,
+              "helicopter": false,
+              "tank": false,
+              "ship": true,
+              "boat": false,
+              "type_frigate": false,
+              "type_destroyer": false,
+              "type_light_cruiser": false,
+              "type_heavy_cruiser": false,
+              "type_battlecruiser": false,
+              "type_battleship": false,
+              "type_submarine": true
+            }
+          }
+        },
+        "else_actions": {}
       },
       "pt_port_turning_t1_default_spawns_on": {
         "is_enabled": false,
@@ -2748,7 +3218,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -2782,7 +3253,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -2799,7 +3271,10 @@
               "value": " ",
               "logtype": "screen_and_log"
             }
-          ]
+          ],
+          "triggerEnable": {
+            "target": "pt_port_turning_t2_submarines_spawns_on"
+          }
         },
         "else_actions": {
           "comment": {
@@ -2809,6 +3284,80 @@
             "target": "pt_port_turning_t2_default_spawns_on"
           }
         }
+      },
+      "pt_port_turning_t2_submarines_spawns_on": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": [
+            {
+              "target": "is_subs_play",
+              "type": "var"
+            },
+            {
+              "target": "@pt_turning_spawns_sub_squad_name",
+              "type": "squad"
+            }
+          ],
+          "varCompareBool": {
+            "var_value": "is_subs_play",
+            "value": true,
+            "comparasion_func": "equal"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "est' spavn podvodnyh lodok, vklyuchaem ego"
+          },
+          "missionMarkAsRespawnPoint": {
+            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "spawnEffect": false,
+            "radius": -1.0,
+            "target": "@pt_turning_spawns_sub_squad_name",
+            "team": "B",
+            "isStrictSpawn": false,
+            "resetStrictSpawnIndex": false,
+            "isAirfield": false,
+            "isUnit": false,
+            "forceCreate": false,
+            "useExisting": true,
+            "ignoreTeamsOnReuse": false,
+            "isIndividual": true,
+            "onlyOnePlayerPerSpawnPoint": false,
+            "removeAreas": false,
+            "replaceAreas": true,
+            "canSpawnOnNeutral": false,
+            "showOnMap": true,
+            "tags": {
+              "type_bomber": false,
+              "type_fighter": false,
+              "type_assault": false,
+              "none_can_spawn": false,
+              "helicopter": false,
+              "tank": false,
+              "ship": true,
+              "boat": false,
+              "type_frigate": false,
+              "type_destroyer": false,
+              "type_light_cruiser": false,
+              "type_heavy_cruiser": false,
+              "type_battlecruiser": false,
+              "type_battleship": false,
+              "type_submarine": true
+            }
+          }
+        },
+        "else_actions": {}
       },
       "pt_port_turning_t2_default_spawns_on": {
         "is_enabled": false,
@@ -6919,6 +7468,9 @@
               "value": "sozdaem imya skvada esmincev so spavn zonami"
             },
             {
+              "value": "sozdaem imya skvada podvodnyh lodok so spavn zonami"
+            },
+            {
               "value": ""
             },
             {
@@ -6935,6 +7487,9 @@
             },
             {
               "value": "sobiraem stroku lokalizacii dlya esmincev"
+            },
+            {
+              "value": "sobiraem stroku lokalizacii dlya podvodnyh lodok"
             },
             {
               "value": ""
@@ -6983,6 +7538,10 @@
               "var": "pt_attack_port_capture_t1_destroyers_spawns_squad_name"
             },
             {
+              "value": "port_",
+              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+            },
+            {
               "value": "missions/",
               "var": "pt_capture_port_t1_loc_string"
             },
@@ -6993,6 +7552,10 @@
             {
               "value": "missions/",
               "var": "pt_capture_port_t1_destroyers_loc_string"
+            },
+            {
+              "value": "missions/",
+              "var": "pt_capture_port_t1_sub_loc_string"
             },
             {
               "value": "port_",
@@ -7050,6 +7613,16 @@
               "var": "pt_attack_port_capture_t1_destroyers_spawns_squad_name"
             },
             {
+              "value": "@pt_capture_port_cur_idx",
+              "digits": 2,
+              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+            },
+            {
+              "value": "_player_sub_spawns_squad",
+              "digits": 0,
+              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+            },
+            {
               "value": "",
               "digits": 0,
               "var": "pt_capture_port_t1_loc_string",
@@ -7078,6 +7651,17 @@
               "var": "pt_capture_port_t1_destroyers_loc_string"
             },
             {
+              "value": "",
+              "digits": 0,
+              "var": "pt_capture_port_t1_sub_loc_string",
+              "input_var": "pt_attack_port_capture_t1_port_var_name"
+            },
+            {
+              "value": "_submarines",
+              "digits": 0,
+              "var": "pt_capture_port_t1_sub_loc_string"
+            },
+            {
               "value": "@pt_capture_port_cur_idx",
               "digits": 2,
               "var": "pt_capture_port_t1_defenders_name"
@@ -7104,6 +7688,9 @@
             },
             {
               "target": "pt_capture_port_t1_change_home_port_cruisers_and_destroyers_check"
+            },
+            {
+              "target": "pt_capture_port_t1_change_home_port_submarines_check"
             },
             {
               "target": "pt_capture_port_rotator"
@@ -7388,7 +7975,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -7446,13 +8034,142 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
           "triggerEnable": {
             "target": "pt_capture_port_t1_change_home_port_air_respawns"
           }
+        },
+        "else_actions": {}
+      },
+      "pt_capture_port_t1_change_home_port_submarines_check": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 1.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+            "type": "squad"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "spavn podvodnyh lodok est', menyaem ego"
+          },
+          "triggerEnable": {
+            "target": "pt_capture_port_t1_change_home_port_submarines_respawns"
+          }
+        },
+        "else_actions": {}
+      },
+      "pt_capture_port_t1_change_home_port_submarines_respawns": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "is_subs_play",
+            "type": "var"
+          },
+          "varCompareBool": [
+            {
+              "var_value": "is_subs_play",
+              "value": true,
+              "comparasion_func": "equal"
+            },
+            {
+              "var_value": "pt_ship_spawn_enable",
+              "value": true,
+              "comparasion_func": "equal"
+            }
+          ]
+        },
+        "actions": {
+          "comment": {
+            "value": "menyaem spavn podvodnyh lodok porta"
+          },
+          "missionMarkAsRespawnPoint": [
+            {
+              "loc_name": "@pt_capture_port_t1_sub_loc_string",
+              "spawnEffect": false,
+              "radius": -1.0,
+              "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+              "team": "B",
+              "isStrictSpawn": false,
+              "resetStrictSpawnIndex": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "forceCreate": false,
+              "useExisting": true,
+              "ignoreTeamsOnReuse": false,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "removeAreas": false,
+              "replaceAreas": true,
+              "canSpawnOnNeutral": false,
+              "showOnMap": false,
+              "tags": {
+                "none_can_spawn": true
+              }
+            },
+            {
+              "loc_name": "@pt_capture_port_t1_sub_loc_string",
+              "spawnEffect": false,
+              "radius": -1.0,
+              "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+              "team": "A",
+              "isStrictSpawn": false,
+              "resetStrictSpawnIndex": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "forceCreate": false,
+              "useExisting": true,
+              "ignoreTeamsOnReuse": false,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "removeAreas": false,
+              "replaceAreas": true,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "tags": {
+                "type_bomber": false,
+                "type_fighter": false,
+                "type_assault": false,
+                "helicopter": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            }
+          ]
         },
         "else_actions": {}
       },
@@ -7769,6 +8486,9 @@
               "value": "sozdaem imya skvada esmincev so spavn zonami"
             },
             {
+              "value": "sozdaem imya skvada podvodnyh lodok so spavn zonami"
+            },
+            {
               "value": "sobiraem defoltnuyu stroku lokalizacii"
             },
             {
@@ -7776,6 +8496,9 @@
             },
             {
               "value": "sobiraem stroku lokalizacii dlya esmincev"
+            },
+            {
+              "value": "sobiraem stroku lokalizacii dlya podvodnyh lodok"
             },
             {
               "value": ""
@@ -7824,6 +8547,10 @@
               "var": "pt_attack_port_capture_t2_destroyers_spawns_squad_name"
             },
             {
+              "value": "port_",
+              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+            },
+            {
               "value": "missions/",
               "var": "pt_capture_port_t2_loc_string"
             },
@@ -7834,6 +8561,10 @@
             {
               "value": "missions/",
               "var": "pt_capture_port_t2_destroyers_loc_string"
+            },
+            {
+              "value": "missions/",
+              "var": "pt_capture_port_t2_sub_loc_string"
             },
             {
               "value": "port_",
@@ -7891,6 +8622,16 @@
               "var": "pt_attack_port_capture_t2_destroyers_spawns_squad_name"
             },
             {
+              "value": "@pt_capture_port_cur_idx",
+              "digits": 2,
+              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+            },
+            {
+              "value": "_player_sub_spawns_squad",
+              "digits": 0,
+              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+            },
+            {
               "value": "",
               "digits": 0,
               "var": "pt_capture_port_t2_loc_string",
@@ -7919,6 +8660,17 @@
               "var": "pt_capture_port_t2_destroyers_loc_string"
             },
             {
+              "value": "",
+              "digits": 0,
+              "var": "pt_capture_port_t2_sub_loc_string",
+              "input_var": "pt_attack_port_capture_t2_port_var_name"
+            },
+            {
+              "value": "_submarines",
+              "digits": 0,
+              "var": "pt_capture_port_t2_sub_loc_string"
+            },
+            {
               "value": "@pt_capture_port_cur_idx",
               "digits": 2,
               "var": "pt_capture_port_t2_defenders_name"
@@ -7945,6 +8697,9 @@
             },
             {
               "target": "pt_capture_port_t2_change_home_port_cruisers_and_destroyers_check"
+            },
+            {
+              "target": "pt_capture_port_t2_change_home_port_submarines_check"
             },
             {
               "target": "pt_capture_port_rotator"
@@ -8229,7 +8984,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -8287,13 +9043,142 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
           "triggerEnable": {
             "target": "pt_capture_port_t2_change_home_port_air_respawns"
           }
+        },
+        "else_actions": {}
+      },
+      "pt_capture_port_t2_change_home_port_submarines_check": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 1.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+            "type": "squad"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "spavn podvodnyh lodok est', menyaem ego"
+          },
+          "triggerEnable": {
+            "target": "pt_capture_port_t2_change_home_port_submarines_respawns"
+          }
+        },
+        "else_actions": {}
+      },
+      "pt_capture_port_t2_change_home_port_submarines_respawns": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "objectExists": {
+            "target": "is_subs_play",
+            "type": "var"
+          },
+          "varCompareBool": [
+            {
+              "var_value": "is_subs_play",
+              "value": true,
+              "comparasion_func": "equal"
+            },
+            {
+              "var_value": "pt_ship_spawn_enable",
+              "value": true,
+              "comparasion_func": "equal"
+            }
+          ]
+        },
+        "actions": {
+          "comment": {
+            "value": "menyaem spavn podvodnyh lodok porta"
+          },
+          "missionMarkAsRespawnPoint": [
+            {
+              "loc_name": "@pt_capture_port_t2_sub_loc_string",
+              "spawnEffect": false,
+              "radius": -1.0,
+              "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+              "team": "A",
+              "isStrictSpawn": false,
+              "resetStrictSpawnIndex": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "forceCreate": false,
+              "useExisting": true,
+              "ignoreTeamsOnReuse": false,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "removeAreas": false,
+              "replaceAreas": true,
+              "canSpawnOnNeutral": false,
+              "showOnMap": false,
+              "tags": {
+                "none_can_spawn": true
+              }
+            },
+            {
+              "loc_name": "@pt_capture_port_t2_sub_loc_string",
+              "spawnEffect": false,
+              "radius": -1.0,
+              "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+              "team": "B",
+              "isStrictSpawn": false,
+              "resetStrictSpawnIndex": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "forceCreate": false,
+              "useExisting": true,
+              "ignoreTeamsOnReuse": false,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "removeAreas": false,
+              "replaceAreas": true,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "tags": {
+                "type_bomber": false,
+                "type_fighter": false,
+                "type_assault": false,
+                "helicopter": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            }
+          ]
         },
         "else_actions": {}
       },
@@ -8800,22 +9685,30 @@
     "pt_port_frontline_army_idx": 0,
     "pt_generate_spawns_cruisers_squad_name": "",
     "pt_generate_spawns_destroyers_squad_name": "",
+    "pt_generate_spawns_sub_squad_name": "",
     "pt_turning_spawns_cruisers_squad_name": "",
     "pt_turning_spawns_destroyers_squad_name": "",
+    "pt_turning_spawns_sub_squad_name": "",
     "pt_generate_spawn_cruisers_loc_string": "",
     "pt_generate_spawn_destroyers_loc_string": "",
+    "pt_generate_spawn_sub_loc_string": "",
     "pt_turning_spawns_cruisers_loc_string": "",
     "pt_turning_spawns_destroyers_loc_string": "",
+    "pt_turning_spawns_sub_loc_string": "",
     "pt_attack_port_capture_t1_cruisers_spawns_squad_name": "",
     "pt_attack_port_capture_t1_destroyers_spawns_squad_name": "",
+    "pt_attack_port_capture_t1_sub_spawns_squad_name": "",
     "pt_attack_port_capture_t2_cruisers_spawns_squad_name": "",
     "pt_attack_port_capture_t2_destroyers_spawns_squad_name": "",
+    "pt_attack_port_capture_t2_sub_spawns_squad_name": "",
     "pt_capture_port_t1_loc_string": "",
     "pt_capture_port_t1_cruisers_loc_string": "",
     "pt_capture_port_t1_destroyers_loc_string": "",
+    "pt_capture_port_t1_sub_loc_string": "",
     "pt_capture_port_t2_loc_string": "",
     "pt_capture_port_t2_cruisers_loc_string": "",
     "pt_capture_port_t2_destroyers_loc_string": "",
+    "pt_capture_port_t2_sub_loc_string": "",
     "pt_generate_rearm_t1_area_name": "",
     "pt_generate_rearm_t2_area_name": "",
     "pt_capture_port_rearm_t1_area_name": "",
