@@ -3330,10 +3330,30 @@
     "binoculars": "navy_binoculars"
   },
   "sensors": {
-    "sensor": {
-      "blk": "gamedata/sensors/naval/de_fumo_21.blk",
-      "dmPart": "antenna_target_location_01_dm"
-    },
+    "sensor": [
+      {
+        "blk": "gamedata/sensors/naval/de_fumo_21.blk",
+        "dmPart": "antenna_target_location_01_dm"
+      },
+      {
+        "blk": "gamedata/sensors/naval/us_sonar_qc.blk",
+        "boxPos": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "sensorDmPartIndex": 0
+      },
+      {
+        "blk": "gamedata/sensors/naval/us_sonar_qc_passive.blk",
+        "boxPos": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "sensorDmPartIndex": 0
+      }
+    ],
     "fireDirecting": {
       "dmPartMain": "fire_control_room_01_dm",
       "dmPart": "rangefinder_01_dm",

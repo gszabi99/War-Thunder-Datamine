@@ -1883,12 +1883,32 @@
     ]
   },
   "sensors": {
-    "sensor": {
-      "blk": "gamedata/sensors/naval/fr_drbv20a.blk",
-      "dmPart": "antenna_target_location_01_dm",
-      "designationFromBody": true,
-      "designationTurretIndex": 0
-    },
+    "sensor": [
+      {
+        "blk": "gamedata/sensors/naval/fr_drbv20a.blk",
+        "dmPart": "antenna_target_location_01_dm",
+        "designationFromBody": true,
+        "designationTurretIndex": 0
+      },
+      {
+        "blk": "gamedata/sensors/naval/us_sonar_qc.blk",
+        "boxPos": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "sensorDmPartIndex": 0
+      },
+      {
+        "blk": "gamedata/sensors/naval/us_sonar_qc_passive.blk",
+        "boxPos": [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        "sensorDmPartIndex": 0
+      }
+    ],
     "fireDirecting": {
       "dmPartMain": "fire_control_room_01_dm",
       "dmPart": [
