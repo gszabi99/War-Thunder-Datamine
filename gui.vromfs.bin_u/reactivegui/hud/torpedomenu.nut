@@ -436,6 +436,10 @@ let courseProgramSection = @() {
   ]
 }
 
+let isMiddleSectionBlockVisible = Computed(@() hasGuidanceChoice.get() || !isDiveDepthAuto.get())
+let isFirstDividerVisible = Computed(@() canUseCourseCorrectionFromSight.get() && isMiddleSectionBlockVisible.get())
+let isSecondDividerVisible = Computed(@() isMiddleSectionBlockVisible.get() || canUseCourseCorrectionFromSight.get())
+
 let sectionsDivider = {
   size = [controlsWidth, dividerWidth + 2 * sectionGap]
   valign = ALIGN_CENTER
@@ -445,6 +449,10 @@ let sectionsDivider = {
     color = dividerColor
   }
 }
+
+let mkSectionsDivider = @(isVisible) @() isVisible.get()
+  ? { watch = isVisible, ...sectionsDivider }
+  : { watch = isVisible }
 
 let mkSectionBlock = @(children) {
   size = FLEX_H
@@ -464,11 +472,12 @@ let torpedoMenu = {
       size = FLEX_H
       flow = FLOW_VERTICAL
       halign = ALIGN_CENTER
-      gap = sectionsDivider
       padding = menuPadding
       children = [
         travelSection
+        mkSectionsDivider(isFirstDividerVisible)
         mkSectionBlock([guidanceSection, diveDepthSection, courseProgramSection])
+        mkSectionsDivider(isSecondDividerVisible)
         mkSectionBlock([fuseSection, sensitivitySection])
       ]
     }

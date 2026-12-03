@@ -111,7 +111,6 @@ function getPreferableType(contentSet) {
   let unit = getPlayerCurUnit()
   let unitTag = unit?.isSubmarine() ? "submarine"
     : (unit?.tags ?? []).contains("type_strike_ucav") ? "ucav"
-    : unit?.isHuman() ? "human"
     : null
 
   foreach (pattern in [

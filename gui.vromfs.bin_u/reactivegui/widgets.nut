@@ -15,7 +15,6 @@ from "%rGui/weapons/bulletsPenetrationGraphPanel.nut" import bulletsPenetrationG
 from "%rGui/hudState.nut" import isPlayingReplay, unitType
 from "%rGui/helicopterHud.nut" import helicopterHud
 from "%rGui/infantryHud.nut" import infantryHud
-from "%rGui/hud/actionBarExpandedMenu.nut" import actionBarExpandedMenuComp
 from "%rGui/ctrlsState.nut" import cursorVisible
 from "%rGui/respawnWndState.nut" import isInSpectatorMode
 from "%appGlobals/controls/assignShortcutState.nut" import isWaitingInput
@@ -55,7 +54,7 @@ let widgetsMap = {
     else if (hudUnitType.isHumanHeliDrone())
       unitHud = infantryDroneHud
 
-    return unitHud == null ? null : [unitHud, actionBarExpandedMenuComp]
+    return unitHud == null ? null : [unitHud]
   },
 
   [DargWidgets.HUD_TOUCH] = function() {

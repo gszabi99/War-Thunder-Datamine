@@ -1,18 +1,31 @@
 import "%rGui/hints/hints.nut" as hints
-from "%rGui/hydrophoneState.nut" import hydrophoneIsActive, hydrophoneFovCenterX, hydrophoneFovCenterY, hydrophoneStep, noiseLocId, noiseColor, signalColor, launchLocId, launchColor, isLockShown, lockDistColor, hydrophoneLockRange, hydrophoneLockTimeLeft, rechargeLocId, rechargeColor
+from "%rGui/hydrophoneState.nut" import hydrophoneIsActive, hydrophoneFovCenterX, hydrophoneFovCenterY, noiseLocId, noiseColor, signalColor, launchLocId, launchColor, isLockShown, lockDistColor, hydrophoneLockRange, hydrophoneLockTimeLeft, rechargeLocId, rechargeColor
 from "%rGui/options/measureUnits.nut" import DISTANCE, measureUnitsCfg
 from "%rGui/globals/ui_library.nut" import *
+from "math" import abs
 
-const HINT_PLACE = "hudMinor"
+const HINT_PLACE = "hydrophoneHint"
+
 const CONE_RADIUS_GAP_MUL = 1.07
 
+const FOV_CENTER_NOISE = 1
+
 let rowHeight = shHud(3) + hdpx(4)
-let blockOffsetX = hdpx(20)
 let columnsGap = hdpx(10)
 let hotkeyGap = hdpx(4)
 
-let hydrophoneFovCenter = Computed(@() !hydrophoneIsActive.get() ? null
-  : [hydrophoneFovCenterX.get(), hydrophoneFovCenterY.get()])
+let hydrophoneFovCenter = Computed(function(prev) {
+  if (!hydrophoneIsActive.get())
+    return null
+  let x = hydrophoneFovCenterX.get()
+  let y = hydrophoneFovCenterY.get()
+  if (prev == FRP_INITIAL || prev == null)
+    return [x, y]
+  return [
+    abs(prev[0] - x) > FOV_CENTER_NOISE ? x : prev[0]
+    abs(prev[1] - y) > FOV_CENTER_NOISE ? y : prev[1]
+  ]
+})
 
 let mkText = @(text, color) {
   rendObj = ROBJ_TEXT
@@ -62,7 +75,7 @@ let mkCombination = @(first, second) {
 }
 
 function mkHydrophoneMeasureHints(coneRadius) {
-  let coneOffsetX = hdpx(coneRadius) * CONE_RADIUS_GAP_MUL + blockOffsetX
+  let coneOffsetX = hdpx(coneRadius) * CONE_RADIUS_GAP_MUL
 
   let rows = [
     {
@@ -104,8 +117,8 @@ function mkHydrophoneMeasureHints(coneRadius) {
   return function() {
     let center = hydrophoneFovCenter.get()
     return {
-      watch = [hydrophoneFovCenter, hydrophoneStep]
-      pos = center == null ? null : [center[0] + coneOffsetX, center[1] - rowHeight * (hydrophoneStep.get() + 0.5)]
+      watch = hydrophoneFovCenter
+      pos = center == null ? null : [center[0] + coneOffsetX, center[1] - rowHeight * rows.len() * 0.5]
       children = center == null ? null : block
     }
   }

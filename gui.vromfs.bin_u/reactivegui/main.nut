@@ -20,6 +20,7 @@ require("%rGui/ctrlsState.nut")
 require("%rGui/antiAirComplexMenu/antiAirComplexMenuState.nut")
 require("%rGui/planeSettings.nut")
 
+require("%rGui/hud/actionBarExpandedMenu.nut")
 require("%rGui/consoleCmd.nut")
 require("%sqstd/regScriptProfiler.nut")("darg", dlog) 
 

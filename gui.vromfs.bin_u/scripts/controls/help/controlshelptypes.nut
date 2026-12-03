@@ -381,7 +381,6 @@ enums.addTypes(result, {
     helpPattern = CONTROL_HELP_PATTERN.IMAGE
     checkFeature = unitTypes.HUMAN.isAvailable
     pageUnitTypeBit = unitTypes.HUMAN.bit
-    pageUnitTag = "human"
     pageBlkName = "%gui/help/controlsHuman.blk"
     imagePattern = "#ui/images/help/help_human?P1"
   }

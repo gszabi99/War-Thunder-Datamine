@@ -92,7 +92,6 @@ return {
   hydrophoneIsActive = hydrophoneState.isActive
   hydrophoneFovCenterX = hydrophoneState.fovCenterX
   hydrophoneFovCenterY = hydrophoneState.fovCenterY
-  hydrophoneStep
   noiseLocId
   noiseColor
   signalColor

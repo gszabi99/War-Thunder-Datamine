@@ -90,6 +90,12 @@ let shortcutsParamsByPlace = {
     texOffs = [0, hdpx(13)]
     screenOffs = [0, hdpx(13)]
   }
+  hydrophoneHint = hudMinorParams.__merge({
+    shortcutAxis = [shHud(2.5), shHud(2.5)]
+    gamepadButtonSize = [shHud(2.5), shHud(2.5)]
+    keyboardButtonSize = [SIZE_TO_CONTENT, shHud(2.5)]
+    keyboardButtonMinWidth = shHud(2.5)
+  })
   actionItem = actionItemParams
   airParamsTable = actionItemParams.__merge({
     gamepadButtonSize = [shHud(2), shHud(2)]

@@ -422,6 +422,7 @@ let fillSoundDescr = @(descr, sndType, id, title = null) descr.__update(
     id
     controlType = optionControlType.SLIDER
     title
+    step = 1
     value = (get_sound_volume(sndType) * 100).tointeger()
     optionCb = "onVolumeChange"
   },
