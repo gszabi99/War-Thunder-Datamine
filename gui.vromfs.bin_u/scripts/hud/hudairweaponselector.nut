@@ -1,30 +1,29 @@
 import "%scripts/global/updateExtWatched.nut" as updateExtWatched
-import "%scripts/g_listener_priority.nut" as g_listener_priority
 from "%scripts/weaponry/weaponryPresetsParams.nut" import getWeaponryByPresetInfo
+from "%scripts/weaponry/weaponryTooltipPkg.nut" import getTierDescTbl
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
-from "%scripts/utils/genericTooltip.nut" import openGenericTooltip, closeGenericTooltip
-from "%scripts/wheelmenu/multifuncMenuTools.nut" import getMfmHandler
+from "%scripts/hud/unitHudController.nut" import getCurrentHud
+from "%appGlobals/hud/wheelMenuState.nut" import mfmView
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
-from "%scripts/controls/shortcutsList/shortcutsList.nut" import getShortcutById
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%scripts/controls/controlsCompatibility.nut" import getShortcuts
-from "%scripts/viewUtils/bhvHint.nut" import bhvHintForceUpdateValuePID
 from "%scripts/respawn/weaponSelectorUtils.nut" import updateTierStats, preparePresetData, updateTierStatsNoSlots
-from "%scripts/modalInfo/modalInfo.nut" import destroyModalInfo
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, subscribe_handler, removeAllListenersByEnv
+from "%appGlobals/hud/airWeaponSelectorState.nut" import isAirWeaponSelectorOpened, isAirWeaponSelectorOpenedAndPinned,
+  isAirWeaponSelectorAttachedToActionBar, airWeaponSelectorBox, airWeaponSelectorView
+import "%scripts/g_listener_priority.nut" as g_listener_priority
 from "controlsMask" import setAllowedControlsMaskDagui
 from "weaponSelector" import get_all_weapons, set_secondary_weapon, get_countermeasures_data, COUNTER_MEASURE_MODE_FLARE_CHAFF, get_current_weapon_preset, COUNTER_MEASURE_MODE_FLARE, COUNTER_MEASURE_MODE_CHAFF
   , has_secondary_weapons, set_countermeasures_mode, set_secondary_weapons_selector, get_periodic_countermeasure_enabled, get_secondary_weapons_selector_enabled
 from "eventbus" import eventbus_subscribe
 from "controls" import isXInputDevice, emulateShortcut
-from "dagor.workcycle" import deferOnce
+from "dagor.workcycle" import deferOnce, setInterval, clearTimer
+from "json" import parse_json
 from "%globalScripts/inputDeviceConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
-from "%globalScripts/difficultyConsts.nut" import *
 from "%scripts/dagui_natives.nut" import is_cursor_visible_in_gui
-from "%scripts/controls/shortcutsUtils.nut" import isShortcutMapped as isShortcutMappedImpl
+from "%scripts/controls/shortcutsUtils.nut" import isShortcutMapped
+from "%scripts/hud/actionBarItemsView.nut" import getShortcutView
 
 let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -41,90 +40,93 @@ enum SelectorState {
 
 local cachedSelectorState = SelectorState.NONE
 
-local isSelectorClosed = true
-let counterMeasuresViews = {
-  [COUNTER_MEASURE_MODE_FLARE_CHAFF] = { view = {isFlareChaff = true, index = COUNTER_MEASURE_MODE_FLARE_CHAFF,
-    label = @() "".concat(loc("HUD/FLARES_SHORT"), "/", loc("HUD/CHAFFS_SHORT"))},
+let counterMeasuresViews = [
+  { mode = COUNTER_MEASURE_MODE_FLARE_CHAFF, isFlareChaff = true,
+    label = @() "".concat(loc("HUD/FLARES_SHORT"), "/", loc("HUD/CHAFFS_SHORT")),
     getAmount = @(data) max(data.flares, data.chaffs),
     getText = @(data) $"{data.flares}/{data.chaffs}"
   },
-  [COUNTER_MEASURE_MODE_FLARE] = { view = {icon = "#ui/gameuiskin#bullet_flare", label = @() loc("HUD/FLARES_SHORT"),
-    index = COUNTER_MEASURE_MODE_FLARE}, getAmount = @(data) data.flares, getText = @(data) $"{data.flares}"
+  { mode = COUNTER_MEASURE_MODE_FLARE, icon = "ui/gameuiskin#bullet_flare", label = @() loc("HUD/FLARES_SHORT"),
+    getAmount = @(data) data.flares, getText = @(data) $"{data.flares}"
   },
-  [COUNTER_MEASURE_MODE_CHAFF] = { view = {icon = "#ui/gameuiskin#bullet_chaff", label = @() loc("HUD/CHAFFS_SHORT"),
-    index = COUNTER_MEASURE_MODE_CHAFF}, getAmount = @(data) data.chaffs, getText = @(data) $"{data.chaffs}"
+  { mode = COUNTER_MEASURE_MODE_CHAFF, icon = "ui/gameuiskin#bullet_chaff", label = @() loc("HUD/CHAFFS_SHORT"),
+    getAmount = @(data) data.chaffs, getText = @(data) $"{data.chaffs}"
   }
-}
+]
 
 function getCurrentHandler() {
-  let airHandler = handlersManager.findHandlerClassInScene(get_gui_handler("HudAir"))?.airWeaponSelector
-    ?? handlersManager.findHandlerClassInScene(get_gui_handler("HudHeli"))?.airWeaponSelector
+  let airHandler = getCurrentHud()?.airWeaponSelector
   return !airHandler?.isValid() ? null : airHandler
 }
 
-function onToggleSelectorState(_params) {
-  let airHandler = getCurrentHandler()
-  if (airHandler == null || airHandler.isAttachedToActionBar)
+function saveSelectorState(newState) {
+  if (newState == cachedSelectorState)
     return
-
-  if (airHandler.isInOpenedState)
-    airHandler.close()
-  else
-    airHandler.open()
-  airHandler.checkAndSaveCachedState()
+  cachedSelectorState = newState
+  isAirWeaponSelectorOpenedAndPinned.set((newState & SelectorState.OPENED_AND_PINNED) == SelectorState.OPENED_AND_PINNED)
+  saveLocalAccountSettings(SELECTOR_PIN_STATE_SAVE_ID, newState)
 }
 
-let isWeaponSelectorSavedPinnedState = @()
-  (cachedSelectorState & SelectorState.OPENED_AND_PINNED) == SelectorState.OPENED_AND_PINNED
+function isShortcutMappedForGamepad(shortcutId) {
+  let scInput = g_shortcut_type.getShortcutTypeByShortcutId(shortcutId).getFirstInput(shortcutId)
+  return scInput.hasImage() && scInput.getDeviceId() != STD_KEYBOARD_DEVICE_ID
+}
 
-eventbus_subscribe("toggleAirWeaponVisualSelector", onToggleSelectorState)
+let isShortcutIdMapped = @(shortcutId) isShortcutMapped(getShortcuts([shortcutId])[0])
+
+let getShortcutText = @(shortcutId)
+  g_shortcut_type.getShortcutTypeByShortcutId(shortcutId).getFirstInput(shortcutId).getTextShort()
+
+function getCloseMode() {
+  let isMapped = isShortcutIdMapped("ID_OPEN_VISUAL_WEAPON_SELECTOR")
+  if (!isXInputDevice() || (isMapped && !isShortcutMappedForGamepad("ID_OPEN_VISUAL_WEAPON_SELECTOR")))
+    return "button"
+  return isMapped ? "gamepadHint" : "gamepadB"
+}
+
+let updateDataByTimer = @() getCurrentHandler()?.updateDataByTimer()
 
 class HudAirWeaponSelector {
-  sceneTplName = "%gui/hud/hudAirWeaponSelector.tpl"
   unit = null
-  guiScene = null
   chosenPreset = null
-  buttonsIndexByWeaponName = {}
-  nestObj = null
-  lastTiersStats = []
-  selectedTiers = []
-  hoveredWeaponBtn = null
-  hoveredCounterMeasureBtn = null
-  isInOpenedState = false
-  counterMeasuresIds = [COUNTER_MEASURE_MODE_FLARE_CHAFF, COUNTER_MEASURE_MODE_FLARE, COUNTER_MEASURE_MODE_CHAFF]
-  slotIdToTiersId = {}
-  countermeasuresShortcutId = "ID_FLARES"
-  switchWeaponShortcutId = "ID_SWITCH_SHOOTING_CYCLE_SECONDARY"
-  isReinitDelayed = false
-  isPinned = false
-  cachedCounterMeasuresData = null
-  cachedWeaponsData = null
-  updateWeaponsDelay = UPDATE_WEAPONS_DELAY
-  isPeriodicFlaresEnabled = false
-  weaponSlotToTiersId = null
-  nextWeaponsTiers = null
-  gunsInPresetCount = 0
   cachedPresets = null
+  slotIdToTiersId = {}
+  weaponSlotToTiersId = null
+  gunsInPresetCount = 0
+  tooltipDescs = {}
+  lastTiersStats = {}
+  selectedTiers = []
+  nextWeaponsTiers = []
+  cachedWeaponsData = null
+  cachedCounterMeasuresData = null
+  isPinned = false
   isAttachedToActionBar = false
   beforeAttachedToActionBarState = null
+  isReinitDelayed = false
+  isDestroyed = false
+  countermeasuresShortcutId = "ID_FLARES"
+  switchWeaponShortcutId = "ID_SWITCH_SHOOTING_CYCLE_SECONDARY"
 
-  constructor(unit, nestObj) {
-    this.nestObj = nestObj
-    this.guiScene = nestObj.getScene()
-    this.nestObj.show(false)
+  constructor(unit) {
     this.selectUnit(unit)
     broadcastEvent("WeaponSelectorInit")
     if (this.chosenPreset == null)
       return
 
     cachedSelectorState = loadLocalAccountSettings(SELECTOR_PIN_STATE_SAVE_ID, SelectorState.NONE)
-    if (cachedSelectorState & SelectorState.PINNED)
-      this.pinToScreen(true)
-    this.guiScene.setObjectOwner(this.nestObj, this)
+    isAirWeaponSelectorOpenedAndPinned.set((cachedSelectorState & SelectorState.OPENED_AND_PINNED) == SelectorState.OPENED_AND_PINNED)
+    this.isPinned = (cachedSelectorState & SelectorState.PINNED) != 0
     subscribe_handler(this, g_listener_priority.DEFAULT_HANDLER)
-    if ((cachedSelectorState & SelectorState.OPENED_AND_PINNED) == SelectorState.OPENED_AND_PINNED)
+    if (isAirWeaponSelectorOpenedAndPinned.get())
       deferOnce(@() getCurrentHandler()?.open())
+    
+    if (isAirWeaponSelectorAttachedToActionBar.get())
+      deferOnce(@() isAirWeaponSelectorAttachedToActionBar.trigger())
   }
+
+  isValid = @() !this.isDestroyed
+  isOpened = @() this.isValid() && isAirWeaponSelectorOpened.get()
+  isSelectorPinned = @() this.isPinned || isXInputDevice()
 
   function selectUnit(unit) {
     this.unit = unit
@@ -132,15 +134,12 @@ class HudAirWeaponSelector {
       this.close()
       return
     }
-    this.countermeasuresShortcutId = this.unit.isHelicopter()
-      ? "ID_FLARES_HELICOPTER"
-      : "ID_FLARES"
-    this.switchWeaponShortcutId = this.unit.isHelicopter()
+    this.countermeasuresShortcutId = unit.isHelicopter() ? "ID_FLARES_HELICOPTER" : "ID_FLARES"
+    this.switchWeaponShortcutId = unit.isHelicopter()
       ? "ID_SWITCH_SHOOTING_CYCLE_SECONDARY_HELICOPTER"
       : "ID_SWITCH_SHOOTING_CYCLE_SECONDARY"
-    this.cachedPresets = getWeaponryByPresetInfo(this.unit, null, false).presets
-    let presetName = get_current_weapon_preset()?.presetName ?? ""
-    this.selectPresetByName(presetName)
+    this.cachedPresets = getWeaponryByPresetInfo(unit, null, false).presets
+    this.selectPresetByName(get_current_weapon_preset()?.presetName ?? "")
   }
 
   function selectPresetByName(presetName) {
@@ -151,76 +150,27 @@ class HudAirWeaponSelector {
     }
     let chosenPresetIdx = this.cachedPresets.findindex(@(w) w.name == presetName) ?? 0
     let preset = clone this.cachedPresets[chosenPresetIdx]
-    preset.tiersView.reverse()
+    preset.tiersView = (clone preset.tiersView).reverse()
     this.selectPreset(preset)
   }
 
   function selectPreset(preset) {
     this.isReinitDelayed = false
     this.chosenPreset = preset
-
-    let prepearedData = preparePresetData(this.chosenPreset, this.unit)
-    this.slotIdToTiersId = prepearedData.slotIdToTiersId
-    this.weaponSlotToTiersId = prepearedData.weaponSlotToTiersId
-    this.gunsInPresetCount = prepearedData.gunsInPresetCount
-
-    let presetsMarkup = this.getPresetsMarkup(this.chosenPreset)
-    presetsMarkup.ltcDoLabel <- "".concat(loc("HUD/FLARES_SHORT"), "/", loc("HUD/CHAFFS_SHORT"))
-    let data = handyman.renderCached(this.sceneTplName, presetsMarkup)
-    this.guiScene.replaceContentFromText(this.nestObj, data, data.len(), this)
-    this.updateButtonsIndexByWeaponName()
+    let { slotIdToTiersId, weaponSlotToTiersId, gunsInPresetCount } = preparePresetData(preset, this.unit)
+    this.slotIdToTiersId = slotIdToTiersId
+    this.weaponSlotToTiersId = weaponSlotToTiersId
+    this.gunsInPresetCount = gunsInPresetCount
+    let unit = this.unit
+    this.tooltipDescs = showConsoleButtons.get() ? {}
+      : preset.tiersView.reduce(function(res, t) {
+          if (t?.tierTooltipId != null)
+            res[t.tierId] <- getTierDescTbl(unit,
+              { ...parse_json(t.tierTooltipId), canAddNestedTooltips = false })
+          return res
+        }, {})
     this.updatePresetData()
-    this.updateCounterMeasures()
-    let updateTimer = this.nestObj.findObject("visual_selector_timer")
-    updateTimer.setUserData(this)
   }
-
-  function getPresetsMarkup(preset) {
-    let airWeaponSelector = this
-    let tiersView = preset.tiersView.map(@(t) {
-      tierId        = t.tierId
-      img           = t?.img ?? ""
-      tierTooltipId = !showConsoleButtons.get() ? t?.tierTooltipId : null
-      isActive      = airWeaponSelector.isTierActive(t)
-      isGun         = (t?.weaponry.isGun ?? false) ? "yes" : "no"
-    })
-
-    let counterMeasures = []
-    foreach (data in counterMeasuresViews)
-      counterMeasures.append(data.view)
-
-    
-    let shType = g_shortcut_type.getShortcutTypeByShortcutId(this.countermeasuresShortcutId)
-    let scInput = shType.getFirstInput(this.countermeasuresShortcutId)
-    let shortcutText = scInput.getTextShort()
-    let isXinput = scInput.hasImage() && scInput.getDeviceId() != STD_KEYBOARD_DEVICE_ID
-
-    return {tiersView, counterMeasures, shortcut = shortcutText, isXinput, haveShortcut = shortcutText != "",
-      gamepadShortcut = isXinput ? "".concat("{{", shortcutText, "}}") : null, isPinned = this.isSelectorPinned() ? "yes" : "no"}
-  }
-
-  function isTierActive(tier) {
-    return tier?.img != null || tier?.weaponry != null
-  }
-
-  function onToggleSelectorState(_params) {
-    if (!this.isValid() || this.isAttachedToActionBar) {
-      return
-    }
-    if (this.isOpened())
-      this.close()
-    else
-      this.open()
-  }
-
-  function isOpened() {
-    if (!this.isValid())
-      return false
-    return this.isInOpenedState
-  }
-
-  isValid = @() this.nestObj?.isValid() ?? false
-  onSceneDetach = @() removeAllListenersByEnv(this)
 
   function updateUnitAndPreset() {
     let hudUnit = getPlayerCurUnit()
@@ -228,61 +178,122 @@ class HudAirWeaponSelector {
       this.selectUnit(hudUnit)
       return
     }
-
     let presetName = get_current_weapon_preset()?.presetName ?? ""
     let isAlreadySelected = this.chosenPreset?.name == presetName
       || (this.chosenPreset != null && presetName == "" && this.chosenPreset.name == this.cachedPresets?[0].name)
-
     if (this.isReinitDelayed || !isAlreadySelected)
       this.selectPresetByName(presetName)
   }
 
+  function updatePresetData(data = null) {
+    data = data ?? get_all_weapons()
+    if (data == null)
+      return
+    let hudUnit = getPlayerCurUnit()
+    if (hudUnit == null)
+      return
+    if (hudUnit.name != this.unit?.name) {
+      this.selectUnit(hudUnit)
+      return
+    }
+
+    this.cachedWeaponsData = data
+    let stats = this.unit.hasWeaponSlots ? updateTierStats(data, this.slotIdToTiersId)
+      : updateTierStatsNoSlots(data, this.weaponSlotToTiersId, this.gunsInPresetCount, this.chosenPreset, this.unit)
+    this.lastTiersStats = stats?.lastTiersStats ?? {}
+    this.selectedTiers = stats?.selectedTiers ?? []
+    this.nextWeaponsTiers = stats?.nextWeaponsTiers ?? []
+    this.updateView()
+  }
+
+  function getTiersView() {
+    let isSelectorEnabled = get_secondary_weapons_selector_enabled()
+    return this.chosenPreset.tiersView.map(function(t) {
+      let { weaponIdx = -1, count = 0, maxCount = 0 } = this.lastTiersStats?[t.tierId]
+      let isChosen = this.selectedTiers.contains(t.tierId)
+      return {
+        tierId = t.tierId
+        img = t?.img ?? ""
+        isActive = t?.img != null || t?.weaponry != null
+        isGun = t?.weaponry.isGun ?? false
+        weaponName = t?.weaponry.name
+        weaponIdx
+        count
+        maxCount
+        isChosen
+        isSelected = isSelectorEnabled && isChosen
+        isNextWeapon = isSelectorEnabled && this.nextWeaponsTiers.contains(t.tierId)
+        tooltip = this.tooltipDescs?[t.tierId]
+      }
+    }.bindenv(this))
+  }
+
+  function getCounterMeasuresView() {
+    let data = get_countermeasures_data()
+    this.cachedCounterMeasuresData = data
+    return counterMeasuresViews.map(function(cmView) {
+      let { mode } = cmView
+      return cmView.getAmount(data) <= 0 ? null
+        : { mode, label = cmView.label(), icon = cmView?.icon, isFlareChaff = cmView?.isFlareChaff ?? false,
+            amountText = cmView.getText(data), isSelected = data.mode == mode }
+    }).filter(@(v) v != null)
+  }
+
+  function updateView() {
+    if (!this.isOpened() || this.chosenPreset == null)
+      return
+    let isXInput = isXInputDevice()
+    airWeaponSelectorView.set({
+      tiers = this.getTiersView()
+      counterMeasures = this.getCounterMeasuresView()
+      isPeriodicFlaresOn = get_periodic_countermeasure_enabled()
+      isPinned = this.isSelectorPinned()
+      hasPinBtn = !showConsoleButtons.get()
+      hasControls = !this.isAttachedToActionBar
+      closeMode = getCloseMode()
+      closeShortcutText = getShortcutText("ID_OPEN_VISUAL_WEAPON_SELECTOR")
+      counterMeasuresShortcut = getShortcutView(this.countermeasuresShortcutId)
+      switchWeaponShortcutId = isXInput && isShortcutMappedForGamepad(this.switchWeaponShortcutId)
+        ? this.switchWeaponShortcutId : null
+    })
+  }
+
   function open() {
-    if (!this.isValid() || !has_secondary_weapons()
-      || getMfmHandler()?.isActive)
+    if (this.isOpened() || !this.isValid() || !has_secondary_weapons() || mfmView.get() != null)
       return
     this.updateUnitAndPreset()
     if (this.unit == null || this.chosenPreset == null
       || (!this.unit.hasWeaponSlots && ((this.weaponSlotToTiersId.len() - this.gunsInPresetCount) <= 0)))
       return
 
-    this.updatePinView()
-    this.nestObj.show(true)
-    this.updateControlsVisibility()
-    this.isInOpenedState = true
-    isSelectorClosed = false
-
+    isAirWeaponSelectorOpened.set(true)
     updateExtWatched({ isVisualWeaponSelectorVisible = true })
     if (!this.isSelectorPinned())
       this.setBlockControlMask()
-    this.updatePeriodicFlaresBtn()
     this.updatePresetData()
+    setInterval(UPDATE_WEAPONS_DELAY, updateDataByTimer)
     broadcastEvent("ChangedShowActionBar")
-    this.updateButtons()
   }
 
   function close() {
     if (!this.isOpened())
       return
-
-    this.hoveredWeaponBtn = null
-    this.isInOpenedState = false
-    isSelectorClosed = true
+    isAirWeaponSelectorOpened.set(false)
     this.detachFromActionBar()
-
+    
+    isAirWeaponSelectorAttachedToActionBar.set(false)
+    clearTimer(updateDataByTimer)
     handlersManager.restoreAllowControlMask()
-    broadcastEvent("ChangedShowActionBar")
-    if (!this.isValid()) {
-      return
-    }
-    this.nestObj.show(false)
+    airWeaponSelectorView.set(null)
+    airWeaponSelectorBox.set(null)
     updateExtWatched({ isVisualWeaponSelectorVisible = false })
+    broadcastEvent("ChangedShowActionBar")
   }
 
   function attachToActionBar() {
     if (this.isAttachedToActionBar)
       return
-    this.beforeAttachedToActionBarState = {isPinned = this.isPinned, isOpened = this.isOpened() }
+    this.beforeAttachedToActionBarState = { isPinned = this.isPinned, isOpened = this.isOpened() }
     this.isAttachedToActionBar = true
     this.pinToScreen(true)
   }
@@ -294,411 +305,79 @@ class HudAirWeaponSelector {
     this.pinToScreen(this.beforeAttachedToActionBarState.isPinned)
   }
 
-  function onCancel(_obj = null) {
+  function checkAndSaveCachedState() {
+    saveSelectorState((isAirWeaponSelectorOpened.get() ? SelectorState.OPENED : SelectorState.NONE)
+      | (this.isPinned ? SelectorState.PINNED : SelectorState.NONE))
+  }
+
+  function onCancel() {
     this.close()
     this.checkAndSaveCachedState()
   }
 
-  function onDummyCloseBtn(_obj) {
-    if (isXInputDevice() && this.isShortcutMapped("ID_OPEN_VISUAL_WEAPON_SELECTOR"))
-      return
-    this.onCancel()
-  }
-
   function onDestroy() {
-    isSelectorClosed = true
-    if (this.isOpened()) {
-      updateExtWatched({ isVisualWeaponSelectorVisible = false })
-      handlersManager.restoreAllowControlMask()
-    }
+    this.close()
+    this.isDestroyed = true
+    removeAllListenersByEnv(this)
+    
+    isAirWeaponSelectorAttachedToActionBar.set(false)
   }
 
-  function onGenericTooltipOpen(obj) {
-    openGenericTooltip(obj, this)
+  function selectWeapon(weaponIdx) {
+    let tier = this.lastTiersStats.findvalue(@(s) s.weaponIdx == weaponIdx)
+    if (!this.isOpened() || tier == null || tier.count <= 0 || (!is_cursor_visible_in_gui() && !isXInputDevice()))
+      return
+    if (!get_secondary_weapons_selector_enabled())
+      set_secondary_weapons_selector(true)
+    set_secondary_weapon(weaponIdx)
+    this.updatePresetData()
+    this.notifyActionBarAboutInteraction()
+    if (!this.isSelectorPinned())
+      this.close()
   }
 
-  function onTooltipObjClose(obj) {
-    closeGenericTooltip(obj, this)
-  }
-
-  onModalInfoClose = @() destroyModalInfo()
-
-  function onAirWeapSelectorHover(obj) {
-    this.hoveredWeaponBtn = obj
-    let tierId = to_integer_safe(obj.tierId)
-    let tier = this.getTierById(tierId)
-
-    if (tier?.weaponry.name == null)
-      this.selectBtnsById(this.selectedTiers)
-    else
-      this.hoverWeaponsByName(tier?.weaponry.name)
-  }
-
-  function onAirWeapSelectorUnhover(obj) {
-    if (this.hoveredWeaponBtn == null)
+  function selectCounterMeasure(mode) {
+    if (!is_cursor_visible_in_gui())
       return
-    if (obj?.id != "buttons_container" && this.hoveredWeaponBtn?.id != obj?.id)
-      return
-    this.hoveredWeaponBtn = null
-    this.selectBtnsById(this.selectedTiers)
-  }
-
-  function selectBtnsById(selectedIds) {
-    let tiers = this.chosenPreset.tiersView
-    let tiersCount = tiers.len()
-    local bulletName = ""
-    for (local i = 0; i < tiersCount; i++) {
-      let tier = this.chosenPreset.tiersView[i]
-      let weaponCell = this.nestObj.findObject($"tier_{tier.tierId}")
-      let isSelectedTier = get_secondary_weapons_selector_enabled()
-        && selectedIds.contains(tier.tierId)
-      if (weaponCell != null) {
-        if (isSelectedTier && !this.unit.hasWeaponSlots) {
-          if (bulletName == "")
-            bulletName = tier?.weaponry.bulletName ?? tier?.weaponry.name ?? ""
-          else  {
-            let cellBulletName = tier?.weaponry.bulletName ?? tier?.weaponry.name ?? ""
-            if (cellBulletName && cellBulletName != bulletName) {
-              logerr($"HudAirWeaponSelector: weapon selection mistakes {this?.unit.name} {this?.chosenPreset.name}")
-            }
-          }
-        }
-        weaponCell.isBordered = isSelectedTier ? "yes" : "no"
-        weaponCell.isSelected = isSelectedTier ? "yes" : "no"
-      }
-    }
-
-    local count = 0
-    local maxCount = 0
-    local weaponName = null
-    foreach (stat in this.lastTiersStats) {
-      let tierId = stat.tierId
-      if (selectedIds.contains(tierId)) {
-        count += stat.count
-        maxCount += stat.maxCount
-        if (weaponName == null) {
-          let tier = this.getTierById(tierId)
-          weaponName = tier?.weaponry.name
-        }
-      }
-    }
-    if (weaponName != null) {
-      let weaponLocName = $"weapons/{weaponName}"
-      this.setLabel($"{loc(weaponLocName)} x{count}/{maxCount}")
-      return
-    }
-    this.setLabel(" ")
-  }
-
-  function updatePresetData(data = null) {
-    data = data ?? get_all_weapons()
-    if (data == null)
-      return
-    let hudUnit = getPlayerCurUnit()
-    if (hudUnit == null) {
-      log($"HudAirWeaponSelector::updatePresetData hudUnit == null, prevUnit = {this.unit?.name}")
-      return
-    }
-    if (hudUnit?.name != this.unit?.name) {
-      log($"HudAirWeaponSelector::updatePresetData hudUnit.name != this.unit.name, {hudUnit?.name} != {this?.unit.name}")
-      this.selectUnit(hudUnit)
-      return
-    }
-
-    this.nextWeaponsTiers = []
-    this.cachedWeaponsData = data
-    if (this.unit.hasWeaponSlots) {
-      let updateData = updateTierStats(data, this.slotIdToTiersId)
-      this.lastTiersStats = updateData.lastTiersStats
-      this.selectedTiers = updateData.selectedTiers
-      this.nextWeaponsTiers = updateData.nextWeaponsTiers
-    } else {
-      let updateData = updateTierStatsNoSlots(data, this.weaponSlotToTiersId, this.gunsInPresetCount, this.chosenPreset, this.unit)
-      this.lastTiersStats = updateData?.lastTiersStats ?? {}
-      this.selectedTiers = updateData?.selectedTiers ?? []
-    }
-
-    foreach (stat in this.lastTiersStats) {
-      let weaponCell = this.nestObj.findObject($"tier_{stat.tierId}")
-      if (weaponCell == null)
-        continue
-      weaponCell.weaponIdx = $"{stat.weaponIdx}"
-      weaponCell.isNextWeapon = get_secondary_weapons_selector_enabled()
-        && this.nextWeaponsTiers.indexof(stat.tierId) != null  ? "yes" : "no"
-      weaponCell.hasBullets = stat.count > 0 ? "yes" : "no"
-      if ((weaponCell?.isGun ?? "no") == "no")
-        weaponCell.findObject("label").setValue(stat.count > 0 ? $"{stat.count}" : "")
-    }
-    this.selectBtnsById(this.selectedTiers)
+    this.notifyActionBarAboutInteraction()
+    set_countermeasures_mode(mode)
+    this.updateView()
   }
 
   notifyActionBarAboutInteraction = @() this.isAttachedToActionBar
     ? broadcastEvent("WeaponSelectorUserInteraction") : null
 
-  function onSecondaryWeaponClick(obj) {
-    if ((!is_cursor_visible_in_gui() && !isXInputDevice()) || obj?.hasBullets == "no" || obj?.isGun == "yes")
-      return
-    if (!get_secondary_weapons_selector_enabled())
-      set_secondary_weapons_selector(true)
-    let weaponIdx = to_integer_safe(obj.weaponIdx)
-    set_secondary_weapon(weaponIdx)
-
-    this.updatePresetData()
-    this.notifyActionBarAboutInteraction()
-    if (this.isSelectorPinned())
-      return
-    this.close()
-  }
-
-  function hoverWeaponsByName(weaponName) {
-    let tiers = this.chosenPreset.tiersView
-    let tiersCount = tiers.len()
-    if (weaponName == null) {
-      for (local i = 0; i < tiersCount; i++) {
-        let tier = tiers[i]
-        let obj = this.nestObj.findObject($"tier_{tier.tierId}")
-        if (obj != null) {
-          obj.isBordered = "no"
-        }
-      }
-      this.setLabel(" ")
-      return
-    }
-
-    if (this.buttonsIndexByWeaponName?[weaponName] == null)
-      return
-    let buttonsIndexes = this.buttonsIndexByWeaponName[weaponName]
-
-    for (local i = 0; i < tiersCount; i++) {
-      let tier = tiers[i]
-      let isTierSelected = buttonsIndexes.contains(tier.tierId)
-      let obj = this.nestObj.findObject($"tier_{tier.tierId}")
-      obj.isBordered = isTierSelected ? "yes" : "no"
-    }
-
-    local count = 0
-    local maxCount = 0
-    foreach (stat in this.lastTiersStats)
-      if (buttonsIndexes.contains(stat.tierId)) {
-        count += stat.count
-        maxCount += stat.maxCount
-      }
-
-    let weaponLocName = $"weapons/{weaponName}"
-    this.setLabel($"{loc(weaponLocName)} x{count}/{maxCount}")
-  }
-
-  function updateButtonsIndexByWeaponName() {
-    let tiers = this.chosenPreset.tiersView
-    foreach (tier in tiers) {
-      if (tier?.weaponry == null)
-        continue
-
-      if (this.buttonsIndexByWeaponName?[tier.weaponry.name] == null)
-        this.buttonsIndexByWeaponName[tier.weaponry.name] <- [tier.tierId]
-      else
-        this.buttonsIndexByWeaponName[tier.weaponry.name].append(tier.tierId)
-    }
-  }
-
-  function getTierById(tierId) {
-    let tiers = this.chosenPreset.tiersView
-    foreach (tier in tiers)
-      if (tier.tierId == tierId)
-        return tier
-    return null
-  }
-
-  function setLabel(text) {
-    this.nestObj.findObject("weapon_tooltip").setValue(text)
-  }
-
-  function updateCounterMeasures(forceUpdateLabels = false) {
-    let counterMeasuresData = get_countermeasures_data()
-    this.cachedCounterMeasuresData = counterMeasuresData
-    let countermeasuresContainer = this.nestObj.findObject("countermeasures_container")
-    foreach (id in this.counterMeasuresIds) {
-      let counermeasureBtn = countermeasuresContainer.findObject($"countermeasure_{id}")
-      if (counermeasureBtn == null)
-        continue
-
-      let amount = counterMeasuresViews?[id].getAmount(counterMeasuresData) ?? 0
-      counermeasureBtn.show(amount > 0)
-      if (amount > 0) {
-        let amountText = counterMeasuresViews?[id].getText(counterMeasuresData)
-        counermeasureBtn.amount = amountText
-        if (forceUpdateLabels || this.isSelectorPinned()) {
-          let labelObj = counermeasureBtn.findObject("label")
-          labelObj.setValue(this.isSelectorPinned() ? amountText : labelObj.nameText)
-        }
-      }
-    }
-
-    this.selectCounterMeasureBtn($"countermeasure_{counterMeasuresData.mode}")
-    this.updatePeriodicFlaresBtn()
-  }
-
-  function onCounterMeasureHover(obj) {
-    this.hoveredCounterMeasureBtn = obj
-    let countermeasuresContainer = this.nestObj.findObject("countermeasures_container")
-    foreach (id in this.counterMeasuresIds) {
-      let counermeasureBtn = countermeasuresContainer.findObject($"countermeasure_{id}")
-      if (counermeasureBtn == null)
-        continue
-      counermeasureBtn.isBordered = counermeasureBtn.id == obj.id ? "yes" : "no"
-      if (counermeasureBtn.id == obj.id) {
-        let label = counermeasureBtn.findObject("label")
-        this.setLabel($"{label.text} x{counermeasureBtn?.amount ?? 0}")
-      }
-    }
-  }
-
-  function onCounterMeasureUnhover(obj) {
-    if (obj != null && this.hoveredCounterMeasureBtn?.id != obj?.id)
-      return
-    let counterMeasuresContainer = this.nestObj.findObject("countermeasures_container")
-    foreach (id in this.counterMeasuresIds) {
-      let counermeasureBtn = counterMeasuresContainer.findObject($"countermeasure_{id}")
-      if (counermeasureBtn == null)
-        continue
-      counermeasureBtn.isBordered = counermeasureBtn.isSelected
-    }
-    this.hoveredCounterMeasureBtn = null
-    this.selectBtnsById(this.selectedTiers)
-  }
-
-  function onCounterMeasureClick(obj) {
-    if (!is_cursor_visible_in_gui())
-      return
-    this.notifyActionBarAboutInteraction()
-    this.selectCounterMeasureBtn(obj.id)
-    set_countermeasures_mode(to_integer_safe(obj.counterMeasureMode))
-  }
-
-  function selectCounterMeasureBtn(btn_id) {
-    let countermeasuresContainer = this.nestObj.findObject("countermeasures_container")
-    let modesCount = this.counterMeasuresIds.len()
-    for (local i = 0; i < modesCount; i++) {
-      let mode = this.counterMeasuresIds[i]
-      let counermeasureBtn = countermeasuresContainer.findObject($"countermeasure_{mode}")
-      if (counermeasureBtn == null)
-        continue
-      counermeasureBtn.isSelected = counermeasureBtn.id == btn_id ? "yes" : "no"
-      counermeasureBtn.isBordered = counermeasureBtn.id == btn_id ? "yes" : "no"
-      counermeasureBtn.findObject("shortcutContainer")?.show(counermeasureBtn.id == btn_id)
-    }
-  }
-
-  function onJoystickApplySelection() {
-    if (this.hoveredWeaponBtn?.isValid()) {
-      this.onSecondaryWeaponClick(this.hoveredWeaponBtn)
-      return
-    }
-    if (this.hoveredCounterMeasureBtn?.isValid()) {
-      this.onCounterMeasureClick(this.hoveredCounterMeasureBtn)
-      return
-    }
-  }
-
   function pinToScreen(needPin) {
-    if (this.isPinned == needPin)
-      return
-    this.isPinned = needPin
-    this.updatePinView()
-  }
-
-  function updatePinView() {
-    let selectorObj = this.nestObj.findObject("air_weapon_selector")
-    if (!selectorObj)
-      return
-
-    let needPin = this.isSelectorPinned()
-    let pinBtn = selectorObj.findObject("pin_btn")
-    pinBtn.tooltip = loc(needPin ? "tooltip/unpinWeaponSelector" : "tooltip/pinWeaponSelector")
-
-    let pinBtnImg = pinBtn.findObject("pin_btn_img")
-    pinBtnImg["background-image"] = needPin ? "#ui/gameuiskin#locked.svg" : "#ui/gameuiskin#unlocked.svg"
-    pinBtnImg["left"] = needPin ? "(pw-w)/2 + 3@sf/@pf" : "(pw-w)/2"
-
-    let isPinned = selectorObj.isPinned == "yes"
-    if (needPin == isPinned)
-      return
-
-    selectorObj.isPinned = needPin ? "yes" : "no"
-    if (!this.isOpened())
-      return
-
-    if (needPin)
-      handlersManager.restoreAllowControlMask()
-    else
-      this.setBlockControlMask()
-    this.updateCounterMeasures(true)
-  }
-
-  function updateControlsVisibility() {
-    let controlsObj = this.nestObj.findObject("selector_controls")
-    controlsObj.show(!this.isAttachedToActionBar)
-  }
-
-  function isSelectorPinned() {
-    return this.isPinned || isXInputDevice()
+    if (this.isPinned != needPin) {
+      let wasPinned = this.isSelectorPinned()
+      this.isPinned = needPin
+      if (this.isOpened() && wasPinned != this.isSelectorPinned()) {
+        if (this.isSelectorPinned())
+          handlersManager.restoreAllowControlMask()
+        else
+          this.setBlockControlMask()
+      }
+    }
+    this.updateView()
   }
 
   function setBlockControlMask() {
-    let wndControlsAllowMaskWhenActive = isXInputDevice()
-      ? CtrlsInGui.CTRL_IN_MULTIFUNC_MENU
-       | CtrlsInGui.CTRL_ALLOW_WHEEL_MENU
-       | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE
-       | CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
-       | CtrlsInGui.CTRL_ALLOW_VEHICLE_JOY
-       | CtrlsInGui.CTRL_ALLOW_MP_STATISTICS
-      : CtrlsInGui.CTRL_ALLOW_WHEEL_MENU
-       | CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
-       | CtrlsInGui.CTRL_ALLOW_MP_STATISTICS
-    setAllowedControlsMaskDagui(wndControlsAllowMaskWhenActive)
+    setAllowedControlsMaskDagui(CtrlsInGui.CTRL_ALLOW_WHEEL_MENU | CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
+      | CtrlsInGui.CTRL_ALLOW_MP_STATISTICS)
   }
 
-  function onPinBtn(_btn) {
+  function togglePin() {
     this.pinToScreen(!this.isPinned)
     this.checkAndSaveCachedState()
   }
 
-  function onPeriodicFlaresBtn(btn) {
+  function togglePeriodicFlares() {
     emulateShortcut(this.unit.isHelicopter() ? "ID_TOGGLE_PERIODIC_FLARES_HELICOPTER" : "ID_TOGGLE_PERIODIC_FLARES")
-    this.updatePeriodicFlaresBtn(btn)
-  }
-
-  function updatePeriodicFlaresBtn(btn = null) {
-    let { flares, chaffs } = this.cachedCounterMeasuresData
-    let hasCountermeasures = (flares + chaffs) > 0
-
-    btn = btn ?? this.nestObj.findObject("periodic_flares_btn")
-    btn.show(hasCountermeasures)
-
-    if (!hasCountermeasures)
-      return
-    let isEnabled = get_periodic_countermeasure_enabled()
-    if (this.isPeriodicFlaresEnabled == isEnabled)
-      return
-    this.isPeriodicFlaresEnabled = isEnabled
-    btn.isSelected = this.isPeriodicFlaresEnabled
-      ? "yes"
-      : "no"
-  }
-
-  function onVisualSelectorTimer(_obj, dt) {
-    this.updateWeaponsDelay -= dt
-    if (this.updateWeaponsDelay > 0)
-      return
-    this.updateWeaponsDelay = UPDATE_WEAPONS_DELAY
-    this.updateDataByTimer()
+    this.updateView()
   }
 
   function isWeaponsDataChanged(old, current) {
-    let newCount = current.weapons.len()
-    if (old?.weapons.len() != newCount)
-      return true
-    if (old?.nextWeapon != current?.nextWeapon)
+    if (old?.weapons.len() != current.weapons.len() || old?.nextWeapon != current?.nextWeapon)
       return true
     foreach (idx, val in old.weapons)
       if (current.weapons[idx] != val)
@@ -709,223 +388,109 @@ class HudAirWeaponSelector {
     return false
   }
 
-  function isCounterMeasuresDataChanged(old, current) {
-    return old?.flares != current.flares
-      || old?.chaffs != current.chaffs
-      || old?.mode != current.mode
-  }
-
   function updateDataByTimer() {
     if (!this.isOpened())
       return
     let data = get_all_weapons()
     if (data == null)
       return
+    let cm = get_countermeasures_data()
+    let old = this.cachedCounterMeasuresData
     if (this.isWeaponsDataChanged(this.cachedWeaponsData, data))
       this.updatePresetData(data)
-
-    let counterMeasures = get_countermeasures_data()
-    if (this.isCounterMeasuresDataChanged(this.cachedCounterMeasuresData, counterMeasures))
-      this.updateCounterMeasures()
-
-    this.updatePeriodicFlaresBtn()
+    else if (old?.flares != cm.flares || old?.chaffs != cm.chaffs || old?.mode != cm.mode
+        || airWeaponSelectorView.get()?.isPeriodicFlaresOn != get_periodic_countermeasure_enabled())
+      this.updateView()
   }
 
-  function updateButtons() {
-    let isMapped = this.isShortcutMapped("ID_OPEN_VISUAL_WEAPON_SELECTOR")
-    let isMappedForGamepad = isMapped && this.isShortcutMappedForGamepad("ID_OPEN_VISUAL_WEAPON_SELECTOR")
-    let isXInput = isXInputDevice()
-    let isSwitchWeaponGamepadShortcutMapped = isXInput && this.isShortcutMappedForGamepad(this.switchWeaponShortcutId)
-
-    showObjectsByTable(this.nestObj, {
-      close_btn_gamepad = isXInput && isMappedForGamepad
-      close_btn_gamepad_icon = isXInput && isMappedForGamepad
-      close_btn_gamepad_b = isXInput && !isMapped
-      close_btn = !isXInput || (isMapped && !isMappedForGamepad)
-      gamepad_switch_weapon_btn = isSwitchWeaponGamepadShortcutMapped
-    })
-
-    if (isXInput && isMappedForGamepad) {
-      let closeBtn = this.nestObj.findObject("close_btn_gamepad")
-      closeBtn.setIntProp(bhvHintForceUpdateValuePID, 1)
-      closeBtn.setValue("{{ID_OPEN_VISUAL_WEAPON_SELECTOR}}")
-    }
-
-    if (isSwitchWeaponGamepadShortcutMapped) {
-      let switchWeaponBtn = this.nestObj.findObject("gamepad_switch_weapon_btn")
-      switchWeaponBtn.setIntProp(bhvHintForceUpdateValuePID, 1)
-      switchWeaponBtn.setValue(this.switchWeaponShortcutId.concat("{{", "}}"))
-    }
-
-    if (!isXInput || (isMapped && !isMappedForGamepad)) {
-      let shType = g_shortcut_type.getShortcutTypeByShortcutId("ID_OPEN_VISUAL_WEAPON_SELECTOR")
-      let shortCut = shType.getFirstInput("ID_OPEN_VISUAL_WEAPON_SELECTOR")
-      this.nestObj.findObject("close_btn").setValue(shortCut.getTextShort())
-    }
-  }
-
-  function isShortcutMappedForGamepad(shortcutId) {
-    let shType = g_shortcut_type.getShortcutTypeByShortcutId(shortcutId)
-    let scInput = shType.getFirstInput(shortcutId)
-    let isMappedForGamepad = scInput.hasImage() && scInput.getDeviceId() != STD_KEYBOARD_DEVICE_ID
-    return isMappedForGamepad
-  }
-
-  function isShortcutMapped(shortcutId) {
-    let shortcut = getShortcuts([shortcutId])
-    return isShortcutMappedImpl(shortcut[0])
-  }
-
-  function checkAndSaveCachedState() {
-    let newState = (isSelectorClosed ? SelectorState.NONE : SelectorState.OPENED) |
-      (this.isPinned ? SelectorState.PINNED : SelectorState.NONE)
-
-    if (newState == cachedSelectorState)
-      return
-
-    cachedSelectorState = newState
-    saveLocalAccountSettings(SELECTOR_PIN_STATE_SAVE_ID, cachedSelectorState)
-  }
-
-  function onEventControlsChangedShortcuts(data) {
-    let changedSchs = data?.changedShortcuts
-    if (!this.chosenPreset || changedSchs == null)
-      return
-    let shc = getShortcutById(this.countermeasuresShortcutId)
-    if (shc == null)
-      return
-    foreach (chandedSch in changedSchs)
-      if (shc.shortcutId == chandedSch) {
-        this.isReinitDelayed = true
-        return
-      }
-  }
+  onEventControlsChangedShortcuts = @(_) this.updateView()
 
   function onEventControlsPresetChanged(_v) {
     this.isReinitDelayed = true
   }
 
   function reinitScreen() {
-    if (!this?.nestObj.isValid())
+    if (!this.isValid())
       return
-
     if (!this.isSelectorPinned()) {
       this.close()
       return
     }
-
     if (this.isOpened()) {
-      this.updatePeriodicFlaresBtn()
       this.updateUnitAndPreset()
-      this.updateButtons()
-      this.updatePinView()
+      this.updateView()
       return
     }
-
-    if ((cachedSelectorState & SelectorState.OPENED_AND_PINNED) == SelectorState.OPENED_AND_PINNED)
-     this.open()
+    if (isAirWeaponSelectorOpenedAndPinned.get())
+      this.open()
   }
 }
 
-function openHudAirWeaponSelector() {
-  let selectorHandler = getCurrentHandler()
-  if (selectorHandler == null || selectorHandler.isOpened())
-    return
-  selectorHandler.open()
-}
+let openHudAirWeaponSelector = @() getCurrentHandler()?.open()
 
-function closeHudAirWeaponSelector() {
+function setAttachedToActionBar(isAttached) {
   let selectorHandler = getCurrentHandler()
-  if (selectorHandler == null)
-    return
-  selectorHandler.close()
-}
-
-function setWeaponSelectorAttachedToActionBar(isAttached) {
-  let selectorHandler = getCurrentHandler()
-  if (selectorHandler == null)
-    return
-
-  if (isAttached == selectorHandler.isAttachedToActionBar)
+  if (selectorHandler == null || isAttached == selectorHandler.isAttachedToActionBar)
     return
 
   if (isAttached) {
     selectorHandler.attachToActionBar()
     if (!selectorHandler.isOpened())
-      openHudAirWeaponSelector()
-    else
-      selectorHandler.updateControlsVisibility()
-  } else {
-    selectorHandler.detachFromActionBar()
-    if (selectorHandler.beforeAttachedToActionBarState.isOpened)
-      openHudAirWeaponSelector()
-    else
-      closeHudAirWeaponSelector()
+      selectorHandler.open()
+    return
   }
+  selectorHandler.detachFromActionBar()
+  if (selectorHandler.beforeAttachedToActionBarState.isOpened)
+    openHudAirWeaponSelector()
+  else
+    selectorHandler.close()
 }
 
-function isVisualHudAirWeaponSelectorOpened() {
-  let selectorHandler = getCurrentHandler()
-  if (selectorHandler == null)
-    return false
-  return selectorHandler.isOpened()
-}
+
+isAirWeaponSelectorOpened.set(false)
+airWeaponSelectorView.set(null)
+airWeaponSelectorBox.set(null)
+isAirWeaponSelectorAttachedToActionBar.set(false)
+isAirWeaponSelectorAttachedToActionBar.subscribe(@(v) setAttachedToActionBar(v))
+
+airWeaponSelectorBox.subscribe(@(v) v == null ? null : deferOnce(@() broadcastEvent("ChangedShowActionBar")))
 
 function onCloseMultifuncMenu() {
-  if (isWeaponSelectorSavedPinnedState())
-    deferOnce(@() openHudAirWeaponSelector())
+  if (isAirWeaponSelectorOpenedAndPinned.get())
+    deferOnce(openHudAirWeaponSelector)
 }
 
-eventbus_subscribe("on_multifunc_menu_request", function selector_on_multifunc_menu_request(evt) {
+eventbus_subscribe("toggleAirWeaponVisualSelector", function(_) {
+  let selectorHandler = getCurrentHandler()
+  if (selectorHandler == null || selectorHandler.isAttachedToActionBar)
+    return
+  if (selectorHandler.isOpened())
+    selectorHandler.close()
+  else
+    selectorHandler.open()
+  selectorHandler.checkAndSaveCachedState()
+})
+
+eventbus_subscribe("on_multifunc_menu_request", function(evt) {
   if (getCurrentHandler()?.isAttachedToActionBar)
     return
   if (evt.show)
-    closeHudAirWeaponSelector()
+    getCurrentHandler()?.close()
   else
     onCloseMultifuncMenu()
 })
 
 eventbus_subscribe("onMultifuncMenuClosed", @(_) onCloseMultifuncMenu())
 
-function updateSelectorData() {
-  let airHandler = getCurrentHandler()
-  if (airHandler == null)
-    return
+foreach (evt in ["onLaunchShell", "onSwitchSecondaryWeaponCycle", "onLaunchCountermeasure"])
+  eventbus_subscribe(evt, @(_) isAirWeaponSelectorOpened.get() ? deferOnce(updateDataByTimer) : null)
 
-  if (airHandler.isOpened())
-    airHandler.updatePresetData()
-}
-
-function updateCounterMeasuresData() {
-  let airHandler = getCurrentHandler()
-  if (airHandler == null)
-    return
-
-  if (airHandler.isOpened())
-    airHandler.updateCounterMeasures()
-}
-
-eventbus_subscribe("onLaunchShell", function (_evt) {
-  if (isSelectorClosed)
-    return
-  deferOnce(updateSelectorData)
-})
-
-eventbus_subscribe("onSwitchSecondaryWeaponCycle", function (_evt) {
-  if (isSelectorClosed)
-    return
-  deferOnce(updateSelectorData)
-})
-
-eventbus_subscribe("onLaunchCountermeasure", function (_evt) {
-  if (isSelectorClosed)
-    return
-  deferOnce(updateCounterMeasuresData)
-})
+eventbus_subscribe("airWeaponSelector.selectWeapon", @(p) getCurrentHandler()?.selectWeapon(p.weaponIdx))
+eventbus_subscribe("airWeaponSelector.selectCounterMeasure", @(p) getCurrentHandler()?.selectCounterMeasure(p.mode))
+eventbus_subscribe("airWeaponSelector.togglePin", @(_) getCurrentHandler()?.togglePin())
+eventbus_subscribe("airWeaponSelector.togglePeriodicFlares", @(_) getCurrentHandler()?.togglePeriodicFlares())
+eventbus_subscribe("airWeaponSelector.close", @(_) getCurrentHandler()?.onCancel())
 
 return freeze({
   HudAirWeaponSelector
-  isVisualHudAirWeaponSelectorOpened
-  setWeaponSelectorAttachedToActionBar
-  isWeaponSelectorSavedPinnedState
 })

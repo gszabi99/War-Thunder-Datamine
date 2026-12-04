@@ -48,14 +48,9 @@ function isPromUnit(unitName) {
   return promoteUnits.get()?[unitName].isActive ?? false
 }
 
-function fillPromUnitInfo(holderObj, unit, needShowExpiredMessage) {
-  if (!holderObj?.isValid())
-    return false
-
-  if (shopPromoteUnits.get()?[unit.name] == null || (!isPromUnit(unit.name) && !needShowExpiredMessage)) {
-    showObjById("aircraft-remainingTimeBuyInfo", false, holderObj)
-    return false
-  }
+function getPromUnitInfoText(unit, needShowExpiredMessage) {
+  if (shopPromoteUnits.get()?[unit.name] == null || (!isPromUnit(unit.name) && !needShowExpiredMessage))
+    return null
 
   let timeEnd = shopPromoteUnits.get()[unit.name].timeEnd
   let t = timeEnd - get_charserver_time_sec()
@@ -73,10 +68,7 @@ function fillPromUnitInfo(holderObj, unit, needShowExpiredMessage) {
       ? loc(expireTimeLocKey, { time = hoursToString(t / 3600.0, true, true) })
       : loc(tillDateLocKey, { time = buildDateStr(timeEnd) })
 
-  let remTimeBuyText = colorize(color, locStr)
-  let remTimeBuyObj = showObjById("aircraft-remainingTimeBuyInfo", true, holderObj)
-  remTimeBuyObj.setValue(remTimeBuyText)
-  return true
+  return colorize(color, locStr)
 }
 
 shopPromoteUnits.subscribe(@(_) deferOnce(updatePromoteUnits))
@@ -91,7 +83,7 @@ addListenersWithoutEnv({
 }, CONFIG_VALIDATION)
 
 return freeze({
-  fillPromUnitInfo
+  getPromUnitInfoText
   promoteUnits
   isPromUnit
 })

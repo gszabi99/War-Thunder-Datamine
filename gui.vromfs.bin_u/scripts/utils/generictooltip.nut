@@ -96,9 +96,7 @@ function openGenericTooltip(obj, handler, modalParent = null) {
   openedTooltipObjs.append(addEventListenersTooltip(obj, handler, tooltipType, id, params))
 }
 
-function closeGenericTooltip(obj, handler) {
-  closeModalInfo()
-
+function closeGenericTooltipObject(obj, handler) {
   let tIdx = !obj.isValid() ? null
     : openedTooltipObjs.findindex(@(v) v.obj.isValid() && v.obj.isEqual(obj))
   if (tIdx != null) {
@@ -128,6 +126,11 @@ function closeGenericTooltip(obj, handler) {
 
     guiScene.replaceContentFromText(obj, "", 0, handler)
   })
+}
+
+function closeGenericTooltip(obj, handler) {
+  closeModalInfo()
+  closeGenericTooltipObject(obj, handler)
 }
 
 function removeAllGenericTooltip() {
@@ -170,5 +173,6 @@ return freeze({
   addEventListenersTooltip
   openGenericTooltip
   closeGenericTooltip
+  closeGenericTooltipObject
   getTooltipObjId
 })

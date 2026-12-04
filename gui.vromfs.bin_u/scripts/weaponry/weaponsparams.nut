@@ -16,8 +16,8 @@ function initWeaponParams() {
   if (!cooldown_time)
     return
 
-  foreach (time in cooldown_time % "time")
-    reloadCooldownTimeByCaliber.mutate(@(v) v[time.x] <- time.y) 
+  foreach (time in cooldown_time.getAllByName("time"))
+    reloadCooldownTimeByCaliber.mutate(@(v) v[time.x] <- time.y)
 }
 
 return freeze({

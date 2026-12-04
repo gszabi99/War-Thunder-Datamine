@@ -220,7 +220,6 @@ function getTourCommonViewParams(tour, tourParams, reverseCountries = false) {
     isSesActive
     isMyTournament
     isTourWndAvailable
-    eventId = tour.id
     headerImg = isFinished || isSoon ? "#ui/gameuiskin#tournament_finished_header"
       : $"#ui/gameuiskin#tournament_{armyId}_header"
     itemBgr =  $"#ui/images/tournament_{armyId}"
@@ -266,16 +265,6 @@ function setSchedulerTimeColor(nestObj, isTraining, txtColor) {
     sTimeObj.overlayTextColor = isTraining ? "" : txtColor
 }
 
-function getTourListViewData(eList, filter) {
-  let res = []
-  foreach (tour in eList)
-    res.append(getTourCommonViewParams(tour, getTourParams(tour)).__merge({
-      isVisible = checkByFilter(tour, filter)
-    }))
-
-  return res
-}
-
 function removeItemFromList(value, list) {
   let idx = list.findindex(@(v) v == value)
   if (idx != null)
@@ -286,7 +275,7 @@ function getSeasonsList() {
   if (seasonsList.len() > 0)
     return seasonsList
 
-  foreach (s in get_tournaments_blk() % "season") {
+  foreach (s in get_tournaments_blk().getAllByName("season")) {
     let season = { tournamentList = [] }
     eachParam(s, @(p, id) season[id] <- p)
     eachBlock(s, function(evnBlk, evnId) {
@@ -344,11 +333,11 @@ function getSeasonsList() {
       season.tournamentList.append(tour)
     })
 
-    season.tournamentList.sortby(@(a) a.beginDate)
+    season.tournamentList.sortby("beginDate")
     seasonsList.append(season)
   }
 
-  return seasonsList.sortby(@(a) a.competitiveSeason)
+  return seasonsList.sortby("competitiveSeason")
 }
 
 function getTourActiveTicket(eName, tourId) {
@@ -393,7 +382,6 @@ return {
   getTourParams
   checkByFilter
   getTourCommonViewParams
-  getTourListViewData
   removeItemFromList
   getMatchingEventId
   isTourStateChanged

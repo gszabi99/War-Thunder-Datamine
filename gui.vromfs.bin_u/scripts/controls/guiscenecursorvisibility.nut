@@ -1,5 +1,5 @@
 import "%scripts/global/updateExtWatched.nut" as updateExtWatched
-from "%scripts/controls/mousePointerVisibility.nut" import isMouseCursorVisible, forceHideCursor
+from "%appGlobals/controls/mousePointerVisibility.nut" import isMouseCursorVisible, forceHideCursor
 from "%scripts/hud/hudVisibility.nut" import needShowHud
 from "%scripts/dagui_library.nut" import *
 from "dagui" import set_cursor_visibility

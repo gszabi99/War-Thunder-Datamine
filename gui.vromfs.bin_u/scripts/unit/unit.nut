@@ -15,6 +15,7 @@ from "%scripts/unit/unitClassType.nut" import getUnitClassTypeByExpClass
 from "%scripts/weaponry/weaponryPresets.nut" import getDefaultPresetId
 from "%scripts/unit/initUnitWeapons.nut" import initUnitWeapons, initWeaponryUpgrades, initUnitModifications, initUnitWeaponsContainers, getWeaponImage
 from "%scripts/unit/unitWeaponryCustomPresets.nut" import getWeaponryCustomPresets
+from "%scripts/weaponry/infantryWeapons.nut" import getModsWndPresets
 from "%scripts/unit/remainingTimeUnit.nut" import isPromUnit
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
 from "%scripts/weaponry/modificationInfo.nut" import isModificationEnabled
@@ -190,6 +191,8 @@ let rareFieldDefaults = freeze({
   _operatorCountry = null
 })
 
+local unitDataFieldNames = null
+
 local Unit = class {
    name = ""
    rank = 0
@@ -292,13 +295,16 @@ local Unit = class {
   }
 
   function setFromUnit(unit) {
-    foreach (key, value in unit)
-      if (!isFunction(value)
-        && !unitPackedFieldNames.contains(key)
-        && (key in this)
-        && !isFunction(this[key])
-      )
-        this[key] = value
+    if (unitDataFieldNames == null) {
+      let names = []
+      foreach (key, value in this)
+        if (!isFunction(value) && !unitPackedFieldNames.contains(key))
+          names.append(key)
+      unitDataFieldNames = freeze(names)
+    }
+    foreach (key in unitDataFieldNames)
+      if (key in unit)
+        this[key] = unit[key]
     if (this.rareFields != null)
       this.rareFields = { ...this.rareFields }
     this.expClass = getUnitClassTypeByExpClass(this.expClass.getExpClass())
@@ -351,7 +357,7 @@ local Unit = class {
         type = weaponsItem.spare
         cost = uWpCost?.spare.value ?? 0
         image = getWeaponImage(this.esUnitType, spareBlk, uWpCost?.spare)
-        animation = spareBlk && (spareBlk % "animationByUnit")
+        animation = spareBlk && spareBlk.getAllByName("animationByUnit")
           .findvalue((@(anim) anim.unitType == this.esUnitType).bindenv(this))?.src
       }
       if (uWpCost?.spare.costGold != null)
@@ -404,7 +410,7 @@ local Unit = class {
     this.futureReqAirDesc = shopUnitBlk?.futureReqAirDesc
     this.group = unitGroupName
     if ("fakeReqUnitType" in shopUnitBlk)
-      this.fakeReqUnits = shopUnitBlk % "fakeReqUnitType"
+      this.fakeReqUnits = shopUnitBlk.getAllByName("fakeReqUnitType")
 
     this.showOnlyWhenAvailableForPurchase = shopUnitBlk?.showOnlyWhenAvailableForPurchase ?? false
 
@@ -738,7 +744,18 @@ local Unit = class {
     if (!this.hasWeaponSlots || !hasFeature("WeaponryCustomPresets"))
       return this.weapons
 
-    return [].extend(this.weapons, getWeaponryCustomPresets(this))
+    let customPresets = getWeaponryCustomPresets(this)
+    if (!this.isHuman())
+      return [].extend(this.weapons, customPresets)
+
+    let res = []
+    foreach (preset in getModsWndPresets(this)) {
+      let weapon = customPresets.findvalue(@(p) p.name == preset.name)
+        ?? this.weapons.findvalue(@(w) w.name == preset.name)
+      if (weapon != null)
+        res.append(weapon)
+    }
+    return res
   }
 
   function getModifications() {

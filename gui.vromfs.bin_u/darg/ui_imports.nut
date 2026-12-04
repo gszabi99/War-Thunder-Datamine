@@ -19,15 +19,15 @@ let log = logLib([
 ])
 
 let logs = {
-  dlog = log.dlog 
+  dlog = log.dlog
   log = log.log
-  log_for_user = log.dlog 
-  dlogsplit = log.dlogsplit 
+  log_for_user = log.dlog
+  dlogsplit = log.dlogsplit
   vlog = log.vlog
   console_print = log.console_print
   logerr = log.logerr
   wlog = log.wlog
-  wdlog = log.wdlog 
+  wdlog = log.wdlog
 }
 
 let frpExtras = {

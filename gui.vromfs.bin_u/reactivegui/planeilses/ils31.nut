@@ -1102,7 +1102,7 @@ let laserMode = @(is_cn) function() {
 let atgmLaunchPermitted = @(is_cn) function() {
   return {
     watch = [IsInsideLaunchZoneYawPitch, IsInsideLaunchZoneDist, enableSu25tAddons]
-    size = flex()
+    size = FLEX
     children = !enableSu25tAddons.get() && IsInsideLaunchZoneYawPitch.get() && IsInsideLaunchZoneDist.get() ?
       @() {
         watch = IlsColor
@@ -1182,7 +1182,7 @@ let bombingStabMark = @(){
 }
 
 let su25tAddons = @() {
-  size = flex()
+  size = FLEX
   children = [
     targetDistanceText,
     opticsLimitWarning,

@@ -21,7 +21,7 @@ register_gui_handler("QiHandlerByCountries", class (QiHandlerBase) {
   visibleCountrySets = null
 
   function initTimer() {
-    base.initTimer()
+    QiHandlerBase.initTimer.call(this)
     this.scene.findObject("wait_time_block").show(this.hasTimerText)
   }
 

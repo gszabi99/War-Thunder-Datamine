@@ -24,7 +24,7 @@ function updateDownloadableSkins(unitName, skinType) {
     && hasFeature("EnableLiveSkins")) {
     let marketSkinsBlk = DataBlock()
     marketSkinsBlk.load("config/skins_market.blk")
-    let blkList = marketSkinsBlk % unitName
+    let blkList = marketSkinsBlk.getAllByName(unitName)
     let skinBlks = blkList.filter(@(blk) (blk?.marketplaceItemdefId instanceof Integer)
       && (blk?.reqFeature == null || hasFeature(blk.reqFeature))
       && (blk?.hideFeature == null || !hasFeature(blk.hideFeature)))

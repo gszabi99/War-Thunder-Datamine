@@ -2,7 +2,7 @@
   "explMats": {
     "default": {
       "shader": "explosion_patch",
-      "normalMap": "explosion_patch_rocks_n",
+      "normalMap": "",
       "clipmap_colorMap": "explosion_patch_ground_c",
       "clipmap_normalMap": "explosion_patch_ground_n",
       "clipmap_materialMap": "explosion_patch_ground_mat",
@@ -257,11 +257,226 @@
         }
       }
     },
+    "ice": {
+      "shader": "explosion_patch",
+      "normalMap": "explosion_patch_rocks_n",
+      "clipmap_colorMap": "explosion_patch_ground_c",
+      "clipmap_normalMap": "explosion_patch_ground_n",
+      "clipmap_materialMap": "explosion_patch_ground_mat",
+      "rendinst_normalMap": "explosion_patch_ps_n",
+      "rendinst_colorMap": "explosion_patch_ps_c",
+      "rendinst_materialMap": "explosion_patch_ps_m",
+      "land_normalMap": "explosion_patch_environment_b_n",
+      "land_colorMap": "",
+      "land_materialMap": "explosion_patch_environment_b_m",
+      "rendinstProps": {
+        "kinetic_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "kinetic_non_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "explosive_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "explosive_non_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "kinetic_sabot_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "kinetic_sabot_non_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "heat_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "heat_non_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "kinetic_discard_sabot_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        },
+        "kinetic_discard_sabot_non_penetration": {
+          "tc": [
+            0.75,
+            0.75,
+            1.0,
+            1.0
+          ],
+          "sizeScale": 0.8,
+          "randomCount": 1
+        }
+      },
+      "landProps": {
+        "kinetic_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "kinetic_non_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "explosive_penetration": {
+          "tc": [
+            0.25,
+            0.0,
+            0.5,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "explosive_non_penetration": {
+          "tc": [
+            0.25,
+            0.0,
+            0.5,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "kinetic_sabot_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "kinetic_sabot_non_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "heat_penetration": {
+          "tc": [
+            0.25,
+            0.0,
+            0.5,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "heat_non_penetration": {
+          "tc": [
+            0.25,
+            0.0,
+            0.5,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "kinetic_discard_sabot_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        },
+        "kinetic_discard_sabot_non_penetration": {
+          "tc": [
+            0.0,
+            0.0,
+            0.25,
+            0.5
+          ],
+          "sizeScale": 0.7,
+          "randomCount": 1
+        }
+      }
+    },
     "bricks_red": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -563,7 +778,7 @@
     },
     "glass_small": {
       "shader": "explosion_patch",
-      "normalMap": "explosion_patch_rocks_n",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -1289,9 +1504,7 @@
     },
     "stone": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -1420,9 +1633,7 @@
     },
     "concrete": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -2972,9 +3183,7 @@
     },
     "stone_grey": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -3103,9 +3312,7 @@
     },
     "stone_white": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -3234,9 +3441,7 @@
     },
     "stone_biege": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_b_n",
       "rendinst_colorMap": "explosion_patch_environment_b_c",
       "rendinst_materialMap": "explosion_patch_environment_b_m",
@@ -3365,9 +3570,7 @@
     },
     "sandbag_grey": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -3497,9 +3700,7 @@
     },
     "sandbag_biege": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -3629,9 +3830,7 @@
     },
     "soil_brown": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -3760,9 +3959,7 @@
     },
     "soil_sand": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -3891,9 +4088,7 @@
     },
     "wood_solid": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -4022,9 +4217,7 @@
     },
     "ceramic": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -4153,9 +4346,7 @@
     },
     "rubber_ri": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_ps_n",
       "rendinst_colorMap": "explosion_patch_ps_c",
       "rendinst_materialMap": "explosion_patch_ps_m",
@@ -4296,9 +4487,7 @@
     },
     "paper": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -4427,9 +4616,7 @@
     },
     "plastic": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_environment_n",
       "rendinst_colorMap": "explosion_patch_environment_c",
       "rendinst_materialMap": "explosion_patch_environment_m",
@@ -4558,9 +4745,7 @@
     },
     "steel_thin": {
       "shader": "explosion_patch_color",
-      "normalMap": "explosion_patch_ps_n",
-      "colorMap": "explosion_patch_ps_c",
-      "materialParamsMap": "explosion_patch_ps_m",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_ps_n",
       "rendinst_colorMap": "explosion_patch_ps_c",
       "rendinst_materialMap": "explosion_patch_ps_m",
@@ -4689,7 +4874,7 @@
     },
     "glass_car": {
       "shader": "explosion_patch",
-      "normalMap": "explosion_patch_rocks_n",
+      "normalMap": "",
       "rendinst_normalMap": "explosion_patch_ps_n",
       "rendinst_colorMap": "explosion_patch_ps_c",
       "rendinst_materialMap": "explosion_patch_ps_m",

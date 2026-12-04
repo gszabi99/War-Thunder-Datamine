@@ -13,10 +13,10 @@ let fakeUnitConfig = {
 
 function genFakeUnitRanges(airBlk, country) {
   let ranges = []
-  let fakeReqUnitsType = airBlk % "fakeReqUnitType"
-  let fakeReqUnitsImage = airBlk % "fakeReqUnitImage"
-  let fakeReqUnitsRank = airBlk % "fakeReqUnitRank"
-  let fakeReqUnitsPosXY = airBlk % "fakeReqUnitPosXY"
+  let fakeReqUnitsType = airBlk.getAllByName("fakeReqUnitType")
+  let fakeReqUnitsImage = airBlk.getAllByName("fakeReqUnitImage")
+  let fakeReqUnitsRank = airBlk.getAllByName("fakeReqUnitRank")
+  let fakeReqUnitsPosXY = airBlk.getAllByName("fakeReqUnitPosXY")
   foreach (idx, unitType in fakeReqUnitsType) {
     let range = []
     let fakeUnitParams = fakeUnitConfig.__merge({

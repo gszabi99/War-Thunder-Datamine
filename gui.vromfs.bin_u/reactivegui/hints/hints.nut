@@ -5,11 +5,45 @@ from "%rGui/globals/ui_library.nut" import *
 
 
 
+
+
 let hintsCache = {} 
+let hintRequests = {} 
 let pendingRequests = {} 
+let mountedHints = {} 
+
+function sendRequest(request) {
+  pendingRequests[request.key] <- request
+  eventbus_send("hints.requestConfig", request)
+}
+
+function addCacheEntry(request, cfgWatched) {
+  hintsCache[request.key] <- cfgWatched
+  hintRequests[request.key] <- request
+  sendRequest(request)
+  return cfgWatched
+}
+
+function onHintAttach(request, cfgWatched) {
+  let { key } = request
+  mountedHints[key] <- (mountedHints?[key] ?? 0) + 1
+  
+  if (key not in hintsCache)
+    addCacheEntry(request, cfgWatched)
+}
+
+function onHintDetach(key) {
+  let count = (mountedHints?[key] ?? 1) - 1
+  if (count > 0) {
+    mountedHints[key] = count
+    return
+  }
+  foreach (list in [mountedHints, hintsCache, hintRequests, pendingRequests])
+    list.$rawdelete(key)
+}
 
 eventbus_subscribe("hints.configResponse", function(msg) {
-  pendingRequests.rawdelete(msg.key)
+  pendingRequests.$rawdelete(msg.key)
   let cfg = hintsCache?[msg.key]
   if (cfg != null)
     cfg.set({ rows = msg.rows })
@@ -22,22 +56,28 @@ eventbus_subscribe("hints.providerReady", function(_) {
     eventbus_send("hints.requestConfig", req)
 })
 
-local function mkHintComponent(cfgWatched, override, addChildren) {
-  let onAttach = override?.onAttach
+local function mkHintComponent(request, cfgWatched, override, addChildren) {
+  let { onAttach = null } = override
+  let sliceOverride = onAttach == null ? override : override.filter(@(_, field) field != "onAttach")
+  
+  let { key } = request
+  let onHintElemAttach = @() onHintAttach(request, cfgWatched)
+  let onHintElemDetach = @() onHintDetach(key)
   return function() {
     let rows = cfgWatched.get()?.rows ?? []
-    let children = rows.map(@(hint) hintTags(hint.slices, override, addChildren))
+    let children = rows.map(@(hint) hintTags(hint.slices, sliceOverride, addChildren))
       .filter(@(hint) hint != null)
     
     
-    if (children.len() == 0)
-      return { watch = cfgWatched, children = override?.fallback }
     return {
+      key
       watch = cfgWatched
-      children = {
+      onAttach = onHintElemAttach
+      onDetach = onHintElemDetach
+      children = children.len() == 0 ? override?.fallback : {
         flow = FLOW_VERTICAL
         valign = ALIGN_CENTER
-        halign = ALIGN_CENTER
+        halign = override?.halign ?? ALIGN_CENTER
         children
         onAttach
       }
@@ -49,23 +89,32 @@ function getHintContent(hintString, override = {}, addChildren = []) {
   
   
   
+  
   let skipDeviceIds = (override?.skipDeviceIds ?? {}).keys().sort()
+  let mouseAimMode = override?.mouseAimHelpersMode
+  let isWrapInRowAllowed = override?.wrapWidth != null
+  let showShortcutsNameIfNotAssign = override?.showShortcutsNameIfNotAssign ?? false
   
   
-  let cacheString = skipDeviceIds.reduce(@(res, id) $"{res};{id}", $"{hintString.len()}:{hintString}")
-  if (cacheString not in hintsCache) {
-    hintsCache[cacheString] <- Watched(null)
-    
-    let request = { key = cacheString, text = hintString, skipDeviceIds }
-    pendingRequests[cacheString] <- request
-    eventbus_send("hints.requestConfig", request)
-  }
-  return mkHintComponent(hintsCache[cacheString], override, addChildren)
+  let flags = $"{isWrapInRowAllowed ? "w" : ""}{showShortcutsNameIfNotAssign ? "n" : ""}"
+  let cacheString = skipDeviceIds.reduce(@(res, id) $"{res};{id}",
+    $"{flags}{mouseAimMode == null ? "" : $"m{mouseAimMode}:"}{hintString.len()}:{hintString}")
+  
+  let request = hintRequests?[cacheString] ?? { key = cacheString, text = hintString, skipDeviceIds,
+    showKeyBoardShortcutsForMouseAim = mouseAimMode != null, isWrapInRowAllowed, showShortcutsNameIfNotAssign }
+  let cfgWatched = hintsCache?[cacheString] ?? addCacheEntry(request, Watched(null))
+  return mkHintComponent(request, cfgWatched, override, addChildren)
 }
 
-eventbus_subscribe("controlsChanged", function(_) {
-  hintsCache.clear()
-  pendingRequests.clear()
-})
+
+function refreshHints(_) {
+  pendingRequests.__update(hintRequests)
+  foreach (req in hintRequests)
+    eventbus_send("hints.requestConfig", req)
+}
+
+eventbus_subscribe("controlsChanged", refreshHints)
+
+eventbus_subscribe("recalculateTeamColors", refreshHints)
 
 return getHintContent

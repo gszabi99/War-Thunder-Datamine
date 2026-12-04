@@ -213,7 +213,7 @@ tdiv {
         width:t='pw'
         padding-x:t='16@sf/@pf'
         total='yes'
-        even:t='<<isTotalRatingRowEven>>'
+        <<#isTotalRatingRowEven>>even:t='yes'<</isTotalRatingRowEven>>
 
         text {
           valign:t='center'

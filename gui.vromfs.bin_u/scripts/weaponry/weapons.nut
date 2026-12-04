@@ -20,7 +20,7 @@ from "%scripts/weaponry/modificationInfo.nut" import canBuyMod, canResearchMod, 
 from "%scripts/unit/unitWeaponryInfo.nut" import isUnitHaveSecondaryWeapons
 from "%scripts/weaponry/itemInfo.nut" import getItemAmount, getItemCost, getAllModsCost, getByCurBundle, getItemStatusTbl, isCanBeDisabled, isModInResearch
   , getBundleCurItem, canResearchItem
-from "%scripts/weaponry/weaponryDescription.nut" import getModItemName, getReqModElements, getBulletsListHeader
+from "%scripts/weaponry/weaponryDescription.nut" import getReqModElements, getBulletsListHeader
 from "%scripts/weaponry/weaponryVisual.nut" import updateModItem, createModItem, createModBundle, createModItemLayout, isMrankLockedCardItem
 from "%scripts/weaponry/bulletsInfo.nut" import isBullets, getBulletsList, setUnitLastBullets, getBulletGroupIndex, getBulletsItemsList, isWeaponTierAvailable, getModificationName, isMrankLockCardType
   , getLastFakeBulletsIndex, isBulletsGroupActiveByMod, isPairBulletsGroup
@@ -51,7 +51,6 @@ from "%scripts/unit/unitMrankSelectionState.nut" import setSelectedUnitAddMrank,
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/crew/crew.nut" import getCrewUnit
-from "%scripts/discounts/discountUtils.nut" import showAirDiscount
 from "%scripts/crew/crewInfo.nut" import getCrewByAir
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/unit/unitActions.nut" import flushExcessExpToModule
@@ -62,11 +61,10 @@ from "%scripts/researches/researchActions.nut" import checkNonApprovedResearches
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "%scripts/weaponry/weaponryTypes.nut" import getWeaponryGroupHeader
-from "%scripts/weaponry/infantryWeapons.nut" import getWeaponsForInfantryUnit, createEmptyWeaponSlot, getPresetCompositionByName, getSoldiersWeaponsListForPreset, createCustomInfantryPreset, createEmptyInfantryPreset, isEmptyPresetAlreadyExist
-  , getPresetSpecialWeapons, getSoldiersCount, getWeaponDataByWeaponInfo
+from "%scripts/weaponry/infantryWeapons.nut" import getWeaponsForInfantryUnit, createEmptyWeaponSlot, getModsWndPresets
 from "%scripts/weaponry/infantryArmor.nut" import getUnitArmorData, getAppliedArmorForUnit
-from "%scripts/unit/unitWeaponryCustomPresets.nut" import addCustomPreset, deleteCustomPreset
-from "%scripts/weaponry/weaponryPresets.nut" import isCustomPreset, EMPTY_PRESET_NAME, INF_VIEW_SIZE_MULTIPLIER
+from "%scripts/unit/unitWeaponryCustomPresets.nut" import addCustomPreset
+from "%scripts/weaponry/weaponryPresets.nut" import createNameCustomPreset, INF_PRESETS_MAX_COUNT, INF_MAX_SOLDIERS_COUNT, CUSTOM_PRESET_PREFIX
 from "%scripts/unit/unitChecks.nut" import checkSecondaryWeaponModsRecount, updateUnitAfterSwitchMod
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%sqstd/underscore.nut" import deep_clone
@@ -205,13 +203,12 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
   offsetCoordsForSecondaryWeapons = null
 
   openedWeaponDropDownsCount = 0
-  needToKeepDropDown = false
 
   function initScreen() {
     this.setResearchManually = !this.researchMode
     this.mainModsObj = this.scene.findObject("main_modifications")
 
-    this.unitSlotCellHeight = to_pixels("1@slot_height+2@slot_vert_pad")
+    this.unitSlotCellHeight = to_pixels("1@modItemHeight+2@slot_vert_pad")
     this.premiumModsHeight = this.unitSlotCellHeight
       + to_pixels($"{this.researchMode ? 2 : 1}@buttonHeight +1@modCellHeight")
 
@@ -274,7 +271,6 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
 
     this.items = []
     this.openedWeaponDropDownsCount = 0
-    this.needToKeepDropDown = false
     this.fillPage()
 
     if (isUnitInSlotbar(this.air) && !check_aircraft_tags(this.air.tags, ["bomberview"]))
@@ -286,55 +282,28 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     this.updateWindowTitle()
   }
 
-  function addCustomPresetImpl(preset) {
-    let unitName = this.airName
-    function callback() {
-      setLastWeapon(unitName, preset.name)
-    }
-    addCustomPreset(this.air, preset, callback)
-  }
-
-  function changeWeaponForSoldier(weaponItem) {
-    local currentPreset = getPresetCompositionByName(this.air, getLastWeapon(this.airName))
-    if (!currentPreset)
+  function changeWeaponForPreset(weaponItem) {
+    let { presetIdx, name, slot } = weaponItem
+    let preset = getModsWndPresets(this.air)?[presetIdx]
+    if (!preset)
       return
 
-    let { soldierId, name, slot } = weaponItem
-
-    
-    let { specialWeaponsBySoldier, nonUniqeBysoldier } = getSoldiersWeaponsListForPreset(currentPreset)
-    if (slot == infantryWeaponsSlotIdx.special && specialWeaponsBySoldier?[soldierId] == name)
+    let weapons = deep_clone(preset.weapons)
+    let weaponToChange = weapons.findvalue(@(w) w.slot == slot)
+    if (weaponToChange?.name == name)
       return
-    if (slot == infantryWeaponsSlotIdx.nonUniqe && nonUniqeBysoldier?[soldierId] == name)
-      return
+    if (weaponToChange == null)
+      weapons.append({ name, slot })
+    else
+      weaponToChange.name = name
 
-    if (!isCustomPreset(currentPreset))
-      currentPreset = createCustomInfantryPreset(this.air, currentPreset)
-
-    let soldierToChange = currentPreset.soldiers[soldierId]
-
-    let modifyIdx = soldierToChange.weapons.findindex(@(w) w.slot == slot)
-    if (modifyIdx == null) {
-      soldierToChange.weapons.append({ name, slot })
-    }
-    else {
-      let { minCount, addCurrCount } = getSoldiersCount(this.air, this.curEdiff)
-      let availableSoldiersCount = minCount + addCurrCount
-      let presetSpecialWeapons = getPresetSpecialWeapons(currentPreset, availableSoldiersCount)
-      let oldWeaponName = soldierToChange.weapons[modifyIdx].name
-      soldierToChange.weapons[modifyIdx].name = name
-
-      let soldierIdWithSameSpecialWeapon = presetSpecialWeapons?[name]
-      if (soldierIdWithSameSpecialWeapon != null) {
-        let sameSpecialWeapon = currentPreset.soldiers[soldierIdWithSameSpecialWeapon].weapons.findvalue(@(w) w.slot == slot)
-        if (sameSpecialWeapon) {
-          sameSpecialWeapon.name = oldWeaponName
-        }
-      }
-    }
-
-    this.needToKeepDropDown = true
-    this.addCustomPresetImpl(currentPreset)
+    addCustomPreset(this.air,
+      { name = $"{CUSTOM_PRESET_PREFIX}{presetIdx}",
+        soldiers = array(INF_MAX_SOLDIERS_COUNT).map(@(_, index) {
+          index
+          weapons = index == 0 ? weapons : weapons.map(@(w) { name = "", slot = w.slot })
+        }) },
+      preset.name)
   }
 
   function changeArmorForSoldier(armorItem) {
@@ -357,8 +326,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
   }
 
   
-  
-  function updateSelectedItemInBundle(item, presetSpecialWeapons = null) {
+  function updateSelectedItemInBundle(item) {
     let bundle = item.type == weaponsItem.infantryWeapon ? this.getWeaponBundle(item)
       : this.getItemBundle(item)
     if (!bundle)
@@ -366,21 +334,9 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     foreach(bundleItem in bundle.itemsList) {
       let selected = bundleItem.name == item.name
       bundleItem.selected <- selected
-
-      local visualDisabled = false
-      if (presetSpecialWeapons) {
-        if (bundleItem.slot == infantryWeaponsSlotIdx.special)
-          visualDisabled = presetSpecialWeapons?[bundleItem.name] != null
-            && presetSpecialWeapons[bundleItem.name] != bundleItem.soldierId
-        bundleItem.visualDisabled <- visualDisabled
-      }
-
       let bItem = this.items?[bundleItem.guiPosIdx]
-      if (bItem && bItem?.name == bundleItem.name) {
+      if (bItem && bItem?.name == bundleItem.name)
         bItem.selected <- selected
-        if (presetSpecialWeapons)
-          bItem.visualDisabled <- visualDisabled
-      }
     }
   }
 
@@ -411,8 +367,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
 
   function getHumanWeaponsColumnsCount() {
     return (getUnitArmorData(this.air).len() > 0 ? 1 : 0)
-      + getSoldiersCount(this.air, this.curEdiff).maxCount
-      + (isUnitHaveSecondaryWeapons(this.air) ? 1 : 0)
+      + INF_PRESETS_MAX_COUNT
   }
 
   function getWeaponsColumnsCount() {
@@ -508,8 +463,9 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     showObjById("close_alt_btn", this.isHeaderHidden && !this.researchMode, this.scene)
     showObjById("weaponry_close_btn", !this.isHeaderHidden && !this.researchMode, this.scene)
 
-    let researchModeImgObj = this.scene.findObject("researchMode_image_block")
-    researchModeImgObj["pos"] = this.isHeaderHidden ? researchModeImgObj["posWithoutHeader"] : "0,0"
+    this.scene.findObject("researchMode_image_block")["top"] = this.isHeaderHidden
+      ? "0"
+      : "1@frameTopPadding"
 
     this.scene.findObject("overflow-div")["top"] = this.isHeaderHidden ? "-1@frameHeaderHeight" : "0"
 
@@ -707,13 +663,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
   function onEventSlotbarPresetLoaded(_params) { this.onSlotbarSelect() }
   function onEventCrewsListChanged(_params) { this.onSlotbarSelect() }
 
-  function createEmptyPresetItem() {
-    return { name = EMPTY_PRESET_NAME }
-  }
-
   function forceCloseDropDownBackdrop() {
-    if (this.needToKeepDropDown)
-      return
     this.openedWeaponDropDownsCount = 0
     showObjById("dropdown-backdrop", false, this.scene)
   }
@@ -747,56 +697,27 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
         w.selected <- w.name == lastWeapon
         return w
       })
-    if (this.air.isHuman())
-      secondaryWeapons.append(this.createEmptyPresetItem())
     this.updateBundleCompositionForPreset(selectorBundleIdx, secondaryWeapons)
     let { offsetX, offsetY } = this.offsetCoordsForSecondaryWeapons
     if (secondaryWeapons.len())
       this.createBundle(secondaryWeapons, weaponsItem.weapon, 0, this.mainModsObj, offsetX, offsetY)
   }
 
-  
-  function updateWeaponBundlesForSelectedPreset() {
-    let currentPreset = getPresetCompositionByName(this.air, this.lastWeapon)
-    if (!currentPreset)
+  function updateWeaponBundlesForPreset(presetIdx) {
+    let preset = getModsWndPresets(this.air)?[presetIdx]
+    if (!preset)
       return
 
-    let { minCount, addCurrCount } = getSoldiersCount(this.air, this.curEdiff)
-    let availableSoldiersCount = minCount + addCurrCount
-    let presetSpecialWeapons = getPresetSpecialWeapons(currentPreset, availableSoldiersCount)
-
-    foreach (soldier in currentPreset.soldiers) {
-      let soldierIndex = soldier.index
-      if (soldierIndex >= availableSoldiersCount)
-        break
-      foreach (weapon in soldier.weapons) {
-        let weaponItem = this.items.findvalue(@(i) i.name == weapon.name
-          && i?.soldierId == soldierIndex
-          && i?.slot == weapon.slot)
-        if (!weaponItem)
-          continue
-        this.updateSelectedItemInBundle(weaponItem, presetSpecialWeapons)
-      }
-    }
-    let disabledWeaponItems = this.items.filter(@(i) i?.disabledWeaponItem)
-    foreach (disabledItem in disabledWeaponItems) {
-      let { soldierId, slot } = disabledItem
-      let newDisabledWeapon = currentPreset.soldiers?[soldierId].weapons.findvalue(@(w) w.slot == slot)
-      if (!newDisabledWeapon)
-        continue
-      
-      let { name, image = "" } = getWeaponDataByWeaponInfo(this.air, newDisabledWeapon) ?? createEmptyWeaponSlot(slot)
-      disabledItem.name = name
-      disabledItem.image = image
+    foreach (weapon in preset.weapons) {
+      let weaponItem = this.items.findvalue(@(i) i.name == weapon.name
+        && i?.presetIdx == presetIdx
+        && i?.slot == weapon.slot)
+      if (weaponItem)
+        this.updateSelectedItemInBundle(weaponItem)
     }
   }
 
-  function onEventUnitWeaponChanged(params = {}) {
-    let { weaponName = "" } = params
-    if (this.getPresetsSelectorBundleIdx() && weaponName != this.lastWeapon) {
-      this.lastWeapon = getLastWeapon(this.airName)
-      this.updateWeaponBundlesForSelectedPreset()
-    }
+  function onEventUnitWeaponChanged(_params = {}) {
     this.updateAllItems()
 
     if (!isUnitHaveSecondaryWeapons(this.air) || !needSecondaryWeaponsWnd(this.air))
@@ -822,7 +743,15 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     if (unitName != this.airName)
       return
 
-    this.updateWeaponBundlesForSelectedPreset()
+    if (this.air.isHuman()) {
+      let presetIdx = getModsWndPresets(this.air).findindex(@(p) p.name == presetId)
+      if (presetIdx != null) {
+        this.updateWeaponBundlesForPreset(presetIdx)
+        this.updateAllItems()
+      }
+      return
+    }
+
     this.rebuildSecondaryWeaponsSelector()
     if (presetId == this.lastWeapon)
       this.updateAllItems()
@@ -830,15 +759,10 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
 
   function onEventCustomPresetRemoved(params) {
     let { unitName } = params
-    if (unitName != this.airName)
+    if (unitName != this.airName || this.air.isHuman())
       return
 
     this.rebuildSecondaryWeaponsSelector()
-
-    if (this.getPresetsSelectorBundleIdx()) {
-      this.lastWeapon = getLastWeapon(this.airName)
-      this.updateWeaponBundlesForSelectedPreset()
-    }
     this.updateAllItems()
   }
 
@@ -944,7 +868,6 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
         cellSizeObj = this.scene.findObject("cell_size")
         curEdiff = this.getCurrentEdiff()
         supportUnitName
-        bundleItemsSizeMult = this.air.isHuman() && itemsType == weaponsItem.weapon ? INF_VIEW_SIZE_MULTIPLIER : 1
       })
   }
 
@@ -969,8 +892,6 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
       visualItem = getBundleCurItem(this.air, item) || visualItem
     if (isBullets(visualItem))
       isVisualDisabled = !isBulletsGroupActiveByMod(this.air, visualItem)
-    else if (item?.visualDisabled != null)
-      isVisualDisabled = item.visualDisabled
 
     let isBundle = item.type == weaponsItem.bundle
     let actionBtnText = isBundle && showConsoleButtons.get() ? loc("mainmenu/btnAirGroupOpen")
@@ -1549,38 +1470,18 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     return unit.getModifications().filter(isModClassExpendable)
   }
 
-  function getModifiedSoldierWeaponsArray(weaponsArray, currSoldiertWeapon, slotIdx, index, presetSpecialWeapons = {}) {
+  function getModifiedSoldierWeaponsArray(weaponsArray, currSoldiertWeapon, slotIdx, presetIdx) {
+    let emptySlot = createEmptyWeaponSlot(slotIdx)
+    let selectedName = weaponsArray.findvalue(@(w) w.name == currSoldiertWeapon?.name)?.name ?? emptySlot.name
     let modifiedWeaponsArray = deep_clone(weaponsArray)
-      .append(createEmptyWeaponSlot(slotIdx))
-      .map(function(sw, idx) {
-        if (!currSoldiertWeapon && idx == 0)
-          sw.selected <- true
-        if (!!currSoldiertWeapon && sw?.name == currSoldiertWeapon.name)
-          sw.selected <- true
-        sw.soldierId <- index
+      .append(emptySlot)
+      .map(function(sw) {
+        sw.selected <- sw.name == selectedName
+        sw.presetIdx <- presetIdx
         sw.customNameText <- loc($"weapons/{sw.name}")
-        sw.visualDisabled <- presetSpecialWeapons?[sw.name] != null && presetSpecialWeapons[sw.name] != index
         return sw
       })
     return modifiedWeaponsArray
-  }
-
-  function getDisabledWeaponForSoldier(weaponItem, soldierId) {
-    let { slot, name, image ="" } = weaponItem
-    let disabledWeaponItem = {
-      slot
-      name
-      soldierId
-      amount = 0
-      selected = false
-      visualDisabled = true
-      type = weaponsItem.infantryWeapon
-      image
-      customNameText = ""
-      hideNameTextAndCenterIcon = true
-      disabledWeaponItem = true
-    }
-    return disabledWeaponItem
   }
 
   function getModifiedArmorsArray(armorArray) {
@@ -1633,55 +1534,37 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     }
 
     
-    let currentPreset = getPresetCompositionByName(this.air, getLastWeapon(this.airName))
-    if (currentPreset) {
+    if (this.air.isHuman()) {
       let { specialWeapons, nonUniqe } = getWeaponsForInfantryUnit(this.air)
-      let { minCount, maxCount, addCurrCount } = getSoldiersCount(this.air, this.curEdiff)
-      let availableSoldiersCount = minCount + addCurrCount
-      let presetSpecialWeapons = getPresetSpecialWeapons(currentPreset, availableSoldiersCount)
-      for (local i = 0; i < currentPreset.soldiers.len(); i++) {
-        if (i >= maxCount)
-          break
+      let presets = getModsWndPresets(this.air)
+      for (local i = 0; i < INF_PRESETS_MAX_COUNT; i++) {
+        let { weapons } = presets[i]
 
-        let { index, weapons } = currentPreset.soldiers[i]
-
-        let currSoldierSpecWeapon = weapons.findvalue(@(w) w.slot == infantryWeaponsSlotIdx.special)
+        let currSpecWeapon = weapons.findvalue(@(w) w.slot == infantryWeaponsSlotIdx.special)
         let specialWeaponsModified = this.getModifiedSoldierWeaponsArray(
-          specialWeapons, currSoldierSpecWeapon, infantryWeaponsSlotIdx.special, index, presetSpecialWeapons)
-        if (i >= availableSoldiersCount) {
-          let currSelectedSpecWeapon = specialWeaponsModified.findvalue(@(w) w?.selected) ?? createEmptyWeaponSlot(infantryWeaponsSlotIdx.special)
-          this.createItem(this.getDisabledWeaponForSoldier(currSelectedSpecWeapon, index), weaponsItem.infantryWeapon, this.mainModsObj, offsetX, offsetY, 0.5)
-        }
-        else
-          this.createBundle(specialWeaponsModified, weaponsItem.infantryWeapon, 0, this.mainModsObj, offsetX, offsetY)
+          specialWeapons, currSpecWeapon, infantryWeaponsSlotIdx.special, i)
+        this.createBundle(specialWeaponsModified, weaponsItem.infantryWeapon, 0, this.mainModsObj, offsetX, offsetY)
         offsetX+=0.5
 
-        let currSoldierNonUniqWeapon = weapons.findvalue(@(w) w.slot == infantryWeaponsSlotIdx.nonUniqe)
+        let currNonUniqWeapon = weapons.findvalue(@(w) w.slot == infantryWeaponsSlotIdx.nonUniqe)
         let nonUniqWeaponsModified = this.getModifiedSoldierWeaponsArray(
-          nonUniqe,  currSoldierNonUniqWeapon, infantryWeaponsSlotIdx.nonUniqe, index)
-        if (i >= availableSoldiersCount) {
-          let currSelectedNonUniqeWeapon = nonUniqWeaponsModified.findvalue(@(w) w?.selected) ?? createEmptyWeaponSlot(infantryWeaponsSlotIdx.nonUniqe)
-          this.createItem(this.getDisabledWeaponForSoldier(currSelectedNonUniqeWeapon, index), weaponsItem.infantryWeapon, this.mainModsObj, offsetX, offsetY, 0.5)
-        }
-        else
-          this.createBundle(nonUniqWeaponsModified, weaponsItem.infantryWeapon, 0, this.mainModsObj, offsetX, offsetY)
+          nonUniqe, currNonUniqWeapon, infantryWeaponsSlotIdx.nonUniqe, i)
+        this.createBundle(nonUniqWeaponsModified, weaponsItem.infantryWeapon, 0, this.mainModsObj, offsetX, offsetY)
         offsetX+=0.5
 
-        local soldierName = $"{loc("infantry/squad/member")} {index + 1}"
-        if (i >= availableSoldiersCount)
-          soldierName = "".concat(soldierName, loc("ui/parentheses/space", { text = loc("infantry/squad/member_inactive") }))
-        columnsList.append(this.getWeaponsColumnData(soldierName))
+        columnsList.append(this.getWeaponsColumnData(createNameCustomPreset(i)))
       }
     }
 
-    
-    if (isUnitHaveSecondaryWeapons(this.air)) {
+    let hasSecondaryWeapons = isUnitHaveSecondaryWeapons(this.air)
+    if (hasSecondaryWeapons) {
       this.lastWeapon = validateLastWeapon(this.airName) 
-      let secondaryWeapons = getSecondaryWeaponsList(this.air)
-      if (this.air.isHuman())
-        secondaryWeapons.append(this.createEmptyPresetItem())
-
       log($"initial set lastWeapon {this.lastWeapon}")
+    }
+
+    
+    if (hasSecondaryWeapons && !this.air.isHuman()) {
+      let secondaryWeapons = getSecondaryWeaponsList(this.air)
       if (needSecondaryWeaponsWnd(this.air)) {
         let selWeapon = secondaryWeapons.findvalue((@(w) w.name == this.lastWeapon).bindenv(this))
           ?? secondaryWeapons?[0]
@@ -1767,7 +1650,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
           if (item?.slot == searchWeapon.slot &&
             item.name == searchWeapon.name &&
             item.type == searchWeapon.type &&
-            item?.soldierId == searchWeapon.soldierId)
+            item?.presetIdx == searchWeapon.presetIdx)
               return bundle
     return null
   }
@@ -1831,16 +1714,6 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     this.onModAction(obj, true, true)
   }
 
-  function onPresetDeleteBtn(obj) {
-    let idx = this.getItemIdxByObj(obj)
-    if (idx < 0)
-      return
-    let item = this.items[idx]
-    let secondaryWeapons = getSecondaryWeaponsList(this.air)
-    if (secondaryWeapons.findindex(@(w) w.name == item.name) != null)
-      deleteCustomPreset(this.air, item.name)
-  }
-
   function onModCheckboxClick(obj) {
     this.onModAction(obj)
   }
@@ -1896,7 +1769,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
 
     let id = obj?.id
     if (!id || id.len() <= 5 || id.slice(0, 5) != "item_")
-      return base.onStickDropDown(obj, show)
+      return BaseGuiHandlerWT.onStickDropDown.call(this, obj, show)
 
     if (!show) {
       this.curBundleTblObj = null
@@ -2009,7 +1882,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
       return
 
     if (item.type == weaponsItem.infantryWeapon) {
-      this.changeWeaponForSoldier(item)
+      this.changeWeaponForPreset(item)
       return
     }
     if (item.type == weaponsItem.infantryArmor) {
@@ -2018,16 +1891,6 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     }
 
     if (item.type == weaponsItem.weapon) {
-      if (item.name == EMPTY_PRESET_NAME) {
-        if (isEmptyPresetAlreadyExist(this.air)) {
-          showInfoMsgBox(loc($"msgbox/emptyPresetAlreadyExist"))
-          return
-        }
-        let emptyPreset = createEmptyInfantryPreset(this.air)
-        this.needToKeepDropDown = false
-        this.addCustomPresetImpl(emptyPreset)
-        return
-      }
       if (getLastWeapon(this.airName) == item.name || !amount) {
         if (item.cost <= 0)
           return
@@ -2232,7 +2095,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, params)
     this.restoreModTutorialFocus()
   }
 
@@ -2419,7 +2282,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     else if (this.researchMode)
       prepareUnitsForPurchaseMods.addUnit(this.air)
 
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function afterModalDestroy() {
@@ -2728,7 +2591,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     obj.getParent()["order-popup"] = "yes"
     showObjById("dropdown-backdrop", true, this.scene)
 
-    base.onHoverSizeMove(obj)
+    BaseGuiHandlerWT.onHoverSizeMove.call(this, obj)
   }
 
   function onDropDownClose(obj) {
@@ -2762,144 +2625,4 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
       return
     this.onBundleUnHover(hoverSizeObj)
   }
-})
-
-register_gui_handler("MultiplePurchase", class (BaseGuiHandlerWT) {
-  curValue = 0
-  minValue = 0
-  maxValue = 1
-  minUserValue = null
-  maxUserValue = null
-  item = null
-  unit = null
-
-  itemCost = null
-
-  buyFunc = null
-  onExitFunc = null
-  showDiscountFunc = null
-
-  someAction = true
-  scene = null
-  wndType = handlerType.MODAL
-  sceneBlkName = "%gui/multiplePurchase.blk"
-
-  function initScreen() {
-    if (this.minValue >= this.maxValue) {
-      this.goBack()
-      return
-    }
-
-    this.itemCost = getItemCost(this.unit, this.item)
-    let statusTbl = getItemStatusTbl(this.unit, this.item)
-    this.minValue = statusTbl.amount
-    this.maxValue = statusTbl.maxAmount
-    this.minUserValue = statusTbl.amount + 1
-    this.maxUserValue = statusTbl.maxAmount
-
-    this.scene.findObject("item_name_header").setValue(getModItemName(this.unit, this.item))
-
-    this.updateSlider()
-    createModItem($"mod_{this.item.name}", this.unit, this.item, this.item.type, this.scene.findObject("icon"), this, {
-      canShowStatusImage = false
-    })
-
-    let discountType = this.item.type == weaponsItem.spare ? "spare" : (this.item.type == weaponsItem.weapon) ? "weapons" : "mods"
-    showAirDiscount(this.scene.findObject("multPurch_discount"), this.unit.name, discountType, this.item.name, true)
-
-    this.sceneUpdate()
-    move_mouse_on_obj(this.scene.findObject("skillSlider"))
-  }
-
-  function updateSlider() {
-    this.minUserValue = (this.minUserValue == null) ? this.minValue : clamp(this.minUserValue, this.minValue, this.maxValue)
-    this.maxUserValue = (this.maxUserValue == null) ? this.maxValue : clamp(this.maxUserValue, this.minValue, this.maxValue)
-
-    if (this.curValue <= this.minValue) {
-      let balance = get_balance()
-      local maxBuy = this.maxValue - this.minValue
-      if (maxBuy * this.itemCost.gold > balance.gold && balance.gold >= 0)
-        maxBuy = (balance.gold / this.itemCost.gold).tointeger()
-      if (maxBuy * this.itemCost.wp > balance.wp && balance.wp >= 0)
-        maxBuy = (balance.wp / this.itemCost.wp).tointeger()
-      this.curValue = this.itemCost.gold > 0 ? this.minUserValue : this.minValue + max(maxBuy, 1)
-    }
-
-    let sObj = this.scene.findObject("skillSlider")
-    sObj.max = this.maxValue
-
-    let oldObj = this.scene.findObject("oldSkillProgress")
-    oldObj.max = this.maxValue
-
-    let newObj = this.scene.findObject("newSkillProgress")
-    newObj.min = this.minValue
-    newObj.max = this.maxValue
-  }
-
-  function onButtonDec() {
-    this.curValue -= 1
-    this.sceneUpdate()
-  }
-
-  function onButtonInc() {
-    this.curValue += 1
-    this.sceneUpdate()
-  }
-
-  function onButtonMax() {
-    this.curValue = this.maxUserValue
-    this.sceneUpdate()
-  }
-
-  function onProgressChanged(obj) {
-    if (!obj || !this.someAction)
-      return
-
-    local newValue = obj.getValue()
-    if (newValue == this.curValue)
-      return
-
-    if (newValue < this.minUserValue)
-      newValue = this.minUserValue
-
-    let value = clamp(newValue, this.minUserValue, this.maxUserValue)
-
-    this.curValue = value
-    this.sceneUpdate()
-  }
-
-  function updateButtonPriceText() {
-    let buyValue = this.curValue - this.minValue
-    let wpCost = buyValue * this.itemCost.wp
-    let eaCost = buyValue * this.itemCost.gold
-    placePriceTextToButton(this.scene, "item_price", loc("mainmenu/btnBuy"), wpCost, eaCost)
-  }
-
-  function sceneUpdate() {
-    this.scene.findObject("skillSlider").setValue(this.curValue)
-    this.scene.findObject("oldSkillProgress").setValue(this.minValue)
-    this.scene.findObject("newSkillProgress").setValue(this.curValue)
-    let buyValue = this.curValue - this.minValue
-    let buyValueText = buyValue == 0 ? "" : $"+{buyValue}"
-    this.scene.findObject("text_buyingValue").setValue(buyValueText)
-    this.scene.findObject("buttonInc").enable(this.curValue < this.maxUserValue)
-    this.scene.findObject("buttonMax").enable(this.curValue != this.maxUserValue)
-    this.scene.findObject("buttonDec").enable(this.curValue > this.minUserValue)
-    this.updateButtonPriceText()
-  }
-
-  function onBuy(_obj) {
-    if (this.buyFunc)
-      this.buyFunc(this.curValue - this.minValue)
-  }
-
-  function onDestroy() {
-    if (this.onExitFunc)
-      this.onExitFunc()
-  }
-
-  onEventModificationPurchased = @(_p) this.goBack()
-  onEventWeaponPurchased = @(_p) this.goBack()
-  onEventSparePurchased = @(_p) this.goBack()
-  onEventProfileUpdated = @(_p) this.updateButtonPriceText()
 })

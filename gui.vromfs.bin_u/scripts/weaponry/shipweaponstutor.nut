@@ -2,7 +2,6 @@ from "%scripts/tutorials/tutorialActions.nut" import ANY_CLICK
 from "%scripts/weaponry/modificationInfo.nut" import isModMounted
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%scripts/myStats.nut" import getPvpRespawnsOnUnitType, isStatsLoaded, isMeNewbieOnUnitType
-from "%scripts/guiTutorial.nut" import gui_modal_tutor
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
@@ -32,11 +31,10 @@ function getIdsByItemType(itemType, config) {
   return ids
 }
 
-function checkShowShipWeaponsTutor(weaponsHandler, columnsConfig) {
-  if (!weaponsHandler.scene?.isValid())
-    return
 
-  if (!weaponsHandler.unit?.isShipOrBoat())
+
+function checkShowShipWeaponsTutor(unit, columnsConfig, showTutor, selector, getTarget = @(id) id) {
+  if (!unit?.isShipOrBoat())
     return
 
   if (!isProfileReceived.get())
@@ -51,10 +49,10 @@ function checkShowShipWeaponsTutor(weaponsHandler, columnsConfig) {
       || (getPvpRespawnsOnUnitType(ES_UNIT_TYPE_SHIP) < MIN_RESPAWNS_REQUIRED))
     return
 
-  let hasReqMods = weaponsHandler.unit.getModifications().findindex(
+  let hasReqMods = unit.getModifications().findindex(
     @(mod) (mod.modClass == "firepower")
       && (mod.tier == 1)
-      && !isModMounted(weaponsHandler.unit.name, mod.name)) == null
+      && !isModMounted(unit.name, mod.name)) == null
   if (!hasReqMods)
     return
 
@@ -64,13 +62,13 @@ function checkShowShipWeaponsTutor(weaponsHandler, columnsConfig) {
   let secondaryWeaponIds = getIdsByItemType(weaponsItem.weapon, columnsConfig)
   let steps = []
   if (bulletsIds.len() > 0 && secondaryWeaponIds.len() > 0)
-    steps.append(mkWeaponsTutorStep(weaponsHandler.scene, loc("tutor/weapons/step1")))
+    steps.append(mkWeaponsTutorStep(selector, loc("tutor/weapons/step1")))
   if (bulletsIds.len() > 0)
-    steps.append(mkWeaponsTutorStep(bulletsIds, loc("tutor/weapons/step2")))
+    steps.append(mkWeaponsTutorStep(bulletsIds.map(getTarget), loc("tutor/weapons/step2")))
   if (secondaryWeaponIds.len() > 0)
-    steps.append(mkWeaponsTutorStep(secondaryWeaponIds, loc("tutor/weapons/step3")))
+    steps.append(mkWeaponsTutorStep(secondaryWeaponIds.map(getTarget), loc("tutor/weapons/step3")))
 
-  gui_modal_tutor(steps, weaponsHandler)
+  showTutor(steps)
 }
 
 return freeze({

@@ -10,9 +10,9 @@ let DaguiSceneTimers = class {
   updateInterval = 1.0
   curTime = null
 
-  constructor(updateInterval_, persistentDataUid = null) {
-    this.timersList = persistentDataUid != null ? persist($"DaguiSceneTimers_{persistentDataUid}_timerList", @() []) : []
-    this.curTime = persistentDataUid != null ? persist($"DaguiSceneTimers_{persistentDataUid}_curTime", @() {v = 0.0}) : {v = 0.0}
+  constructor(updateInterval_) {
+    this.timersList = []
+    this.curTime = {v = 0.0}
     this.updateInterval = updateInterval_
   }
 
@@ -36,11 +36,6 @@ let DaguiSceneTimers = class {
       this.timersList.remove(idx)
   }
 
-  function setTimerTime(timer, time) {
-    timer.time = time + this.curTime.v
-    this.sortTimers()
-  }
-
   function setUpdaterObj(obj) {
     if (check_obj(this.updaterObj)) {
       this.setObjTimeInterval(this.updaterObj, TIME_INTERVAL_SWITCH_OFF)
@@ -55,22 +50,6 @@ let DaguiSceneTimers = class {
     this.updaterObj.timer_handler_func = "onUpdate"
     this.updaterObj.setUserData(this)
     this.setObjTimeInterval(this.updaterObj, this.updateInterval)
-  }
-
-  function setUpdateInterval(timeSec) {
-    this.updateInterval = timeSec
-    if (check_obj(this.updaterObj))
-      this.setObjTimeInterval(this.updaterObj, this.updateInterval)
-  }
-
-  function reset() {
-    this.resetTimers()
-    this.setUpdaterObj(null)
-  }
-
-  function resetTimers() {
-    this.timersList.clear()
-    this.curTime.v = 0.0
   }
 
   
@@ -89,7 +68,7 @@ let DaguiSceneTimers = class {
   }
 
   function sortTimers() {
-    this.timersList.sortby(@(a) a.time)
+    this.timersList.sortby("time")
   }
 
   function setObjTimeInterval(obj, interval) {

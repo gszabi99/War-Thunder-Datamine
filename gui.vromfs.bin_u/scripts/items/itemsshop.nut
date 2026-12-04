@@ -104,7 +104,6 @@ let ItemsList = class (BaseGuiHandlerWT) {
   shouldSetPageByItem = false
 
   slotbarActions = [ "preview", "testflightforced", "sec_weapons", "weapons", "info" ]
-  displayItemTypes = null
   sheetsArray = null
   navItems = null
 
@@ -294,11 +293,7 @@ let ItemsList = class (BaseGuiHandlerWT) {
     if (this.sheetsArray && this.sheetsArray.len())
       return
 
-    this.sheetsArray = this.displayItemTypes ?
-        sheets.types.filter(function(sh) {
-            return isInArray(sh.id, this.displayItemTypes)
-          }.bindenv(this))
-      : sheets.types
+    this.sheetsArray = sheets.types
 
     local count = 0
     this.navItems = []
@@ -1040,7 +1035,7 @@ let ItemsList = class (BaseGuiHandlerWT) {
 
   function goBack() {
     this.markCurrentPageSeen()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function getItemsListObj() {
@@ -1254,7 +1249,7 @@ let ItemsList = class (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(p) {
-    base.onEventModalWndDestroy(p)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, p)
     if (this.isSceneActiveNoModals())
       this.isCraftTreeWndOpen = false
   }

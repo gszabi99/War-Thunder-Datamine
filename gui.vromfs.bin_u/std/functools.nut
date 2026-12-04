@@ -5,9 +5,8 @@ from "types" import Function, Integer
 let abs = @[pure](v) v > 0 ? v.tointeger() : -v.tointeger()
 
 
-let callableTypes = ["function","table","instance"]
 function isCallable(v): bool {
-  return callableTypes.contains(type(v)) && (v.getfuncinfos() != null)
+  return v instanceof Function || (type(v) == "instance" && v.getfuncinfos() != null)
 }
 
 
@@ -220,7 +219,8 @@ function curry(fn): function {
 
 let Leaf = persist("Leaf", @() {})
 let NO_VALUE = persist("NO_VALUE", @() {})
-let listOfCaches = persist("listOfCaches", @() [])
+
+let listOfCaches = []
 
 function setValInCacheVargved(path, value, cache) {
   local curTbl = cache

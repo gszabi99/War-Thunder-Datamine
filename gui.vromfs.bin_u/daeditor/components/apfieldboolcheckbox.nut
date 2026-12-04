@@ -28,7 +28,7 @@ function fieldBoolCheckbox(desc) {
 
     return {
       key = comp_name
-      size = const [flex(), fontH(100)]
+      size = const [FLEX, fontH(100)]
       halign = ALIGN_LEFT
       valign = ALIGN_CENTER
 

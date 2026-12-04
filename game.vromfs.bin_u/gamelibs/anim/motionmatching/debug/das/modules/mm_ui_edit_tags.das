@@ -1,7 +1,6 @@
 options no_aot
 module mm_ui_edit_tags shared
 
-require ecs
 require imgui
 require imgui/imgui_boost
 require MotionMatching
@@ -19,8 +18,8 @@ def table_with_tags(dataBase : AnimationDataBase; var controller : MotionMatchin
     imgui::Text("no tags in animTree")
   let tagsEditEnabled = !controller.useTagsFromAnimGraph
   if !tagsEditEnabled
-    imgui::PushStyleColor(imgui::ImGuiCol.Text, ImGuiStyle().Colors[int(ImGuiCol.TextDisabled)])
-    imgui::PushStyleColor(imgui::ImGuiCol.FrameBgHovered, ImGuiStyle().Colors[int(ImGuiCol.FrameBg)])
+    imgui::PushStyleColor(imgui::ImGuiCol.Text, imgui::GetStyle().Colors[int(ImGuiCol.TextDisabled)])
+    imgui::PushStyleColor(imgui::ImGuiCol.FrameBgHovered, imgui::GetStyle().Colors[int(ImGuiCol.FrameBg)])
   let tableFlags = ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.NoHostExtendX | ImGuiTableFlags.RowBg
   if imgui::BeginTable("TagsTable", 4, tableFlags)
     imgui::TableSetupColumn("Tag", ImGuiTableColumnFlags.WidthFixed)
@@ -53,8 +52,7 @@ def table_with_tags(dataBase : AnimationDataBase; var controller : MotionMatchin
       imgui::PopStyleColor()
     imgui::EndTable()
 
-[unused_argument(eid)]
-def edit_tags(eid : EntityId; dataBase : AnimationDataBase; var controller : MotionMatchingController&)
+def edit_tags(dataBase : AnimationDataBase; var controller : MotionMatchingController&)
   if imgui::BeginTabItem("tags")
     table_with_tags(dataBase, controller)
     imgui::EndTabItem()

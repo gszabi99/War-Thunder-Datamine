@@ -57,6 +57,17 @@ addTooltipTypes({
   }
 })
 
+const TOOLTIP_ID_ATTR = "tooltipId:t='"
+
+
+function getTooltipIdOfMarkup(markup) {
+  let start = (markup ?? "").indexof(TOOLTIP_ID_ATTR)
+  if (start == null)
+    return null
+  let idStart = start + TOOLTIP_ID_ATTR.len()
+  return markup.slice(idStart, markup.indexof("'", idStart))
+}
+
 function getTooltipType(typeName) {
   let res = tooltipTypes?[typeName]
   return res instanceof Table ? res : this.EMPTY
@@ -65,4 +76,5 @@ function getTooltipType(typeName) {
 return freeze({
   addTooltipTypes
   getTooltipType
+  getTooltipIdOfMarkup
 })

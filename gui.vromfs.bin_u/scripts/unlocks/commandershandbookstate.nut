@@ -124,7 +124,7 @@ let hasCmhUnclaimedReward = @() getClaimableCmhUnlockIds().len() > 0
 
 function getCmhUnlockProgressData(wrapperBlk) {
   local progressBlk = null
-  foreach (mode in wrapperBlk % "mode")
+  foreach (mode in wrapperBlk.getAllByName("mode"))
     if (mode?.unlock != null) {
       progressBlk = getUnlockById(mode.unlock)
       break

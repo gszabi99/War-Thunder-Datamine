@@ -7,9 +7,8 @@ tdiv {
     _on_r_click:t='<<underPopupDblClick>>'
     order-popup:t='yes'
   }
-  <</closeAsPopup>>
-
   include "%gui/popup/popupFilterButton.tpl"
+  <</closeAsPopup>>
 
   popup_menu {
     id:t='filter_popup'

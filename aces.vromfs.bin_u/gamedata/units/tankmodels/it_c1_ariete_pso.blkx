@@ -249,17 +249,11 @@
       "turret_06_bottom_dm": {
         "armorThickness": 35.0
       },
-      "turret_06_back_dm": {
-        "armorThickness": 40.0
-      },
       "turret_05_top_dm": {
         "armorThickness": 35.0
       },
       "turret_02_back_dm": {
         "armorThickness": 10.0
-      },
-      "turret_01_front_dm": {
-        "armorThickness": 40.0
       },
       "turret_02_top_dm": {
         "armorThickness": 35.0
@@ -366,7 +360,17 @@
       "ex_decor_l_03_dm": {},
       "ex_armor_body_03_dm": {},
       "ex_armor_body_04_dm": {},
-      "ex_armor_body_06_dm": {}
+      "ex_armor_body_06_dm": {},
+      "turret_06_back_dm": {},
+      "turret_01_front_dm": {}
+    },
+    "body_screens": {
+      "armorClass": "t_90_rubber_fabric_screens",
+      "hp": 300.0,
+      "armorThickness": 10.0,
+      "hidableInViewer": true,
+      "ex_decor_l_07_dm": {},
+      "ex_decor_r_07_dm": {}
     },
     "composite_screen": {
       "armorClass": "hull_side_special_armor",
@@ -639,6 +643,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2522,11 +2531,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -2620,11 +2631,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -3837,11 +3850,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -3935,11 +3950,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {

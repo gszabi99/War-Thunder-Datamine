@@ -207,7 +207,7 @@ enums.addTypes(presenceTypes, {
   }
 }, null, "typeName")
 
-presenceTypes.types.sortby(@(a) a.checkOrder)
+presenceTypes.types.sortby("checkOrder")
 
 function getCurrentPresenceType() {
   foreach (presenceType in presenceTypes.types)

@@ -65,20 +65,20 @@ local purchaseConfirmationHandler = class (BaseGuiHandlerWT) {
     this.onAnswerCb?(true)
     if(this.callbackYes != null)
       this.callbackYes()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onButtonNo() {
     this.onAnswerCb?(false)
     if(this.callbackNo != null)
       this.callbackNo()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onCustomBtnClick(btn) {
     let btnIndex = to_integer_safe(btn.id.split("_")[1])
     this.customButtons[btnIndex].cb()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onDummyA() {
@@ -88,7 +88,7 @@ local purchaseConfirmationHandler = class (BaseGuiHandlerWT) {
     let activeButtonindex = this.getHoveredButtonIndex() ?? buttonsHolder.getValue()
     if (this.customButtons?[activeButtonindex] != null) {
       this.customButtons[activeButtonindex].cb()
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
       return
     }
     if(activeButtonindex == 0)

@@ -1,4 +1,4 @@
-from "%scripts/weaponry/weaponryInfo.nut" import isWeaponAux, getLastWeapon, getLastPrimaryWeapon
+from "%scripts/weaponry/weaponryInfo.nut" import isWeaponAux, getLastWeapon, getLastPrimaryWeapon, getCommonWeapons
 from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponInfoText, makeWeaponInfoData
 from "%scripts/weaponry/weaponryPresets.nut" import getPresetWeapons, getWeaponBlkParams
@@ -6,6 +6,8 @@ from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/weaponry/weaponryTypes.nut" import getUpgradeTypeByItem
 from "%sqstd/datablock.nut" import blkFromPath, blkOptFromPath
 from "chardResearch" import shopIsModificationEnabled
+from "unit" import get_cur_unit_weapon_preset
+from "gameplayBinding" import isInFlight
 from "%scripts/dagui_library.nut" import *
 
 const USE_DELAY_EXPLOSION_DEFAULT = true
@@ -106,15 +108,15 @@ function isAvailablePrimaryWeapon(unit, weaponName) {
       let commonWeapons = modification?.effects.commonWeapons
       if (commonWeapons == null)
         continue
-      foreach (weap in (commonWeapons % "Weapon")) {
+      foreach (weap in commonWeapons.getAllByName("Weapon")) {
 
         let weapons = []
         if (unitBlk?.WeaponSlots != null) {
-          foreach (weaponSlot in (unitBlk.WeaponSlots % "WeaponSlot")) {
+          foreach (weaponSlot in unitBlk.WeaponSlots.getAllByName("WeaponSlot")) {
             if (weap?.slot == weaponSlot?.index) {
-              foreach (weaponPreset in (weaponSlot % "WeaponPreset")) {
+              foreach (weaponPreset in weaponSlot.getAllByName("WeaponPreset")) {
                 if (weap?.preset == weaponPreset?.name) {
-                  foreach (weapon in (weaponPreset % "Weapon"))
+                  foreach (weapon in weaponPreset.getAllByName("Weapon"))
                     weapons.append(weapon)
                   break
                 }
@@ -174,6 +176,25 @@ function hasBombDelayExplosion(unit) {
   return false
 }
 
+function canShipSetFuzeDepth(unit) {
+  if (!unit?.isShipOrBoat())
+    return false
+
+  let unitName = unit.name
+  let unitBlk = getFullUnitBlk(unitName)
+  if (unitBlk?.depthChargeSalvoParams == null)
+    return false
+
+  let isMortar = @(w) w?.triggerGroup == "mortar"
+  let presetId = isInFlight() ? get_cur_unit_weapon_preset() : getLastWeapon(unitName)
+  let unitPresets = unit.getWeapons()
+  let curPreset = unitPresets.findvalue(@(p) p.name == presetId) ?? unitPresets?[0]
+  if (getPresetWeapons(unitBlk, curPreset, unitName).findvalue(isMortar) != null)
+    return true
+
+  return getCommonWeapons(unitBlk, getLastPrimaryWeapon(unit), unitName).findvalue(isMortar) != null
+}
+
 let unitSensorsCache = {}
 function isUnitWithSensorType(unit, sensorType) {
   if (!unit)
@@ -185,7 +206,7 @@ function isUnitWithSensorType(unit, sensorType) {
   unitSensorsCache[unitName] <- {}
   let unitBlk = getFullUnitBlk(unit.name)
   if (unitBlk?.sensors)
-    foreach (sensor in (unitBlk.sensors % "sensor")) {
+    foreach (sensor in unitBlk.sensors.getAllByName("sensor")) {
       let sensType = blkOptFromPath(sensor?.blk)?.type ?? ""
       if (sensType != "")
         unitSensorsCache[unitName][sensType] <- true
@@ -214,17 +235,6 @@ function getModsListByType(modifications) {
 }
 
 
-function getWeaponModsInfoTexts(usedMods) {
-  let groupsByType = getModsListByType(usedMods)
-  let txtList = []
-  foreach (modGroup in groupsByType)
-    foreach (idx in modGroup)
-      txtList.append(loc($"modification/{usedMods[idx].name}"))
-
-  return txtList
-}
-
-
 function getWeaponUsedMods(name, modifications, overrideMods = null) {
   return overrideMods == null
     ? modifications.filter(@(mod) shopIsModificationEnabled(name, mod.name))
@@ -241,9 +251,9 @@ return freeze({
   isShipWithoutPurshasedTorpedoes
   hasCountermeasures
   hasBombDelayExplosion
+  canShipSetFuzeDepth
   isUnitWithRadar
   isUnitWithRwr
   getModsListByType
-  getWeaponModsInfoTexts
   getWeaponUsedMods
 })

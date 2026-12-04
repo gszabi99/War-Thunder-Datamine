@@ -39,6 +39,8 @@ def ground_vehicle_sound_update_state(info : ParallelUpdateFrameDelayed;
                                       var vehicle_sound_phys_state__deltaShock : float&;
                                       var vehicle_sound_phys__prevTreeShockSummary : float&;
                                       var vehicle_sound_phys_state__deltaTreeShock : float&;
+                                      var vehicle_sound_phys__prevBushShockSummary : float&;
+                                      var vehicle_sound_phys_state__deltaBushShock : float&;
                                       transform : float3x4)
 
   assume phys = vehicle_net_phys.phys
@@ -51,6 +53,9 @@ def ground_vehicle_sound_update_state(info : ParallelUpdateFrameDelayed;
 
   vehicle_sound_phys_state__deltaTreeShock = vehicle_sound_phys__prevTreeShockSummary >= 0. && currentState.treeShockSummary > vehicle_sound_phys__prevTreeShockSummary ? currentState.treeShockSummary - vehicle_sound_phys__prevTreeShockSummary : 0.
   vehicle_sound_phys__prevTreeShockSummary = currentState.treeShockSummary
+
+  vehicle_sound_phys_state__deltaBushShock = vehicle_sound_phys__prevBushShockSummary >= 0. && currentState.bushShockSummary > vehicle_sound_phys__prevBushShockSummary ? currentState.bushShockSummary - vehicle_sound_phys__prevBushShockSummary : 0.
+  vehicle_sound_phys__prevBushShockSummary = currentState.bushShockSummary
 
   let speed = dot(float3(currentState.velocity), transform[0])
   if currentState.leftTrack.isOnGround

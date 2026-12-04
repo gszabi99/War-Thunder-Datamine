@@ -237,84 +237,6 @@ def ammo_stowage_extract_ammo_from_slot(slot_id : int; num_ammo : int;
   v.ammo_slots__numAmmo[slot_id] = slot_ammo
   return true
 
-[with_bundle(v)]
-def ammo_stowage_try_swap_slots(slot_1_id : int; slot_2_id : int;
-                                v : tuple<
-                                  ammo_slots__state : UInt32List -const;
-                                  ammo_slots__numAmmo : IPoint2List -const;
-                                  ammo_slots__ammoMaskAndType : UInt32List -const;
-                                  ammo_stowage__ammoTypeToMask : UInt32List
-                                  >) : bool
-  let ammo_count_1 = v.ammo_slots__numAmmo[slot_1_id]
-  let ammo_count_2 = v.ammo_slots__numAmmo[slot_2_id]
-  let ammo_type_1 = get_ammo_slot_type(slot_1_id, v)
-  let ammo_type_2 = get_ammo_slot_type(slot_2_id, v)
-  let ammo_mask_1 = get_ammo_slot_class_mask(slot_1_id, v)
-  let ammo_mask_2 = get_ammo_slot_class_mask(slot_2_id, v)
-  if ammo_count_1.x > ammo_count_2.y || ammo_count_2.x > ammo_count_1.y
-    return false
-  if ammo_count_1.x > 0 && (v.ammo_stowage__ammoTypeToMask[ammo_type_1] & ammo_mask_2) == 0u
-    return false
-  if ammo_count_2.x > 0 && (v.ammo_stowage__ammoTypeToMask[ammo_type_2] & ammo_mask_1) == 0u
-    return false
-  v.ammo_slots__ammoMaskAndType[slot_1_id] = uint(ammo_type_2) | (ammo_mask_1 << 8u)
-  v.ammo_slots__ammoMaskAndType[slot_2_id] = uint(ammo_type_1) | (ammo_mask_2 << 8u)
-  v.ammo_slots__numAmmo[slot_1_id].x = ammo_count_2.x
-  v.ammo_slots__numAmmo[slot_2_id].x = ammo_count_1.x
-  if ammo_count_1.x > 0
-    set_flag(v.ammo_slots__state[slot_2_id], AmmoSlotState.ENABLED, true)
-  if ammo_count_2.x > 0
-    set_flag(v.ammo_slots__state[slot_1_id], AmmoSlotState.ENABLED, true)
-  return true
-
-
-
-
-
-
-
-[with_bundle(v)]
-def ammo_cluster_balance_slots(var unit : Unit?; cluster_id : int; update_dm : bool;
-                               v : tuple<
-                                 ammo_stowage__ammoTypeToMask : UInt32List;
-                                 ammo_clusters__slotsRange : IPoint2List;
-                                 ammo_clusters__state : UInt32List;
-                                 ammo_clusters__typeAndStage : UInt16List;
-                                 ammo_slots__state : UInt32List -const;
-                                 ammo_slots__numAmmo : IPoint2List -const;
-                                 ammo_slots__ammoMaskAndType : UInt32List -const;
-                                 ammo_slots__partId : PartIdList
-                                 >) : bool
-  if get_ammo_cluster_stage(cluster_id, v) == int(AmmoClusterStage.LOADED_IN_GUN)
-    return false
-  var dm_changed = false
-  let slots_range = v.ammo_clusters__slotsRange[cluster_id]
-  var to_slot_id = slots_range.x
-  var from_slot_id = slots_range.y - 1
-  while to_slot_id < from_slot_id
-    if v.ammo_slots__numAmmo[to_slot_id].x != 0
-      to_slot_id++
-      continue
-    let ammo_count = v.ammo_slots__numAmmo[from_slot_id].x
-    if ammo_count == 0
-      from_slot_id--
-      continue
-    let ammo_type = get_ammo_slot_type(from_slot_id, v)
-
-    var search_slot_id = to_slot_id
-    while search_slot_id < from_slot_id && !ammo_stowage_can_add_ammo_to_slot(cluster_id, search_slot_id, ammo_count, ammo_type, v)
-      search_slot_id++
-    if search_slot_id < from_slot_id
-      ammo_stowage_extract_ammo_from_slot(from_slot_id, ammo_count, v)
-      ammo_stowage_add_ammo_to_slot_no_check(search_slot_id, ammo_count, ammo_type, v)
-      set_flag(v.ammo_slots__state[search_slot_id], AmmoSlotState.ENABLED, true)
-      if update_dm
-        ammo_slot_set_dm_enabled(unit, search_slot_id, true, v)
-        ammo_slot_set_dm_enabled(unit, from_slot_id, false, v)
-      dm_changed = true
-    from_slot_id--
-  return dm_changed
-
 
 
 
@@ -343,7 +265,7 @@ def private ammo_stowage_iter_weapons_arr_impl(weap : WeaponController const?;
     return
   var bullet_set_cnt = 1
   for weapon_i in weapons_arr
-    var gun = get_weapon(weap.Weapons, weapon_i) |> as_gun()
+    let gun = get_weapon(weap.Weapons, weapon_i) |> as_gun()
     if gun != null
       bullet_set_cnt = max(length(gun.properties.bulletSets), bullet_set_cnt)
 
@@ -380,7 +302,7 @@ def private ammo_stowage_iter_weapons_arr_impl(weap : WeaponController const?;
         assume bullet_set = gun_props.bulletSets[bullet_set_id]
         ammo_info.count += max(0, bullet_set.bulletsCount)
         ammo_info.max_count += max(0, bullet_set.initialBulletsCount)
-        ammo_info.loaded_count += int(gun.chosenBulletType) == bullet_set_id ? int(gun.currentLoadedAmmoCount) : 0
+        ammo_info.loaded_count += int(gun.loadedBulletType) == bullet_set_id ? int(gun.currentLoadedAmmoCount) : 0
         ammo_info.max_loaded_count += int(bullet_set.bulletsCartridge)
       else
         ammo_info.count += max(0, weapon.countBullets)
@@ -641,7 +563,7 @@ def ammo_stowage_change_weapon_ammo_for_weapon(weap : WeaponController const?; w
   var value_to_change = abs(value)
   var weapon = weap.Weapons |> get_weapon(weapon_idx)
   var gun = as_gun(weapon)
-  var base_gun = as_base_gun(weapon)
+  let base_gun = as_base_gun(weapon)
   if gun != null
     if bullet_set_idx < 0 || bullet_set_idx >= length(gun.properties.bulletSets)
       return 0
@@ -662,7 +584,7 @@ def ammo_stowage_change_weapon_ammo_for_weapon(weap : WeaponController const?; w
         value_to_change = min(value_to_change, max_cnt - cnt)
         cnt += value_to_change
       else
-        let loaded_ammo_count = int(gun.chosenBulletType) == bullet_set_idx ? int(gun.currentLoadedAmmoCount) : 0
+        let loaded_ammo_count = int(gun.loadedBulletType) == bullet_set_idx ? int(gun.currentLoadedAmmoCount) : 0
         value_to_change = min(value_to_change, max(0, cnt - loaded_ammo_count))
         cnt -= value_to_change
     cnt = max(0, min(max_cnt, cnt))
@@ -719,8 +641,8 @@ def ammo_stowage_change_weapon_ammo(weap : WeaponController const?; ammo_type : 
       var best_weight = -INT_MAX
       for weapon_i in weapon_range.x..weapon_range.y
         var weapon = weap.Weapons |> get_weapon(v.ammo_stowage__weaponsIds[weapon_i])
-        var gun_b = as_base_gun(weapon)
-        var gun_i = as_gun(weapon)
+        let gun_b = as_base_gun(weapon)
+        let gun_i = as_gun(weapon)
         if gun_i != null
           let bullet_set_range = iter_all_bullet_sets ? int2(0, length(gun_i.properties.bulletSets)) : int2(ammo_type_remap.w, ammo_type_remap.w + 1)
           for bs_i in bullet_set_range.x..bullet_set_range.y
@@ -736,7 +658,7 @@ def ammo_stowage_change_weapon_ammo(weap : WeaponController const?; ammo_type : 
               if cnt == 0
                 continue
               weight = cnt
-              if bs_i == int(gun_i.chosenBulletType)
+              if bs_i == int(gun_i.loadedBulletType)
                 
                 weight += loaded_in_gun ? 1000000 : -(abs(value) + int(gun_i.currentLoadedAmmoCount) - 1);
             if best_weapon == null || weight > best_weight
@@ -750,7 +672,7 @@ def ammo_stowage_change_weapon_ammo(weap : WeaponController const?; ammo_type : 
             best_weight = weight
 
       var best_gun = as_gun(best_weapon)
-      var best_base_gun = as_base_gun(best_weapon)
+      let best_base_gun = as_base_gun(best_weapon)
       if best_gun != null
         assume bullet_set = best_gun.properties.bulletSets[bullet_set_idx]
         if !add_ammo

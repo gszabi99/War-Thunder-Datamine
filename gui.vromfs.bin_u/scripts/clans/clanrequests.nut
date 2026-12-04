@@ -60,7 +60,7 @@ function prepareUpgradeRequest(clanType, tag, description, announcement) {
 
 function clan_request_set_membership_requirements(clanIdStr, requirements, autoAccept) {
   let blk = DataBlock()
-  blk["membership_req"] <- requirements
+  blk.addNewBlock("membership_req").setFrom(requirements)
   blk["_id"] = clanIdStr
   if (autoAccept)
     blk["autoaccept"] = true
@@ -91,7 +91,7 @@ function requestClanLog(clanId, rowsCount, requestMarker, callbackFnSuccess, cal
 
       logData.requestMarker <- logDataBlk?.lastMark
       logData.logEntries <- []
-      foreach (logEntry in logDataBlk % "log") {
+      foreach (logEntry in logDataBlk.getAllByName("log")) {
         if (logEntry?.uid != null && logEntry?.nick != null)
           getContact(logEntry.uid, logEntry.nick)
 

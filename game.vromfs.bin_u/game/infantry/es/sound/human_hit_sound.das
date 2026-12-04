@@ -129,8 +129,9 @@ def human_hit_sound(evt : CmdHumanHitNetSound;
         pathObj = part != null ? part : pathObj
 
       if get_option_path(pathObj, sound_tags, is_watched_sound, path)
+        name = (*pathObj).name ?? name
         if empty(name)
-          name = (*pathObj).name ?? ""
+          name = (*pathObj).defaultName ?? ""
         if !starts_with(path, "[")
           path =  "{human_hit_sound__prefix}{apply_watched_prefix(path, is_watched_sound)}"
         var handle = play_name_path_impl(name, path, hitPos, false)

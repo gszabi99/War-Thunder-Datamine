@@ -39,8 +39,8 @@ struct Tracking
   dirNorm : float3
   angVel : float3
 
-  screenPosValid : bool
-  screenPos : float2
+  hmdScreenPosValid : bool
+  hmdScreenPos : float2
 
   ilsPosValid : bool
   ilsPos : float2
@@ -158,10 +158,10 @@ class FA18CockpitElementBase : Canvas
         tracking.dirNorm = target.dirNorm
         tracking.angVel = target.angVel
 
-        var screenPos : float2
-        if world_to_screen(tracking.pos, screenPos)
-          tracking.screenPosValid = true
-          tracking.screenPos = screenPos
+        var hmdScreenPos : float2
+        if world_to_hmd_screen(tracking.pos, hmdScreenPos)
+          tracking.hmdScreenPosValid = true
+          tracking.hmdScreenPos = hmdScreenPos
 
         var ilsPos : float2
         if world_to_ils_screen(fmw, tracking.pos, ilsPos)

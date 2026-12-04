@@ -96,18 +96,25 @@
               "on_click": "onToggleFocusDirPath"
             }
           ],
-          "EditBox": {
-            "id": "dir_path",
-            "class": "image",
+          "tdiv": {
             "width": "fw",
-            "btnName": "Y",
-            "margin-top": "1@buttonMargin",
-            "text": "",
-            "tooltip": "#filesystem/directoryPathInput",
-            "on_set_focus": "onDirPathEditBoxFocus",
-            "on_activate": "onDirPathEditBoxActivate",
-            "on_cancel_edit": "onDirPathEditBoxCancelEdit",
-            "ButtonImg": {}
+            "EditBox": {
+              "id": "dir_path",
+              "width": "pw",
+              "margin-top": "1@buttonMargin",
+              "text": "",
+              "tooltip": "#filesystem/directoryPathInput",
+              "on_set_focus": "onDirPathEditBoxFocus",
+              "on_activate": "onDirPathEditBoxActivate",
+              "on_cancel_edit": "onDirPathEditBoxCancelEdit"
+            },
+            "tdiv": {
+              "id": "dir_path_parts",
+              "position": "absolute",
+              "pos": "8@sf/@pf, 1@buttonMargin",
+              "size": "pw - 16@sf/@pf, 1@buttonHeight",
+              "overflow": "hidden"
+            }
           }
         },
         {
@@ -406,19 +413,7 @@
                     "smallFont": "yes",
                     "focus_border": {}
                   }
-                ],
-                "tdiv": {
-                  "id": "mission_texts_block_left",
-                  "flow": "vertical",
-                  "smallFont": "yes"
-                }
-              },
-              {
-                "id": "mission_texts_block_right",
-                "flow": "vertical",
-                "pos": "pw - w - 1@bw, 1@topBarHeight",
-                "position": "absolute",
-                "total-input-transparent": "yes"
+                ]
               },
               {
                 "width": "1@rw",
@@ -728,7 +723,6 @@
           }
         },
         {
-          "id": "gamercard_bottom",
           "systemMsg": {
             "behavior": "bhvUpdater",
             "value": "{\"viewId\": \"SYSTEM_MSG_INDENT\"}",

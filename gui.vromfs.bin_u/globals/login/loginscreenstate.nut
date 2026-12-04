@@ -6,8 +6,6 @@ const HIDDEN_BY_DEFAULT = ["language_selector", "loginbox_password_caps_indicato
   "steam_login_action_button", "browser_bug_disclaimer"]
 
 let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("login", @() {
-  style = "usual"
-  isExistingAccountOpened = true
   isHelpShown = false
   focusId = null
   focusSeq = 0

@@ -14,13 +14,14 @@ from "chard" import get_charserver_time_sec
 from "%scripts/dagui_natives.nut" import get_user_log_blk_body, periodic_task_unregister, get_user_logs_count, periodic_task_register
 from "%scripts/dagui_library.nut" import *
 from "dagor.workcycle" import deferOnce
+from "gameplayBinding" import isInFlight
 
 let { invitesClasses } = require("%scripts/invites/invitesClasses.nut")
 
 const INVITE_CHAT_LINK_PREFIX = "INV_"
 const POPUP_TEXT_COLOR = "@chatInfoColor"
 
-let openInviteWnd = @() loadHandler(get_gui_handler("InvitesWnd"))
+let openInviteWnd = @() isInFlight() ? broadcastEvent("OpenBattleInvites") : loadHandler(get_gui_handler("InvitesWnd"))
 
 function showPopupFriendsInvites(count) {
   addPopup(null, loc("contacts/popup_has_friend_invitations", {count}),

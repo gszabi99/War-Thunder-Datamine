@@ -1,5 +1,4 @@
 from "%scripts/crossModuleEvents.nut" import GAME_LOCALIZATION_CHANGED
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/unit/statCardInfo.nut" import getStatCardInfo
@@ -50,7 +49,7 @@ function getUnitArmor(unitName, canOpenOtherWindows) {
     return unitArmorCache[unitName]
 
   let unitArmor = armorTypes.filter(@(t) statCardInfo?[t] != null)
-  let eraTypes = statCardInfo % "eraType"
+  let eraTypes = statCardInfo.getAllByName("eraType")
 
   unitArmor.each(@(armor) unitArmorCache[unitName].append({
     itemName = loc($"info/material/{armor}")
@@ -121,9 +120,9 @@ function combineUnitProtectionInfo(unitName, canOpenOtherWindows) {
   return data.filter(@(v) v != null)
 }
 
-function getUnitProtectionMarkup(unitName, canOpenOtherWindows) {
+function getUnitProtectionView(unitName, canOpenOtherWindows) {
   let items = combineUnitProtectionInfo(unitName, canOpenOtherWindows)
-  return items.len() > 0 ? handyman.renderCached("%gui/unitInfo/unitSystems.tpl", { items, isTooltipByHold = showConsoleButtons.get() }) : null
+  return items.len() > 0 ? { items, isTooltipByHold = showConsoleButtons.get() } : null
 }
 
 function clearCaches() {
@@ -137,5 +136,5 @@ addListenersWithoutEnv({
 })
 
 return freeze({
-  getUnitProtectionMarkup
+  getUnitProtectionView
 })

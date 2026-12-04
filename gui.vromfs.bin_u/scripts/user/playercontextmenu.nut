@@ -31,7 +31,7 @@ from "%scripts/chat/squadChatRoom.nut" import isSquadRoomJoined
 from "%scripts/chat/openChat.nut" import openChatRoom, openChatPrivate
 from "%scripts/globalWorldwarUtils.nut" import inviteToWwOperation
 from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/clans/clanTextInfo.nut" import getClanMemberRank
 from "%scripts/clans/clanActions.nut" import dismissMember
 from "%scripts/clans/clanInfo.nut" import getMyClanRights, haveRankToChangeRoles
@@ -40,6 +40,7 @@ from "%scripts/matchingRooms/sessionLobbyInfo.nut" import canInvitePlayerToSessi
 from "%scripts/queue/queueManager.nut" import joinFriendsQueue
 from "%scripts/wndLib/rightClickMenu.nut" import openRightClickMenu
 from "%scripts/penitentiary/banhammer.nut" import gui_modal_ban, gui_modal_complain
+from "%scripts/penitentiary/tribunal.nut" import REPORT_CTX_BATTLE, REPORT_CTX_CHAT
 from "%scripts/chat/chatStorage.nut" import getRoomById, getThreadInfo
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/login/loginState.nut" import isLoggedIn
@@ -53,6 +54,7 @@ from "%scripts/dagui_library.nut" import *
 from "%scripts/utils_sa.nut" import is_myself_anyof_moderators
 
 let { g_chat_room_type } = require("%scripts/chat/chatRoomType.nut")
+
 
 
 
@@ -139,6 +141,7 @@ let retrieveActions = function(contact, params, comms_state, callback) {
   let canInviteToSesson = (isXBoxOnePlayer == is_gdk) && !isInPsnBlockList
 
   local canComplain = !isMe && (params?.canComplain ?? false)
+  let reportContext = params?.reportContext ?? REPORT_CTX_CHAT
 
   let actions = []
 
@@ -514,7 +517,7 @@ let retrieveActions = function(contact, params, comms_state, callback) {
           }
         }
 
-        checkCanComplainAndProceed(uid, @() gui_modal_complain(config, chatLog))
+        checkCanComplainAndProceed(uid, @() gui_modal_complain(config, reportContext, chatLog))
       }
     })
 
@@ -543,7 +546,11 @@ let retrieveActions = function(contact, params, comms_state, callback) {
 function showMenuImpl(contact, handler, params) {
   contact.checkInteractionStatus(function(status) {
     retrieveActions(contact, params, status, function(menu) {
-      openRightClickMenu(menu, handler, params?.position, params?.orientation, params?.onClose)
+      let lifecycle = params?.lifecycle
+      if (lifecycle?.canOpen?() ?? true) {
+        let close = openRightClickMenu(menu, handler, params?.position, params?.orientation, params?.onClose)
+        lifecycle?.onOpened?(close)
+      }
     })
   })
 }
@@ -583,28 +590,32 @@ function showSquadMemberMenu(obj) {
   })
 }
 
-function showChatPlayerRClickMenu(playerName, roomId = null, contact = null, position = null) {
+function showChatPlayerRClickMenu(playerName, roomId = null, contact = null, position = null, lifecycle = null) {
   showMenu(contact, this, {
     position = position
     roomId = roomId
     playerName = playerName
     canComplain = true
+    reportContext = REPORT_CTX_CHAT
+    lifecycle
   })
 }
 
-function showSessionPlayerRClickMenu(handler, player, chatLog = null, position = null, orientation = null) {
+function showSessionPlayerRClickMenu(handler, player, params = {}) {
   if (!player || player.isBot || !("userId" in player) || !isLoggedIn.get())
     return
 
+  let { chatLog = null, position = null, orientation = null, reportContext = REPORT_CTX_BATTLE } = params
   showMenu(null, handler, {
     playerName = player.name
     uid = player.userId.tostring()
     clanTag = player.clanTag
-    position = position
-    orientation = orientation
-    chatLog = chatLog
+    position
+    orientation
+    chatLog
     isMPLobby = true
     canComplain = true
+    reportContext
   })
 }
 

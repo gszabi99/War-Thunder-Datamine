@@ -1,11 +1,9 @@
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/hud/baseUnitHud.nut" import BaseUnitHud
-from "%scripts/dagui_library.nut" import *
+from "%scripts/hud/unitHudController.nut" import UnitHudController
 
-let HudFreeCam = class(BaseUnitHud) {
-  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
+let HudFreeCam = class (UnitHudController) {
+  layoutType = "freecam"
+  hintAnchors = []
 }
-register_gui_handler("HudFreeCam", HudFreeCam)
 
 return freeze({
   HudFreeCam

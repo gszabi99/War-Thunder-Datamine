@@ -48,7 +48,7 @@ let Discount = class (BaseItem) {
 
   constructor(blk, invBlk = null, slotData = null) {
     this.canBuy = hasFeature("CanBuyDiscountItems")
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     this.purchasesCount = invBlk?.purchasesCount ?? 0
 
     this.showAmountInsteadPercent = blk?.showAmountInsteadPercent ?? false
@@ -84,7 +84,7 @@ let Discount = class (BaseItem) {
       buyUnit(unit)
       return
     }
-    let baseResult = base.doMainAction(cb, handler, params)
+    let baseResult = BaseItem.doMainAction.call(this, cb, handler, params)
     if (!baseResult)
       return this.activateDiscount(cb, handler)
     return true
@@ -113,7 +113,7 @@ let Discount = class (BaseItem) {
   function getName(colored = true) {
     let discountDescriptionData = this.getDiscountDescriptionDataItems()
     if (discountDescriptionData.len() == 0)
-      return base.getName(colored)
+      return BaseItem.getName.call(this, colored)
     local item = discountDescriptionData[0]
     if (item.type == "aircraft") {
       let hasMultipleVehicles = (discountDescriptionData.len() > 1 &&
@@ -131,7 +131,7 @@ let Discount = class (BaseItem) {
   }
 
   function getDescriptionTitle() {
-    return base.getName()
+    return BaseItem.getName.call(this)
   }
 
   function getMainActionData(isShort = false, params = {}) {
@@ -158,7 +158,7 @@ let Discount = class (BaseItem) {
       }
     }
 
-    let res = base.getMainActionData(isShort, params)
+    let res = BaseItem.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (this.isInventoryItem && this.amount && !this.isActive())
@@ -333,12 +333,12 @@ let Discount = class (BaseItem) {
 
   function getStackName(stackParams) {
     if (!stackParams.len())  
-      return base.getName()
+      return BaseItem.getName.call(this)
     return this.getDataItemDescription(stackParams)
   }
 
   function getIcon(addItemName = true) {
-    local layers = base.getIcon()
+    local layers = BaseItem.getIcon.call(this)
     if (addItemName && !this.needHideTextOnIcon)
       layers = $"{layers}{this._getTextLayer()}"
     return layers

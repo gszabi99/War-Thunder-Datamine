@@ -372,7 +372,7 @@ class QuirrelBindAnnotation : AstFunctionAnnotation {
         let bindName = nameArg is nothing ? string(fn.name) : nameArg as tString
         let wrapperName = "wrapper_{bindName}"
 
-        var sameWrapper = fn._module |> find_unique_function(wrapperName)
+        let sameWrapper = fn._module |> find_unique_function(wrapperName)
         if (sameWrapper != null) {
             errors := "multiple functions with same bind name '{bindName}'"
             return false

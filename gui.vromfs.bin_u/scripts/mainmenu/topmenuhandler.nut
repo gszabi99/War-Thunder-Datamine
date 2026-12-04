@@ -36,6 +36,7 @@ from "%scripts/dagui_natives.nut" import is_news_adver_actual, req_news, get_new
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%scripts/dagui_library.nut" import *
 from "%scripts/gamercard/gamercard.nut" import updateGamercards as updateGamercardsImpl
+from "%scripts/clans/clansModalHandler.nut" import openHangarClansWindow
 
 let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -67,7 +68,7 @@ class TopMenu (BaseGuiHandlerWT) {
   isInQueue = false
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    BaseGuiHandlerWT.constructor.call(this, gui_scene, params)
     topMenuHandler.set(this)
   }
 
@@ -402,6 +403,10 @@ class TopMenu (BaseGuiHandlerWT) {
     this.shopWndSwitch()
   }
 
+  function onMyClanOpen() {
+    this.doWhenActive(@() defer(@() openHangarClansWindow({ startPage = "my_clan" })))
+  }
+
   function onSwitchContacts() {
     switchContactsObj(this.scene, this)
   }
@@ -423,7 +428,7 @@ class TopMenu (BaseGuiHandlerWT) {
       return
     }
 
-    base.onSceneActivate(show)
+    BaseGuiHandlerWT.onSceneActivate.call(this, show)
     if (topMenuShopActive.get() && this.shopWeak)
       this.shopWeak.onSceneActivate(show)
     if (show)

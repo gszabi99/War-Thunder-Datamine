@@ -17,10 +17,6 @@ let WwAirfieldFormation = class (WwFormation) {
     this.morale = airfield.createArmyMorale
   }
 
-  function clear() {
-    base.clear()
-  }
-
   function isValid() {
     return this.owner && this.owner.isValid();
   }

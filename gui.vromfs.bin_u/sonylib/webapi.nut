@@ -3,10 +3,7 @@ from "eventbus" import eventbus_subscribe_onehit, eventbus_subscribe, eventbus_u
 from "dagor.system" import dgs_get_settings
 from "platform" import get_platform_string_id
 from "types" import Array, String, Table
-let {object_to_json_string=null} = require_optional("json")
-let toJson = object_to_json_string ?? getroottable()?.save_to_json
-
-assert(toJson!=null, "no json module found")
+from "json" import object_to_json_string
 
 let nativeApi = require_optional("sony.webapi")
 let {abortAllPendingRequests= @() null,
@@ -43,7 +40,7 @@ function createRequest(api, method, path=null, params={}, data=null, forceBinary
   foreach(key,val in params) {
     if (val instanceof Array) {
       foreach(v in val)
-        request.params[key] <- v
+        request.params.addParam(key, v)
     }
     else
       request.params[key] = val
@@ -52,12 +49,12 @@ function createRequest(api, method, path=null, params={}, data=null, forceBinary
   if (data instanceof String)
     request.request = data
   if (data instanceof Table)
-    request.request = toJson(data)
+    request.request = object_to_json_string(data)
 
   if (headers.len()) {
     request.reqHeaders = DataBlock()
     foreach(k, v in headers)
-      request.reqHeaders[k] <- v
+      request.reqHeaders.addParam(k, v)
   }
   return request
 }

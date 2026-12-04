@@ -7,4 +7,6 @@ function backToMainScene() {
   return { eventbusName = "gui_start_mainmenu" }
 }
 
-return backToMainScene
+let backToMainMenuWithoutChecks = @[pure] () { eventbusName = "gui_start_mainmenu", params = { skipReturnChecks = true } }
+
+return { backToMainScene, backToMainMenuWithoutChecks }

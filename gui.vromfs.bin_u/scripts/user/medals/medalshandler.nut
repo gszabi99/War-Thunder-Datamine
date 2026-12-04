@@ -3,7 +3,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getAllUnlocksWithBlkOrder
+from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getUnlocksByTypeInBlkOrder
 from "%scripts/unlocks/favoriteUnlocks.nut" import toggleUnlockFavButton, initUnlockFavInContainer
 from "%scripts/unlocks/unlocksState.nut" import getUnlockCondsDescByCfg, getUnlockMultDescByCfg, getUnlockMainCondDescByCfg, buildConditionsConfig, getUnlockableMedalImage
 from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc
@@ -18,13 +18,86 @@ from "dagor.workcycle" import setTimeout, clearTimer
 from "%sqstd/string.nut" import utf8ToLower
 from "%sqstd/datablock.nut" import copyParamsToTable
 from "%globalScripts/unlockConsts.nut" import *
-from "%scripts/dagui_natives.nut" import get_unlock_type
 from "%scripts/dagui_library.nut" import *
 
 let { shopCountriesList } = require("%scripts/shop/shopCountriesList.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 const SELECTED_MEDAL_SAVE_ID = "wnd/selectedMedal"
+
+
+function getMedalsByCountry(player, isOwnStats) {
+  let isMedalUnlocked = isOwnStats ? @(name) isUnlockOpened(name, UNLOCKABLE_MEDAL)
+    : @(name) player?.unlocks.medal[name] != null
+  let medals = {}
+  local totalReceived = 0
+  foreach (cb in getUnlocksByTypeInBlkOrder("medal")) {
+    let name = cb.getStr("id", "")
+    if (!isUnlockVisible(cb) || isBattleTask(cb))
+      continue
+
+    let country = cb.getStr("country", "")
+    if (country == "")
+      continue
+    let unlocked = isMedalUnlocked(name)
+    if (cb?.hideUntilUnlocked && !unlocked)
+      continue
+
+    let item = {
+      id = name
+      unlocked
+      image = getUnlockableMedalImage(name, true)
+      searchName = utf8ToLower(loc($"{name}/name"))
+      searchId = utf8ToLower(name)
+    }
+    if (item.unlocked)
+      totalReceived++
+    if (country not in medals)
+      medals[country] <- []
+    medals[country].append(item)
+  }
+  return { medals, totalText = loc("profile/medals/totalReceived", { count = totalReceived }) }
+}
+
+
+function getMedalDescView(name, withProgress) {
+  let unlock = getUnlockById(name)
+  if (!unlock)
+    return null
+
+  let config = buildUnlockDesc(buildConditionsConfig(unlock))
+  let rewardText = getUnlockRewardText(name)
+  let progressData = withProgress ? config.getProgressBarData() : null
+  return {
+    title = loc($"{name}/name")
+    image = getUnlockableMedalImage(name, true)
+    unlockProgress = progressData?.value ?? 0
+    hasProgress = progressData?.show ?? false
+    mainCond = getUnlockMainCondDescByCfg(config, { showSingleStreakCondText = true })
+    multDesc = getUnlockMultDescByCfg(config)
+    conds = getUnlockCondsDescByCfg(config)
+    rewardText = rewardText != "" ? rewardText : null
+  }
+}
+
+
+function loadMedalSelection() {
+  let blk = loadLocalAccountSettings(SELECTED_MEDAL_SAVE_ID)
+  let selected = blk == null ? {} : copyParamsToTable(blk)
+  selected.country <- selected?.country ?? profileCountrySq.get()
+  return selected
+}
+
+let saveMedalSelection = @(selected) saveLocalAccountSettings(SELECTED_MEDAL_SAVE_ID, selected)
+
+
+function chooseMedal(country, medalId) {
+  let selected = loadMedalSelection()
+  selected.country <- country
+  if (medalId != null)
+    selected[country] <- medalId
+  saveMedalSelection(selected)
+}
 
 function filterMedalsListFunc(medal, nameFilter) {
   if (nameFilter == "")
@@ -50,7 +123,7 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
 
   function initScreen() {
     this.availableMedals = {}
-    this.loadSelectedMedals()
+    this.selectedMedal = loadMedalSelection()
     this.applyOpenParams()
     this.updateMedalsList()
   }
@@ -64,7 +137,7 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
       return
 
     this.selectedMedal.country = initCountry
-    this.selectedMedal.rawdelete(initCountry)
+    this.selectedMedal.$rawdelete(initCountry)
   }
 
   function updateMedalsList() {
@@ -74,55 +147,16 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
 
   function prepareMedalsCache() {
     this.availableMedals.clear()
-    local totalReceived = 0
-    let unlocks = getAllUnlocksWithBlkOrder()
-    foreach (cb in unlocks) {
-      let name = cb.getStr("id", "")
-      let unlockType = cb?.type ?? ""
-      let unlockTypeId = get_unlock_type(unlockType)
-      if (unlockTypeId != UNLOCKABLE_MEDAL || !isUnlockVisible(cb) || isBattleTask(cb))
-        continue
-
-      let country = cb.getStr("country", "")
-      if (country == "")
-        continue
-      if (cb?.hideUntilUnlocked && !this.isMedalUnlocked(name))
-        continue
-
-      let item = {
-        id = name
-        tag = "imgSelectable"
-        unlocked = this.isMedalUnlocked(name)
-        image = getUnlockableMedalImage(name, true)
-        imgClass = "profileMedals"
-        focusBorder = true
-        searchName = utf8ToLower(loc($"{name}/name"))
-        searchId = utf8ToLower(name)
-        country
-      }
-      if (item.unlocked)
-        totalReceived++
-
-      if (!filterMedalsListFunc(item, this.medalNameFilter))
-        continue
-
-      if (country not in this.availableMedals)
-        this.availableMedals[country] <- []
-      this.availableMedals[country].append(item)
+    let { medals, totalText } = getMedalsByCountry(this.player, this.isOwnStats)
+    let nameFilter = this.medalNameFilter
+    foreach (country, items in medals) {
+      let shownItems = items.filter(@(item) filterMedalsListFunc(item, nameFilter))
+      shownItems.each(@(item) item.__update({ tag = "imgSelectable", imgClass = "profileMedals", focusBorder = true }))
+      if (shownItems.len() > 0)
+        this.availableMedals[country] <- shownItems
     }
 
-    let totalReceivedObj = this.scene.findObject("total_received")
-    totalReceivedObj.setValue(loc("profile/medals/totalReceived", { count = totalReceived }))
-  }
-
-  function isMedalUnlocked(name) {
-    if (this.isOwnStats)
-      return isUnlockOpened(name, UNLOCKABLE_MEDAL)
-
-    if (this.player == null)
-      return false
-
-    return this.player?.unlocks.medal[name] != null
+    this.scene.findObject("total_received").setValue(totalText)
   }
 
   function getMedalCountries() {
@@ -154,7 +188,7 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
         objects = format("text {text:t='%s'}", $"{unlocked}/{total}")
       })
 
-      if ((this.selectedMedal?.country == null && profileCountrySq.get() == country) || this.selectedMedal?.country == country)
+      if (this.selectedMedal.country == country)
         selectedIndex = view.items.len() - 1
     }
 
@@ -217,8 +251,8 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
     let idx = obj.getValue()
     let itemObj = idx >= 0 && idx < obj.childrenCount() ? obj.getChild(idx) : null
     let name = checkObj(itemObj) && itemObj?.id
-    let unlock = name && getUnlockById(name)
-    if (!unlock)
+    let view = name ? getMedalDescView(name, this.isOwnStats) : null
+    if (view == null)
       return
 
     let descObj = this.scene.findObject("medals_desc")
@@ -228,28 +262,13 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
     if (!this.isPageFilling)
       this.selectedMedal[this.selectedMedal.country] <- name
 
-    let config = buildUnlockDesc(buildConditionsConfig(unlock))
-    let rewardText = getUnlockRewardText(name)
-    let progressData = this.isOwnStats ? config.getProgressBarData() : null
-
-    let view = {
-      title = loc($"{name}/name")
-      image = getUnlockableMedalImage(name, true)
-      unlockProgress = progressData?.value ?? 0
-      hasProgress = progressData?.show ?? false
-      mainCond = getUnlockMainCondDescByCfg(config, { showSingleStreakCondText = true })
-      multDesc = getUnlockMultDescByCfg(config)
-      conds = getUnlockCondsDescByCfg(config)
-      rewardText = rewardText != "" ? rewardText : null
-    }
-
     let markup = handyman.renderCached("%gui/profile/profileMedal.tpl", view)
     this.guiScene.setUpdatesEnabled(false, false)
     this.guiScene.replaceContentFromText(descObj, markup, markup.len(), this)
     this.updateUnlockFav(name, descObj)
     this.guiScene.setUpdatesEnabled(true, true)
 
-    this.saveSelectedMedals()
+    saveMedalSelection(this.selectedMedal)
   }
 
   function updateUnlockFav(name, objDesc) {
@@ -275,22 +294,14 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
     this.updateMedalsList()
   }
 
-  function saveSelectedMedals() {
-    saveLocalAccountSettings(SELECTED_MEDAL_SAVE_ID, this.selectedMedal)
-  }
-
-  function loadSelectedMedals() {
-    let blk = loadLocalAccountSettings(SELECTED_MEDAL_SAVE_ID)
-    if (blk == null) {
-      this.selectedMedal = {}
-      return
-    }
-    this.selectedMedal = copyParamsToTable(blk)
-  }
 }
 
 register_gui_handler("MedalsHandler", MedalsHandler)
 
 return freeze({
   openMedalsPage = @(params = {}) handlersManager.loadHandler(MedalsHandler, params)
+  getMedalsByCountry
+  getMedalDescView
+  loadMedalSelection
+  chooseMedal
 })

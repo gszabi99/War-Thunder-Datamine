@@ -17,6 +17,7 @@
   waterChopDetailWavesAllowed:b=no
   contactShadowsQuality:i=1
   bloomQuality:i=3
+  treeSecondaryTexAnisotropyDiv:i=2
 }
 
 "@override:texStreaming" {
@@ -79,11 +80,38 @@ console_presets {
         giQuality:t="medium"
         forceDisableDof:b=no
         grassRadiusMul:r=1.35
+        anisotropy:i=8
+        disableHangarPlanarReflections:b=no
+        waterQuality:t="high"
+        fxQuality:t="xbs_quality"
+        fxDensityMul:r=0.95 // deprecated
+      }
+      render {
+        ssrInHangar:b=yes
+        ssrQuality:i=0
+        ssaoQuality:i=2
+      }
+    }
+
+    quality_fsr {
+      video {
+        antialiasing_mode:t="fsr"
+        antialiasing_upscaling:t="native"
+        dynamicResolution {
+          targetFPS:i=60
+        }
+      }
+      graphics {
+        bvhMode:t="off"
+        giQuality:t="medium"
+        forceDisableDof:b=no
+        grassRadiusMul:r=1.35
         anisotropy:i=16
         disableHangarPlanarReflections:b=no
         waterQuality:t="high"
         fxQuality:t="xbs_quality"
         fxDensityMul:r=0.95 // deprecated
+        fsrLiteModelForXbox:b=yes
       }
       render {
         ssrInHangar:b=yes
@@ -105,7 +133,8 @@ console_presets {
         enableBVH:b=yes
         bvhRiGenRange:i=2000
         RTAOQuality:t="low"
-        RTRQuality:t="low"
+        PTGIQuality:t="off"
+        RTRQuality:t="simple"
         RTSMQuality:t="low"
         RTRRes:t="half"
         enableRTSM:t="sun"
@@ -115,7 +144,7 @@ console_presets {
         giQuality:t="medium"
         forceDisableDof:b=no
         grassRadiusMul:r=1.35
-        anisotropy:i=16
+        anisotropy:i=4
         disableHangarPlanarReflections:b=no
         waterQuality:t="high"
         fxQuality:t="xbs_performance"

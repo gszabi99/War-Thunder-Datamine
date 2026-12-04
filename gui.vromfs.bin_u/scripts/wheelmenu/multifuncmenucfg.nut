@@ -1,5 +1,4 @@
 import "%scripts/utils/memoizeByEvents.nut" as memoizeByEvents
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/wheelmenu/voiceMessages.nut" import getCantUseVoiceMessagesReason
 from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon
@@ -17,14 +16,13 @@ from "%sqstd/math.nut" import is_bit_set, number_of_set_bits
 from "controls" import emulateShortcut, isXInputDevice
 from "hudState" import getHudUnitType
 from "guiMission" import get_mission_difficulty_int
-from "eventbus" import eventbus_subscribe, eventbus_unsubscribe
+from "eventbus" import eventbus_subscribe, eventbus_send
 from "vehicleModel" import hasBayDoor, hasSchraegeMusik, hasThrustReverse, hasExternalFuelTanks, hasCountermeasureFlareGuns, hasCountermeasureSystemIRCM, hasCollimatorSight
   , hasSightStabilization, canSwitchCockpitSightMode, hasCCRPSightMode, hasRocketsBallisticComputer, hasCannonsBallisticComputer, hasLaserDesignator, hasNightVision
   , hasHelmetDesignator, hasInfraredProjector, isTerraformAvailable, canToggleApu, canUseRangefinder, hasMissileLaunchWarningSystem, getDisplaysWithTogglablePagesBitMask
   , hasPrimaryWeapons, hasAiGunners, hasGunStabilizer, hasAlternativeShotFrequency, getWeaponsTriggerGroupsMask, hasCockpit, hasGunners
   , hasBombview, hasOpticsFps, hasTvOpticalGuidance, hasMissionBombingZones, getEnginesCount, hasFeatheringControl, canUseManualEngineControl
   , getEngineControlBitMask, hasSpecialWeaponAdditionalSight, hasSensorsControl, isGearsExtended, isMouseAimRollOverride, hasMfdZoomLevels
-from "dagor.workcycle" import deferOnce
 from "weaponSelector" import has_secondary_weapons
 from "hudActionBarConst" import EII_ARTILLERY_TARGET, EII_SPECIAL_UNIT
 from "mission" import get_mission_time
@@ -33,9 +31,7 @@ from "%scripts/dagui_library.nut" import *
 from "%globalScripts/difficultyConsts.nut" import *
 from "%globalScripts/weaponConsts.nut" import *
 
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let getHandler = @() handlersManager.findHandlerClassInScene(get_gui_handler("multifuncMenuHandler"))
-let toggleShortcut = @(shortcutId)  getHandler()?.toggleShortcut(shortcutId)
+let toggleShortcut = @(shortcutId) eventbus_send("mfmToggleShortcut", { shortcutId })
 
 
 
@@ -56,8 +52,6 @@ let hasCameraExternal       = @(_unitId) get_mission_difficulty_int() < DIFFICUL
 let hasCameraVirtualCockpit = @(_unitId) get_mission_difficulty_int() < DIFFICULTY_HARDCORE
 
 
-let currentMenuItemsAndHandlers = {}
-
 function getGearText() {
   return isGearsExtended() ? loc("RETRACT_GEARS") : loc("EXTEND_GEARS")
 }
@@ -66,232 +60,23 @@ function getMouseAimOverrideRollText() {
   return isMouseAimRollOverride() ? loc("TURN_OFF_AIM_OVERRIDE_ROLL_HELICOPTER") : loc("TURN_ON_AIM_OVERRIDE_ROLL_HELICOPTER")
 }
 
-function updateButtonEnableState( data, enableState, getTextFunc, showState = true ) {
-  if (!data || !data.handler)
-    return
-
-  let button = data.handler.scene.findObject(data.item.itemId)
-  if (button == null)
-    return
-
-  button.show(showState)
-  data.item.wheelmenuShow = showState
-  if (!showState)
-    return
-
-  button.enable(enableState)
-
-  data.item.wheelmenuEnabled = enableState
-
-  let nameObj = button.findObject("name")
-  nameObj.setValue(enableState ? colorize("hudGreenTextColor", getTextFunc()) : getTextFunc())
-
-  button.findObject("shortcutText").setValue(enableState
-    ? colorize(data.item.shortcutColor, data.item.shortcutText)
-    : data.item.shortcutText)
-}
-
-function updateButtonLabel( data, getTextFunc ) {
-  if (!data || !data.handler)
-    return
-
-  let button = data.handler.scene.findObject(data.item.itemId)
-  if (button == null)
-    return
-  let nameObj = button.findObject("name")
-  nameObj.setValue(colorize(data.item.color, getTextFunc()))
-}
-
-function subscribeMenuItem(menuItem, handler) {
-  currentMenuItemsAndHandlers[menuItem.itemName] <- {
-    item = menuItem,
-    handler = handler.weakref()
-  }
-  eventbus_subscribe(menuItem.eventName, menuItem.onUpdate)
-}
-
-function unsubscribeMenuItem(menuItem, _handler) {
-  let cache = currentMenuItemsAndHandlers[menuItem.itemName]
-  cache.item = null
-  cache.handler = null
-  eventbus_unsubscribe(menuItem.eventName, menuItem.onUpdate)
-}
-
-
-function updateToggleGearsBtn() {
-  updateButtonLabel(currentMenuItemsAndHandlers["gearsAir"], getGearText)
-}
-
-function onGearStateChange(_params) {
-  deferOnce(updateToggleGearsBtn)
-}
-
-function updateMouseAimOverrideRollBtn() {
-  updateButtonLabel(currentMenuItemsAndHandlers["mouseAimRollOverride"], getMouseAimOverrideRollText)
-}
-
-function onMouseAimRollOverrideChange(_params) {
-  deferOnce(updateMouseAimOverrideRollBtn)
-}
-
 function getSwitchFireModText() {
   return canSwitchFireMods.get()
     ? "".concat(loc("weapon_menu/fire_mods/switch"), loc($"weapon_menu/fire_mods/{switchFireModOn.get()}"))
     : loc("weapon_menu/fire_mods/no_fire_mods")
 }
 
-function updateFireMode() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["fireMode"],
-    canSwitchFireMods.get(),
-    getSwitchFireModText,
-    canSwitchFireMods.get()
-  )
-}
-
-function onFireModChanged(_params) {
-  deferOnce(updateFireMode)
-}
-
 function getSwitchLaserModText() {
   return hasLaserMod.get() ? loc(laserModActive.get() ? "weapon_menu/laser/deactivate" : "weapon_menu/laser/activate") : loc("weapon_menu/laser/no_laser_mod")
-}
-
-function updateLaserMod() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["laserMod"],
-    hasLaserMod.get(),
-    getSwitchLaserModText,
-    hasLaserMod.get()
-  )
-}
-
-function onLaserModChanged(_params) {
-  deferOnce(updateLaserMod)
 }
 
 function getSwitchFlashlightModText() {
   return hasFlashlightMod.get() ? loc(flashlightModActive.get() ? "weapon_menu/flashlight/deactivate" : "weapon_menu/flashlight/activate") : loc("weapon_menu/flashlight/no_flashlight_mod")
 }
 
-function updateFlashlightMod() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["flashlightMod"],
-    hasFlashlightMod.get(),
-    getSwitchFlashlightModText,
-    hasFlashlightMod.get()
-  )
-}
-
-function onFlashlightModChanged(_params) {
-  deferOnce(updateFlashlightMod)
-}
-
-let getSightPresetsSectionText = @() "".concat(loc("hint/change_grenade_launcher_sight"), loc("ui/ellipsis"))
-
-function updateSightPresetsSection() {
-  let isAvailable = sightPresetsInfo.get().len() > 1
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["sightPresetsSection"],
-    isAvailable,
-    getSightPresetsSectionText,
-    isAvailable
-  )
-}
-
-function onSightPresetsChanged(_params) {
-  deferOnce(updateSightPresetsSection)
-}
 
 function getSwitchUnbarrelModText() {
   return canSwithchOnUnbarrelLauncher.get() ? loc(unbarrelSwitchStatus.get() ? "weapon_menu/unbarrel/deactivate_unbarrel_gun" : "weapon_menu/unbarrel/activate_unbarrel_gun") : loc("weapon_menu/unbarrel/no_unbarrel_mode")
-}
-
-function updateUnbarrelMode() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["unbarrelMod"],
-    canSwithchOnUnbarrelLauncher.get(),
-    getSwitchUnbarrelModText,
-    canSwithchOnUnbarrelLauncher.get()
-  )
-}
-
-function onUnbarrelModChanged(_params) {
-  deferOnce(updateUnbarrelMode)
-}
-
-function updateToggleThrowFragGrenade() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["fragGrenadeThrow"],
-    canMateThrowFragGrenade.get(),
-    @() loc("squad_orders/frag_grenade")
-  )
-}
-
-function onCanMateThrowFragGrenadeStateChange(_params) {
-  deferOnce(updateToggleThrowFragGrenade)
-}
-
-
-function updateToggleThrowSmokeGrenade() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["smokeGrenadeThrow"],
-    canMateThrowSmokeGrenade.get(),
-    @() loc("squad_orders/smoke_grenade")
-  )
-}
-
-function onCanMateThrowSmokeGrenadeStateChange(_params) {
-  deferOnce(updateToggleThrowSmokeGrenade)
-}
-
-
-function updateToggleThrowFlashGrenade() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["flashGrenadeThrow"],
-    canMateThrowFlashGrenade.get(),
-    @() loc("squad_orders/flash_grenade")
-  )
-}
-
-function onCanMateThrowFlashGrenadeStateChange(_params) {
-  deferOnce(updateToggleThrowFlashGrenade)
-}
-
-function updateToggleAttackVehicleOrder() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["attackVehicleOrder"],
-    canMateAttackVehicle.get(),
-    @() loc("squad_orders/attack_vehicle")
-  )
-}
-
-function onCanMateAttackVehicleStateChange(_params) {
-  deferOnce(updateToggleAttackVehicleOrder)
-}
-
-function updateToggleCancelSquadOrders() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["cancelSquadOrders"],
-    isAnyPersonalOrderSet.get(),
-    @() loc("squad_orders/cancel_orders")
-  )
-}
-
-function onCanCancelSquadOrdersStateChange(_params) {
-  deferOnce(updateToggleCancelSquadOrders)
-}
-
-function updateToggleCancelMateOrder() {
-  updateButtonEnableState(
-    currentMenuItemsAndHandlers["cancelMateOrder"],
-    canCancelMateOrder.get(),
-    @() loc("squad_orders/cancel_mate_order")
-  )
-}
-
-function onCanCancelMateOrderStateChange(_params) {
-  deferOnce(updateToggleCancelMateOrder)
 }
 
 let hasEnginesWithFeatheringControl = function(_unitId) {
@@ -355,7 +140,7 @@ function voiceMessagesMenuFunc() {
 
 function hasRadarInSensorsBlk(sensorsBlk) {
   if (sensorsBlk != null)
-    foreach (sensor in (sensorsBlk % "sensor")) {
+    foreach (sensor in sensorsBlk.getAllByName("sensor")) {
       let sBlk = blkOptFromPath(sensor?.blk)
       if (sBlk?.type == "radar" && (sBlk?.showOnHud ?? true))
         return true
@@ -379,13 +164,13 @@ let hasRadar = memoizeByMission(function hasRadar(unitId, secondaryWeaponId) {
       if (unit != null)
         weaponsBlk = getWeaponryCustomPresets(unit).findvalue(@(p) p.name == secondaryWeaponId)?.weaponsBlk
     }
-    let weaponBlkList = weaponsBlk != null ? (weaponsBlk % "Weapon") : []
+    let weaponBlkList = weaponsBlk != null ? weaponsBlk.getAllByName("Weapon") : []
     let ids = weaponBlkList
       .map(@(v) v.preset)
       .reduce(@(acc, v) acc.contains(v) ? acc : acc.append(v), []) 
     if (ids.len())
-      foreach (slot in unitBlk.WeaponSlots % "WeaponSlot") {
-        let wPresets = slot % "WeaponPreset"
+      foreach (slot in unitBlk.WeaponSlots.getAllByName("WeaponSlot")) {
+        let wPresets = slot.getAllByName("WeaponPreset")
         let acviteSlotBlk = wPresets.findvalue(@(b) ids.contains(b.name))
         if (hasRadarInSensorsBlk(acviteSlotBlk?.sensors))
           return true
@@ -515,8 +300,7 @@ let cfg = {
       { shortcut = [ "ID_FLAPS" ], enable = hasFlaps }
       { shortcut = [ "ID_FLAPS_UP" ], enable = hasFlaps }
       { shortcut = [ "ID_GEAR" ], enable = hasGear,
-        getText = getGearText, onCreate = subscribeMenuItem, eventName = "onGearStateChange",
-        onDestroy = unsubscribeMenuItem, onUpdate = onGearStateChange, itemName = "gearsAir"
+        getText = getGearText, eventName = "onGearStateChange"
       }
       { shortcut = [ "ID_AIR_BRAKE" ], enable = hasAirbrake }
       { shortcut = [ "ID_CHUTE" ], enable = hasChute }
@@ -534,12 +318,10 @@ let cfg = {
       { shortcut = [ "ID_FLAPS_UP_HELICOPTER" ], enable = hasFlaps }
       { shortcut = [ "ID_AIR_BRAKE_HELICOPTER" ], enable = hasAirbrake }
       { shortcut = [ "ID_GEAR_HELICOPTER" ],  enable = hasGear,
-        getText = getGearText, onCreate = subscribeMenuItem, eventName = "onGearStateChange",
-        onDestroy = unsubscribeMenuItem, onUpdate = onGearStateChange, itemName = "gearsAir"
+        getText = getGearText, eventName = "onGearStateChange"
       }
       { shortcut = [ "ID_MOUSE_AIM_OVERRIDE_ROLL_HELICOPTER" ],
-        getText = getMouseAimOverrideRollText, onCreate = subscribeMenuItem, eventName = "onChangeMouseAimRollOverride",
-        onDestroy = unsubscribeMenuItem, onUpdate = onMouseAimRollOverrideChange, itemName = "mouseAimRollOverride"
+        getText = getMouseAimOverrideRollText, eventName = "onChangeMouseAimRollOverride"
       }
       null
       null
@@ -820,7 +602,7 @@ let cfg = {
   ["cockpit"] = {
     title = "hotkeys/ID_COCKPIT_HEADER"
     items = [
-      { shortcut = [ "ID_TOGGLE_COLLIMATOR", "ID_TOGGLE_COLLIMATOR_HELICOPTER" ], enable = @(_unitId) hasCollimatorSight() }
+      { shortcut = [ "ID_TOGGLE_COLLIMATOR", "ID_TOGGLE_COLLIMATOR_HELICOPTER" ], enable = @(_unitId) hasCollimatorSight(), eventName = "onHmdStateChange" }
       { shortcut = [ "ID_LOCK_TARGETING_AT_POINT", "ID_LOCK_TARGETING_AT_POINT_HELICOPTER" ], enable = @(_unitId) hasSightStabilization() }
       { shortcut = [ "ID_UNLOCK_TARGETING_AT_POINT", "ID_UNLOCK_TARGETING_AT_POINT_HELICOPTER" ], enable = @(_unitId) hasSightStabilization() }
       { shortcut = [ "ID_TOGGLE_COCKPIT_LIGHTS", "ID_TOGGLE_COCKPIT_LIGHTS_HELICOPTER" ], enable = @(_unitId) hasCockpit() }
@@ -911,10 +693,6 @@ let cfg = {
         label  = loc("squad_orders/cancel_orders")
         enable = @(_) isAnyPersonalOrderSet.get()
         eventName = "onCanCancelSquadOrdersStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanCancelSquadOrdersStateChange,
-        itemName = "cancelSquadOrders"
         closeOnAction = true
       }
       {
@@ -922,10 +700,6 @@ let cfg = {
         label  = loc("squad_orders/cancel_mate_order")
         enable = @(_) canCancelMateOrder.get()
         eventName = "onCanCancelMateOrderStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanCancelMateOrderStateChange,
-        itemName = "cancelMateOrder"
         closeOnAction = true
       }
       { section = "grenade_throw" }
@@ -934,10 +708,6 @@ let cfg = {
         label  = loc("squad_orders/attack_vehicle")
         enable = @(_) canMateAttackVehicle.get()
         eventName = "onCanMateAttackVehicleStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanMateAttackVehicleStateChange,
-        itemName = "attackVehicleOrder"
         closeOnAction = true
       }
       null
@@ -956,10 +726,6 @@ let cfg = {
         label  = loc("squad_orders/frag_grenade")
         enable = @(_) canMateThrowFragGrenade.get()
         eventName = "onCanMateThrowFragGrenadeStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanMateThrowFragGrenadeStateChange,
-        itemName = "fragGrenadeThrow"
         closeOnAction = true
       }
       {
@@ -967,10 +733,6 @@ let cfg = {
         label  = loc("squad_orders/smoke_grenade")
         enable = @(_) canMateThrowSmokeGrenade.get()
         eventName = "onCanMateThrowSmokeGrenadeStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanMateThrowSmokeGrenadeStateChange,
-        itemName = "smokeGrenadeThrow"
         closeOnAction = true
       }
       {
@@ -978,10 +740,6 @@ let cfg = {
         label  = loc("squad_orders/flash_grenade")
         enable = @(_) canMateThrowFlashGrenade.get()
         eventName = "onCanMateThrowFlashGrenadeStateChange",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onCanMateThrowFlashGrenadeStateChange,
-        itemName = "flashGrenadeThrow"
         closeOnAction = true
       }
       null
@@ -1001,10 +759,6 @@ let cfg = {
         enable = @(_) canSwitchFireMods.get()
         needShow = @(_) canSwitchFireMods.get()
         eventName = "onFireModChanged",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onFireModChanged,
-        itemName = "fireMode"
       }
       {
         shortcut = [ "ID_HUMAN_WEAP_MOD_TOGGLE" ]
@@ -1012,10 +766,6 @@ let cfg = {
         enable = @(_) canSwithchOnUnbarrelLauncher.get()
         needShow = @(_) canSwithchOnUnbarrelLauncher.get()
         eventName = "onUnbarrelModChanged",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onUnbarrelModChanged,
-        itemName = "unbarrelMod"
       }
       {
         shortcut = [ "ID_HUMAN_LASER_TOGGLE" ]
@@ -1023,10 +773,6 @@ let cfg = {
         enable = @(_) hasLaserMod.get()
         needShow = @(_) hasLaserMod.get()
         eventName = "onLaserModChanged",
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onLaserModChanged,
-        itemName = "laserMod"
       }
       {
         shortcut = [ "ID_HUMAN_FLASH_LIGHT_TOGGLE" ]
@@ -1034,26 +780,17 @@ let cfg = {
         enable = @(_) hasFlashlightMod.get()
         needShow = @(_) hasFlashlightMod.get()
         eventName = "onFlashlightModChanged"
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onFlashlightModChanged,
-        itemName = "flashlightMod"
       }
       {
         section = "sight_presets_human"
         needShow = @(_) sightPresetsInfo.get().len() > 1
         eventName = "onSightPresetsChanged"
-        onCreate = subscribeMenuItem,
-        onDestroy = unsubscribeMenuItem,
-        onUpdate = onSightPresetsChanged,
-        itemName = "sightPresetsSection"
       }
       {
         shortcut = [ "ID_HUMAN_ARTILLERY_STRIKE" ]
         getText = @() loc("hotkeys/ID_ACTION_BAR_ITEM_5")
         enable = @(_) hasArtilleryStrike()
         needShow = @(_) hasActionBarItem(EII_ARTILLERY_TARGET)
-        itemName = "artilleryStrike"
         closeOnAction = true
       }
       { section = "special_units_human" }
@@ -1090,7 +827,6 @@ let cfg = {
         getText = @() loc("actionBarItem/special_unit_helicopter_mguns")
         enable = @(_) hasSpecialUnit("fighter")
         needShow = @(_) hasActionBarItem(EII_SPECIAL_UNIT, "fighter")
-        itemName = "fighterFlight",
         closeOnAction = true
       }
       {
@@ -1098,7 +834,6 @@ let cfg = {
         getText = @() loc("actionBarItem/special_unit_helicopter_rocket")
         enable = @(_) hasSpecialUnit("attacker")
         needShow = @(_) hasActionBarItem(EII_SPECIAL_UNIT, "attacker")
-        itemName = "attackerFlight",
         closeOnAction = true
       }
       {
@@ -1106,7 +841,6 @@ let cfg = {
         getText = @() loc("actionBarItem/special_unit_helicopter_atgm")
         enable = @(_) hasSpecialUnit("bomber")
         needShow = @(_) hasActionBarItem(EII_SPECIAL_UNIT, "bomber")
-        itemName = "bomberFlight",
         closeOnAction = true
       }
     ]

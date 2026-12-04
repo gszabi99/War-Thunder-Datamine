@@ -1871,5 +1871,49 @@
         ]
       }
     }
+  },
+  "ussr_pkm_unit": {
+    "_use": "base_equipped_soldier",
+    "unit__className": "humans/ussr_pkm",
+    "unit_crew__template": "ussr_pkm_unit",
+    "unit_crew__count": 2,
+    "human_equipment__wearTemplates:object": {
+      "face": "attachable_wear_s_male_head_16_item",
+      "helmet": "attachable_wear_ihps_helmet_item",
+      "helmet_cover_attachment": "ihps_helmet_cover_item",
+      "helmet_left_attachment": "helmet_flashlight_black_item",
+      "helmet_headset_attachment": "m3_tactical_headsets_u_helmet_item",
+      "scarf": "attachable_wear_shemagh_black_item",
+      "backpack": "attachable_wear_modular_assault_pack_w_gloves_item",
+      "hands": "attachable_wear_hands_long_mech_tattoo_w_watches_item",
+      "gloves": "attachable_wear_gloves_fingerless_item",
+      "tunic": "attachable_wear_g3_jacket_rolled_sleeves_item",
+      "chest_armor": "attachable_wear_lbx_armatus2_w_pouches_item",
+      "pants": "attachable_wear_g3_pants_item",
+      "holster_on_leg": "attachable_wear_holster_on_leg_item",
+      "boots": "attachable_wear_zephyr_gtx_hi_tf_item"
+    },
+    "human_weap__weapTemplates:object": {
+      "primary": "pkm_gun",
+      "secondary": "",
+      "tertiary": "",
+      "melee": "knife_weapon",
+      "grenade": "grenade_thrower"
+    },
+    "inventory__itemCreateTemplates:object": {
+      "pkm_magazine": 3,
+      "medkit_item": 1
+    },
+    "_group": {
+      "_tags": "server",
+      "human_weap__template_deps:ecs::TemplatesListToInstantiate": {},
+      "human_weap__template_deps_list:list<t>": {
+        "tmpl": [
+          "pkm_gun",
+          "knife_weapon",
+          "grenade_thrower"
+        ]
+      }
+    }
   }
 }

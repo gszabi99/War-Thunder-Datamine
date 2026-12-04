@@ -77,7 +77,7 @@ let GenericOptions = class (BaseGuiHandlerWT) {
   isInUpdateLoadFuelOptions = false
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    BaseGuiHandlerWT.constructor.call(this, gui_scene, params)
     this.optionIdToObjCache = {}
   }
 
@@ -116,7 +116,7 @@ let GenericOptions = class (BaseGuiHandlerWT) {
     if (this.applyFunc != null)
       this.applyFunc(this)
     else
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
   }
 
   isOptionsContainerShown = @(container) this.getObj(container.name) != null
@@ -160,7 +160,7 @@ let GenericOptions = class (BaseGuiHandlerWT) {
   function goBack() {
     if (this.cancelFunc != null)
       this.cancelFunc()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onApply(_obj) {
@@ -643,7 +643,7 @@ let GenericOptions = class (BaseGuiHandlerWT) {
 
   function getOptValue(optName, return_default_when_no_obj = true) {
     let option = get_option(optName)
-    let obj = this.scene.findObject(option.id)
+    let obj = this.getObj(option.id)
     if (!obj && !return_default_when_no_obj)
       return null
     let value = obj ? obj.getValue() : option.value
@@ -759,7 +759,6 @@ let GenericOptions = class (BaseGuiHandlerWT) {
   function onMissionChange(_obj) {}
   function onSectorChange(_obj) {}
   function onYearChange(_obj) {}
-  function onGamemodeChange(_obj) {}
   function onOptionsListboxDblClick(_obj) {}
   function onGroupSelect(_obj) {}
   function onDifficultyChange(_obj) {}
@@ -783,12 +782,12 @@ let GenericOptionsModal = class (GenericOptions) {
   modalHeight = null
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    GenericOptions.constructor.call(this, gui_scene, params)
     this.headersToOptionsList = {}
   }
 
   function initScreen() {
-    base.initScreen()
+    GenericOptions.initScreen.call(this)
     this.initNavigation()
     this.initModalSize()
 
@@ -933,7 +932,7 @@ let GenericOptionsModal = class (GenericOptions) {
     if (this.applyAtClose)
       this.applyOptions(true)
     else {
-      base.goBack()
+      GenericOptions.goBack.call(this)
       this.restoreMainOptions()
     }
   }
@@ -941,7 +940,7 @@ let GenericOptionsModal = class (GenericOptions) {
   function applyReturn() {
     if (!this.applyFunc)
       this.restoreMainOptions()
-    base.applyReturn()
+    GenericOptions.applyReturn.call(this)
   }
 }
 register_gui_handler("GenericOptionsModal", GenericOptionsModal)

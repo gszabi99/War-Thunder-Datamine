@@ -15,9 +15,11 @@ const BLINK_FAST_FUSE = 3.0
 let curTime = Watched(get_mission_time())
 let heroPos = Watched(null)
 
+let heroTransformQuery = ecs.SqQuery("plantSiteHeroTransformQuery", {comps_ro = [["transform", ecs.TYPE_MATRIX]]})
+
 function updateState() {
   curTime.set(get_mission_time())
-  heroPos.set(ecs.obsolete_dbg_get_comp_val(watchedHeroEid.get(), "transform", null)?.getcol(3))
+  heroPos.set(heroTransformQuery.perform(watchedHeroEid.get(), @(_eid, comp) comp.transform.getcol(3)))
 }
 
 function updateTimer(sites) {

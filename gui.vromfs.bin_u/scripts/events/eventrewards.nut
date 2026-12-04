@@ -264,7 +264,7 @@ function getSortedRewardsByConditions(event, awardsBlk  = null) {
   if (!rBlk)
     return res
 
-  foreach (blk in (rBlk % "pr")) {
+  foreach (blk in rBlk.getAllByName("pr")) {
     let condName = getRewardConditionId(blk)
     if (condName == "")
       continue

@@ -19,8 +19,15 @@ let private UNLIMITED_CONTAINER_ITEMS = 2147483647
 
 
 def entity_to_blk_text(eid : EntityId) : string
+  var annotations : table<string; BasicStructureAnnotation?>
+  return entity_to_blk_text(eid, annotations, false)
+
+
+def entity_to_blk_text(eid : EntityId; var annotations : table<string; BasicStructureAnnotation?>; with_eid : bool) : string
   let templateName = getEntityTemplateName(eid)
-  return wrap_entity_blk_text(entity_to_filtered_compact_blk_text(eid, templateName, "", UNLIMITED_CONTAINER_ITEMS), templateName)
+  let body = entity_to_filtered_compact_blk_text(eid, templateName, "", annotations, UNLIMITED_CONTAINER_ITEMS)
+  let eidLine = with_eid ? eid_to_blk_text("eid", eid) : ""
+  return wrap_entity_blk_text("{eidLine}{body}", templateName)
 
 
 def components_list_to_blk_text(list : ComponentsList; templateName : string) : string
@@ -228,7 +235,10 @@ def struct_visit_key(data : uint8?; type_name : string) : string
 
 def entity_id_component_to_blk_text(compName : string; compRef : EntityComponentRef) : string
   let val = unsafe(reinterpret<EntityId?> compRef.rawData)
-  return "\"{compName}:eid\"\{ value:i={int(uint(*val))} \}\n"
+  return eid_to_blk_text(compName, *val)
+
+def eid_to_blk_text(name : string; eid : EntityId) : string
+  return "\"{name}:eid\"\{ value:i={int(uint(eid))} \}\n"
 
 def eid_list_component_to_blk_text(compName : string; compRef : EntityComponentRef; maxContainerItems : int) : string
   let val = unsafe(reinterpret<EidList?> compRef.rawData)

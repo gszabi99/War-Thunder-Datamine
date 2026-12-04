@@ -102,8 +102,9 @@
       "body_top_dm": {
         "armorThickness": 45.0
       },
-      "ex_armor_11_dm": {
-        "armorThickness": 20.0
+      "turret_06_front_dm": {
+        "armorThickness": 20.0,
+        "detachable": false
       },
       "turret_04_side_dm": {
         "armorThickness": 20.0
@@ -477,6 +478,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -942,6 +948,17 @@
         "armorThrough": 20.0,
         "armorThickness": 10.0,
         "hp": 20.0
+      }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
       }
     }
   },
@@ -2222,6 +2239,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -2498,7 +2516,10 @@
           }
         }
       }
-    ]
+    ],
+    "animatedBones": {
+      "node": "bone_roll_01"
+    }
   },
   "weapon_presets": {
     "preset": {
@@ -2645,6 +2666,18 @@
         "to": "wheel"
       }
     }
+  },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": false,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_diesel_start",
+    "sfxRun": "apu_diesel",
+    "sfxStop": "apu_diesel_stop"
   },
   "ammo": {
     "combustionTime": 10.0,
@@ -3603,6 +3636,7 @@
       "tier": 4,
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3929,7 +3963,10 @@
                 ]
               }
             }
-          ]
+          ],
+          "animatedBones": {
+            "node": "bone_roll_01"
+          }
         }
       }
     },
@@ -3940,6 +3977,7 @@
       "tier": 3,
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               1200,
@@ -4053,7 +4091,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.43,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,
@@ -4218,7 +4256,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.43,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,

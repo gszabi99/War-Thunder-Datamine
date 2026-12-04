@@ -83,7 +83,7 @@ let SearchForSquadHandler = class (ContactsHandler) {
   }
 
   function onPlayerSelect(obj) {
-    base.onPlayerSelect(obj)
+    ContactsHandler.onPlayerSelect.call(this, obj)
     this.updateSquadButton()
   }
 
@@ -135,7 +135,7 @@ let SearchForSquadHandler = class (ContactsHandler) {
   function onEventContactsGroupUpdate(p) {
     if (p?.groupName == null) 
       this.updateSearchContactsGroups()
-    base.onEventContactsGroupUpdate(p)
+    ContactsHandler.onEventContactsGroupUpdate.call(this, p)
   }
 
   function updateSearchContactsGroups() {

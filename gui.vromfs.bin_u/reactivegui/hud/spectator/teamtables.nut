@@ -259,7 +259,7 @@ function mkTable(idx) {
     onDetach = !isLeft ? null : @() spectatorAirHudOffsetX.set(0)
     children = [
       {
-        size = flex()
+        size = FLEX
         children = commonBg({
           image = isLeft ? "#ui/gameuiskin#expandable_item_ww_transp_reflect" : "#ui/gameuiskin#expandable_item_ww_transp"
           repeat = "expand"
@@ -278,7 +278,7 @@ function mkTable(idx) {
         }
       }
       {
-        size = [flex(), 0]
+        size = [FLEX, 0]
         pos = [0, -toggleSize / 2]
         children = { vplace = ALIGN_CENTER, size = FLEX_H, children = header }
       }
@@ -304,7 +304,7 @@ function mkTeamSide(idx) {
   let isOpen = isTableOpen[idx]
   return @() {
     watch = [isActive, isOpen, bh]
-    size = flex()
+    size = FLEX
     
     children = isActive.get() ? mkSide(idx, isOpen.get()) : null 
   }
@@ -317,7 +317,7 @@ function openTables() {
 }
 
 return freeze({
-  size = flex()
+  size = FLEX
   onDetach = openTables
   children = [mkTeamSide(0), mkTeamSide(1)]
 })

@@ -19,7 +19,7 @@ let textParams = {
   fontFxFactor = max(64, hdpx(64))
 }
 
-let killsIcon = {
+let killsIcon = @() {
   rendObj = ROBJ_IMAGE
   size = const [blockHeight, blockHeight]
   image = Picture($"!ui/gameuiskin#objective_ship.svg:{blockHeight}:{blockHeight}")
@@ -35,7 +35,7 @@ let killsText = @() textParams.__merge({
   text = $"{missionProgressScore.get()}/{missionProgressDefendShip.get()}"
 })
 
-let timeIcon = {
+let timeIcon = @() {
   rendObj = ROBJ_IMAGE
   size = const [hdpx(32), hdpx(26)]
   image = Picture("ui/gameuiskin#objective_time.avif")

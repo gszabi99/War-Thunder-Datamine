@@ -67,14 +67,14 @@ local WorkshopSet = class {
     this.subsetsList = {}
     local firstSubsetId = null
 
-    foreach (itemsBlkIdx, itemsBlk in (blk % "items")) {
+    foreach (itemsBlkIdx, itemsBlk in blk.getAllByName("items")) {
       let subsetBlockIdx = itemsBlkIdx * 100
       let subsetItems = []
       let subsetId = itemsBlk?.setId ?? ""
       local items = this.getItemsFromBlk(itemsBlk, subsetBlockIdx + 0, subsetId)
       subsetItems.extend(items)
       if (itemsBlk)
-        foreach (idx, itemBlk in itemsBlk % "itemBlock") {
+        foreach (idx, itemBlk in itemsBlk.getAllByName("itemBlock")) {
           items = this.getItemsFromBlk(itemBlk, subsetBlockIdx + idx + 1, subsetId)
           subsetItems.extend(items)
         }
@@ -97,7 +97,7 @@ local WorkshopSet = class {
       this.previewBlk.setFrom(blk.eventPreview)
     }
 
-    this.craftTrees = (blk % "craftTree").map(workshopCraftTree.bindenv(this))
+    this.craftTrees = blk.getAllByName("craftTree").map(workshopCraftTree.bindenv(this))
 
     if (this.hasSubsets)
       this.curSubsetId = loadLocalAccountSettings($"{CURRENT_SUBSET_SAVE_PATH}{this.id}", firstSubsetId)
@@ -138,7 +138,7 @@ local WorkshopSet = class {
     let itemsReqRules = []
     let passBySavedReqItems = itemsBlk?.passBySavedReqItems ?? false
     let showOnlyInCraftTree = itemsBlk?.showOnlyInCraftTree ?? false
-    foreach (reqItems in itemsBlk % "reqItems") {
+    foreach (reqItems in itemsBlk.getAllByName("reqItems")) {
       let itemsTbl = {}
       foreach (reqId in reqItems.split(",")) {
         let needHave = !startsWith(reqId, "!") 
@@ -313,7 +313,7 @@ local WorkshopSet = class {
     if (!knownBlk)
       return
 
-    let knownList = knownBlk % KNOWN_ITEMS_SAVE_KEY
+    let knownList = knownBlk.getAllByName(KNOWN_ITEMS_SAVE_KEY)
     foreach (d in knownList)
       if (this.isItemIdInSet(d))
         this.knownItemdefs[d] <- true
@@ -328,7 +328,7 @@ local WorkshopSet = class {
     if (!knownBlk)
       return
 
-    let knownList = knownBlk % KNOWN_ITEMS_SAVE_KEY
+    let knownList = knownBlk.getAllByName(KNOWN_ITEMS_SAVE_KEY)
     foreach (d in knownList)
       this.knownReqItemdefs[d] <- true
   }
@@ -372,7 +372,7 @@ local WorkshopSet = class {
     if (!knownBlk)
       knownBlk = DataBlock()
     foreach (d in newKnownIds)
-      knownBlk[KNOWN_ITEMS_SAVE_KEY] <- d
+      knownBlk.addParam(KNOWN_ITEMS_SAVE_KEY, d)
 
     saveLocalAccountSettings(saveId, knownBlk)
   }
@@ -436,7 +436,7 @@ local WorkshopSet = class {
   }
 
   function getSubsetsList() {
-    return this.subsetsList.filter(this.isVisibleSubset.bindenv(this)).values().sortby(@(a) a.sortIdx)
+    return this.subsetsList.filter(this.isVisibleSubset.bindenv(this)).values().sortby("sortIdx")
   }
 
   getCurSubsetId = @() this.curSubsetId

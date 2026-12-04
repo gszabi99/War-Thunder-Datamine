@@ -1,5 +1,5 @@
 import "%scripts/userLog/getUserLogBattleRewardsTable.nut" as getBattleRewards
-import "%scripts/userLog/getUserLogBattleRewardTooltip.nut" as getUserLogBattleRewardTooltip
+from "%scripts/userLog/getUserLogBattleRewardTooltip.nut" import getUserLogBattleRewardTooltip
 from "%scripts/events/eventsManager.nut" import events
 from "%scripts/money.nut" import Cost
 from "%scripts/weaponry/bulletsInfo.nut" import getModificationName

@@ -15,6 +15,7 @@ require %game.events
 require %game.input.input_events
 require %appGame.wt_events
 require %appGame.infantry.es.human_weap_common
+require %appGame.infantry.es.grenade_thrower_common
 
 
 def find_grenade_ammo_item_id(item_container : EidList; grenade_type : string)
@@ -129,13 +130,21 @@ def set_human_weap_throw_pos_local_es(info : UpdateStageUpdateInput;
                                       human_net_phys : HumanActor;
                                       animchar : AnimcharBaseComponent;
                                       human_weap__throwMode : bool;
+                                      eid : EntityId;
                                       human_weap__grenadeThrower : EntityId;
                                       var human_weap__throwPosLocal : float3&)
   if human_weap__throwMode
     query(human_weap__grenadeThrower) <| $ [es] (grenade_thrower__projectileEntity : EntityId)
-      query(grenade_thrower__projectileEntity) <| $ [es] (slot_attach__slotId : int)
+      query(grenade_thrower__projectileEntity) <| $ [es] (slot_attach__slotId : int;
+                                                          grenade__rightHandSlotId : int = -1)
         if slot_attach__slotId != -1
+          
+          
+          let handSlotId = is_grenade_thrower_in_hands(eid) ? grenade__rightHandSlotId : -1
+          let throwSlotId = handSlotId >= 0 ? handSlotId : slot_attach__slotId
+          let slotNodeWtm = animchar_getSlotNodeWtm(animchar, throwSlotId)
+          if slotNodeWtm == null
+            return
           let physTransform = human_net_phys.phys.currentState.location |> location_makeTM()
           let wofs = geomtree_getWtmOfs(*animchar.nodeTree)
-          let slotNodeWtm = animchar_getSlotNodeWtm(animchar, slot_attach__slotId)
           human_weap__throwPosLocal = inverse(physTransform) * (float3x4(*slotNodeWtm)[3] + wofs)

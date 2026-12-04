@@ -57,6 +57,10 @@ class Canvas
   axesStates : array<AxesState>
   textAnchorHorz : AnchorHorz
   textAnchorVert : AnchorVert = AnchorVert.Bottom
+  isErasing : bool
+  colorBeforeErase : E3DCOLOR
+  fillColorBeforeErase : E3DCOLOR
+  blendModeBeforeErase : BlendMode
 
   def Canvas(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const)
     self.ctx = unsafe(addr(ctx))
@@ -242,6 +246,25 @@ class Canvas
 
   def setFillColor(color : E3DCOLOR)
     fillColor = color
+
+  def setErase(is_erasing : bool)
+    if is_erasing == isErasing
+      return
+    isErasing = is_erasing
+    if is_erasing
+      colorBeforeErase = color
+      fillColorBeforeErase = fillColor
+      blendModeBeforeErase = get_alpha_blend(*ctx)
+      // Not 0x0: the AA shape primitives skip drawing when every colour is zero.
+      let eraseColor = E3DCOLOR(0x00000001)
+      setColor(eraseColor)
+      setFillColor(eraseColor)
+      // After setColor: set_color re-derives the blend mode from the colour's alpha.
+      set_alpha_blend(*ctx, BlendMode.NO_BLEND)
+    else
+      setColor(colorBeforeErase)
+      setFillColor(fillColorBeforeErase)
+      set_alpha_blend(*ctx, blendModeBeforeErase)
 
 
   def setLineWidth(width : float)

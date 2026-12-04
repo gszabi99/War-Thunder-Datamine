@@ -15,12 +15,12 @@ from "%scripts/customization/customizationConsts.nut" import TANK_CAMO_SCALE_SLI
 from "%sqstd/platform.nut" import isPC
 from "types" import Array
 
-function fillSkin(_optionId, descr, _context) {
+function fillSkin(_optionId, descr, context) {
   descr.id = "skin"
   descr.trParams <- "optionWidthInc:t='double';"
   let unitName = unitNameForWeapons.get() ?? ""
   if (unitName != "") {
-    let skins = getSkinsOption(unitName)
+    let skins = getSkinsOption(unitName, { overridedLevelPath = context?.skinLevelPath })
     descr.items = skins.items
     descr.values = skins.values
     descr.value = skins.value

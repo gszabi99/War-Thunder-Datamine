@@ -192,7 +192,7 @@ let Promo = class {
     let list = block?[langKey] ?? block?[defaultName]
     if (!list)
       return []
-    return list % "name"
+    return list.getAllByName("name")
   }
 
   function performAction(obj) {

@@ -20,7 +20,7 @@ let WwAirfieldCooldownFormation = class (WwAirfieldFormation) {
   }
 
   function clear() {
-    base.clear()
+    WwAirfieldFormation.clear.call(this)
     this.cooldownFinishedMillis = 0
   }
 

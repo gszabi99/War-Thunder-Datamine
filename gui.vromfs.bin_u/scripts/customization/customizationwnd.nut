@@ -23,6 +23,7 @@ from "%scripts/unit/unitWeaponryInfo.nut" import isUnitHaveSecondaryWeapons
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/customization/decorView.nut" import getDecorLockStatusText, getDecorButtonView
 from "%sqstd/platform.nut" import isPC
+from "%sqstd/datablock.nut" import eachBlock
 from "%scripts/onlineShop/entitlementsShopData.nut" import canUseIngameShop, getShopItemsTable
 from "%scripts/weaponry/weaponryInfo.nut" import needSecondaryWeaponsWnd
 from "%scripts/collections/collections.nut" import isCollectionItem
@@ -77,9 +78,9 @@ from "hangar" import hangar_is_model_loaded, hangar_get_loaded_unit_name, hangar
 from "unitCustomization" import get_last_skin, mirror_current_decal, get_mirror_current_decal, apply_skin, apply_skin_preview, notify_decal_menu_visibility, save_current_attachables
   , hangar_toggle_abs, get_hangar_abs, set_hangar_opposite_mirrored, get_hangar_opposite_mirrored, set_tank_camo_scale, get_tank_camo_scale_result_value, set_tank_skin_condition
   , set_tank_camo_rotation, show_model_damaged, get_loaded_model_damage_state, can_save_current_skin_template, save_current_skin_template, MDS_UNDAMAGED, MDS_DAMAGED
-  , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, add_damage_decal, clear_damage_decals
-  , enter_damage_decal_mode, exit_damage_decal_mode, DAMAGE_DECAL_RICOCHET, DAMAGE_DECAL_STOP, remove_damage_decal
-  , is_damage_decal_click_blocked
+  , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, get_damage_decal_types_blk, add_damage_decal, clear_damage_decals
+  , enter_damage_decal_mode, exit_damage_decal_mode, remove_damage_decal
+  , is_damage_decal_click_blocked, get_damage_decal_surface, DAMAGE_DECAL_SURFACE_NO_TANK, DAMAGE_DECAL_SURFACE_UNSUITABLE
 from "blkGetters" import get_user_skins_profile_blk
 from "eventbus" import eventbus_subscribe
 from "hangarEventCommand" import hangar_play_presentation_anim, hangar_stop_presentation_anim, is_presentation_animation_playing
@@ -153,15 +154,18 @@ eventbus_subscribe("delayed_download_enabled_msg", @(_) delayedDownloadEnabledMs
 
 let getShowDemonstratedShellOptionValue = @(optionId) get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY, true)
 
-let damageDecalTypes = freeze([
-  { patchType = null, locId = "options/off" }
-  { patchType = DAMAGE_DECAL_RICOCHET, locId = "decals/damageDecals/ricochet" }
-  { patchType = DAMAGE_DECAL_STOP, locId = "decals/damageDecals/nonPenetration" }
-])
+function loadDamageDecalTypes() {
+  let types = [{ decalType = null, locId = "options/off" }]
+  eachBlock(get_damage_decal_types_blk(), @(typeBlk) types.append(
+    { decalType = typeBlk.getBlockName(), locId = typeBlk?.nameLocId ?? typeBlk.getBlockName() }))
+  return freeze(types)
+}
+
+let damageDecalTypes = loadDamageDecalTypes()
 let damageDecalCalibersMm = freeze([30, 45, 50, 57, 76, 85, 100, 120, 130, 150])
 
 function getDamageDecalLabel(damageDecal) {
-  let locId = damageDecalTypes.findvalue(@(t) t.patchType == damageDecal.patchType)?.locId
+  let locId = damageDecalTypes.findvalue(@(t) t.decalType == damageDecal.decalType)?.locId
   let typeText = locId != null ? loc(locId) : ""
   return $"{typeText} {damageDecal.caliberMm.tointeger()} {loc("measureUnits/mm")}"
 }
@@ -392,7 +396,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function isDamageDecalModeActive() {
-    return damageDecalTypes[this.damageDecalTypeIdx].patchType != null
+    return damageDecalTypes[this.damageDecalTypeIdx].decalType != null
   }
 
   function onDamageDecalCaliberChanged(obj) {
@@ -2313,8 +2317,15 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       if (!this.checkSlotIndex(freeSlotIdx, decoratorTypes.DECALS))
         return
       let [x, y] = get_dagui_mouse_cursor_pos()
-      if (add_damage_decal(x, y, damageDecalTypes[this.damageDecalTypeIdx].patchType,
-          damageDecalCalibersMm[this.damageDecalCaliberIdx]))
+      let surface = get_damage_decal_surface(x, y)
+      if (surface == DAMAGE_DECAL_SURFACE_NO_TANK)
+        return
+      if (surface == DAMAGE_DECAL_SURFACE_UNSUITABLE) {
+        this.msgBox("damage_decal_unsuitable_surface", loc("decals/damageDecals/unsuitableSurface"), [["ok"]], "ok")
+        return
+      }
+      if (add_damage_decal(x, y, damageDecalTypes[this.damageDecalTypeIdx].decalType,
+          damageDecalCalibersMm[this.damageDecalCaliberIdx], 0.0) >= 0)
         this.onDamageDecalsChanged()
       return
     }

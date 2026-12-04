@@ -1,5 +1,6 @@
 from "%scripts/events/eventsManager.nut" import events
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/user/usersInfoManager.nut" import getUserInfo
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getRoomRankCalcMode, getBattleRatingParamByPlayerInfo, isMemberInMySquadById
@@ -33,7 +34,7 @@ function getUnitsRatingInfo(playerInfo, ediff) {
   if (!battleRatingInfo)
     return null
 
-  let units = battleRatingInfo.units.map(function(u, idx) {
+  let units = battleRatingInfo.units.sort(sortUnits).map(function(u, idx) {
     let unit = getAircraftByName(u.unitName)
     return u.__merge({
       rank = formatFloat(u.rating)
@@ -42,7 +43,7 @@ function getUnitsRatingInfo(playerInfo, ediff) {
       even = idx % 2 == 0
       isWideIco = ["ships", "helicopters", "boats"].contains(unit.unitType.armyId)
     })
-  }).sort(sortUnits)
+  })
 
 
   local brCalcHint = null
@@ -142,11 +143,14 @@ function getTooltipView(playerUserId, params) {
     unitList = unitsRatingInfo?.units
     ratingCaption = unitsRatingInfo?.ratingCaption
     ratingTotal  = unitsRatingInfo?.ratingTotal
-    isTotalRatingRowEven = !!unitsRatingInfo && unitsRatingInfo.units.len() % 2 != 0
+    isTotalRatingRowEven = !!unitsRatingInfo && unitsRatingInfo.units.len() % 2 == 0
 
     hint = "\n\n".join(hints, true)
   }
 }
+
+addTooltipCardView("MP_STAT_PLAYER",
+  @(id, params, _onUpdate) { view = getTooltipView(id, params), side = "outside" })
 
 addTooltipTypes({
   MP_STAT_PLAYER = {

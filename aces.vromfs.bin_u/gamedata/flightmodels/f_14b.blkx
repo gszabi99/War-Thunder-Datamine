@@ -3712,7 +3712,6 @@
             1.0,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "monoDisplayColor": [
             0.11,
             0.38,
@@ -3796,10 +3795,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -8770,6 +8771,31 @@
     ],
     "emitters": {
       "emitter": "emtr_fuel_dump"
+    }
+  },
+  "dmSkeleton": {
+    "wing_l": {
+      "node": [
+        "spar_l_dm",
+        "wing1_l_dm",
+        "spar1_l_dm",
+        "spar2_l_dm",
+        "wing2_l_dm",
+        "wingcontrol_l_dm"
+      ]
+    },
+    "wing_r": {
+      "node": [
+        "spar_r_dm",
+        "wing1_r_dm",
+        "spar1_r_dm",
+        "spar2_r_dm",
+        "wing2_r_dm",
+        "wingcontrol_r_dm"
+      ]
+    },
+    "spar_r_dm": {
+      "node": "wingcontrol_dm"
     }
   },
   "cutting": {

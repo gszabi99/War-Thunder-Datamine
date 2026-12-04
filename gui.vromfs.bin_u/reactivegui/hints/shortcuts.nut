@@ -51,6 +51,15 @@ let mkAntiAirMenuParams = @(scale) { shortcutAxis = [antiAirMenuShortcutHeight *
 let daguiHintKeys = freeze({ keyboardButtonPad = [0, 13], keyboardButtonMargin = [0, px("2@dp")],
   texOffs = [0, 13], screenOffs = [0, 13] })
 
+let hudHintParams = { shortcutAxis = [shHud(6), shHud(6)]
+  gamepadButtonSize = [shHud(4), shHud(4)]
+  keyboardButtonSize = [SIZE_TO_CONTENT, shHud(4)]
+  keyboardButtonMinWidth = shHud(4)
+  keyboardButtonTextFont = Fonts.medium_text_hud
+  combinationGap = shHud(1)
+  ...daguiHintKeys
+}
+
 let hudMinorParams = { shortcutAxis = [shHud(3), shHud(3)]
   gamepadButtonSize = [shHud(3), shHud(3)]
   keyboardButtonSize = [SIZE_TO_CONTENT, shHud(3)]
@@ -58,6 +67,40 @@ let hudMinorParams = { shortcutAxis = [shHud(3), shHud(3)]
   keyboardButtonTextFont = Fonts.small_text_hud
   combinationGap = 0
   ...daguiHintKeys
+}
+
+
+let mkInfantryHintParams = @(params, keyHeight) params.__merge({
+  keyboardButtonSize = [SIZE_TO_CONTENT, keyHeight]
+  keyboardButtonMinWidth = keyHeight
+  bgImage = $"ui/gameuiskin#shortcut_flat.svg:{keyHeight}:P"
+  bgImageColor = colors.hud.infantryShortcutCommonColor
+  shColor = colors.hud.infantryShortcutCommonTextColor
+  
+  texOffs = [0, keyHeight / 2]
+  screenOffs = [0, keyHeight / 2]
+  combinationBackground = "ui/gameuiskin#hotkey_combo_bg_hud_inf.svg"
+})
+
+let hudMessageParams = { shortcutAxis = [shHud(6), shHud(6)]
+  gamepadButtonSize = [hudMessageKeyHeight, hudMessageKeyHeight]
+  keyboardButtonSize = [SIZE_TO_CONTENT, hudMessageKeyHeight]
+  keyboardButtonMinWidth = hudMessageKeyHeight
+  keyboardButtonPad = [0, hdpx(13)]
+  keyboardButtonTextFont = Fonts.tiny_text_hud
+  combinationGap = 0
+  texOffs = [0, hdpx(13)]
+  screenOffs = [0, hdpx(13)]
+}
+
+let hudHintActionParams = hudMessageParams.__merge(daguiHintKeys)
+
+let expoKeyH = px("30@sf/@pf")
+let expoButtonParams = { ...hudHintActionParams
+  shortcutAxis = [expoKeyH, expoKeyH]
+  gamepadButtonSize = [expoKeyH, expoKeyH]
+  keyboardButtonSize = [SIZE_TO_CONTENT, expoKeyH]
+  keyboardButtonMinWidth = expoKeyH
 }
 
 let shortcutsParamsByPlace = {
@@ -69,7 +112,10 @@ let shortcutsParamsByPlace = {
     keyboardButtonTextFont = Fonts.medium_text_hud
     combinationGap = shHud(1)
   }
+  hudHint = hudHintParams
+  hudHintInfantry = mkInfantryHintParams(hudHintParams, shHud(2.5))
   hudMinor = hudMinorParams
+  hudMinorInfantry = mkInfantryHintParams(hudMinorParams, shHud(2.5))
   chatHint = { shortcutAxis = [fpx(30), fpx(30)]
     gamepadButtonSize = [fpx(30), fpx(30)]
     keyboardButtonSize = [SIZE_TO_CONTENT, fpx(22)]
@@ -80,22 +126,23 @@ let shortcutsParamsByPlace = {
     combinationBackground = "ui/gameuiskin#hotkey_combo_bg.svg"
   }
   controlsCell = controlsCellParams
-  hudMessage = { shortcutAxis = [shHud(6), shHud(6)]
-    gamepadButtonSize = [hudMessageKeyHeight, hudMessageKeyHeight]
-    keyboardButtonSize = [SIZE_TO_CONTENT, hudMessageKeyHeight]
-    keyboardButtonMinWidth = hudMessageKeyHeight
-    keyboardButtonPad = [0, hdpx(13)]
-    keyboardButtonTextFont = Fonts.tiny_text_hud
-    combinationGap = 0
-    texOffs = [0, hdpx(13)]
-    screenOffs = [0, hdpx(13)]
-  }
+  
+  helpFrame = controlsCellParams.__merge({ combinationTextFont = fontsState.get("medium"),
+    combinationTextMargin = [0, px("0.5@blockInterval")] })
+  hudTutorial = hudMinorParams.__merge({ shortcutAxis = [shHud(6), shHud(6)] })
   hydrophoneHint = hudMinorParams.__merge({
     shortcutAxis = [shHud(2.5), shHud(2.5)]
     gamepadButtonSize = [shHud(2.5), shHud(2.5)]
     keyboardButtonSize = [SIZE_TO_CONTENT, shHud(2.5)]
     keyboardButtonMinWidth = shHud(2.5)
   })
+  hudMessage = hudMessageParams
+  hudHintAction = hudHintActionParams
+  hudHintActionInfantry = mkInfantryHintParams(hudHintActionParams, shHud(2))
+  expoButton = expoButtonParams
+  hudCrosshair = mkInfantryHintParams(hudMinorParams, shHud(2.5)).__merge({ shortcutAxis = [shHud(2.8), shHud(2.8)],
+    gamepadButtonSize = [shHud(2.8), shHud(2.8)], keyboardButtonTextFont = Fonts.tiny_text_hud,
+    keyboardButtonMinWidth = shHud(1.5) })
   actionItem = actionItemParams
   airParamsTable = actionItemParams.__merge({
     gamepadButtonSize = [shHud(2), shHud(2)]
@@ -114,6 +161,22 @@ let shortcutsParamsByPlace = {
     combinationBackground = "ui/gameuiskin#hotkey_combo_bg_hud_inf.svg"
   }
 }
+shortcutsParamsByPlace.hudGamepadSized <- hudHintParams.__merge({ shortcutAxis = [shHud(4), shHud(4)] })
+
+let mkLoadingHintParams = @(keyH, font) hudHintParams.__merge({
+  gamepadButtonSize = [keyH, keyH]
+  shortcutAxis = [keyH, keyH]
+  keyboardButtonSize = [SIZE_TO_CONTENT, keyH]
+  keyboardButtonMinWidth = keyH
+  keyboardButtonPad = [0, px("6@dp")]
+  keyboardButtonTextFont = font
+  texOffs = [0, 6]
+  screenOffs = [0, 6]
+  combinationBackground = "ui/gameuiskin#hotkey_combo_bg.svg"
+  combinationGap = 0
+})
+shortcutsParamsByPlace.loadingHint <- mkLoadingHintParams(px("1@cIco"), fontsState.get("small"))
+shortcutsParamsByPlace.loadingHintSmall <- mkLoadingHintParams(px("1@sIco"), fontsState.get("tiny"))
 
 let getPlaceParams = @(place, scale) place == "antiAirMenu" ? mkAntiAirMenuParams(scale) : shortcutsParamsByPlace[place]
 
@@ -269,14 +332,16 @@ let shortcutByInputName = {
       override = override.__merge({ scale })
     }
     let shortcutsCombination = []
+    let plusFont = sizeParam?.combinationTextFont ?? keyboardButtonTextFont
     if (!shortCombination)
       foreach (idx, element in elements) {
         shortcutsCombination.append(getShortcut(element, override, addChildrend))
         if (idx < elmementsCount - 1)
           shortcutsCombination.append({
             rendObj = ROBJ_TEXT
-            font = keyboardButtonTextFont
-            fontSize = getFontDefHt(getFontName(keyboardButtonTextFont)) * scale
+            font = plusFont
+            fontSize = getFontDefHt(getFontName(plusFont)) * scale
+            margin = sizeParam?.combinationTextMargin
             text = "+"
             color = colors.menu.commonTextColor
           })

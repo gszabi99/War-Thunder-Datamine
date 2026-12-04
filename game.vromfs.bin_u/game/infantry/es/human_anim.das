@@ -247,13 +247,14 @@ def updateState(eid : EntityId;
     var lowerStateIdx = -1
     var comboStateIdx = -1
     let useTacticalPhone = has(human_weap__currentGunEid, "tactical_phone")
+    let isThrowingGrenade = (get_float(human_weap__currentGunEid, "grenade_thrower__throwProgress") ?? 0.0) > 0.0
 
     if state_pos == HumanStatePos.E_STAND
       if state_move == HumanStateMove.E_STILL
         lowerStateIdx = human_anim__lowerStateStand
       elif state_move == HumanStateMove.E_MOVE
         lowerStateIdx = human_anim__lowerStateWalk
-        if (!is_fpv && !useTacticalPhone &&
+        if (!is_fpv && !useTacticalPhone && !isThrowingGrenade &&
             state_upper_body != HumanStateUpperBody.E_CHANGE &&
             state_upper_body != HumanStateUpperBody.E_RELOAD &&
             state_upper_body != HumanStateUpperBody.E_THROW &&
@@ -262,7 +263,7 @@ def updateState(eid : EntityId;
           comboStateIdx = human_anim__comboStateFullBodyWalk
       elif state_move == HumanStateMove.E_RUN
         lowerStateIdx = human_anim__lowerStateRun
-        if (!is_fpv && !useTacticalPhone &&
+        if (!is_fpv && !useTacticalPhone && !isThrowingGrenade &&
             state_upper_body != HumanStateUpperBody.E_CHANGE &&
             state_upper_body != HumanStateUpperBody.E_RELOAD &&
             state_upper_body != HumanStateUpperBody.E_THROW &&
@@ -276,7 +277,7 @@ def updateState(eid : EntityId;
 
     elif state_pos == HumanStatePos.E_CROUCH
       let useFullBodyAnims = find_query() <| $ [es(REQUIRE=full_body_anim_test_tag)] () => true
-      if (!is_fpv && !useTacticalPhone && useFullBodyAnims &&
+      if (!is_fpv && !useTacticalPhone && !isThrowingGrenade && useFullBodyAnims &&
           state_upper_body != HumanStateUpperBody.E_CHANGE &&
           state_upper_body != HumanStateUpperBody.E_RELOAD &&
           state_upper_body != HumanStateUpperBody.E_THROW &&
@@ -418,6 +419,7 @@ def init_human_anim_vars(evt : Event;
                          var human_anim__vehicleSelectedVarId : int&;
                          var human_anim__seatTypeVarId : int&;
                          var human_anim__healItemSelectedVarId : int&;
+                         var human_anim__itemUseProgressVarId : int&;
                          var human_anim__hitPartsSelectedVarId : int&;
                          var human_anim__weaponYawVarId : int&;
                          var human_anim__weaponPitchVarId : int&;
@@ -453,6 +455,7 @@ def init_human_anim_vars(evt : Event;
   human_anim__vehicleSelectedVarId = phys_vars |> registerVar("vehicle_selected", 0.f)
   human_anim__seatTypeVarId = phys_vars |> registerVar("seat_type", 0.f)
   human_anim__healItemSelectedVarId = phys_vars |> registerVar("heal_item_selected", 0.f)
+  human_anim__itemUseProgressVarId = phys_vars |> registerVar("item_use_progress", 0.f)
   human_anim__hitPartsSelectedVarId = phys_vars |> registerVar("hit_parts_selected", 0.f)
   human_anim__weaponYawVarId = phys_vars |> registerVar("recoil_yaw", 0.f)
   human_anim__weaponPitchVarId = phys_vars |> registerVar("recoil_pitch", 0.f)
@@ -754,6 +757,8 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
                   controlledHero : Tag const?) 
   if !animchar__updatable || (!animchar__visible && ((animchar__accumDt + info.dt) < animchar__dtThreshold))
     return
+  if phys__tickRate == 0 && is_dedicated()
+    return
 
   calc_shoot_pitch(human_net_phys, eid, info.curTime, transform, human_anim__pitch, controlledHero != null)
 
@@ -989,11 +994,15 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
 
   if human_inventory__entityToUse != INVALID_ENTITY_ID && info.curTime < human_inventory__entityUseEnd
     query(human_inventory__entityToUse) <| $ [es] (item__healAnimEnumValue : int;
-                                                   item__healTargetAnimEnumValue : int)
+                                                   item__healTargetAnimEnumValue : int;
+                                                   item__highTierHealAnimEnumValue : int = -1)
       stateUpperBody = HumanStateUpperBody.E_HEAL
       let isTarget = human_inventory__targetToUse != INVALID_ENTITY_ID && human_inventory__targetToUse != eid
-      let healEnum = (isTarget && item__healTargetAnimEnumValue > -1
-                      ? item__healTargetAnimEnumValue : item__healAnimEnumValue)
+      var healEnum = item__healAnimEnumValue
+      if isTarget && item__healTargetAnimEnumValue > -1
+        healEnum = item__healTargetAnimEnumValue
+      elif !isTarget && item__highTierHealAnimEnumValue > -1 && is_high_tier_unit(eid)
+        healEnum = item__highTierHealAnimEnumValue
       phys_vars |> setVar(human_anim__healItemSelectedVarId, float(healEnum))
 
   if burning__isPuttingOut
@@ -1169,6 +1178,17 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
   animchar__animSpeed = spd * safeinv(animchar__scale)
   human_anim__previousHeight = animHeight
 
+[es(after=human_anim_es)]
+def human_anim_item_use_progress_es(info : ParallelUpdateFrameDelayed;
+                                    human_anim__itemUseProgressVarId : int;
+                                    human_inventory__entityToUse : EntityId;
+                                    human_inventory__entityUseStart : float;
+                                    human_inventory__entityUseEnd : float;
+                                    var phys_vars : PhysVars)
+  let isUsing = human_inventory__entityToUse != INVALID_ENTITY_ID && info.curTime < human_inventory__entityUseEnd
+  let progress = isUsing ? cvt(info.curTime, human_inventory__entityUseStart, human_inventory__entityUseEnd, 0.0, 1.0) : 0.0
+  phys_vars |> setVar(human_anim__itemUseProgressVarId, progress)
+
 [es(on_appear, before=anim_phys_init_es)]
 def init_human_anim_params(evt : Event;
                            animchar : AnimcharBaseComponent;
@@ -1227,7 +1247,7 @@ def human_death_anim_init(evt : Event;
   humanDeathAnim |> clear()
   humanDeathAnim |> reserve(deathAnimsCount)
   for anim in human_death_anim__anims
-    var animObject = anim |> get_ecs_object()
+    let animObject = anim |> get_ecs_object()
     if animObject == null
       continue
 

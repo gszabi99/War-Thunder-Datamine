@@ -307,6 +307,10 @@
         "armorThickness": 35.0,
         "armorClass": "RHAHH_tank"
       },
+      "turret_02_bottom_dm": {
+        "armorThickness": 35.0,
+        "armorClass": "RHAHH_tank"
+      },
       "turret_03_front_dm": {
         "armorThickness": 20.0,
         "createSecondaryShatters": false
@@ -727,6 +731,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2183,7 +2192,7 @@
         "armorArrayText": {
           "layer": [
             {
-              "dmPart": "turret_02_front_dm"
+              "dmPart": "turret_02_bottom_dm"
             },
             {
               "dmPart": "composite_armor_turret_01_dm",
@@ -2193,7 +2202,7 @@
               ]
             },
             {
-              "dmPart": "turret_07_side_dm"
+              "dmPart": "turret_08_side_dm"
             }
           ]
         }
@@ -2546,11 +2555,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -3713,11 +3724,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -3973,7 +3986,6 @@
   "ammoStowages": {
     "ammo1": {
       "weaponTrigger": "gunner0",
-      "backupManualLoading": true,
       "removeLoadedAmmo": true,
       "replenishmentDelay": 4.0,
       "replenishmentTime": 13.0,
@@ -4061,7 +4073,6 @@
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,
-          "reloadTimeMult": 10.0,
           "ammo_body_01_dm": {
             "count": 1
           },

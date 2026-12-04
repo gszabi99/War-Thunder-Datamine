@@ -19,22 +19,19 @@ enum AnimationPlayMode : int
   ON_PAUSE = 1
   CONTINUOUS = 2
 
-struct MMState
-  rootSynchronization : bool
-  rootClamping : bool
-  footLockerEnabled : bool
-  valid : bool
-
-def save_mm_game_state(var state : MMState; mm_ctrl : MotionMatchingController)
-  state.rootSynchronization = mm_ctrl.rootSynchronization
-  state.rootClamping = mm_ctrl.rootClamping
-  query() <| $ [es] (mm_params__footLockerEnabled : bool)
-    state.footLockerEnabled = mm_params__footLockerEnabled
-
-def restore_mm_game_state(state : MMState; var mm_ctrl : MotionMatchingController; data_base_eid : EntityId)
-  mm_ctrl.rootSynchronization = state.rootSynchronization
-  mm_ctrl.rootClamping = state.rootClamping
-  change_foot_locker_state(state.footLockerEnabled, data_base_eid)
+def restore_mm_game_state(imgui_state_eid : EntityId; still_played_eid : EntityId)
+  query(imgui_state_eid) <| $ [es] (var mm_clips__savedCharacterEid : EntityId&;
+                                    mm_clips__savedDataBaseEid : EntityId;
+                                    mm_clips__savedRootSynchronization : bool;
+                                    mm_clips__savedRootClamping : bool;
+                                    mm_clips__savedFootLockerEnabled : bool)
+    if mm_clips__savedCharacterEid == still_played_eid || mm_clips__savedCharacterEid == INVALID_ENTITY_ID
+      return
+    query(mm_clips__savedCharacterEid) <| $ [es] (var motion_matching__controller : MotionMatchingController)
+      motion_matching__controller.rootSynchronization = mm_clips__savedRootSynchronization
+      motion_matching__controller.rootClamping = mm_clips__savedRootClamping
+    change_foot_locker_state(mm_clips__savedFootLockerEnabled, mm_clips__savedDataBaseEid)
+    mm_clips__savedCharacterEid = INVALID_ENTITY_ID
 
 def change_foot_locker_state(enable : bool; data_base_eid : EntityId)
   query(data_base_eid) <| $ [es] (main_database__footLockerCtrlName : string;
@@ -86,14 +83,18 @@ def set_time_speed(time_speed : float)
     let timeSpeedCommand = blk |> datablock_getStr("timeSpeedCommand", "app.timeSpeed")
     console_command("{timeSpeedCommand} {time_speed}")
 
+def clear_clips_history(var history : IPoint2List; var history_index : int2&; var paused_history_idx : int&)
+  clear(history)
+  history_index = int2(-1, 0)
+  paused_history_idx = -1
+
 def pause_on_transition(imgui_state_eid : EntityId; data_base : AnimationDataBase const?)
-  static_let <|
-    var lastHistoryIdx = -1
   query(imgui_state_eid) <| $ [es] (var mm_clips__pauseOnTransitionFrom : das_string&;
                                     var mm_clips__pauseOnTransitionFromIdx : int&;
                                     var mm_clips__pauseOnTransitionTo : das_string&;
                                     var mm_clips__pauseOnTransitionToIdx : int&;
                                     var mm_clips__pausedOnTransition : bool&;
+                                    var mm_clips__pausedHistoryIdx : int&;
                                     var mm_visualization__prevTransitionClipIdx : int&;
                                     var mm_visualization__prevTransitionFrameIdx : int&;
                                     mm_clips_history : IPoint2List;
@@ -102,7 +103,7 @@ def pause_on_transition(imgui_state_eid : EntityId; data_base : AnimationDataBas
     imgui::Text("From")
     imgui::SameLine()
     imgui_input_text("##From", mm_clips__pauseOnTransitionFrom)
-    if imgui::IsItemDeactivatedAfterEdit()
+    if data_base != null && !imgui::IsItemActive()
       mm_clips__pauseOnTransitionFromIdx = get_clip_id_by_name(data_base, string(mm_clips__pauseOnTransitionFrom))
     if mm_clips__pauseOnTransitionFromIdx >= 0
       imgui::SameLine()
@@ -113,7 +114,7 @@ def pause_on_transition(imgui_state_eid : EntityId; data_base : AnimationDataBas
     imgui::Text("To")
     imgui::SameLine()
     imgui_input_text("##To", mm_clips__pauseOnTransitionTo)
-    if imgui::IsItemDeactivatedAfterEdit()
+    if data_base != null && !imgui::IsItemActive()
       mm_clips__pauseOnTransitionToIdx = get_clip_id_by_name(data_base, string(mm_clips__pauseOnTransitionTo))
     if mm_clips__pauseOnTransitionToIdx >= 0
       imgui::SameLine()
@@ -127,21 +128,21 @@ def pause_on_transition(imgui_state_eid : EntityId; data_base : AnimationDataBas
       mm_visualization__prevTransitionClipIdx = -1
       mm_visualization__prevTransitionFrameIdx = -1
     let historyLen = length(mm_clips_history)
-    if historyLen < 2 || mm_clips_historyIndex.y == lastHistoryIdx
+    if historyLen < 2 || mm_clips_historyIndex.y == mm_clips__pausedHistoryIdx
       return
-    lastHistoryIdx = -1
+    mm_clips__pausedHistoryIdx = -1
     let curClipFrame = mm_clips_history[(mm_clips_historyIndex.y + historyLen - 1) % historyLen]
     let prevClipFrame = mm_clips_history[(mm_clips_historyIndex.y + historyLen - 2) % historyLen]
     if curClipFrame.x == prevClipFrame.x && (prevClipFrame.y + 1) % data_base.clips[curClipFrame.x].tickDuration == curClipFrame.y
       return 
     if ((mm_clips__pauseOnTransitionFromIdx == prevClipFrame.x && mm_clips__pauseOnTransitionToIdx == curClipFrame.x) ||
-        (mm_clips__pauseOnTransitionFromIdx == prevClipFrame.x && mm_clips__pauseOnTransitionToIdx == -1) ||
-        (mm_clips__pauseOnTransitionFromIdx == -1 && mm_clips__pauseOnTransitionToIdx == curClipFrame.x))
+        (mm_clips__pauseOnTransitionFromIdx == prevClipFrame.x && empty(mm_clips__pauseOnTransitionTo)) ||
+        (empty(mm_clips__pauseOnTransitionFrom) && mm_clips__pauseOnTransitionToIdx == curClipFrame.x))
       mm_visualization__prevTransitionClipIdx = prevClipFrame.x
       mm_visualization__prevTransitionFrameIdx = prevClipFrame.y
       set_time_speed(0f)
       mm_clips__pausedOnTransition = true
-      lastHistoryIdx = mm_clips_historyIndex.y
+      mm_clips__pausedHistoryIdx = mm_clips_historyIndex.y
 
 def history_section(imgui_state_eid : EntityId; data_base : AnimationDataBase const?; var clip_frame_pair : int2&)
   if imgui::CollapsingHeader("History")
@@ -221,12 +222,17 @@ def play_clips(character_eid : EntityId; data_base_eid : EntityId; imgui_state_e
   static_let <|
     var lockRootNode = false
     var enableFootLocker = false
-    var savedGameState : MMState
   query(character_eid) <| $ [es] (var motion_matching__controller : MotionMatchingController;
                                   var motion_matching__updateProgress : float&)
     query(imgui_state_eid) <| $ [es] (var mm_clips_clipProgress : IntList;
                                       var mm_clips_animationPlaySpeed : float&;
-                                      var mm_clips_animationPlayMode : int&)
+                                      var mm_clips_animationPlayMode : int&;
+                                      var mm_clips__savedCharacterEid : EntityId&;
+                                      var mm_clips__savedDataBaseEid : EntityId&;
+                                      var mm_clips__savedRootSynchronization : bool&;
+                                      var mm_clips__savedRootClamping : bool&;
+                                      var mm_clips__savedFootLockerEnabled : bool&;
+                                      mm_params__footLockerEnabled : bool)
       if imgui::BeginTabItem("clips")
         assume dataBase = motion_matching__controller.dataBase
         if motion_matching__controller |> hasActiveAnimation()
@@ -255,18 +261,19 @@ def play_clips(character_eid : EntityId; data_base_eid : EntityId; imgui_state_e
               main_database__perFrameLimit = 0
         if mm_clips_animationPlayMode != int(AnimationPlayMode.DISABLED)
           motion_matching__updateProgress = -1.0f 
-          if !savedGameState.valid
-            save_mm_game_state(savedGameState, motion_matching__controller)
-            savedGameState.valid = true
+          if mm_clips__savedCharacterEid != character_eid
+            mm_clips__savedCharacterEid = character_eid
+            mm_clips__savedDataBaseEid = data_base_eid
+            mm_clips__savedRootSynchronization = motion_matching__controller.rootSynchronization
+            mm_clips__savedRootClamping = motion_matching__controller.rootClamping
+            mm_clips__savedFootLockerEnabled = mm_params__footLockerEnabled
           motion_matching__controller.rootClamping = false
           motion_matching__controller.rootSynchronization = lockRootNode
           change_foot_locker_state(enableFootLocker, data_base_eid)
         imgui::EndTabItem()
       elif mm_clips_animationPlayMode != int(AnimationPlayMode.DISABLED) 
         mm_clips_animationPlayMode = int(AnimationPlayMode.DISABLED)
-        if savedGameState.valid
-          restore_mm_game_state(savedGameState, motion_matching__controller, data_base_eid)
-          savedGameState.valid = false
+        restore_mm_game_state(imgui_state_eid, INVALID_ENTITY_ID)
         set_time_speed(1f)
         if ecs_has_tag("tools")
           query(data_base_eid) <| $ [es] (var main_database__perFrameLimit : int&)

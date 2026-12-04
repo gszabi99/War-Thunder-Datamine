@@ -50,6 +50,9 @@
           },
           {
             "value": ""
+          },
+          {
+            "value": ""
           }
         ],
         "varSetString": [
@@ -84,6 +87,22 @@
           {
             "value": "nbttl_t2_destroyer_spawn_02",
             "var": "t2_destroyer_spawn_02_name"
+          },
+          {
+            "value": "nbttl_t1_submarine_spawn_01",
+            "var": "t1_submarine_spawn_01_name"
+          },
+          {
+            "value": "nbttl_t1_submarine_spawn_02",
+            "var": "t1_submarine_spawn_02_name"
+          },
+          {
+            "value": "nbttl_t2_submarine_spawn_01",
+            "var": "t2_submarine_spawn_01_name"
+          },
+          {
+            "value": "nbttl_t2_submarine_spawn_02",
+            "var": "t2_submarine_spawn_02_name"
           },
           {
             "value": "nbttl_t1_cruiser_spawn_01",
@@ -197,7 +216,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -237,7 +257,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -321,7 +342,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -361,7 +383,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -372,6 +395,137 @@
         "else_actions": {
           "triggerEnable": {
             "target": "nbttl_start_destroyer_spawn"
+          }
+        }
+      },
+      "nbttl_check_random_submarine_spawn": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "initMission": {}
+        },
+        "conditions": {
+          "objectExists": [
+            {
+              "target": "@t1_submarine_spawn_01_name",
+              "type": "squad"
+            },
+            {
+              "target": "@t2_submarine_spawn_01_name",
+              "type": "squad"
+            },
+            {
+              "target": "@t1_submarine_spawn_02_name",
+              "type": "squad"
+            },
+            {
+              "target": "@t2_submarine_spawn_02_name",
+              "type": "squad"
+            }
+          ]
+        },
+        "actions": {
+          "missionMarkAsRespawnPoint": [
+            {
+              "loc_name": "missions/spawn_submarine_random",
+              "spawnEffect": false,
+              "isStrictSpawn": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "useExisting": false,
+              "isIndividual": true,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "radius": -1.0,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": [
+                "@t1_submarine_spawn_01_name",
+                "@t1_submarine_spawn_02_name"
+              ],
+              "team": "A",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            },
+            {
+              "loc_name": "missions/spawn_submarine_random",
+              "spawnEffect": false,
+              "isStrictSpawn": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "useExisting": false,
+              "isIndividual": true,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "radius": -1.0,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": [
+                "@t2_submarine_spawn_01_name",
+                "@t2_submarine_spawn_02_name"
+              ],
+              "team": "B",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": [
+                  false,
+                  false
+                ],
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            }
+          ],
+          "triggerEnable": {
+            "target": "nbttl_start_submarine_spawn"
+          }
+        },
+        "else_actions": {
+          "triggerEnable": {
+            "target": "nbttl_start_submarine_spawn"
           }
         }
       },
@@ -445,7 +599,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -485,7 +640,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ],
@@ -571,7 +727,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -610,7 +767,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ],
@@ -666,7 +824,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -704,7 +863,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -861,7 +1021,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -899,7 +1060,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -1006,7 +1168,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -1044,7 +1207,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             }
           ],
@@ -1118,7 +1282,8 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
               }
             },
             {
@@ -1156,7 +1321,236 @@
                 "type_light_cruiser": false,
                 "type_heavy_cruiser": false,
                 "type_battlecruiser": false,
-                "type_battleship": false
+                "type_battleship": false,
+                "type_submarine": false
+              }
+            }
+          ],
+          "triggerEnable": {
+            "target": "nbttl_check_random_submarine_spawn"
+          }
+        },
+        "else_actions": {
+          "triggerEnable": {
+            "target": "nbttl_check_random_submarine_spawn"
+          }
+        }
+      },
+      "nbttl_start_submarine_spawn": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "initMission": {}
+        },
+        "conditions": {
+          "objectExists": [
+            {
+              "target": "@t1_submarine_spawn_01_name",
+              "type": "squad"
+            },
+            {
+              "target": "@t2_submarine_spawn_01_name",
+              "type": "squad"
+            }
+          ]
+        },
+        "actions": {
+          "missionMarkAsRespawnPoint": [
+            {
+              "loc_name": "missions/spawn_submarine_01",
+              "spawnEffect": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "radius": -1.0,
+              "isStrictSpawn": false,
+              "useExisting": false,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": "@t1_submarine_spawn_01_name",
+              "team": "A",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            },
+            {
+              "loc_name": "missions/spawn_submarine_01",
+              "spawnEffect": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "radius": -1.0,
+              "isStrictSpawn": false,
+              "useExisting": false,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": "@t2_submarine_spawn_01_name",
+              "team": "B",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            }
+          ],
+          "triggerEnable": {
+            "target": "nbttl_check_second_submarine_spawn"
+          }
+        },
+        "else_actions": {
+          "triggerEnable": {
+            "target": "nbttl_check_second_submarine_spawn"
+          }
+        }
+      },
+      "nbttl_check_second_submarine_spawn": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "initMission": {}
+        },
+        "conditions": {
+          "objectExists": [
+            {
+              "target": "@t1_submarine_spawn_02_name",
+              "type": "squad"
+            },
+            {
+              "target": "@t2_submarine_spawn_02_name",
+              "type": "squad"
+            }
+          ]
+        },
+        "actions": {
+          "missionMarkAsRespawnPoint": [
+            {
+              "loc_name": "missions/spawn_submarine_02",
+              "spawnEffect": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "radius": -1.0,
+              "isStrictSpawn": false,
+              "useExisting": false,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": "@t1_submarine_spawn_02_name",
+              "team": "A",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
+              }
+            },
+            {
+              "loc_name": "missions/spawn_submarine_02",
+              "spawnEffect": false,
+              "isAirfield": false,
+              "isUnit": false,
+              "radius": -1.0,
+              "isStrictSpawn": false,
+              "useExisting": false,
+              "removeAreas": false,
+              "canSpawnOnNeutral": false,
+              "showOnMap": true,
+              "isIndividual": true,
+              "onlyOnePlayerPerSpawnPoint": false,
+              "resetStrictSpawnIndex": false,
+              "replaceAreas": false,
+              "forceCreate": false,
+              "target": "@t2_submarine_spawn_02_name",
+              "team": "B",
+              "separate_fuel_time": false,
+              "modular_airfield": false,
+              "offset": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "tags": {
+                "air": false,
+                "tank": false,
+                "ship": true,
+                "boat": false,
+                "type_frigate": false,
+                "type_destroyer": false,
+                "type_light_cruiser": false,
+                "type_heavy_cruiser": false,
+                "type_battlecruiser": false,
+                "type_battleship": false,
+                "type_submarine": true
               }
             }
           ]
@@ -1220,7 +1614,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -1255,7 +1650,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ],
@@ -1356,7 +1752,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -1391,7 +1788,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ],
@@ -1462,7 +1860,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -1498,7 +1897,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ],
@@ -1570,7 +1970,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             },
             {
@@ -1606,7 +2007,8 @@
                 "type_light_cruiser": true,
                 "type_heavy_cruiser": true,
                 "type_battlecruiser": true,
-                "type_battleship": true
+                "type_battleship": true,
+                "type_submarine": false
               }
             }
           ]
@@ -2712,6 +3114,10 @@
     "t1_destroyer_spawn_02_name": "",
     "t2_destroyer_spawn_01_name": "",
     "t2_destroyer_spawn_02_name": "",
+    "t1_submarine_spawn_01_name": "",
+    "t1_submarine_spawn_02_name": "",
+    "t2_submarine_spawn_01_name": "",
+    "t2_submarine_spawn_02_name": "",
     "t1_cruiser_spawn_01_name": "",
     "t1_cruiser_spawn_02_name": "",
     "t2_cruiser_spawn_01_name": "",

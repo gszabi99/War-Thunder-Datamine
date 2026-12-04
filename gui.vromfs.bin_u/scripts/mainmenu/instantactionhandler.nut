@@ -20,7 +20,7 @@ from "%scripts/changeCountry.nut" import ChangeCountry
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/money.nut" import Cost
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/baseGuiHandlerManagerWT.nut" import get_cur_base_gui_handler, loadHandler
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/battleRating.nut" import recentBR
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuHandler
 from "%scripts/tutorials/tutorialsData.nut" import checkDiffTutorial
@@ -28,7 +28,7 @@ from "%scripts/user/psnFeatures.nut" import suggestAndAllowPsnPremiumFeatures
 from "%scripts/matching/serviceNotifications/nuclearEventHandler.nut" import checkNuclearEvent
 from "%scripts/penitentiary/soundMods.nut" import showMsgboxIfSoundModsNotAllowed
 from "%scripts/viewUtils/interfaceCustomization.nut" import getToBattleLocIdShort
-from "%scripts/changelog/changeLogState.nut" import needShowChangelog, openChangelog, requestAllPatchnotes
+from "%scripts/changelog/changeLogState.nut" import openChangelogInActiveMainMenuIfNeed, requestAllPatchnotes
 from "%scripts/slotbar/slotbarState.nut" import getSelAircraftByCountry, getCurSlotbarUnit
 from "%scripts/slotbar/slotbarStateData.nut" import isCountryAllCrewsUnlockedInHangar, isCountrySlotbarHasUnits
 from "%scripts/crew/crewInfo.nut" import getCrewByAir
@@ -538,8 +538,12 @@ let InstantDomination = class (BaseGuiHandlerWT) {
     let missionBlk = DataBlock()
     missionBlk.setFrom(get_meta_mission_info_by_name(manualMission.name))
     foreach (name, value in manualMission)
-      if (name != "name")
-        missionBlk[name] <- value
+      if (name != "name") {
+        if (value instanceof DataBlock)
+          missionBlk.addNewBlock(name).setFrom(value)
+        else
+          missionBlk.addParam(name, value)
+      }
     select_mission(missionBlk, false)
     currentCampaignMission.set(missionBlk.name)
     defer(function() { this?.goForward(guiStartFlight) }.bindenv(this))
@@ -1287,12 +1291,7 @@ let InstantDomination = class (BaseGuiHandlerWT) {
     })
   }
 
-  function checkShowChangelog() {
-    defer(function() {
-      if (needShowChangelog() && get_cur_base_gui_handler().isSceneActiveNoModals())
-        handlersManager.animatedSwitchScene(openChangelog)
-    })
-  }
+  checkShowChangelog = @() openChangelogInActiveMainMenuIfNeed(true)
 
   function setUsingDynamicLut(value) {
     setIsUsingDynamicLut(value); 

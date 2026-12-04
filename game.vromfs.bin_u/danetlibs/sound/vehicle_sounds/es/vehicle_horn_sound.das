@@ -8,10 +8,12 @@ require vehicle_sounds_net.modules.vehicle_net_horn_common
 require soundEvent
 require soundHash
 require player
+require vehicle_sounds.modules.vehicle_sound_occlusion_common
 
 
-[es(tag=sound, on_appear, track=(vehicle_horn_control__player, vehicle_horn_control__localPlayer, sound_preset__isLoaded))]
+[es(tag=sound, on_appear, track=(vehicle_horn_control__player, vehicle_horn_control__localPlayer, sound_preset__isLoaded), REQUIRE=vehicle_sound_occlusion__blob)]
 def vehicle_horn_sound_toggle(evt : Event;
+                              eid : EntityId;
                               vehicle_horn_control__player : EntityId;
                               vehicle_horn_control__localPlayer : EntityId;
                               sound_preset__isLoaded : bool;
@@ -22,8 +24,7 @@ def vehicle_horn_sound_toggle(evt : Event;
                               @shared_comp vehicle_horn_sound__path : Object;
                               sound_tags : Object;
                               is_watched_sound : bool;
-                              transform : float3x4;
-                              vehicle_sound_occlusion__blob : SoundOcclusionBlob&)
+                              transform : float3x4)
 
   let shouldPlay = sound_preset__isLoaded && (!!vehicle_horn_control__player || !!vehicle_horn_control__localPlayer)
   if vehicle_horn_sound__event.enabled != shouldPlay
@@ -32,7 +33,7 @@ def vehicle_horn_sound_toggle(evt : Event;
     if vehicle_horn_sound__event.enabled
       vehicle_horn_sound__event |> reset(play_path(vehicle_horn_sound__path, sound_tags, is_watched_sound, transform * vehicle_horn_sound__localOffset, false))
       set_var_optional(vehicle_horn_sound__event, "note", float(vehicle_horn_sound__note))
-      attach_to_blob(vehicle_horn_sound__event, vehicle_sound_occlusion__blob)
+      attach_to_vehicle_blob(vehicle_horn_sound__event, eid)
 
 
 [es(tag=sound, after=sound_begin_update_es, before=sound_end_update_es)]

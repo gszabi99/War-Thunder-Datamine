@@ -58,6 +58,59 @@ tdiv {
         text:t='<<desc>>'
         max-width:t='@bulletAnimationWidth'
       }
+      <<#ammoRoleBadge>>
+      tdiv {
+        width:t='1@bulletAnimationWidth'
+        margin-top:t='0.5*@bulletTooltipPadding'
+        tdiv {
+          padding-right:t='1@blockInterval'
+          valign:t='center'
+          <<#ammoRoleIsRecommended>>
+          bestShellMark {
+            size:t='16@sf/@pf, 16@sf/@pf'
+            background-svg-size:t='16@sf/@pf, 16@sf/@pf'
+            pos:t='0, 0.5ph-0.5h'
+            margin-left:t='0'
+            margin-right:t='4@sf/@pf'
+          }
+          <</ammoRoleIsRecommended>>
+          ammoRoleBadge {
+            type:t='<<ammoRoleType>>'
+            tooltipDesc {
+              tinyFont:t='yes'
+              text:t='<<ammoRoleBadge>>'
+            }
+          }
+        }
+        tooltipDesc {
+          hasFreeWidth:t='yes'
+          tinyFont:t='yes'
+          text:t='<<ammoRoleDetail>>'
+        }
+      }
+      <<#ammoRoleDetailBelow>>
+      tooltipDesc {
+        tinyFont:t='yes'
+        text:t='<<ammoRoleDetailBelow>>'
+        max-width:t='@bulletAnimationWidth'
+      }
+      <</ammoRoleDetailBelow>>
+      <</ammoRoleBadge>>
+      <<#ammoUnseenText>>
+      tdiv {
+        width:t='1@bulletAnimationWidth'
+        margin-top:t='0.25*@bulletTooltipPadding'
+        unseenShellMark {
+          size:t='16@sf/@pf, 16@sf/@pf'
+          background-svg-size:t='16@sf/@pf, 16@sf/@pf'
+          pos:t='0, 0.5ph-0.5h'
+        }
+        tooltipDesc {
+          tinyFont:t='yes'
+          text:t='<<ammoUnseenText>>'
+        }
+      }
+      <</ammoUnseenText>>
     }
 
     <<#hasBulletAnimation>>

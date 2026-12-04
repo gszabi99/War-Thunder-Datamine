@@ -312,7 +312,7 @@ enumsAddTypes(g_chat_room_type, {
   }
 }, null, "typeName")
 
-let resortRooms = @() g_chat_room_type.types.sortby(@(a) a.checkOrder)
+let resortRooms = @() g_chat_room_type.types.sortby("checkOrder")
 
 resortRooms()
 

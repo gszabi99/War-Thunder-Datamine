@@ -23,6 +23,8 @@
     #bar {
       flex: 0 0 auto;
       display: flex;
+      flex-wrap: wrap;
+      row-gap: 4px;
       align-items: center;
       padding: 6px 8px;
       background-color: #555;
@@ -54,6 +56,17 @@
       color: #aaa;
     }
 
+    .mute {
+      border-left: 3px solid;
+      padding-left: 4px;
+      margin-right: 8px;
+      white-space: nowrap;
+    }
+
+    .mute .n {
+      color: #aaa;
+    }
+
     #dm-log {
       flex: 1 1 auto;
       overflow: auto;
@@ -65,6 +78,7 @@
     }
 
     .rec {
+      border-left: 3px solid transparent;
       white-space: pre-wrap;
       overflow-wrap: break-word;
       /* hanging indent: a wrapped line resumes under the message, not under the time column */
@@ -114,17 +128,49 @@
     // a word with a digit or an underscore (us_m4a1, hull_02) is a name, so one value as a whole
     var TOKEN_RE = /('[^']*'|"[^"]*"|-?\b\d+(?:\.\d+)?\b|\b\w*[_\d]\w*\b)|-->| \/ |[,:()\[\]]+/g;
 
+    // first match wins: effect stays above hit, since "DM: Hit to part ... casting" is an effect
+    var CATEGORIES = [
+      { name: 'ri', color: '#7fbf5f', re: /^\[dm\]\[ri\]|riextra|^bullet RI ricochet/ },
+      { name: 'offender', color: '#8c8c8c',
+        re: /^(Take|Assign|Choose|Change) |findRealOffender|setOffender|lastOffenderTimer/ },
+      { name: 'kill', color: '#e05555', re: /^DM: Kill / },
+      { name: 'effect', color: '#b98ae0', re: /casting|doPartDamageEffects/ },
+      { name: 'hit', color: '#e0a035', re: /^DM: (Hit|convex)|^Do damage/ },
+      { name: 'ballistics', color: '#5aa0e0',
+        re: /^(Armor thickness|Slope effect|Breach armor|\w+ params|Ammo explosion|secondary shatters)/ },
+      { name: 'ricochet', color: '#45c0b0', re: /^(Ricochet|(Ground|Water) ricochet)/ }
+    ];
+    var CONTINUATION_RE = /^\s+/;
+    var MUTED_KEY = 'dmlog.muted';
+
     var lastDMLogRecId = -1;
     var logGeneration = 0;
-    var lastTimeText = null;
+    var lastShownTime = null;
+    var lastRecordId = null;
+    var lastCategory = null;
+    var muted = {};
     var pollDelay = POLL_MS;
     var pollTimer = null;
     var clearInFlight = false;
     var clearFailure = null;
     var rows = [];
+    var paused = false;
+    var held = [];
+    var clearedWhilePaused = false;
 
     function shortenNumbers(text) {
       return text.replace(LONG_FRACTION_RE, function (m) { return parseFloat(m).toFixed(2); });
+    }
+
+    // an indent continues the line above (the grammar at dmlog::printf), but a pattern of its own wins:
+    // "--> casting ..." is an effect under any head, and in release it has no head of its own
+    function classify(text, above) {
+      var indent = CONTINUATION_RE.exec(text);
+      var head = indent ? text.slice(indent[0].length) : text;
+      for (var i = 0; i < CATEGORIES.length; ++i)
+        if (CATEGORIES[i].re.test(head))
+          return CATEGORIES[i];
+      return indent ? above : null;
     }
 
     function lexRuns(text) {
@@ -188,18 +234,22 @@
       }
     }
 
-    function renderRow(row, needle) {
+    // the time and the frame rule compare with the nearest SHOWN row above: the row that carried
+    // them can be muted or filtered out
+    function renderRow(row, needle, shownTimeAbove) {
       var el = row.el;
       while (el.firstChild)
         el.removeChild(el.firstChild);
 
-      var matches = findMatches(row.text, needle);
-      var shown = !needle || matches.length > 0;
+      var unmuted = !row.category || !muted[row.category.name];
+      var matches = unmuted ? findMatches(row.text, needle) : [];
+      var shown = unmuted && (!needle || matches.length > 0);
+      var newFrame = row.time !== shownTimeAbove;
+      el.className = shown && newFrame && shownTimeAbove !== null ? 'rec sep' : 'rec';
 
       var time = document.createElement('span');
       time.className = 't';
-      // a filter hides the row that carried the shared time, so stop suppressing repeats
-      time.appendChild(document.createTextNode(row.showTime || needle ? row.time : ''));
+      time.appendChild(document.createTextNode(newFrame ? row.time : ''));
       el.appendChild(time);
 
       var msg = document.createElement('span');
@@ -208,24 +258,40 @@
       el.appendChild(msg);
 
       el.style.display = shown ? '' : 'none';
+      return shown;
+    }
+
+    function renderAll() {
+      var needle = $('#filter').val();
+      lastShownTime = null;
+      for (var i = 0; i < rows.length; ++i)
+        if (renderRow(rows[i], needle, lastShownTime))
+          lastShownTime = rows[i].time;
+      if ($('#follow').is(':checked'))
+        scrollToBottom();
     }
 
     function addRecord(rec, needle) {
-      var timeText = Number(rec.time).toFixed(2);
       var raw = String(rec.msg);
       var text = shortenNumbers(raw);
 
       var el = document.createElement('div');
-      el.className = 'rec';
-      if (lastTimeText !== null && timeText !== lastTimeText)
-        el.className = 'rec sep';
       if (text !== raw)
         el.title = raw;
 
-      var row = { el: el, time: timeText, showTime: timeText !== lastTimeText, text: text };
-      lastTimeText = timeText;
+      // the dm buffer drops its oldest half on overflow, so a gap in the ids can part a continuation
+      // from its head, and then the line above is not its head
+      var id = Number(rec.id);
+      var above = lastRecordId !== null && id === lastRecordId + 1 ? lastCategory : null;
+      var category = classify(text, above);
+      lastRecordId = id;
+      lastCategory = category;
+      if (category)
+        el.style.borderLeftColor = category.color;
 
-      renderRow(row, needle);
+      var row = { el: el, time: Number(rec.time).toFixed(2), text: text, raw: raw, category: category };
+      if (renderRow(row, needle, lastShownTime))
+        lastShownTime = row.time;
       rows.push(row);
       document.getElementById('dm-log').appendChild(el);
     }
@@ -239,6 +305,13 @@
       for (var i = 0; i < drop; ++i)
         log.removeChild(rows[i].el);
       rows = rows.slice(drop);
+
+      // the first shown row left may have taken its time and its frame rule from a dropped one
+      var needle = $('#filter').val();
+      for (var j = 0; j < rows.length; ++j)
+        if (renderRow(rows[j], needle, null))
+          return;
+      lastShownTime = null;
     }
 
     function scrollToBottom() {
@@ -246,13 +319,19 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    function resetLog() {
+    function clearView() {
       var log = document.getElementById('dm-log');
       while (log.firstChild)
         log.removeChild(log.firstChild);
       rows = [];
+      lastShownTime = null;
+      lastRecordId = null;
+      lastCategory = null;
+    }
+
+    function resetSession() {
+      held = [];
       lastDMLogRecId = -1;
-      lastTimeText = null;
       ++logGeneration;
       pollDelay = POLL_MS;
       clearFailure = null;
@@ -261,11 +340,128 @@
         clearTimeout(pollTimer);
         pollTimer = null;
       }
+    }
+
+    function resetLog() {
+      clearView();
+      resetSession();
+      clearedWhilePaused = false;
       updateCount();
+      updatePauseLabel();
     }
 
     function updateCount() {
       $('#count').text(rows.length + ' lines');
+      var counts = {};
+      for (var i = 0; i < rows.length; ++i)
+        if (rows[i].category)
+          counts[rows[i].category.name] = (counts[rows[i].category.name] || 0) + 1;
+      for (var j = 0; j < CATEGORIES.length; ++j)
+        $('#mute-' + CATEGORIES[j].name + ' .n').text(counts[CATEGORIES[j].name] || 0);
+    }
+
+    function loadMuted() {
+      try {
+        var names = JSON.parse(localStorage.getItem(MUTED_KEY)) || [];
+        for (var i = 0; i < CATEGORIES.length; ++i)
+          muted[CATEGORIES[i].name] = names.indexOf(CATEGORIES[i].name) >= 0;
+      } catch (e) {
+        // no storage in a private window or with site data blocked: nothing starts muted
+      }
+    }
+
+    function setMuted(name, isMuted) {
+      muted[name] = isMuted;
+      var names = [];
+      for (var i = 0; i < CATEGORIES.length; ++i)
+        if (muted[CATEGORIES[i].name])
+          names.push(CATEGORIES[i].name);
+      try {
+        localStorage.setItem(MUTED_KEY, JSON.stringify(names));
+      } catch (e) {
+        // the mute holds for this page only
+      }
+      renderAll();
+    }
+
+    function addMuteSwitch(category) {
+      var box = $('<input type="checkbox"/>').prop('checked', !muted[category.name]);
+      box.on('change', function () { setMuted(category.name, !box.is(':checked')); });
+      $('<label class="mute"/>')
+        .attr('id', 'mute-' + category.name)
+        .css('border-left-color', category.color)
+        .append(box, ' ' + category.name + ' ', $('<span class="n"/>'))
+        .appendTo('#mutes');
+    }
+
+    function appendRecords(records) {
+      var needle = $('#filter').val();
+      for (var i = 0; i < records.length; ++i)
+        if (records[i])
+          addRecord(records[i], needle);
+      trimRows();
+      updateCount();
+      if ($('#follow').is(':checked'))
+        scrollToBottom();
+    }
+
+    function holdRecords(records) {
+      for (var i = 0; i < records.length; ++i)
+        if (records[i])
+          held.push(records[i]);
+      // a resume keeps no more than MAX_ROWS rows, so it would drop the older held records anyway
+      if (held.length > MAX_ROWS)
+        held = held.slice(held.length - MAX_ROWS);
+      updatePauseLabel();
+    }
+
+    function updatePauseLabel() {
+      var news = (clearedWhilePaused ? 'cleared, ' : '') + held.length + ' new';
+      $('#pause').text(paused ? 'Resume (' + news + ')' : 'Pause');
+    }
+
+    function onPauseClick() {
+      paused = !paused;
+      if (!paused) {
+        if (clearedWhilePaused)
+          clearView();
+        clearedWhilePaused = false;
+        var records = held;
+        held = [];
+        appendRecords(records);
+      }
+      updatePauseLabel();
+    }
+
+    function savedText() {
+      var lines = [];
+      for (var i = 0; i < rows.length; ++i) {
+        if (rows[i].el.style.display === 'none')
+          continue;
+        var time = rows[i].time;
+        while (time.length < 8)
+          time = ' ' + time;
+        lines.push(time + '  ' + rows[i].raw + '\n');
+      }
+      return lines.join('');
+    }
+
+    function saveName(date) {
+      function two(n) { return (n < 10 ? '0' : '') + n; }
+      return 'dmlog-' + date.getFullYear() + '-' + two(date.getMonth() + 1) + '-' + two(date.getDate()) +
+        '-' + two(date.getHours()) + two(date.getMinutes()) + two(date.getSeconds()) + '.txt';
+    }
+
+    function onSaveClick() {
+      var url = URL.createObjectURL(new Blob([savedText()], { type: 'text/plain;charset=utf-8' }));
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = saveName(new Date());
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      // the download can still be reading the blob when click() returns
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
     }
 
     function setStatus(text) {
@@ -277,7 +473,14 @@
         return true;
 
       if (data.clear) {
-        resetLog();
+        if (paused) {
+          // the rows on screen stay for reading, and the resume replaces them with the new session
+          resetSession();
+          clearedWhilePaused = true;
+          updatePauseLabel();
+        } else {
+          resetLog();
+        }
         return true;
       }
 
@@ -292,18 +495,11 @@
       if (!isFinite(lastId))
         return false;
 
-      var needle = $('#filter').val();
-      for (var i = 0; i < messages.length; ++i)
-        if (messages[i])
-          addRecord(messages[i], needle);
-
       lastDMLogRecId = lastId;
-      trimRows();
-      updateCount();
-
-      if ($('#follow').is(':checked'))
-        scrollToBottom();
-
+      if (paused)
+        holdRecords(messages);
+      else
+        appendRecords(messages);
       return true;
     }
 
@@ -399,14 +595,6 @@
       });
     }
 
-    function onFilterInput() {
-      var needle = $('#filter').val();
-      for (var i = 0; i < rows.length; ++i)
-        renderRow(rows[i], needle);
-      if ($('#follow').is(':checked'))
-        scrollToBottom();
-    }
-
     function onLogScroll() {
       var log = document.getElementById('dm-log');
       if (log.scrollHeight - log.scrollTop - log.clientHeight > 4)
@@ -414,8 +602,13 @@
     }
 
     $(function () {
+      loadMuted();
+      for (var i = 0; i < CATEGORIES.length; ++i)
+        addMuteSwitch(CATEGORIES[i]);
       $('#clear').click(onClearClick);
-      $('#filter').on('input', onFilterInput);
+      $('#pause').click(onPauseClick);
+      $('#save').click(onSaveClick);
+      $('#filter').on('input', renderAll);
       $('#dm-log').on('scroll', onLogScroll);
       updateCount();
       poll();
@@ -427,7 +620,10 @@
   <div id="bar">
     <span id="caption">Damage model log</span>
     <input id="filter" type="text" placeholder="filter"/>
+    <span id="mutes"></span>
     <label><input id="follow" type="checkbox" checked="checked"/> follow</label>
+    <button id="pause">Pause</button>
+    <button id="save">Save</button>
     <button id="clear">Clear</button>
     <span id="count"></span>
     <span id="status"></span>

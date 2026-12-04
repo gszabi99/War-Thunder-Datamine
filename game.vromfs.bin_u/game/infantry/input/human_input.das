@@ -542,6 +542,13 @@ def human_sprint_is_hold_mode_trigger(evt : EventOnKeyDown;
     if joyParams != null && !joyParams.holdFastSprintForHuman
       human_input__forceSprintAction = !human_input__forceSprintAction
 
+[es(tag=input, track=human_inventory__entityToUse, REQUIRE=controlledHero)]
+def human_sprint_toggle_reset_on_item_use(evt : Event;
+                                          human_inventory__entityToUse : EntityId;
+                                          var human_input__forceSprintAction : bool&)
+  if !!human_inventory__entityToUse
+    human_input__forceSprintAction = false
+
 [es(tag=input, REQUIRE=controlledHero, REQUIRE_NOT=menuSoldier)]
 def human_input_enable_assist_es(info : UpdateStageUpdateInput;
                                  eid : EntityId;
@@ -588,6 +595,8 @@ def human_input_es(info : UpdateStageUpdateInput;
                    human_input__crawlToCrouchTransitionHeight : float = -0.4;
                    human_input__lookAngleTau : float = 0.;
                    human_input__canShoot : bool = true;
+                   human_input__canLean : bool = true;
+                   human_input__canAim : bool = true;
                    human_input__forceAim : bool = false;
                    human_input__blockLookModeCounter : int = 0;
                    human_input__wishMelee : bool;
@@ -658,7 +667,7 @@ def human_input_es(info : UpdateStageUpdateInput;
     phys.producedCT |> human_control_state_set_walk_dir(float2(0, 0))
 
   let isAimBlockedByGun = !(get_bool(human_weap__currentGunEid, "gun__canAim") ?? true)
-  var aim = (is_shortcut_down(ShortcutEventId.ID_HUMAN_AIM) || human_input__forceAim) && !isAimBlockedByGun
+  var aim = (is_shortcut_down(ShortcutEventId.ID_HUMAN_AIM) || human_input__forceAim) && !isAimBlockedByGun && human_input__canAim
 
   var crawl = (human_input__standState == int(HumanPhysControlType.HCT_CRAWL))
   var crouch = (human_input__standState == int(HumanPhysControlType.HCT_CROUCH))
@@ -708,7 +717,7 @@ def human_input_es(info : UpdateStageUpdateInput;
                   human_net_phys__prevRootDir,
                   human_net_phys__prevVertDir)
 
-  let leanX = bipod__enabled ? 0.f : get_axis_value(Axis.AXIS_HUMAN_LEAN, true)
+  let leanX = bipod__enabled || !human_input__canLean ? 0.f : get_axis_value(Axis.AXIS_HUMAN_LEAN, true)
   phys.producedCT |> human_control_state_set_lean_position(leanX)
 
   let joyParams = get_current_joy_param()
@@ -872,10 +881,10 @@ def human_common_input_action_triggered_es(evt : EventOnKeyDown;
     if !isInVehicle && !bipod__enabled && !human_fast_prone__inProgress && !human_sprint_leap__isLeaping && !is_control_bit_set(ct, HumanPhysControlType.HCT_THROW_BACK)
       human_input__meleeInputStartTime = atTime
   elif action == int(ShortcutEventId.ID_HUMAN_CRAWL)
-    if !isInVehicle && !bipod__enabled && !human_fast_prone__inProgress && !human_sprint_leap__isLeaping
+    if human_net_phys.phys.canCrawl && !isInVehicle && !bipod__enabled && !human_fast_prone__inProgress && !human_sprint_leap__isLeaping
       human_input__standState = human_input__standState == int(HumanPhysControlType.HCT_CRAWL) ? 0 : int(HumanPhysControlType.HCT_CRAWL)
   elif action == int(ShortcutEventId.ID_HUMAN_CROUCH)
-    if !isInVehicle && !bipod__enabled && !human_fast_prone__inProgress && !human_sprint_leap__isLeaping
+    if human_net_phys.phys.canCrouch && !isInVehicle && !bipod__enabled && !human_fast_prone__inProgress && !human_sprint_leap__isLeaping
       human_input__standState = human_input__standState == int(HumanPhysControlType.HCT_CROUCH) ? 0 : int(HumanPhysControlType.HCT_CROUCH)
 
 [es(tag=input, after=human_weap_post_phys_es)]

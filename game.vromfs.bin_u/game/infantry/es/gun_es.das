@@ -93,7 +93,7 @@ def private gun_launch(var gun : Gun&;
                        curShellId : PropsId;
                        ammo_set_indices : array<int>;
                        
-                       gun__shell_prop_ids : PropsIdList const ?)
+                       gun__shell_prop_ids : PropsIdList const?)
   if !curShellId.valid
     return false
 
@@ -114,7 +114,7 @@ def private gun_launch(var gun : Gun&;
   if correction_time > 1e-6f 
     let prevQuat = DagorMath::quat(prevState.shootTm)
     let curQuat = DagorMath::quat(state.shootTm)
-    assert(input.atTime > state.atTime)
+    verify(input.atTime > state.atTime)
     let alpha = correction_time / (input.atTime - state.atTime)
     make_tm(normalize(slerp(prevQuat, curQuat, alpha)), launchTm)
     launchTm[3] = lerp(prevState.shootTm.[3], state.shootTm[3], float3(alpha))

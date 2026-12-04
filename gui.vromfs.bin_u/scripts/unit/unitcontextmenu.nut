@@ -64,7 +64,7 @@ let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let getActions = kwarg(function getActions(unitObj, unit, actionsNames, crew = null, curEdiff = -1,
   isSlotbarEnabled = true, setResearchManually = null, needChosenResearchOfSquadron = false,
   isSquadronResearchMode = false, hasSlotbarByUnitsGroups = false, shopResearchMode = false,
-  shouldCheckCrewsReady = false, onSpendExcessExp = null, onCloseShop = null, slotbar = null,
+  shouldCheckCrewsReady = false, onSpendExcessExp = null, onCloseShop = null, slotbar = null, onChangeAircraft = null,
   cellClass = "slotbarClone"
 
 ) {
@@ -110,21 +110,18 @@ let getActions = kwarg(function getActions(unitObj, unit, actionsNames, crew = n
       actionFunc = @() unit.doPreview()
     }
     else if (action == "aircraft") {
-      if (crew == null || slotbar == null)
+      if (crew == null || (slotbar == null && onChangeAircraft == null))
         continue
 
       actionText = loc("multiplayer/changeAircraft")
       isShowDragAndDropIcon = !showConsoleButtons.get()
       icon       = "#ui/gameuiskin#slot_change_aircraft.svg"
       showAction = inMenu && !isSlaveUnit && canChangeCrewUnits()
-      actionFunc = function () {
-        checkQueueAndStart(
-          function() {
-            checkSquadUnreadyAndDo(
-              @() selectUnitHandler.open(crew, slotbar),
-              @() null, shouldCheckCrewsReady)
-          }, null, "isCanModifyCrew")
-      }
+      let openAircraft = onChangeAircraft == null
+        ? @() selectUnitHandler.open(crew, slotbar)
+        : @() onChangeAircraft(crew)
+      actionFunc = @() checkQueueAndStart(
+        @() checkSquadUnreadyAndDo(openAircraft, @() null, shouldCheckCrewsReady), null, "isCanModifyCrew")
     }
     else if (action == "crew") {
       if (crew == null)
@@ -459,4 +456,8 @@ function onCloseActionsList(data) {
 
 addListenersWithoutEnv({
    ClosedActionsList = onCloseActionsList
+})
+
+return freeze({
+  getUnitActions = @(params) getActions(params, KWARG_NON_STRICT)  
 })

@@ -268,7 +268,7 @@ let Balance = class (Money) {
   mType = money_type.balance
 
   constructor(wp_in = 0, gold_in = 0, frp_in = 0, rp_in = 0, sap_in = 0) {
-    base.constructor(money_type.balance, wp_in, gold_in, frp_in, rp_in, sap_in)
+    Money.constructor.call(this, money_type.balance, wp_in, gold_in, frp_in, rp_in, sap_in)
   }
 
   function __get_wp_color_id()   { return __get_color_id_by_value(this.wp) }
@@ -282,7 +282,7 @@ let Cost = class (Money) {
   mType = money_type.cost
 
   constructor(wp_in = 0, gold_in = 0, frp_in = 0, rp_in = 0, sap_in = 0) {
-    base.constructor(money_type.cost, wp_in, gold_in, frp_in, rp_in, sap_in)
+    Money.constructor.call(this, money_type.cost, wp_in, gold_in, frp_in, rp_in, sap_in)
   }
 
   function __get_wp_color_id() {

@@ -30,8 +30,8 @@
       "fadedImageFrame": {
         "id": "researchMode_image_block",
         "width": "pw - 2@framePadding",
-        "pos": "0, 1@frameTopPadding",
-        "posWithoutHeader": "0, 0",
+        "top": "1@frameTopPadding",
+        "left": "0",
         "position": "absolute",
         "margin": "1@framePadding, 0",
         "img": {
@@ -420,19 +420,7 @@
                     "smallFont": "yes",
                     "focus_border": {}
                   }
-                ],
-                "tdiv": {
-                  "id": "mission_texts_block_left",
-                  "flow": "vertical",
-                  "smallFont": "yes"
-                }
-              },
-              {
-                "id": "mission_texts_block_right",
-                "flow": "vertical",
-                "pos": "pw - w - 1@bw, 1@topBarHeight",
-                "position": "absolute",
-                "total-input-transparent": "yes"
+                ]
               },
               {
                 "width": "1@rw",
@@ -742,7 +730,6 @@
           }
         },
         {
-          "id": "gamercard_bottom",
           "systemMsg": {
             "behavior": "bhvUpdater",
             "value": "{\"viewId\": \"SYSTEM_MSG_INDENT\"}",

@@ -264,7 +264,7 @@ function getTemplateInfo(templName: string|null): table {
       continue
     descsAdd.extend(getTemplateCompsDescs(templ, addedTempls, addedComps, valued))
   }
-  descsAdd.sortby(@(a) a.name)
+  descsAdd.sortby("name")
   descs.extend(descsAdd)
 
   foreach(tpl_name in tpls) {

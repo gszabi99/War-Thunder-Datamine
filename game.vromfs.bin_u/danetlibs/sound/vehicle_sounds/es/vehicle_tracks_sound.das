@@ -3,6 +3,7 @@ require DagorMath
 require soundEvent
 require sound_utils.modules.sound_player_common
 require gameLibs.pufd_events.pufd_events
+require vehicle_sounds.modules.vehicle_sound_occlusion_common
 
 
 [es(tag=sound, track=is_watched_sound, REQUIRE=is_watched_sound)]
@@ -23,8 +24,9 @@ def vehicle_tracks_sound_abandon(evt : Event;
   abandon(vehicle_tracks_sound__event)
 
 
-[es(tag=sound, after=sound_begin_update_es, before=sound_end_update_es, REQUIRE_NOT=deadEntity)]
+[es(tag=sound, after=sound_begin_update_es, before=sound_end_update_es, REQUIRE_NOT=deadEntity, REQUIRE=vehicle_sound_occlusion__blob)]
 def vehicle_tracks_sound(info : ParallelUpdateFrameDelayed;
+                         eid : EntityId;
                          var vehicle_tracks_sound__event : SoundEvent&;
                          var vehicle_tracks_sound__delay : float&;
                          vehicle_tracks_sound__speedThreshold : float;
@@ -42,8 +44,7 @@ def vehicle_tracks_sound(info : ParallelUpdateFrameDelayed;
                          is_watched_sound : bool;
                          @shared_comp vehicle_tracks_sound__path : Object;
                          sound_tags : Object;
-                         transform : float3x4;
-                         vehicle_sound_occlusion__blob : SoundOcclusionBlob&)
+                         transform : float3x4)
 
   vehicle_tracks_sound__delay -= info.dt
   if vehicle_tracks_sound__delay <= 0.
@@ -56,7 +57,7 @@ def vehicle_tracks_sound(info : ParallelUpdateFrameDelayed;
         vehicle_tracks_sound__event.enabled = true
         abandon(vehicle_tracks_sound__event)
         vehicle_tracks_sound__event |> reset(play_path(vehicle_tracks_sound__path, sound_tags, is_watched_sound, transform[3], false))
-        attach_to_blob(vehicle_tracks_sound__event, vehicle_sound_occlusion__blob)
+        attach_to_vehicle_blob(vehicle_tracks_sound__event, eid)
 
     elif vehicle_tracks_sound__delay <= -3.
       vehicle_tracks_sound__delay = 1.

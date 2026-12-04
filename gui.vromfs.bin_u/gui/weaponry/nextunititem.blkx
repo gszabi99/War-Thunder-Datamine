@@ -6,7 +6,7 @@
   "inactive": "yes",
   "tdiv": {
     "flow": "vertical",
-    "width": "@slot_width",
+    "width": "@modItemWidth + 2@slot_interval",
     "textarea": [
       {
         "id": "nextResearch_title",
@@ -24,7 +24,6 @@
     ],
     "rankUpList": {
       "id": "next_unit",
-      "size": "@slot_width, @slot_height + 2@slot_vert_pad",
       "holdTooltipChildren": "yes"
     }
   }

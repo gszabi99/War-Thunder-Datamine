@@ -8,6 +8,12 @@ from "%scripts/dagui_library.nut" import *
 from "%scripts/wndLib/wndConsts.nut" import RCLICK_MENU_ORIENT
 from "%scripts/utils_sa.nut" import call_for_handler
 from "types" import Function, Array
+from "gameplayBinding" import isInFlight
+from "dagor.workcycle" import setInterval, clearTimer
+from "eventbus" import eventbus_subscribe
+from "%appGlobals/wndLib/rightClickMenuState.nut" import rightClickMenuState
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
 
 let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -25,6 +31,27 @@ let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 
 
+
+
+function getShownItems(config, owner) {
+  let res = []
+  foreach (idx, item in config?.actions ?? []) {
+    if ("show" in item && !((item.show instanceof Function) ? item.show.call(owner) : item.show))
+      continue
+    let { enabled = true, text = null } = item
+    res.append({
+      idx
+      text
+      textUncolored = text != null ? removeTextareaTags(text) : ""
+      tooltip = item?.tooltip ?? ""
+      enabled = enabled instanceof Function ? enabled.call(owner) : enabled
+      isVisualDisabled = item?.isVisualDisabled ?? false
+      needTimer = u.isFunction(item?.onUpdateButton)
+      hasSeparator = item?.hasSeparator ?? false
+    })
+  }
+  return res
+}
 
 let RightClickMenu = class (BaseGuiHandler) {
   wndType      = handlerType.MODAL
@@ -45,42 +72,10 @@ let RightClickMenu = class (BaseGuiHandler) {
   idPrefix     = "btn_"
 
   function getSceneTplView() {
-    let view = {
-      actions = []
-    }
-
-    this.isListEmpty = true
-    if (!("actions" in this.config))
-      return view
-
-    foreach (idx, item in this.config.actions) {
-      if ("show" in item && !((item.show instanceof Function) ? item.show.call(this.owner) : item.show))
-        continue
-
-      local actionData = null 
-      local enabled = true
-      if ("enabled" in item)
-        enabled = item.enabled instanceof Function
-                  ? item.enabled.call(this.owner)
-                  : item.enabled
-
-      let text = item?.text
-      actionData = {
-        id = $"{this.idPrefix}{idx.tostring()}"
-        text = text
-        textUncolored = text != null ? removeTextareaTags(text) : ""
-        tooltip = (item?.tooltip ?? "")
-        enabled = enabled
-        isVisualDisabled = item?.isVisualDisabled ?? false
-        needTimer = u.isFunction(item?.onUpdateButton)
-        hasSeparator = item?.hasSeparator ?? false
-      }
-
-      view.actions.append(actionData)
-      this.isListEmpty = false
-    }
-
-    return view
+    let prefix = this.idPrefix
+    let actions = getShownItems(this.config, this.owner).map(@(item) { ...item, id = $"{prefix}{item.idx}" })
+    this.isListEmpty = actions.len() == 0
+    return { actions }
   }
 
   function initScreen() {
@@ -154,7 +149,7 @@ let RightClickMenu = class (BaseGuiHandler) {
     if (this.scene && (get_time_msec() - this.timeOpen) < 100 && !this.isListEmpty)
       return
 
-    base.goBack()
+    BaseGuiHandler.goBack.call(this)
   }
 
   function afterModalDestroy() {
@@ -169,9 +164,80 @@ let RightClickMenu = class (BaseGuiHandler) {
 }
 register_gui_handler("RightClickMenu", RightClickMenu)
 
+
+local dargMenu = null
+rightClickMenuState.set(null)
+
+function updateDargMenu() {
+  let { config, items } = dargMenu
+  local isChanged = false
+  foreach (item in items) {
+    if (!item.needTimer)
+      continue
+    let data = config.actions[item.idx].onUpdateButton({})
+    if (!u.isEmpty(data?.text)) {
+      item.text = data.text
+      item.textUncolored = removeTextareaTags(data.text)
+      isChanged = true
+    }
+    if (u.isBool(data?.enable)) {
+      item.enabled = data.enable
+      isChanged = true
+    }
+    item.needTimer = !(data?.stopUpdate ?? false)
+  }
+  if (isChanged)
+    rightClickMenuState.set({ ...rightClickMenuState.get(), items = items.map(@(i) clone i) })
+}
+
+function closeDargMenu(shownIdx = null) {
+  if (dargMenu == null)
+    return
+  let { config, owner, onClose, items } = dargMenu
+  dargMenu = null
+  clearTimer(updateDargMenu)
+  rightClickMenuState.set(null)
+  let applyFunc = shownIdx == null ? null : config.actions?[items[shownIdx].idx]?.action
+  if (applyFunc != null)
+    call_for_handler(owner, applyFunc)
+  onClose?(applyFunc != null)
+}
+
+
+local lastMenuUid = 0
+
+function openDargMenu(config, owner, position, orientation, onClose) {
+  closeDargMenu()
+  let items = getShownItems(config, owner)
+  if (items.len() == 0) {
+    onClose?(false)
+    return null
+  }
+  let uid = ++lastMenuUid
+  dargMenu = { config, owner, onClose, items, uid }
+  rightClickMenuState.set({ items = items.map(@(i) clone i), pos = position ?? get_dagui_mouse_cursor_pos_RC(),
+    isRightOriented = orientation == RCLICK_MENU_ORIENT.RIGHT, uid,
+    needPadCursor = !is_mouse_last_time_used() })
+  if (items.findvalue(@(i) i.needTimer) != null) {
+    
+    updateDargMenu()
+    setInterval(1.0, updateDargMenu)
+  }
+  return @() dargMenu?.uid == uid ? closeDargMenu() : null
+}
+
+eventbus_subscribe("rightClickMenu.action", function(p) {
+  if (p.uid == dargMenu?.uid)
+    closeDargMenu(p.action == "pick" ? p.shownIdx : null)
+})
+
+addListenersWithoutEnv({ SwitchedBaseHandler = @(_) closeDargMenu() })
+
 function openRightClickMenu(config, owner, position = null, orientation = null, onClose = null) {
   if (config instanceof Array)
     config = { actions = config }
+  if (isInFlight())
+    return openDargMenu(config, owner, position, orientation, onClose)
   handlersManager.loadHandler(RightClickMenu, {
     config
     owner

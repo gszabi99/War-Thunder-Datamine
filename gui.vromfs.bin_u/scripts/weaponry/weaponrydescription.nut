@@ -12,7 +12,6 @@ from "%scripts/unit/unitParams.nut" import getEsUnitType, getFullUnitBlk
 from "%scripts/misCustomRules/missionCustomState.nut" import getCurMissionRules
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/weaponry/weaponryTypes.nut" import getUpgradeTypeByItem
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "string" import format
@@ -154,7 +153,9 @@ function makeWeaponInfoData(unit, p = WEAPON_TEXT_PARAMS) {
   let weapTypeCount = {}
   let gunNames = {}
 
-  foreach (weaponType, triggers in (weapons?.weaponsByTypes ?? {})) {
+  let weaponsByTypes = weapons?.weaponsByTypes ?? {}
+  foreach (weaponType in weaponsByTypes.keys().sort()) {
+    let triggers = weaponsByTypes[weaponType]
     stackWeaponsData(weaponType, triggers)
 
     foreach (trigger in triggers) {
@@ -176,14 +177,15 @@ function makeWeaponInfoData(unit, p = WEAPON_TEXT_PARAMS) {
   res.weapTypeCount <- weapTypeCount
   res.gunNames <- gunNames
 
+  let byCaliberThenName = @(a, b) b[1].caliber <=> a[1].caliber || a[0] <=> b[0]
   let resultTurretBlocks = turretsData 
     .topairs()
-    .sortby(@(a) -a[1].caliber)
+    .sort(byCaliberThenName)
     .map(@(block) block[1].guns)
 
   let resultWeaponBlocks = weaponsData 
     .topairs()
-    .sortby(@(a) -a[1].caliber)
+    .sort(byCaliberThenName)
     .map(@(block) block[1].guns)
     .extend(resultTurretBlocks)
 
@@ -289,7 +291,7 @@ function getWeaponInfoText(unit, weaponInfoData) {
           text = text != "" ? "".concat(text, p.newLine) : ""
           text = "".concat(text, loc($"weapons_types/{weaponType}"), nbsp,
             format(loc("weapons/counter/right/short"), weapTypeCount[weaponType]))
-          weapTypeCount.rawdelete(weaponType)
+          weapTypeCount.$rawdelete(weaponType)
         }
       }
       else
@@ -301,9 +303,11 @@ function getWeaponInfoText(unit, weaponInfoData) {
   if (isShortDesc && gunNames.len() > 0) { 
     text = text != "" ? "".concat(text, p.newLine) : ""
     let gunsTxt = []
-    foreach (name, count in gunNames)
+    foreach (name in gunNames.keys().sort()) {
+      let count = gunNames[name]
       gunsTxt.append("".concat(loc($"weapons/{name}"), count > 1
         ? $"{nbsp}{format(loc("weapons/counter/right/short"), count)}" : ""))
+    }
     text = $"{text}{(loc("ui/comma")).join(gunsTxt)}"
   }
 
@@ -486,15 +490,16 @@ function getFullItemCostText(unit, item, params = null) {
   return ", ".join(res, true)
 }
 
-function getWeaponInfoMarkup(unit, weaponInfoData) {
+function getWeaponInfoView(unit, weaponInfoData) {
   let data = []
+  let res = { weapons = data, isTooltipByHold = showConsoleButtons.get() }
 
   if (!unit)
-    return ""
+    return res
 
   let { resultWeaponBlocks = null, weapons = null, weapTypeCount = {}, p } = weaponInfoData
   if (resultWeaponBlocks == null || weapons == null)
-    return ""
+    return res
 
   let unitType = getEsUnitType(unit)
 
@@ -582,11 +587,10 @@ function getWeaponInfoMarkup(unit, weaponInfoData) {
     }
   }
 
-  return handyman.renderCached("%gui/unitInfo/weaponsInfoMarkup.tpl",
-    { weapons = data, isTooltipByHold = showConsoleButtons.get() })
+  return res
 }
 
-function getAdditionalWeaponInfoMarkup(unitAdditionWeaponsData) {
+function getAdditionalWeaponInfoView(unitAdditionWeaponsData) {
   let data = []
 
   foreach(weaponName, bulletsCount in unitAdditionWeaponsData) {
@@ -604,8 +608,7 @@ function getAdditionalWeaponInfoMarkup(unitAdditionWeaponsData) {
     data.append(weaponData)
   }
 
-  return handyman.renderCached("%gui/unitInfo/weaponsInfoMarkup.tpl",
-    { weapons = data, isTooltipByHold = showConsoleButtons.get() })
+  return { weapons = data, isTooltipByHold = showConsoleButtons.get() }
 }
 
 return freeze({
@@ -620,6 +623,6 @@ return freeze({
   getBulletsListHeader
   getFullItemCostText
   makeWeaponInfoData
-  getWeaponInfoMarkup
-  getAdditionalWeaponInfoMarkup
+  getWeaponInfoView
+  getAdditionalWeaponInfoView
 })

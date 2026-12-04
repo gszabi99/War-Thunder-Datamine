@@ -113,7 +113,7 @@ enumsAddTypes(g_queue_type,
   "typeName"
 )
 
-g_queue_type.types.sortby(@(a) a.checkOrder)
+g_queue_type.types.sortby("checkOrder")
 
 g_queue_type.getQueueTypeByParams <- function getQueueTypeByParams(params) {
   if (!params)

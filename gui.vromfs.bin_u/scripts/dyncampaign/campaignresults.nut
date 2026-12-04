@@ -4,6 +4,9 @@ from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/money.nut" import Cost
 from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu
 from "%scripts/debriefing/debriefingFull.nut" import getDynamicResult
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/dynCampaign/campaignResultsState.nut" import setCampaignResultsField, resetCampaignResultsScreen,
+  campaignResultsStatRows
 from "dynamicMission" import dynamicGetVisual
 from "%scripts/dagui_natives.nut" import get_session_warpoints
 from "%scripts/dagui_library.nut" import *
@@ -11,58 +14,40 @@ from "guiMission" import MISSION_STATUS_SUCCESS
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
+let statText = @(value) value > 10000 ? $"{value / 1000}K" : $"{value}"
+
+
 let CampaignResults = class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/debriefingCamp.blk"
-
-  loses = ["fighters", "bombers", "tanks", "infantry", "ships", "artillery"]
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "campaignResults" }]
 
   function initScreen() {
-    this.guiScene["campaign-status"].setValue(
-        (getDynamicResult() == MISSION_STATUS_SUCCESS) ? loc("DYNAMIC_CAMPAIGN_SUCCESS") : loc("DYNAMIC_CAMPAIGN_FAIL")
-      )
-    this.guiScene["campaign-result"].setValue(
-        (getDynamicResult() == MISSION_STATUS_SUCCESS) ? loc("missions/dynamic_success") : loc("missions/dynamic_fail")
-      );
+    resetCampaignResultsScreen()
+    let isSuccess = getDynamicResult() == MISSION_STATUS_SUCCESS
+    setCampaignResultsField("status", loc(isSuccess ? "DYNAMIC_CAMPAIGN_SUCCESS" : "DYNAMIC_CAMPAIGN_FAIL"))
+    setCampaignResultsField("result", loc(isSuccess ? "missions/dynamic_success" : "missions/dynamic_fail"))
 
     let wpdata = get_session_warpoints()
-
-    this.guiScene["info-dc-wins"].setValue(wpdata.dcWins.tostring())
-    this.guiScene["info-dc-fails"].setValue(wpdata.dcFails.tostring())
-
-    if (wpdata.nDCWp > 0) {
-      this.guiScene["info-dc-text"].setValue(loc("debriefing/dc"))
-      this.guiScene["info-dc-wp"].setValue(Cost(wpdata.nDCWp).toStringWithParams(
-        { isWpAlwaysShown = true, isColored = false }))
-    }
+    if (wpdata.nDCWp > 0)
+      setCampaignResultsField("dcWp", Cost(wpdata.nDCWp).toStringWithParams({ isWpAlwaysShown = true, isColored = false }))
 
     let info = DataBlock()
     dynamicGetVisual(info)
-    let stats = ["bombers", "fighters", "infantry", "tanks", "artillery", "ships"]
-    let sides = ["ally", "enemy"]
-    for (local i = 0; i < stats.len(); i++) {
-      for (local j = 0; j < sides.len(); j++) {
-        local value = info?["".concat("loss_", sides[j], "_", stats[i])] ?? 0
-        if (value > 10000)
-          value = "".concat(((value / 1000).tointeger()).tostring(), "K")
-        this.guiScene["".concat("info-", stats[i], j)].text = value
-      }
-    }
+    let stats = { wins = [wpdata.dcWins.tostring(), wpdata.dcFails.tostring()] }
+    foreach (r in campaignResultsStatRows)
+      stats[r[0]] <- stats?[r[0]]
+        ?? ["ally", "enemy"].map(@(side) statText(info?[$"loss_{side}_{r[0]}"] ?? 0))
+    setCampaignResultsField("stats", stats)
+  }
 
-  }
-  function onSelect() {
-    log("CampaignResults onSelect")
-    this.save()
-  }
-  function afterSave() {
-    log("CampaignResults afterSave")
-    this.goForward(gui_start_mainmenu)
-  }
-  function onBack() {
-    log("CampaignResults goBack")
-    this.goBack()
-  }
+  afterSave = @() this.goForward(gui_start_mainmenu)
 }
 register_gui_handler("CampaignResults", CampaignResults)
+
+subscribeScreenActions("campaignResults.action", CampaignResults, {
+  apply = @(h, _) h.save()
+  back = @(h, _) h.goBack()
+}.map(whenNoModals))
 
 return freeze({
   guiStartDynamicResults = @() handlersManager.loadHandler(CampaignResults)

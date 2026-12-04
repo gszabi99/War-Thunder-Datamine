@@ -181,6 +181,10 @@ function setPopupMenuPosAndAlign(parentObjOrPos, defAlign, menuObj, params = nul
     parentPos  = parentObjOrPos.getPosRC()
     parentSize = parentObjOrPos.getSize()
   }
+  else if (type(parentObjOrPos) == "table") {
+    parentPos  = clone parentObjOrPos.pos
+    parentSize = clone parentObjOrPos.size
+  }
   else if ((parentObjOrPos instanceof Array) && parentObjOrPos.len() == 2) {
     parentPos[0] = toPixels(guiScene, parentObjOrPos[0])
     parentPos[1] = toPixels(guiScene, parentObjOrPos[1])

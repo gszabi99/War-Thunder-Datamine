@@ -200,6 +200,10 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_CYCLE_PURCHASED_VEHICLE_ACCESS"
+    checkAssign = false
+  }
+  {
     id = "ID_WEAPON_LOCK_HUMAN"
     checkAssign = false
     needShowInHelp = true
@@ -459,36 +463,34 @@ return [
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  {
+    id = "ID_EXPO_HEADER"
+    type = CONTROL_TYPE.SECTION
+  }
+  
+  {
+    id = "ID_EXPO_ORDER"
+    checkAssign = false
+    dontCheckDupes = true
+  }
+  {
+    id = "ID_EXPO_TOGGLE_CARD"
+    checkAssign = false
+    dontCheckDupes = true
+  }
+  {
+    id = "ID_EXPO_ADD_TO_WISHLIST"
+    checkAssign = false
+    dontCheckDupes = true
+  }
+  {
+    id = "ID_EXPO_TEST_FLIGHT"
+    checkAssign = false
+    dontCheckDupes = true
+  }
+  {
+    id = "ID_EXPO_SHOW_INFO"
+    checkAssign = false
+    dontCheckDupes = true
+  }
 ]

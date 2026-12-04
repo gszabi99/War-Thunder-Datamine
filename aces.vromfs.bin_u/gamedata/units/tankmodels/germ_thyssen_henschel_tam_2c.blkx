@@ -44,6 +44,7 @@
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
+  "radarCanLockTargetFromTPV": false,
   "rearmSmokeTimeOnField": 60.0,
   "canReloadNonGuns": true,
   "DamageParts": {
@@ -349,6 +350,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -822,6 +828,17 @@
         "armorThrough": 20.0,
         "armorThickness": 10.0,
         "hp": 20.0
+      }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
       }
     }
   },
@@ -2385,6 +2402,18 @@
       }
     }
   },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": false,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_diesel_start",
+    "sfxRun": "apu_diesel",
+    "sfxStop": "apu_diesel_stop"
+  },
   "ammo": {
     "combustionTime": 10.0,
     "detonateProb": 0.15,
@@ -3394,6 +3423,18 @@
       ]
     }
   },
+  "sensors": {
+    "sensor": {
+      "blk": "gamedata/sensors/su_bmp_auto_target_tracker.blk",
+      "turretIndex": 0,
+      "designationTurretIndex": 0,
+      "dmPart": [
+        "optic_gun_dm",
+        "electronic_equipment_dm",
+        "power_system_dm"
+      ]
+    }
+  },
   "modifications": {
     "new_tank_tracks": {},
     "new_tank_suspension": {},
@@ -3415,7 +3456,82 @@
     },
     "airstrike": {},
     "improved_optics": {},
-    "laser_rangefinder_lws": {},
+    "laser_rangefinder_lws": {
+      "effects": {
+        "rangefinderMounted": true,
+        "isLaser": true,
+        "rangefinderDmPart": [
+          "fire_control_system_dm",
+          "fire_control_system_01_dm"
+        ],
+        "distanceError": [
+          1.0,
+          1.0,
+          5.0,
+          10.0
+        ],
+        "distanceThresholdMin": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceThresholdMax": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceErrorRealistic": [
+          1.0,
+          1.0,
+          5.0,
+          10.0
+        ],
+        "distanceThresholdMinRealistic": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceThresholdMaxRealistic": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "timeMeasurementRange": [
+          0.5,
+          0.5
+        ],
+        "rcostAddParam": 0.98,
+        "sensors": {
+          "sensor": [
+            {
+              "blk": "gamedata/sensors/su_bmp_auto_target_tracker.blk",
+              "turretIndex": 0,
+              "designationTurretIndex": 0,
+              "dmPart": [
+                "optic_gun_dm",
+                "electronic_equipment_dm",
+                "power_system_dm"
+              ]
+            },
+            {
+              "blk": "gamedata/sensors/LaserDesignatorSensor.blk"
+            },
+            {
+              "blk": "gamedata/sensors/it_ralm-101.blk",
+              "dmPart": [
+                "fire_control_system_dm",
+                "fire_control_system_01_dm"
+              ],
+              "turretWeaponIndex": 0
+            }
+          ]
+        }
+      }
+    },
     "105mm_usa_HESH": {},
     "105mm_usa_HESH_ammo_pack": {
       "tier": 1

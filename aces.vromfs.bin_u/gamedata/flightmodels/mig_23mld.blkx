@@ -3419,6 +3419,10 @@
         "blk": "gamedata/flightModels/weaponPresets/mig_23mld_rocket_r24t.blk"
       },
       {
+        "name": "mig_23mld_rocket_r73",
+        "blk": "gamedata/flightModels/weaponPresets/mig_23mld_rocket_r73.blk"
+      },
+      {
         "name": "mig_23mld_rocket_ub16",
         "blk": "gamedata/flightModels/weaponPresets/mig_23mld_rocket_ub16.blk"
       },
@@ -3455,6 +3459,14 @@
         "blk": "gamedata/flightModels/weaponPresets/mig_23mld_bomb_fab500m_62.blk"
       },
       {
+        "name": "mig_23mld_bomb_rbk_500_ao_2_5rtm",
+        "blk": "gamedata/flightModels/weaponPresets/mig_23mld_bomb_rbk_500_ao_2_5rtm.blk"
+      },
+      {
+        "name": "mig_23mld_bomb_rbk_500_ptab",
+        "blk": "gamedata/flightModels/weaponPresets/mig_23mld_bomb_rbk_500_ptab.blk"
+      },
+      {
         "name": "mig_23mld_bomb_fab500sh",
         "blk": "gamedata/flightModels/weaponPresets/mig_23mld_bomb_fab500sh.blk"
       },
@@ -3483,6 +3495,8 @@
         "apu_60m_001",
         "apu_68um_001",
         "pylon_1_bomb_ub32",
+        "pylon_1_r73",
+        "apu_73_001",
         "pylon_2",
         "pylon_2_apu13_ub16",
         "apu_13mt_002",
@@ -3492,6 +3506,8 @@
         "apu_68um_002",
         "pylon_2_bomb_ub32",
         "delta_ng",
+        "pylon_2_r73",
+        "apu_73_002",
         "pylon_3",
         "pylon_3_apu13_ub16",
         "apu_13mt_003",
@@ -3499,6 +3515,8 @@
         "apu_60m_003",
         "apu_68um_003",
         "pylon_3_bomb_ub32",
+        "pylon_3_r73",
+        "apu_73_003",
         "pylon_4",
         "pylon_4_apu13_ub16",
         "apu_13mt_004",
@@ -3506,6 +3524,8 @@
         "apu_60m_004",
         "apu_68um_004",
         "pylon_4_bomb_ub32",
+        "pylon_4_r73",
+        "apu_73_004",
         "apu_23_001",
         "apu_23_002",
         "upk_23_250_b001",
@@ -3800,6 +3820,44 @@
             }
           },
           {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab_500m_62_001",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
+              "emitter": "fab_500m_62_001",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "napalm_large",
             "name": "zb_500",
             "reqModification": "zb_500",
@@ -3816,10 +3874,6 @@
               "bullets": 1,
               "external": true,
               "machLimit": 1.01
-            },
-            "BannedWeaponPreset": {
-              "slot": 3,
-              "preset": "ptb"
             }
           },
           {
@@ -4015,6 +4069,25 @@
             }
           },
           {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r_73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": [
+                "pylon_1_r73",
+                "apu_73_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "bombs_small_group_x4",
             "name": "ofab100_120_slot2",
             "reqModification": "su_17_ofab_100",
@@ -4110,6 +4183,44 @@
             }
           },
           {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "pylon_1_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab250_001",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "pylon_1_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
+              "emitter": "fab250_001",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "nar_ap_middle",
             "name": "ub_16_57_s5k",
             "reqModification": "mig_21_ub32",
@@ -4162,10 +4273,6 @@
               "bullets": 1,
               "external": true,
               "machLimit": 1.01
-            },
-            "BannedWeaponPreset": {
-              "slot": 3,
-              "preset": "ptb"
             }
           }
         ]
@@ -4227,6 +4334,14 @@
                 "preset": "zb_500"
               },
               {
+                "slot": 2,
+                "preset": "rbk_500_ao_2_5rtm"
+              },
+              {
+                "slot": 2,
+                "preset": "rbk_500_ptab"
+              },
+              {
                 "slot": 4,
                 "preset": "r_60m_x2_r"
               },
@@ -4257,6 +4372,14 @@
               {
                 "slot": 4,
                 "preset": "zb_500"
+              },
+              {
+                "slot": 4,
+                "preset": "rbk_500_ao_2_5rtm"
+              },
+              {
+                "slot": 4,
+                "preset": "rbk_500_ptab"
               }
             ]
           },
@@ -4341,6 +4464,25 @@
             "BannedWeaponPreset": {
               "slot": 5,
               "preset": "r_60m_x2_r"
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r_73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": [
+                "pylon_2_r73",
+                "apu_73_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
             }
           },
           {
@@ -4439,6 +4581,44 @@
             }
           },
           {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "pylon_2_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab250_002",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "pylon_2_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
+              "emitter": "fab250_002",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "nar_ap_middle",
             "name": "ub_16_57_s5k",
             "reqModification": "mig_21_ub32",
@@ -4508,10 +4688,6 @@
               "bullets": 1,
               "external": true,
               "machLimit": 1.01
-            },
-            "BannedWeaponPreset": {
-              "slot": 3,
-              "preset": "ptb"
             }
           }
         ]
@@ -4734,6 +4910,44 @@
             }
           },
           {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bomb_ub32"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "napalm_large",
             "name": "zb_500",
             "reqModification": "zb_500",
@@ -4750,10 +4964,6 @@
               "bullets": 1,
               "external": true,
               "machLimit": 1.01
-            },
-            "BannedWeaponPreset": {
-              "slot": 3,
-              "preset": "ptb"
             }
           },
           {
@@ -5723,8 +5933,15 @@
       "invertEnableLogic": false,
       "group": "mi-24_EVU"
     },
-    "mig_23_r_23t": {
+    "mig_29_r_73": {
       "prevModification": "countermeasures_belt_pack",
+      "reqModification": "mi_24_r_60m",
+      "modClass": "weapon",
+      "tier": 2,
+      "addMrank": 1
+    },
+    "mig_23_r_23t": {
+      "prevModification": "mig_29_r_73",
       "reqModification": "mig_23_r_23r",
       "modClass": "weapon",
       "tier": 3

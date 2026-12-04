@@ -8,6 +8,7 @@ require %appGame.wt_events
 require %appGame.infantry.es.team_common
 require math.base
 require %appGame.infantry.es.inventory_common
+require %appGame.infantry.es.human_common
 
 def can_use_while_moving(eid : EntityId)
   return get_bool(eid, "item__canUseWhileMoving") ?? true
@@ -217,6 +218,7 @@ def human_inventory_interrupt_item_pickup_es(info : ParallelUpdateFrameDelayed;
 
 [es(tag=server, before=before_human_inventory_use_update)]
 def temporary_interrupt_self_reviving_es(info : ParallelUpdateFrameDelayed;
+                                         eid : EntityId;
                                          human_net_phys : HumanActor;
                                          human_inventory__entityToUse : EntityId;
                                          isDowned : bool;
@@ -243,7 +245,7 @@ def temporary_interrupt_self_reviving_es(info : ParallelUpdateFrameDelayed;
       human_inventory__usePausedUntilTime = info.curTime + human_medkit__healingResumeDelay
       hitpoints__revivingCount--
   elif human_inventory__savedUseProgress >= 0.0 && info.curTime > human_inventory__usePausedUntilTime
-    let useTime = get_item_use_time(human_inventory__entityToUse, isDowned,  true)
+    let useTime = get_item_use_time(human_inventory__entityToUse, isDowned,  true, is_high_tier_unit(eid))
     human_inventory__entityUseStart = info.curTime - human_inventory__savedUseProgress
     human_inventory__entityUseEnd = human_inventory__entityUseStart + useTime
     human_inventory__savedUseProgress = -1.0

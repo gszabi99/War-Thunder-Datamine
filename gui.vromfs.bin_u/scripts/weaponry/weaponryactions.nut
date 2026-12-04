@@ -24,19 +24,19 @@ function enable_modifications(unitName, modNames, enable) {
     return
 
   let db = DataBlock()
-  db[unitName] <- DataBlock()
+  db.addNewBlock(unitName)
   foreach (modName in modNames)
-    db[unitName][modName] <- enable
+    db[unitName].addParam(modName, enable)
   return shop_enable_modifications(db)
 }
 
 function enable_current_modifications(unitName) {
   let db = DataBlock()
-  db[unitName] <- DataBlock()
+  db.addNewBlock(unitName)
 
   let air = getAircraftByName(unitName)
   foreach (mod in air.getModifications())
-    db[unitName][mod.name] <- shopIsModificationEnabled(unitName, mod.name)
+    db[unitName].addParam(mod.name, shopIsModificationEnabled(unitName, mod.name))
 
   return shop_enable_modifications(db)
 }

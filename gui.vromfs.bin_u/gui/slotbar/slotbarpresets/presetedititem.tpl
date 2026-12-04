@@ -14,18 +14,6 @@ presetTab {
   on_move:t='onPresetMove'
   state:t=<<state>>
 
-  <<#isGamepadMode>>
-  dragAnchor {
-    behavior:t='moveobj'
-    pos:t='1@blockInterval, ph/2-h/2'
-    size:t='1@hoverButtonHeight, 1@hoverButtonHeight'
-    position:t='absolute'
-    interactive:t='yes'
-    shortcut-on-hover:t='yes'
-    check-off-screen:t='parent'
-  }
-  <</isGamepadMode>>
-
   readyState {
     id:t='readyState'
     height:t='ph'
@@ -190,7 +178,6 @@ presetTab {
     css-hier-invalidate:t='yes'
   }
 
-  <<^isGamepadMode>>
   dragAnchor {
     behavior:t='moveobj'
     pos:t='1@blockInterval, ph/2-h/2'
@@ -200,7 +187,6 @@ presetTab {
     shortcut-on-hover:t='yes'
     check-off-screen:t='parent'
   }
-  <</isGamepadMode>>
 
   blockSeparator {}
 }

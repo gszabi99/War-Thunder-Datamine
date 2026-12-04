@@ -75,7 +75,7 @@ function mkDirBtn(text, dir) {
   }
 }
 
-let gap = const { size = flex() }
+let gap = const { size = FLEX }
 let pickBtn = textButton("Pick", @() pickerActive.set(true))
 let prevBtn = mkDirBtn("Prev", -1)
 let nextBtn = mkDirBtn("Next", 1)
@@ -288,7 +288,7 @@ function childrenPanel(children) {
 function details() {
   let res = {
     watch = curData
-    size = flex()
+    size = FLEX
   }
   let sel = curData.get()
   if (sel == null)
@@ -297,7 +297,7 @@ function details() {
   let summarySF = Watched(0)
   let summaryText = @() {
     watch = summarySF
-    size = flex()
+    size = FLEX
     rendObj = ROBJ_TEXTAREA
     behavior = [Behaviors.TextArea, Behaviors.WheelScroll, Behaviors.Button]
     onElemState = @(sf) summarySF.set(sf)
@@ -335,7 +335,7 @@ let help = const {
 let hr = const {
   rendObj = ROBJ_SOLID
   color = 0x333333
-  size = [flex(), hdpx(1)]
+  size = [FLEX, hdpx(1)]
 }
 
 let inspectorPanel = @() {

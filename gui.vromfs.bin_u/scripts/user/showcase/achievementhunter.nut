@@ -1,5 +1,4 @@
 import "DataBlock" as DataBlock
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/selectionWindow.nut" import openSelectionWindow
 from "%scripts/unlocks/unlocksCache.nut" import getUnlocksByTypeInBlkOrder, getUnlockById
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
@@ -102,6 +101,7 @@ let achivHunter = {
   hasGameMode = false
   terseName = "achievement_hunter"
   locName = "achievement_hunter/name"
+  tplName = "%gui/profile/showcase/achievementHunter.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("achievement_hunter/name")
   onClickFunction = function(obj, terseInfo, playerStats, scene) {
@@ -125,14 +125,14 @@ let achivHunter = {
   }
   getSaveData = function(terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "achievement_hunter"
+    data.addParam("showcaseType", "achievement_hunter")
     if (terseInfo.showcase?.achievements != null)
       foreach (achievement in terseInfo.showcase.achievements)
-        data.achievements <- achievement
+        data.addParam("achievements", achievement)
 
     return data
   }
-  getViewData = function(_showcase, playerStats, terseInfo, viewParams = null) {
+  getView = function(_showcase, playerStats, terseInfo, viewParams = null) {
     let { scale = 1 } = viewParams
     if (terseInfo.showcase?.achievements && !isArray(terseInfo.showcase.achievements))
       terseInfo.showcase.achievements = [terseInfo.showcase.achievements]
@@ -165,11 +165,11 @@ let achivHunter = {
 
     let { achievSize = DEF_ACHIEV_SIZE } = achievSizeConfig.findvalue(@(v) achievCount > v.minCount)
     let achievStats = getAchievStats(terseInfo, playerStats)
-    return handyman.renderCached("%gui/profile/showcase/achievementHunter.tpl", { achievementsView, achievSize,
+    return { achievementsView, achievSize,
       scale, editableSlots, width = "112@sf/@pf", height = "112@sf/@pf",
       achievStats = $"{achievStats.gained}/{achievStats.totalCount}", containerId = ACHIEV_HUNTER_EDIT_CONTAINER_ID,
       chapterLocId = getVendorLocId("unlocks/chapter/achievements")
-    })
+    }
   }
 }
 

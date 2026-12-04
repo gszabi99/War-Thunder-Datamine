@@ -22,6 +22,7 @@
   forcePanoramaInHangar:b=yes
   "@override:supportsIndoorProbes":b=no
   bloomQuality:i=1
+  treeSecondaryTexAnisotropyDiv:i=2
 }
 
 "@override:texStreaming"{
@@ -73,4 +74,14 @@
       "@override:enabled":b = false
      }
   }
+}
+
+"@override:graphics" {
+  "@delete-all:anisotropy":i=0
+  anisotropy:i=2
+}
+
+"@override:render" {
+  "@delete-all:ssaoQuality":i=0
+  ssaoQuality:i=2
 }

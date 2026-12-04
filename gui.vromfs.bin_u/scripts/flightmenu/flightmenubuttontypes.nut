@@ -107,5 +107,5 @@ enums.addTypes(buttons, {
   }
 }, typeConstructor)
 
-buttons.types.sortby(@(a) a.idx)
+buttons.types.sortby("idx")
 return buttons

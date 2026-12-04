@@ -810,6 +810,17 @@
         "armorThickness": 10.0,
         "hp": 20.0
       }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
+      }
     }
   },
   "sound": {
@@ -1356,15 +1367,21 @@
     "engine": {
       "horsePowers": 650.0,
       "maxRPM": 2500.0,
-      "minRPM": 600.0
+      "minRPM": 500.0,
+      "manufacturer": "rolls-royce",
+      "model": "meteor_mk_5",
+      "type": "petrol"
     },
     "mechanics": {
       "steerType": "clutch_braking",
       "maxBrakeForce": 325132.0,
       "driveGearRadius": 0.39,
-      "mainGearRatio": 1.2,
+      "mainGearRatio": 1.183,
       "sideGearRatio": 4.2,
       "neutralGearRatio": 33.0,
+      "manufacturer": "merritt_brown",
+      "model": "type_h_51d",
+      "type": "mech",
       "gearRatios": {
         "ratio": [
           -3.83,
@@ -1426,6 +1443,19 @@
         "to": "wheel"
       }
     }
+  },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": true,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_diesel_start",
+    "sfxRun": "apu_diesel",
+    "sfxStop": "apu_diesel_stop",
+    "engineChargesBattery": false
   },
   "ammo": {
     "combustionTime": 10.0,

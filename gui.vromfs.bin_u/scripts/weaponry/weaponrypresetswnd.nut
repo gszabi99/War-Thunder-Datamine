@@ -1,22 +1,22 @@
 from "dagor.workcycle" import defer
 import "%sqStdLibs/helpers/u.nut" as u
-import "DataBlock" as DataBlock
 import "%sqstd/ecs.nut" as ecs
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/money.nut" import Cost
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/weaponry/weaponryPresetsParams.nut" import sortPresetsList, setFavoritePresets, getWeaponryPresetView, getWeaponryByPresetInfo, getCustomWeaponryPresetView
+from "%scripts/weaponry/weaponryPresetsParams.nut" import sortPresetsList, getWeaponryPresetView, getWeaponryByPresetInfo, getCustomWeaponryPresetView
+from "%scripts/weaponry/weaponryPresetsList.nut" import getPresetsByRanks, getPresetFilterTypes, getPresetFiltersView, filterPresets,
+  toggleFavoritePreset, getPresetRows, loadPresetFilters, savePresetFilters, hasAvailablePresets
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, setLastWeapon, getWeaponBlockedByGameModeText
 from "%scripts/weaponry/itemInfo.nut" import getItemAmount, getItemCost, getItemStatusTbl
-from "%scripts/weaponry/weaponryVisual.nut" import getWeaponItemViewParams
 from "%scripts/weaponry/weaponryTooltipPkg.nut" import getTierDescTbl, updateWeaponTooltip, getTierTooltipParams
 from "%scripts/weaponry/weaponsPurchase.nut" import weaponsPurchase, canBuyItem
 from "%scripts/viewUtils/objectTextUpdate.nut" import placePriceTextToButton
 from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID, openPopupFilter
-from "%scripts/weaponry/weaponryPresets.nut" import MAX_PRESETS_NUM, CHAPTER_NEW_IDX, CHAPTER_FAVORITE_IDX, CUSTOM_PRESET_PREFIX, isCustomPreset, getDefaultCustomPresetParams
+from "%scripts/weaponry/weaponryPresets.nut" import MAX_PRESETS_NUM, CUSTOM_PRESET_PREFIX, isCustomPreset, getDefaultCustomPresetParams
 from "%scripts/unit/unitWeaponryCustomPresets.nut" import renameCustomPreset, deleteCustomPreset, getWeaponryCustomPresets
 from "%scripts/weaponry/editWeaponryPreset.nut" import openEditWeaponryPreset, openEditPresetName
 from "%scripts/weaponry/modificationInfo.nut" import isWeaponModsPurchasedOrAvailableForFree
@@ -44,15 +44,10 @@ from "dagor.workcycle" import clearTimer, setTimeout
 from "%scripts/dagui_natives.nut" import save_online_single_job, shop_is_weapon_available
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryConsts.nut" import SAVE_WEAPON_JOB_DIGIT, INFO_DETAIL
-from "types" import String
 
 let { appendOnce } = u
-let { CHAPTER_ORDER } = require("%scripts/weaponry/weaponryPresets.nut")
 
-const MY_FILTERS = "weaponry_presets/filters"
 const DELAY_BEFORE_GET_PRESET_DESCRIPTION = 0.5
-
-let FILTER_OPTIONS = ["Favorite", "Available", 1, 2, 3, 4]
 
 let predifineWndHeightsInTiers = [3.0, 7.0, 13.0]
 
@@ -106,7 +101,6 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
   filterStates         = null
   filterTypes          = null
   filterObj            = null
-  myFilters            = null
   customIdx            = 0
   presetNest           = null
   availableWeapons     = null
@@ -166,11 +160,8 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
     move_mouse_on_obj(this.scene.findObject($"presetHeader_{presetForSelectIdx}"))
 
     this.filterObj = this.scene.findObject("filter_nest")
-    this.myFilters = loadLocalAccountSettings($"{MY_FILTERS}/{this.unit.name}", DataBlock())
     this.fillFilterTypesList()
-    
-    if (this.myFilters != null)
-      this.updateAllByFilters()
+    this.updateAllByFilters()
 
     openPopupFilter({
       scene = this.filterObj
@@ -197,72 +188,14 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
   }
 
   function updatePresetsByRanks() {
-    this.presetsByRanks = {}
-    foreach (p in this.presets)
-      this.presetsByRanks[p.rank] <- (this.presetsByRanks?[p.rank] ?? []).append(p)
+    this.presetsByRanks = getPresetsByRanks(this.presets)
   }
 
   function getPresetsMarkup(pList) {
-    this.presetIdxToChildIdx = {}
-    let res = []
-    if (pList == null)
-      return res
-    local curChapterOrd = 0
-    foreach (preset in pList) {
-      if (curChapterOrd != preset.chapterOrd) {
-        curChapterOrd = preset.chapterOrd
-        res.append({
-          isCollapsable = true
-          chapterName = loc($"weapons/purposeType/{CHAPTER_ORDER[curChapterOrd]}")
-        })
-      }
-
-      let params = this.weaponItemParams ?
-        this.weaponItemParams.__merge({ visualDisabled = !preset.isEnabled }) : {}
-      params.__update({
-          collapsable = true
-          showButtons = true
-          actionBtnText = this.onChangeValueCb != null ? loc("mainmenu/btnSelect") : null
-        })
-      let idx = this.presets.findindex(@(p) p.name == preset.name) ?? 0
-      this.presetIdxToChildIdx[idx] <- res.len()
-      let wpParams = getWeaponItemViewParams($"item_{idx}", this.unit, preset.weaponPreset, params).__update({
-        presetTextWidth = this.presetTextWidth
-        isTypeNone = preset.purposeType == "NONE"
-        tiersView = preset.tiersView.map(@(t) {
-          tierId        = t.tierId
-          img           = t?.img ?? ""
-          tierTooltipId = !showConsoleButtons.get() ? t?.tierTooltipId : null
-          isActive      = t?.isActive || "img" in t
-        })
-      })
-      res.append({
-        presetId  = idx
-        chosen = idx == this.chosenPresetIdx ? "yes" : "no"
-        weaponryItem = wpParams
-      })
-    }
-
-    local hasDifferentCost = false
-    local prevCostText = ""
-    foreach (resData in res) {
-      if (resData?.weaponryItem.isBlockedByRestrictions ?? false)
-        continue
-      let currentCostText = resData?.weaponryItem.spawnScoreCost
-      if (currentCostText == null)
-        continue
-      if (prevCostText != "" && prevCostText != currentCostText) {
-        hasDifferentCost = true
-        break
-      }
-      prevCostText = currentCostText
-    }
-    if (!hasDifferentCost)
-      foreach (resData in res)
-        if (resData?.weaponryItem && !resData.weaponryItem.isBlockedByRestrictions)
-          resData.weaponryItem.nameTextWithPrice = resData.weaponryItem.nameText
-
-    return res
+    let { rows, presetIdxToChildIdx } = getPresetRows(this.unit, pList, this.presets, this.chosenPresetIdx,
+      this.weaponItemParams, this.presetTextWidth, this.onChangeValueCb != null ? loc("mainmenu/btnSelect") : null)
+    this.presetIdxToChildIdx = presetIdxToChildIdx
+    return rows
   }
 
   function selectPreset(presetIdx, isForced = false) {
@@ -450,7 +383,7 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
   function onBuy(item) {
     if (!shop_is_weapon_available(this.unit.name, item.name, false, true))
       return
-    this.checkSaveBulletsAndDo(Callback(function() { 
+    this.checkSaveBulletsAndDo(Callback(function() {
       weaponsPurchase(this.unit, { modItem = item, open = false })
     }, this))
   }
@@ -740,99 +673,28 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
   }
 
   function onChangeFavorite(_obj) {
-    let preset = this.presets[this.curPresetIdx]
-    let isFavorite = preset.chapterOrd == CHAPTER_FAVORITE_IDX
-    let chapterOrd = !isFavorite ? CHAPTER_FAVORITE_IDX
-      : isCustomPreset(preset) ? CHAPTER_NEW_IDX
-      : CHAPTER_ORDER.findindex(@(p) p == preset.purposeType)
-    if (isFavorite) {
-      let idx = this.favoriteArr.findindex(@(id) id == preset.name)
-      if (idx != null)
-        this.favoriteArr.remove(idx)
-    }
-    else
-      this.favoriteArr.append(preset.name)
-    setFavoritePresets(this.unit.name, this.favoriteArr)
-    preset.chapterOrd = chapterOrd
+    toggleFavoritePreset(this.unit.name, this.presets[this.curPresetIdx], this.favoriteArr)
     this.presets.sort(sortPresetsList)
     this.updateAllByFilters()
   }
 
-  function getFiltersView() {
-    let view = { checkbox = [] }
-    foreach (key, inst in this.filterTypes)
-      view.checkbox.append({
-        id = inst.id
-        idx = inst.idx
-        text = inst.text
-        isDisable = inst.isDisable
-        value = !inst.isDisable && this.filterStates.findindex(@(v) v == key) != null
-      })
-    view.checkbox.sortby(@(a) a.idx)
-    return [view]
-  }
+  getFiltersView = @() getPresetFiltersView(this.filterTypes, this.filterStates)
 
   isFavoritesExist = @() this.favoriteArr.len() > 0
-  isAvailablesExist = @() this.presets.filter(@(p) p.isEnabled).len() > 0
+  isAvailablesExist = @() hasAvailablePresets(this.presets)
 
   function fillFilterTypesList() {
-    this.filterStates = this.myFilters ? this.myFilters % "array" : []
-    this.filterTypes = {}
-    foreach (idx, key in FILTER_OPTIONS) {
-      let isRank = !(key instanceof String)
-      if ((isRank && !this.presetsByRanks?[key]))
-        continue
-
-      let id = $"f_{key}"
-      this.filterTypes[id] <- {
-        id    = id
-        idx   = idx
-        isDisable = (key == FILTER_OPTIONS[0] && !this.isFavoritesExist())
-          || (key == FILTER_OPTIONS[1] && !this.isAvailablesExist())
-        text  = isRank ? $"{loc("conditions/rank")} {get_roman_numeral(key)}"
-          : loc($"mainmenu/only{key}")
-      }
-    }
+    this.filterStates = loadPresetFilters(this.unit.name)
+    this.filterTypes = getPresetFilterTypes(this.presetsByRanks, this.isFavoritesExist(), this.presets)
   }
 
   function updateAllByFilters() {
-    local isFavorite = false
-    local isAvailable = false
-    local pList = []
-    
-    
-    foreach (inst in this.filterStates) {
-      if (inst != "f_Favorite" && inst != "f_Available") {
-        let p = this.presetsByRanks?[inst.split("f_")[1].tointeger()]
-        if (p != null)
-         pList.extend(p)
-      }
-      else {
-        isFavorite = inst == "f_Favorite" || isFavorite
-        isAvailable = inst == "f_Available" || isAvailable
-      }
-    }
-
-    if (pList.len() == 0 || !isFavorite || !isAvailable) {
-      this.presets = this.weaponryByPresetInfo.presets
-      
-      pList = pList.len() == 0 ? (clone this.presets) : pList
-    }
-    if (isFavorite || isAvailable) {
-      
-      let isExistFavorites = this.isFavoritesExist()
-      let isExistAvailables = this.isAvailablesExist()
-      let filterFunc = @(p)
-        (!isFavorite || !isExistFavorites || p.chapterOrd == CHAPTER_FAVORITE_IDX)
-          && (!isAvailable || !isExistAvailables || p.isEnabled)
-      pList = pList.filter(filterFunc)
-      this.presets = this.presets.filter(filterFunc)
-    }
-
+    let { presets, shown } = filterPresets(this.presets, this.weaponryByPresetInfo.presets, this.presetsByRanks,
+      this.filterStates, this.isFavoritesExist())
+    this.presets = presets
     let chpn = this.lastWeapon
     this.chosenPresetIdx = this.presets.findindex(@(w) w.name == chpn)
-    pList.sort(sortPresetsList)
-    this.updateAll(pList)
+    this.updateAll(shown)
   }
 
   function removeItemFromList(value, list) {
@@ -860,7 +722,7 @@ let weaponryPresetsWnd = class (BaseGuiHandlerWT) {
       }
 
     this.updateAllByFilters()
-    saveLocalAccountSettings($"{MY_FILTERS}/{this.unit.name}", this.filterStates)
+    savePresetFilters(this.unit.name, this.filterStates)
   }
 
   function editWeaponryPreset(preset) {
@@ -1089,7 +951,7 @@ register_gui_handler("weaponryPresetsModal", class (weaponryPresetsWnd) {
   sceneTplName         = "%gui/weaponry/weaponryPresetsModal.tpl"
 
   function getSceneTplView() {
-    return base.getSceneTplView().__update({
+    return weaponryPresetsWnd.getSceneTplView.call(this).__update({
       headerText = " ".concat(loc("modification/category/secondaryWeapon"),
         loc("ui/mdash"), getUnitName(this.unit))
     })

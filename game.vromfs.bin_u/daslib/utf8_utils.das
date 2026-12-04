@@ -203,13 +203,58 @@ def public is_utf8_string_valid(utf8_string : string const) : bool {
     return state == UTF8_ACCEPT
 }
 
+let UTF8_REJECT = 12u 
+let UTF8_REPLACEMENT = 0xFFFDu 
 
-def public utf8_decode(var dest_utf32_string : array<uint>&; source_utf8_string : array<uint8> const implicit) {
+def public utf8_sanitize(utf8_string : string const) : string {
+    
+    
+    
+    return utf8_string if (is_utf8_string_valid(utf8_string))
+    var out : array<uint8>
+    out |> reserve(length(utf8_string) + 3)
+    var pending_sequence : array<uint8>
+    var state = 0u
+    for (ch in utf8_string) {
+        let b = uint8(ch)
+        let byte = uint(b)
+        var next = s_utf8d[256u + state + s_utf8d[byte]]
+        if (next == UTF8_REJECT) {
+            utf8_encode(out, UTF8_REPLACEMENT)
+            pending_sequence |> clear()
+            if (state == UTF8_ACCEPT) {
+                continue
+            }
+            next = s_utf8d[256u + s_utf8d[byte]]
+            if (next == UTF8_REJECT) {
+                
+                utf8_encode(out, UTF8_REPLACEMENT)
+                state = 0u
+                continue
+            }
+        }
+        if (next == UTF8_ACCEPT) {
+            out |> push_from(pending_sequence)
+            pending_sequence |> clear()
+            out |> push(b)
+        } else {
+            pending_sequence |> push(b)
+        }
+        state = next
+    }
+    if (state != UTF8_ACCEPT) {
+        utf8_encode(out, UTF8_REPLACEMENT)
+    }
+    return string(out)
+}
+
+
+def public utf8_decode(var dest_utf32_string : array<uint>&; source_utf8_string : array<uint8> const implicit; skip_bom : bool = true) {
     
     var codepoint = 0u
     var state = 0u
     let length = length(source_utf8_string)
-    var i = contains_utf8_bom(source_utf8_string) ? 3 : 0
+    var i = skip_bom && contains_utf8_bom(source_utf8_string) ? 3 : 0
 
     while (i < length) {
         let byte = uint(source_utf8_string[i++])
@@ -223,28 +268,28 @@ def public utf8_decode(var dest_utf32_string : array<uint>&; source_utf8_string 
 }
 
 
-def public utf8_decode(source_utf8_string : array<uint8> const implicit) : array<uint> {
+def public utf8_decode(source_utf8_string : array<uint8> const implicit; skip_bom : bool = true) : array<uint> {
     
     var dest_utf32_string : array<uint>
-    dest_utf32_string |> utf8_decode(source_utf8_string)
+    dest_utf32_string |> utf8_decode(source_utf8_string, skip_bom)
     return <- dest_utf32_string
 }
 
 
-def public utf8_decode(source_utf8_string : string const) : array<uint> {
+def public utf8_decode(source_utf8_string : string const; skip_bom : bool = true) : array<uint> {
     
     var dest_utf32_string : array<uint>
     peek_data(source_utf8_string) $(arr) {
-        dest_utf32_string |> utf8_decode(arr)
+        dest_utf32_string |> utf8_decode(arr, skip_bom)
     }
     return <- dest_utf32_string
 }
 
 
-def public utf8_decode(var dest_utf32_string : array<uint>; source_utf8_string : string const) {
+def public utf8_decode(var dest_utf32_string : array<uint>; source_utf8_string : string const; skip_bom : bool = true) {
     
     peek_data(source_utf8_string) $(arr) {
-        dest_utf32_string |> utf8_decode(arr)
+        dest_utf32_string |> utf8_decode(arr, skip_bom)
     }
 }
 

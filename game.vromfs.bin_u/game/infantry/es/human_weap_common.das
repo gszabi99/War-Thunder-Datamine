@@ -28,6 +28,7 @@ require math.base
 require BallisticsProps
 require ecs.common
 require ecs.safe
+require EcsUtils
 require DagorSystem
 require DagorMath
 require DagorMathUtils
@@ -1124,8 +1125,8 @@ def unload_gun_mod_ammo(human_eid : EntityId;
     if slot_id >= length(human_weap__gunMods)
       return
 
-    var gunModsBySlot = human_weap__gunModsBySlot[slot_id] |> get_ecs_object()
-    var gunMods = human_weap__gunMods[slot_id] |> get_ecs_EidList()
+    let gunModsBySlot = human_weap__gunModsBySlot[slot_id] |> get_ecs_object()
+    let gunMods = human_weap__gunMods[slot_id] |> get_ecs_EidList()
     if gunModsBySlot == null || gunMods == null
       return
 
@@ -1705,21 +1706,30 @@ def calculate_weapon_params_with_attachable_mods(gunEid : EntityId)
             else
               gun__modificatedParamNames |> push(name)
               gun__modificatedParamValues |> push(float4(0., 0., val, 0.))
+      let mgr & = getEntityManager()
+      let intTypeHash = uint(ecs_hash("int"))
+      let floatTypeHash = uint(ecs_hash("float"))
       let modsCount = length(gun__modificatedParamNames)
       for paramInd in iter_range(gun__modificatedParamNames)
         let reverseIdx = modsCount - 1 - paramInd
         let name = string(gun__modificatedParamNames[reverseIdx])
         let hash = ecs_hash(name)
-        var paramVal = get_float(gunEid, name, hash) ?? -1.
-        if paramVal != -1.
-          if gun__modificatedParamValues[reverseIdx][3] == 0.
-            gun__modificatedParamValues[reverseIdx][3] = paramVal
-          let setVal = gun__modificatedParamValues[reverseIdx][0] == 0. ? gun__modificatedParamValues[reverseIdx][3] : gun__modificatedParamValues[reverseIdx][0]
-          paramVal = (setVal + gun__modificatedParamValues[reverseIdx][1]) * (gun__modificatedParamValues[reverseIdx][2] + 1.)
-          set(gunEid, name, hash, paramVal)
-        else
+        let compRef = mgr |> getComponentRef(gunEid, name)
+        let userType = uint(compRef.userType)
+        let isIntParam = userType == intTypeHash
+        if !isIntParam && userType != floatTypeHash
           erase(gun__modificatedParamNames, reverseIdx)
           erase(gun__modificatedParamValues, reverseIdx)
+          continue
+        var paramVal = isIntParam ? float(get_int(gunEid, name, hash) ?? 0) : (get_float(gunEid, name, hash) ?? 0.)
+        if gun__modificatedParamValues[reverseIdx][3] == 0.
+          gun__modificatedParamValues[reverseIdx][3] = paramVal
+        let setVal = gun__modificatedParamValues[reverseIdx][0] == 0. ? gun__modificatedParamValues[reverseIdx][3] : gun__modificatedParamValues[reverseIdx][0]
+        paramVal = (setVal + gun__modificatedParamValues[reverseIdx][1]) * (gun__modificatedParamValues[reverseIdx][2] + 1.)
+        if isIntParam
+          set(gunEid, name, hash, int(paramVal))
+        else
+          set(gunEid, name, hash, paramVal)
 
 
 def human_weap_set_item_to_slot(eid : EntityId;

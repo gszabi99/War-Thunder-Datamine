@@ -3213,6 +3213,48 @@
         "weaponMod": "gau_12_new_gun"
       }
     },
+    "gau_22_ground_targets": {
+      "reqModification": "gau_22_belt_pack",
+      "group": "gau_22",
+      "effects": {
+        "bulletMod": "gau_22_ground_targets"
+      }
+    },
+    "gau_22_air_targets": {
+      "reqModification": "gau_22_belt_pack",
+      "group": "gau_22",
+      "effects": {
+        "bulletMod": "gau_22_air_targets"
+      }
+    },
+    "gau_22_stealth": {
+      "reqModification": "gau_22_belt_pack",
+      "group": "gau_22",
+      "effects": {
+        "bulletMod": "gau_22_stealth"
+      }
+    },
+    "gau_22_belt_pack": {
+      "image": "!#ui/gameuiskin#ammo.avif",
+      "modClass": "weapon",
+      "animation": "video/unitModifications/belt_pack.ivf",
+      "tier": 3,
+      "caliber": 25.0,
+      "deactivationIsAllowed": false
+    },
+    "gau_22_new_gun": {
+      "image": "!#ui/gameuiskin#weapon.avif",
+      "animation": "video/unitModifications/new_gun.ivf",
+      "tier": 4,
+      "modClass": "weapon",
+      "invertEnableLogic": true,
+      "caliber": 25.0,
+      "modOverdriveType": "new_gun",
+      "modUpgradeType": "new_gun",
+      "effects": {
+        "weaponMod": "gau_22_new_gun"
+      }
+    },
     "GAU_13A_ground_targets": {
       "reqModification": "GAU_13A_belt_pack",
       "group": "GAU_13A",
@@ -14639,6 +14681,14 @@
         "additiveBulletMod": "110mm_spike_lr"
       }
     },
+    "140mm_hj_12": {
+      "image": "!#ui/gameuiskin#tank_ammo.avif",
+      "isReserve": true,
+      "group": "152mm_AP",
+      "effects": {
+        "additiveBulletMod": "140mm_hj_12"
+      }
+    },
     "140mm_akeron_mp": {
       "image": "!#ui/gameuiskin#tank_ammo.avif",
       "isReserve": true,
@@ -20610,18 +20660,11 @@
     },
     "25mm_mk38_naval_he": {
       "image": "!#ui/gameuiskin#tank_ammo.avif",
-      "reqModification": "25mm_mk38_naval_he_ammo_pack",
+      "isReserve": true,
       "group": "25mm_he",
       "effects": {
         "additiveBulletMod": "25mm_mk38_naval_he"
       }
-    },
-    "25mm_mk38_naval_he_ammo_pack": {
-      "image": "!#ui/gameuiskin#ammo.avif",
-      "modClass": "firepower",
-      "tier": 1,
-      "caliber": 25.0,
-      "deactivationIsAllowed": false
     },
     "25mm_mk38_naval_apds": {
       "image": "!#ui/gameuiskin#tank_ammo.avif",
@@ -24889,6 +24932,12 @@
       "modClass": "weapon",
       "deactivationIsAllowed": false
     },
+    "us_aim_9x_block_2": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
     "swd_rb74": {
       "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
@@ -24902,6 +24951,24 @@
       "deactivationIsAllowed": false
     },
     "uk_aim_sraam": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "uk_aim132": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "de_aim2000": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "swd_rb98": {
       "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
       "modClass": "weapon",
@@ -24926,6 +24993,12 @@
       "deactivationIsAllowed": false
     },
     "us_aim_9p4": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "us_aim_9p5": {
       "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
       "modClass": "weapon",
@@ -25048,6 +25121,24 @@
     "ir_yasser": {
       "image": "!#ui/gameuiskin#pilon_rocket.avif",
       "animation": "video/unitModifications/missile_air_to_unit.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "ir_yasin": {
+      "image": "!#ui/gameuiskin#laser_guided_bomb.avif",
+      "animation": "video/unitModifications/guided_bomb_laser.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "ir_bina": {
+      "image": "!#ui/gameuiskin#agm_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_unit.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "ir_qadr": {
+      "image": "!#ui/gameuiskin#optical_guided_bomb.avif",
+      "animation": "video/unitModifications/guided_bomb.ivf",
       "modClass": "weapon",
       "deactivationIsAllowed": false
     },
@@ -25783,6 +25874,18 @@
       "modClass": "weapon",
       "deactivationIsAllowed": false
     },
+    "il_python_4": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "il_python_5": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
     "mi_24_r_60": {
       "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
@@ -25957,6 +26060,24 @@
       "modClass": "weapon",
       "deactivationIsAllowed": false
     },
+    "su_r_74m": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "su_rvv_md": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "su_r_74m2": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
     "yak_141_r_77": {
       "image": "!#ui/gameuiskin#air_to_air_type_f_midrange_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
@@ -26054,6 +26175,12 @@
       "deactivationIsAllowed": false
     },
     "cn_pl8b": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "cn_pl10": {
       "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
       "modClass": "weapon",
@@ -26368,6 +26495,12 @@
     },
     "fr_mica_em": {
       "image": "!#ui/gameuiskin#air_to_air_type_b_midrange_missile.avif",
+      "animation": "video/unitModifications/missile_air_to_air.ivf",
+      "modClass": "weapon",
+      "deactivationIsAllowed": false
+    },
+    "fr_mica_ir": {
+      "image": "!#ui/gameuiskin#air_to_air_missile.avif",
       "animation": "video/unitModifications/missile_air_to_air.ivf",
       "modClass": "weapon",
       "deactivationIsAllowed": false

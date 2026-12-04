@@ -136,7 +136,8 @@
             "rank": 1
           },
           "us_m7": {
-            "rank": 2
+            "rank": 2,
+            "reqAir": ""
           },
           "us_m6_group": {
             "image": "#ui/unitskin#us_m6_group",
@@ -340,8 +341,13 @@
           "us_m3_bradley": {
             "rank": 6
           },
+          "us_m1134": {
+            "rank": 6
+          },
           "us_m3a3_bradley": {
-            "rank": 7
+            "rank": 7,
+            "reqAir": "us_m3_bradley",
+            "futureReqAir": "us_m1134"
           }
         },
         {
@@ -732,6 +738,12 @@
             "marketplaceItemdefId": 50105,
             "hideFeature": "!Marketplace",
             "event": "craft_2020_autumn"
+          },
+          "us_himag": {
+            "rank": 7,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
           }
         }
       ]
@@ -1050,6 +1062,9 @@
           },
           "f_16c_block_52_aesa": {
             "rank": 9
+          },
+          "f_35a": {
+            "rank": 9
           }
         },
         {
@@ -1059,9 +1074,14 @@
           "p-36c": {
             "rank": 1
           },
-          "p-36g": {
+          "p_35a": {
             "rank": 2,
             "reqAir": ""
+          },
+          "p-36g": {
+            "rank": 2,
+            "reqAir": "",
+            "futureReqAir": "p_35a"
           },
           "p-40_group": {
             "image": "#ui/unitskin#p-40_group",
@@ -1981,8 +2001,14 @@
           "us_destroyer_forrestsherman_class": {
             "rank": 4
           },
-          "us_cruiser_atlanta_class_atlanta": {
-            "rank": 4
+          "us_cruiser_atlanta_juneau_group": {
+            "image": "#ui/unitskin#us_cruiser_atlanta_juneau_group",
+            "us_cruiser_atlanta_class_atlanta": {
+              "rank": 4
+            },
+            "us_cruiser_juneau_class": {
+              "rank": 4
+            }
           },
           "us_cruiser_worcester_class_roanoke": {
             "rank": 5
@@ -2088,6 +2114,11 @@
           }
         },
         {
+          "us_sub_cachalot": {
+            "rank": 3,
+            "reqAir": "",
+            "showOnlyWhenBought": true
+          },
           "us_sub_tang": {
             "rank": 3,
             "reqAir": "",
@@ -2345,6 +2376,10 @@
             "showOnlyWhenBought": true,
             "event": "battlepass_season15"
           },
+          "us_mark6": {
+            "rank": 4,
+            "reqAir": ""
+          },
           "us_pce_842_class": {
             "rank": 4,
             "reqAir": "",
@@ -2513,7 +2548,7 @@
             "rank": 5
           },
           "germ_mkpz_m48a2ga2": {
-            "rank": 6
+            "rank": 5
           },
           "germ_kpz_super_group": {
             "image": "#ui/unitskin#germ_kpz_super_group",
@@ -2604,7 +2639,12 @@
           "germ_leopard_I": {
             "rank": 5
           },
+          "germ_leopard_1a3": {
+            "rank": 5
+          },
           "germ_leopard_1_late_group": {
+            "reqAir": "germ_leopard_I",
+            "futureReqAir": "germ_leopard_1a3",
             "image": "#ui/unitskin#germ_leopard_1_late_group",
             "germ_leopard_I_a1": {
               "rank": 6
@@ -2908,6 +2948,13 @@
             "rank": 4,
             "reqAir": ""
           },
+          "germ_panzerjager_panther_g2": {
+            "rank": 4,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true,
+            "event": "battlepass_season25"
+          },
           "germ_panzerjager_tiger_P_elefant": {
             "rank": 4,
             "reqAir": "",
@@ -2920,13 +2967,6 @@
             "rank": 4,
             "reqAir": "",
             "showOnlyWhenResearch": true
-          },
-          "germ_panzerjager_panther_g2": {
-            "rank": 4,
-            "reqAir": "",
-            "gift": "msi_notebook",
-            "showOnlyWhenBought": true,
-            "event": "battlepass_season25"
           },
           "germ_mkpz_m47": {
             "rank": 5,
@@ -3364,13 +3404,8 @@
     "aviation": {
       "range": [
         {
-          "fokker_d7": {
-            "rank": 1,
-            "showOnlyWhenBought": true
-          },
           "bf-109b_2": {
-            "rank": 1,
-            "reqAir": ""
+            "rank": 1
           },
           "bf-109c_1": {
             "rank": 1
@@ -3656,6 +3691,9 @@
           },
           "tornado_ids_de_assta3_sle": {
             "rank": 8
+          },
+          "f_35a_germany": {
+            "rank": 9
           }
         },
         {
@@ -4060,6 +4098,11 @@
             "hideFeature": "!Marketplace",
             "event": "summer_2016"
           },
+          "fokker_d7": {
+            "rank": 1,
+            "showOnlyWhenBought": true,
+            "reqAir": ""
+          },
           "zeppelin": {
             "rank": 1,
             "showOnlyWhenBought": true,
@@ -4239,6 +4282,11 @@
             "marketplaceItemdefId": 50161,
             "hideFeature": "!Marketplace",
             "event": "winter_2022"
+          },
+          "f_4f_kws_lv_wtd61": {
+            "rank": 8,
+            "gift": "msi_notebook",
+            "reqAir": ""
           }
         }
       ]
@@ -4478,8 +4526,13 @@
           "germ_minelayer_drache": {
             "rank": 4
           },
-          "germ_type143_albatros": {
+          "germ_type148_marder": {
             "rank": 5
+          },
+          "germ_type143_albatros": {
+            "rank": 5,
+            "reqAir": "germ_minelayer_drache",
+            "futureReqAir": "germ_type148_marder"
           },
           "germ_pr_206": {
             "rank": 5
@@ -5274,6 +5327,18 @@
           }
         },
         {
+          "ussr_aero_nkl_26": {
+            "rank": 1,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
+          },
+          "ussr_aero_nkl_26_42": {
+            "rank": 1,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
+          },
           "ussr_t_26E": {
             "rank": 1,
             "reqAir": "",
@@ -6013,6 +6078,9 @@
           },
           "su_30sm2": {
             "rank": 9
+          },
+          "su_35s": {
+            "rank": 9
           }
         },
         {
@@ -6678,6 +6746,17 @@
             "rank": 7,
             "showOnlyWhenBought": true,
             "reqAir": ""
+          },
+          "su_22m4_iriaf": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
+          },
+          "mig_29m2_egypt": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook"
           }
         }
       ]
@@ -7003,6 +7082,10 @@
             "reqAir": ""
           },
           "ussr_pr_1204": {
+            "rank": 2,
+            "reqAir": ""
+          },
+          "ussr_tk_1003": {
             "rank": 2,
             "reqAir": ""
           },
@@ -8137,6 +8220,9 @@
           },
           "fa_18f_block_2_raaf": {
             "rank": 9
+          },
+          "f_35a_raaf": {
+            "rank": 9
           }
         },
         {
@@ -8482,9 +8568,19 @@
             "rank": 8,
             "reqAir": "",
             "gift": "msi_notebook"
+          },
+          "mig_29k_india": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook"
           }
         },
         {
+          "spad_13": {
+            "rank": 1,
+            "showOnlyWhenBought": true,
+            "reqAir": ""
+          },
           "swordfish_mk2": {
             "rank": 1,
             "reqAir": "",
@@ -8876,6 +8972,12 @@
             "rank": 6,
             "reqAir": "",
             "gift": "msi_notebook"
+          },
+          "uk_battleship_king_georg_v": {
+            "rank": 6,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
           }
         }
       ]
@@ -9237,6 +9339,10 @@
           },
           "jp_harimau": {
             "rank": 7
+          },
+          "jp_mmpm": {
+            "rank": 7,
+            "showOnlyWhenBought": true
           }
         },
         {
@@ -9596,6 +9702,9 @@
             "f_15j_kai": {
               "rank": 8
             }
+          },
+          "f_35a_japan": {
+            "rank": 9
           }
         },
         {
@@ -9998,6 +10107,11 @@
             "rank": 8,
             "reqAir": "",
             "gift": "msi_notebook"
+          },
+          "f_16bm_indonesia": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook"
           }
         },
         {
@@ -10214,8 +10328,13 @@
           "jp_destroyer_kagero": {
             "rank": 3
           },
-          "jp_armoredcruiser_ikoma": {
+          "jp_destroyer_akizuki1959": {
             "rank": 4
+          },
+          "jp_armoredcruiser_ikoma": {
+            "rank": 4,
+            "reqAir": "jp_destroyer_kagero",
+            "futureReqAir": "jp_destroyer_akizuki1959"
           },
           "jp_battleship_settsu": {
             "rank": 5
@@ -10759,7 +10878,7 @@
             }
           },
           "cn_cm_zbd_group": {
-            "image": "#ui/unitskin#cn_ptl_aft_group",
+            "image": "#ui/unitskin#cn_cm_zbd_group",
             "cn_cm_34": {
               "rank": 6
             },
@@ -10771,6 +10890,9 @@
             "rank": 7
           },
           "cn_zbd_04a": {
+            "rank": 7
+          },
+          "cn_vn_20": {
             "rank": 7
           }
         },
@@ -11318,6 +11440,9 @@
           },
           "j_15t": {
             "rank": 9
+          },
+          "j_35": {
+            "rank": 9
           }
         },
         {
@@ -11437,6 +11562,11 @@
             "rank": 8,
             "reqAir": "",
             "gift": "msi_notebook"
+          },
+          "j_15": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook"
           }
         }
       ]
@@ -11501,8 +11631,13 @@
           "it_centauro_mgs_120": {
             "rank": 7
           },
-          "it_centauro_2": {
+          "it_c1_ariete_hitfact_mk2": {
             "rank": 8
+          },
+          "it_centauro_2": {
+            "rank": 8,
+            "reqAir": "it_centauro_mgs_120",
+            "futureReqAir": "it_c1_ariete_hitfact_mk2"
           }
         },
         {
@@ -12156,6 +12291,9 @@
           },
           "m_346fa": {
             "rank": 8
+          },
+          "f_35a_italy": {
+            "rank": 9
           }
         },
         {
@@ -12969,7 +13107,7 @@
             "rank": 4
           },
           "fr_dca_prtl_group": {
-            "image": "#ui/unitskin#fr_m44_55_group",
+            "image": "#ui/unitskin#fr_dca_prtl_group",
             "fr_amx_30_dca": {
               "rank": 6
             },
@@ -13181,6 +13319,11 @@
             "marketplaceItemdefId": 50210,
             "hideFeature": "!Marketplace",
             "event": "battlepass_season10"
+          },
+          "fr_vbci_philoctetes": {
+            "rank": 7,
+            "reqAir": "",
+            "gift": "msi_notebook"
           },
           "fr_samp_t_launcher": {
             "rank": 8,
@@ -13414,13 +13557,8 @@
           }
         },
         {
-          "spad_13": {
-            "rank": 1,
-            "showOnlyWhenBought": true
-          },
           "d_500_group": {
             "image": "#ui/unitskin#d_500_group",
-            "reqAir": "",
             "d_500": {
               "rank": 1
             },
@@ -13626,6 +13764,9 @@
           },
           "f_16am_block_15_mlu_belgium": {
             "rank": 8
+          },
+          "f_35a_netherlands": {
+            "rank": 9
           }
         },
         {
@@ -13740,6 +13881,12 @@
             "showOnlyWhenBought": true,
             "event": "winter_2025"
           },
+          "r_38_belgium": {
+            "rank": 2,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
+          },
           "p-39q_25_france": {
             "rank": 3,
             "reqAir": "",
@@ -13806,6 +13953,11 @@
             "rank": 8,
             "reqAir": "",
             "gift": "msi_notebook"
+          },
+          "mirage_2000_9ead_uae": {
+            "rank": 8,
+            "reqAir": "",
+            "gift": "msi_notebook"
           }
         }
       ]
@@ -13868,8 +14020,13 @@
           "fr_destroyer_guepard_class_verdun": {
             "rank": 1
           },
-          "fr_destroyer_desaix_class_kleber": {
-            "rank": 2
+          "fr_destroyer_kleber_duchaffault_group": {
+            "fr_destroyer_desaix_class_kleber": {
+              "rank": 2
+            },
+            "fr_destroyer_jurien_de_la_graviere_class_duchaffault": {
+              "rank": 2
+            }
           },
           "fr_destroyer_aigle_class_milan": {
             "rank": 2
@@ -14423,6 +14580,12 @@
           }
         },
         {
+          "sw_aero_mr_vp": {
+            "rank": 1,
+            "reqAir": "",
+            "gift": "msi_notebook",
+            "showOnlyWhenBought": true
+          },
           "sw_strv_m39_td": {
             "rank": 1,
             "reqAir": "",
@@ -14766,6 +14929,9 @@
           },
           "fa_18c_mlu_2_finland": {
             "rank": 8
+          },
+          "f_35a_finland": {
+            "rank": 9
           }
         },
         {
@@ -15259,6 +15425,9 @@
           },
           "f_16c_block_40_barak_2": {
             "rank": 8
+          },
+          "f_35i_adir": {
+            "rank": 9
           }
         },
         {

@@ -17,6 +17,7 @@ require %rGui.utils.canvas_common
 require %rGui.utils.canvas_interactables_common
 require %rGui.utils.helpers_common
 require Localization
+require DagorDataBlock
 
 let areaBackgroundColor = E3DCOLOR(Color4(float4(0., 0., 0., 0.5)))
 let transparentColor = E3DCOLOR(Color4(float4(0, 0, 0, 0)))
@@ -37,8 +38,21 @@ let angularGateWidthMultSquare = 4.
 
 let metrToThsFeet = 0.00328084
 
+enum RadarAabbElemIds
+  ModeName = 0
+  NUM
+
+let aabbElemNames = fixed_array<string>( // in RadarAabbElemIds order
+  "radarModeName"
+)
+let RADAR_AABB_ELEM_COUNT = 1
+
+struct ElemBoxState
+  box : float4 = float4(0.0) // x, y, w, h
+  visible : bool = false
+
 struct CanvasParams
-  screenHeight : float = 1080.0
+  hdpxBase : float = 1080.0
   color : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
   fontId : int = -1
   fontSize : int = 20
@@ -71,7 +85,7 @@ struct CanvasParams
   cueTopHeiColor : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
   cueLowHeiColor : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
   cueUndergroundColor : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
-  radarModeNameLangId : int = -1
+  radarModeNamesEnglish : bool = false
   annotateTargets : bool = false
   usePictureTargets : bool = false
   planeTargetPicture : Picture?
@@ -85,11 +99,21 @@ struct CanvasParams
   isAAComplexMenuLayout : bool = false
   vignetteColor : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
   cScopeIndicatorHeightMult : float = 0.42
+  @safe_when_uninitialized sentElemBoxes : ElemBoxState[RADAR_AABB_ELEM_COUNT]
+
+def send_elem_aabb_box(name : string; box : float4; visible : bool)
+  using() <| $(var blk : DataBlock)
+    add(blk, "partName", name)
+    add(blk, "pos", int(box.x))
+    add(blk, "pos", int(box.y))
+    add(blk, "size", int(box.z))
+    add(blk, "size", int(box.w))
+    add(blk, "visible", visible)
+    hud_notify_script("update_radar_part_aabb_state", blk)
 
 def hdpx(params : CanvasParams&; value : float)
   // identical to StdGuiRender::GuiContext that was used here
-  let targetResolution = 1080.0f
-  return floor(value * params.screenHeight * (1.0f / targetResolution) + 0.5f)
+  return floor(value * params.hdpxBase * (1.0f / 1080.0f) + 0.5f)
 
 def make_transparent_color(col : E3DCOLOR; transparency : float)
   let col4 = float4(Color4(col)) * transparency
@@ -136,9 +160,18 @@ def circle_azimuth_rel(az : float)
     return az - floor(az)
   return az
 
+def send_elem_aabb_box_if_changed(name : string; var sentBox : ElemBoxState&; drawnBoxes : table<int; float4>; elem_id : int)
+  let visible = key_exists(drawnBoxes, elem_id)
+  let box = drawnBoxes?[elem_id] ?? float4(0.0)
+  if visible == sentBox.visible && box == sentBox.box
+    return
+  sentBox.box = box
+  sentBox.visible = visible
+  send_elem_aabb_box(name, box, visible)
+
 [export]
 def setup_radar_data(props : Properties&; var storage : CanvasParams&)
-  storage.screenHeight = props |> getFloat("screenHeight", 1080.0)
+  storage.hdpxBase = props |> getFloat("hdpxBase", 1080.0)
   storage.color = fade_color(props |> getColor("color", E3DCOLOR(0xFFFFFFFF)), 255)
   storage.fontId = props |> getFontId()
   storage.fontSize = props |> getInt("fontSize", 20)
@@ -171,7 +204,7 @@ def setup_radar_data(props : Properties&; var storage : CanvasParams&)
   storage.cueTopHeiColor = props |> getColor("cueTopHeiColor", storage.color)
   storage.cueLowHeiColor = props |> getColor("cueLowHeiColor", storage.color)
   storage.cueUndergroundColor = props |> getColor("cueUndergroundColor", storage.color)
-  storage.radarModeNameLangId = props |> getInt("radarModeNameLangId", -1)
+  storage.radarModeNamesEnglish = props |> getBool("radarModeNamesEnglish", false)
   storage.annotateTargets = props |> getBool("annotateTargets", false)
   storage.usePictureTargets = props |> getBool("usePictureTargets", false)
   storage.planeTargetPicture = props |> getPicture("planeTargetPicture")
@@ -239,11 +272,17 @@ def handle_mouse_wheel(elem : Element&; mouse_x, mouse_y : float; delta : float)
   mainEll.walkLayout(scrollVisitor)
 
 [export]
-def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; var data : CanvasParams&)
+  static_assert(length(aabbElemNames) == int(RadarAabbElemIds NUM), "aabbElemNames and RadarAabbElemIds must have equal length")
+  static_assert(length(aabbElemNames) == RADAR_AABB_ELEM_COUNT, "aabbElemNames and RADAR_AABB_ELEM_COUNT must have equal length")
   var mainEll = RadarMain(rdata.pos, rdata.size, data)
   var drawVisitor = DrawVisitor(ctx, rdata, rstate)
   mainEll.walkLayout(drawVisitor)
 
+  if data.enableByMfd
+    return
+  for i in range(RADAR_AABB_ELEM_COUNT)
+    send_elem_aabb_box_if_changed(aabbElemNames[i], data.sentElemBoxes[i], drawVisitor.elementsAabb, i)
 
 struct RadarInteractableEll : InteractableCanvasEll
   data : CanvasParams const? = null
@@ -1072,7 +1111,7 @@ def b_scope_half_top_markers(var visitor : InteractableVisitor&; data : CanvasPa
   if !get_radar_hud_is_visible() && !get_radar_hud_is_visible2()
     return height
 
-  let modeName = Radar`getModeNameLoc(data.radarModeNameLangId)
+  let modeName = Radar`getModeNameLoc(data.radarModeNamesEnglish)
 
   var style = TextButtonStyle()
   style.fontId = data.fontId
@@ -1085,6 +1124,7 @@ def b_scope_half_top_markers(var visitor : InteractableVisitor&; data : CanvasPa
 
   let modePos = float2(center.x, center.y - 5.)
   var modeEl = TextButton(modePos, modeName, style)
+  visitor->saveElementAabb(int(RadarAabbElemIds.ModeName), modeEl, modeEl.textBox.width.y * 0.5)
   modeEl.onClickCallback <- @ <| ()
     Radar`changeMode()
   modeEl.walkLayout(visitor)
@@ -1093,9 +1133,7 @@ def b_scope_half_top_markers(var visitor : InteractableVisitor&; data : CanvasPa
   height = max(height, strBox.width.y)
 
   style.anchorHorz = AnchorHorz.Left
-  let name2Id = get_radar_hud_mode_name2_id()
-  let default2Str = get_radar_hud_is_visible2() ? ("hud/radarEmitting") : ""
-  let modeName2 = loc(name2Id >= 0 && name2Id < radarModeNames |> length() ? radarModeNames[name2Id] : default2Str)
+  let modeName2 = Radar`getMode2NameLoc(data.radarModeNamesEnglish)
   let mode2Pos = float2(center.x + 5., center.y - 5.)
   var mode2El = TextButton(mode2Pos, modeName2, style)
   mode2El.walkLayout(visitor)
@@ -1831,13 +1869,14 @@ def b_scope_square_labels(data : CanvasParams&; pos : float2; size : float2; var
   textButtonStyle.glowColor =  get_font_fx_color(data.modeColor)
   textButtonStyle.glowFxFactor =  get_font_fx_factor(data.modeColor, data)
 
-  let modeName = Radar`getModeNameLoc(data.radarModeNameLangId)
+  let modeName = Radar`getModeNameLoc(data.radarModeNamesEnglish)
   let modeNamePos = pos + size * float2(0.5, 0.0)
 
   var modeStyle := textButtonStyle
   modeStyle.anchorVert = AnchorVert.Top
   modeStyle.anchorHorz = AnchorHorz.Center
   var modeNameEl = TextButton(modeNamePos, modeName, modeStyle)
+  visitor->saveElementAabb(int(RadarAabbElemIds.ModeName), modeNameEl, modeNameEl.textBox.width.y * 0.5)
   modeNameEl.onClickCallback <- @ <| ()
     Radar`changeMode()
   modeNameEl.walkLayout(visitor)
@@ -1852,9 +1891,7 @@ def b_scope_square_labels(data : CanvasParams&; pos : float2; size : float2; var
     var noiseEl = NoiseSignalElement(noisePos, noiseSize, data, get_radar_hud_noise_signal())
     noiseEl.walkLayout(visitor)
 
-  let nameId2 = get_radar_hud_mode_name2_id()
-  let defaultStr2 = get_radar_hud_is_visible2() ? (get_radar_hud_is_irst() ? "hud/irst" : "hud/radarEmitting") : ""
-  let modeName2 = loc(nameId2 >= 0 && nameId2 < radarModeNames |> length() ? radarModeNames[nameId2] : defaultStr2)
+  let modeName2 = Radar`getMode2NameLoc(data.radarModeNamesEnglish)
 
   if modeName2 |> length() > 0
     var mode2Style := modeStyle
@@ -2292,9 +2329,10 @@ struct ESMBScopeMain : RadarInteractableEll
     modeStyle.anchorVert = AnchorVert.Bottom
     modeStyle.anchorHorz = AnchorHorz.Center
 
-    let modeName = Radar`getModeNameLoc(data.radarModeNameLangId)
+    let modeName = Radar`getModeNameLoc(data.radarModeNamesEnglish)
     let modeNamePos = float2(pos.x + size.x * 0.5, targets.pos.y)
     var modeNameEl = TextButton(modeNamePos, modeName, modeStyle)
+    visitor->saveElementAabb(int(RadarAabbElemIds.ModeName), modeNameEl, modeNameEl.textBox.width.y * 0.5)
     modeNameEl.onClickCallback <- @ <| ()
       Radar`changeMode()
     modeNameEl.walkLayout(visitor)
@@ -2637,13 +2675,11 @@ def b_scope_labels(var visitor : InteractableVisitor&; data : CanvasParams&; ele
   let strBoxVel = get_str_bbox(textVel, textVel |> length(), fctx)
   rightOffset = max(strBoxVel.width.x, strBox90.width.x)
 
-  let modeName = Radar`getModeNameLoc(data.radarModeNameLangId)
+  let modeName = Radar`getModeNameLoc(data.radarModeNamesEnglish)
   let strBoxMode = get_str_bbox(modeName, modeName |> length(), fctx)
   topOffset = strBoxMode.width.y + data |> hdpx(4.)
 
-  let name2Id = get_radar_hud_mode_name2_id()
-  let defaultStr2 = get_radar_hud_is_visible2() ? (get_radar_hud_is_irst() ? "hud/irst" : "hud/radarEmitting") : ""
-  let modeName2 = loc(name2Id >= 0 && name2Id < radarModeNames |> length() ? radarModeNames[name2Id] : defaultStr2)
+  let modeName2 = Radar`getMode2NameLoc(data.radarModeNamesEnglish)
   let strBoxMode2 = get_str_bbox(modeName2, modeName2 |> length(), fctx)
 
   let text0 = "0{deg}"
@@ -2657,6 +2693,7 @@ def b_scope_labels(var visitor : InteractableVisitor&; data : CanvasParams&; ele
   if data.hasTxtBlock
     modePos = float2(pos.x - strBoxMode.width.x, pos.y + size.y + bottomOffset + strBoxMode.width.y - data |> hdpx(8.))
   var modeEl = TextButton(modePos, modeName, style)
+  visitor->saveElementAabb(int(RadarAabbElemIds.ModeName), modeEl, modeEl.textBox.width.y * 0.5)
   modeEl.onClickCallback <- @ <| ()
     Radar`changeMode()
   modeEl.walkLayout(visitor)
@@ -2962,13 +2999,11 @@ def c_scope_markers(var visitor : InteractableVisitor&; data : CanvasParams&; po
       let strBoxVel = get_str_bbox(textVel, textVel |> length(), fctx)
       topOffset = max(topOffset, strBoxVel.width.y)
 
-    let modeName = Radar`getModeNameLoc(data.radarModeNameLangId)
+    let modeName = Radar`getModeNameLoc(data.radarModeNamesEnglish)
     let strBoxMode = get_str_bbox(modeName, modeName |> length(), fctx)
     topOffset = max(strBoxMode.width.y, topOffset)
 
-    let name2Id = get_radar_hud_mode_name2_id()
-    let defaultStr2 = get_radar_hud_is_visible2() ? (get_radar_hud_is_irst() ? "hud/irst" : "hud/radarEmitting") : ""
-    let modeName2 = loc(name2Id >= 0 && name2Id < radarModeNames |> length() ? radarModeNames[name2Id] : defaultStr2)
+    let modeName2 = Radar`getMode2NameLoc(data.radarModeNamesEnglish)
     let strBoxMode2 = get_str_bbox(modeName2, modeName2 |> length(), fctx)
     topOffset += strBoxMode2.width.y
 
@@ -2988,6 +3023,7 @@ def c_scope_markers(var visitor : InteractableVisitor&; data : CanvasParams&; po
 
     let modePos = float2(pos.x + (size.x - leftOffset) * 0.5, pos.y + topOffset)
     var modeNameEl = TextButton(modePos, modeName, style)
+    visitor->saveElementAabb(int(RadarAabbElemIds.ModeName), modeNameEl, modeNameEl.textBox.width.y * 0.5)
     modeNameEl.onClickCallback <- @ <| ()
       Radar`changeMode()
     modeNameEl.walkLayout(visitor)

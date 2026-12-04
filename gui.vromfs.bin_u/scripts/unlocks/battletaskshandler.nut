@@ -1,4 +1,3 @@
-import "%scripts/time.nut" as time
 import "%scripts/unlocks/unlockGroupWnd.nut" as showUnlocksGroupWnd
 import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
 import "%sqStdLibs/helpers/u.nut" as u
@@ -8,42 +7,43 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, 
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, canOpenBattleDargModal
+from "%scripts/unlocks/battleTasksWndDarg.nut" import openBattleTasksDarg
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/viewUtils/objectTextUpdate.nut" import placePriceTextToButton
 from "%scripts/promo/promoActions.nut" import addPromoAction
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById
 from "%scripts/unlocks/battleTasksState.nut" import isHardTaskIncomplete, isBattleTask, getBattleTaskNameById, getBattleTaskById
-from "%scripts/unlocks/battleTasks.nut" import getCurrentBattleTasks, getActiveBattleTasks, getWidgetsTable, isBattleTaskActual, isSpecialBattleTask, isBattleTasksAvailable, isBattleTaskDone
-  , isBattleTaskSameDiff, isBattleTaskNew, getBattleTaskRerollCost, canGetBattleTaskReward, getBattleTaskWithAvailableAward, getShowAllTasks, getBattleTasksByDiff
-  , markBattleTaskSeen, markAllBattleTasksSeen, saveSeenBattleTasksData, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask, canPlayerInteractWithDifficulty
-  , withdrawTasksArrayByDifficulty
-from "%scripts/unlocks/battleTasksView.nut" import mkUnlockConfigByBattleTask, getBattleTaskView, setBattleTasksUpdateTimer
+from "%scripts/unlocks/battleTasks.nut" import getWidgetsTable, isSpecialBattleTask, isBattleTasksAvailable, isBattleTaskDone
+  , isBattleTaskNew, getBattleTaskRerollCost, canGetBattleTaskReward, getShowAllTasks
+  , markBattleTaskSeen, markAllBattleTasksSeen, saveSeenBattleTasksData, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask
+from "%scripts/unlocks/battleTasksView.nut" import getBattleTaskView, setBattleTasksUpdateTimer
+from "%scripts/unlocks/battleTasksWndModel.nut" import battleTasksTabs, getBattleTaskConfigs, getBattleTaskRadioButtons,
+  getBattleTasksHistory
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameMode
 from "%scripts/warbonds/warbondsState.nut" import maxAllowedWarbondsBalance
 from "%scripts/warbonds/warbondsManager.nut" import getWarbondsBalanceText, getCurrentWarbond, openWarbondsShop, isWarbondsShopButtonVisible
-from "%scripts/userLog/userlogUtils.nut" import getUserLogsList
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig
 from "%scripts/unlocks/unlocks.nut" import buildLogUnlockData
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
-from "%globalScripts/unlockConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
-from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%globalScripts/difficultyConsts.nut" import *
 from "%scripts/unlocks/battleTasksWndConsts.nut" import BattleTasksWndTab
 from "%scripts/seen/seenIds.nut" import SEEN
 from "%scripts/utils_sa.nut" import buildTableRow
 
 let { g_difficulty } = require("%scripts/difficulty.nut")
-let { EASY_TASK, MEDIUM_TASK, HARD_TASK } = require("%scripts/unlocks/battleTaskDifficulty.nut")
 let newIconWidget = require("%scripts/newIconWidget.nut")
 
 
 function guiStartBattleTasksWnd(taskId = null, tabType = null) {
   if (!isBattleTasksAvailable())
     return showInfoMsgBox(loc("msgbox/notAvailbleYet"))
+
+  
+  if (canOpenBattleDargModal())
+    return openBattleTasksDarg(taskId, tabType)
 
   loadHandler(get_gui_handler("BattleTasksWnd"), {
     currentTaskId = taskId,
@@ -63,11 +63,6 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
     [BattleTasksWndTab.BATTLE_TASKS_HARD] = null,
   }
 
-  difficultiesByTabType = {
-    [BattleTasksWndTab.BATTLE_TASKS] = [EASY_TASK, MEDIUM_TASK],
-    [BattleTasksWndTab.BATTLE_TASKS_HARD] = [HARD_TASK]
-  }
-
   newIconWidgetByTaskId = null
 
   finishedTaskIdx = -1
@@ -76,32 +71,7 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
   currentTaskId = null
   currentTabType = null
 
-  userglogFinishedTasksFilter = {
-    show = [EULT_NEW_UNLOCK]
-    checkFunc = function(userlog) { return isBattleTask(userlog.body.unlockId) }
-  }
-
-  tabsList = [
-    {
-      tabType = BattleTasksWndTab.BATTLE_TASKS
-      isVisible = @() hasFeature("BattleTasks")
-      text = "#mainmenu/btnBattleTasks"
-      noTasksLocId = "mainmenu/battleTasks/noTasks"
-      fillFunc = "fillBattleTasksList"
-    },
-    {
-      tabType = BattleTasksWndTab.BATTLE_TASKS_HARD
-      isVisible = @() hasFeature("BattleTasksHard")
-      text = "#mainmenu/btnBattleTasksHard"
-      noTasksLocId = "mainmenu/battleTasks/noSpecialTasks"
-      fillFunc = "fillBattleTasksList"
-    },
-    {
-      tabType = BattleTasksWndTab.HISTORY
-      text = "#mainmenu/battleTasks/history"
-      fillFunc = "fillTasksHistory"
-    }
-  ]
+  tabsList = battleTasksTabs
 
   function initScreen() {
     this.updateBattleTasksData()
@@ -150,30 +120,7 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
 
   function buildBattleTasksArray(tabType) {
     let gmDiff = (tabType == BattleTasksWndTab.BATTLE_TASKS) ? this.getSelectedGmDifficulty() : null
-    let tasks = getShowAllTasks() 
-      ? getCurrentBattleTasks().filter(@(t) isBattleTaskActual(t))
-      : getActiveBattleTasks().filter(@(t) isBattleTaskActual(t))
-
-    let res = []
-    foreach (diff in this.difficultiesByTabType[tabType]) {
-      let canInteract = getShowAllTasks() 
-        || canPlayerInteractWithDifficulty(diff, getCurrentBattleTasks())
-      if (!canInteract)
-        continue
-
-      let tasksByDiff = withdrawTasksArrayByDifficulty(diff, tasks)
-      if (tasksByDiff.len() == 0)
-        continue
-
-      let taskWithReward = getBattleTaskWithAvailableAward(tasksByDiff)
-      if (taskWithReward != null)
-        res.append(taskWithReward)
-      else
-        res.extend(tasksByDiff.filter(@(t) isBattleTaskDone(t)
-          || gmDiff == null || isBattleTaskSameDiff(t, gmDiff)))
-    }
-
-    this.configsArrayByTabType[tabType] = res.map(@(t) mkUnlockConfigByBattleTask(t))
+    this.configsArrayByTabType[tabType] = getBattleTaskConfigs(tabType, gmDiff)
   }
 
   function fillBattleTasksList() {
@@ -245,25 +192,20 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
   }
 
   function fillTasksHistory() {
-    let finishedTasksUserlogsArray = getUserLogsList(this.userglogFinishedTasksFilter)
+    let history = getBattleTasksHistory()
 
     let view = {
       doneTasksTable = {}
     }
 
-    if (finishedTasksUserlogsArray.len()) {
+    if (history.len()) {
       view.doneTasksTable.rows <- buildTableRow("tr_header",
                [{ textType = "textareaNoTab", text = loc("unlocks/battletask"), tdalign = "left", width = "65%pw" },
                { textType = "textarea", text = loc("debriefing/sessionTime"), tdalign = "right", width = "35%pw" }])
 
-      foreach (idx, uLog in finishedTasksUserlogsArray) {
-        let config = buildLogUnlockData(uLog)
-        local text = config.name
-        if (!u.isEmpty(config.rewardText))
-          text = "".concat(text, loc("ui/parentheses/space", { text = config.rewardText }))
-        text = colorize("activeTextColor", text)
-
-        let timeStr = time.buildDateTimeStr(uLog.time, true)
+      foreach (idx, row in history) {
+        let text = colorize("activeTextColor", row.text)
+        let timeStr = row.time
         let rowData = [{ textType = "textareaNoTab", text = text, tooltip = text, width = "65%pw", textRawParam = "pare-text:t='yes'; width:t='pw'; max-height:t='ph'" },
                          { textType = "textarea", text = timeStr, tooltip = timeStr, tdalign = "right", width = "35%pw" }]
 
@@ -386,30 +328,9 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
   }
 
   function getRadioButtonsView() {
-    this.usingDifficulties = []
-    let tplView = []
-    let curMode = getCurrentGameMode()
-    let selDiff = g_difficulty.getDifficultyByDiffCode(curMode ? curMode.diffCode : DIFFICULTY_ARCADE)
-
-    foreach (_idx, diff in g_difficulty.types) {
-      if (diff.diffCode < 0 || !diff.isAvailable(GM_DOMINATION))
-        continue
-
-      let arr = getBattleTasksByDiff(getCurrentBattleTasks(), diff)
-      if (arr.len() == 0)
-        continue
-
-      tplView.append({
-        radiobuttonName = diff.getLocName(),
-        selected = selDiff == diff
-      })
-      this.usingDifficulties.append(diff.diffCode)
-    }
-
-    if (tplView.len() && "diffCode" in selDiff && this.usingDifficulties.indexof(selDiff.diffCode) == null)
-      tplView.top().selected = true
-
-    return tplView
+    let { radioButtons, diffCodes } = getBattleTaskRadioButtons()
+    this.usingDifficulties = diffCodes
+    return radioButtons
   }
 
   function getTabsView() {
@@ -470,7 +391,7 @@ let BattleTasksWnd = class (BaseGuiHandlerWT) {
   function goBack() {
     markAllBattleTasksSeen()
     saveSeenBattleTasksData()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function updateWarbondsBalance() {

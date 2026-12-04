@@ -205,12 +205,15 @@ def ui_useful_box_hint_es(evt : Event;
                                                          useful_box__anyTeam : Tag const?;
                                                          armorBox : Tag const?;
                                                          humanAmmoBox : Tag const?;
-                                                         explosiveBox : Tag const?)
+                                                         explosiveBox : Tag const?;
+                                                         paid_box__price : int = -1)
       if (useful_box__anyTeam == null && !is_teams_friendly(hero_team, box_team))
         return
       if useful_box__useCount <= 0
         hud_notify_script("hint:resupply/useful_box_empty:show", eventData)
       else
+        if paid_box__price > 0
+          set(eventData, "price", paid_box__price)
         if explosiveBox != null
           hud_notify_script("hint:resupply/explosive_box_refill:show", eventData)
         elif armorBox != null

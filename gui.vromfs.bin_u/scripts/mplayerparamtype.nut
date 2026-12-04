@@ -4,6 +4,7 @@ from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/statistics/mplayersList.nut" import buildMplayerName
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/debriefing/debriefingFull.nut" import getDebriefingResult
 from "%sqStdLibs/helpers/enums.nut" import enumsAddTypes, getCachedType
 from "guiMission" import get_player_score_for_exp_events
@@ -569,20 +570,23 @@ function getPlayerInfoFromDebriefing(playerUserId) {
 
 addTooltipTypes({
   MP_STAT_PLAYER_PARAM = {
-    function getTooltipContent(playerUserId, params) {
+    function getTooltipText(playerUserId, params) {
       let { isDebriefing, paramId, val } = params
       let paramType = g_mplayer_param_type.getTypeById(paramId)
-      if (paramType == null)
-        return ""
-
       let player = isDebriefing ? getPlayerInfoFromDebriefing(playerUserId)
         : get_mplayer_by_userid(playerUserId.tointeger())
-      if (player == null)
-        return ""
-      let text = paramType.getTooltip(val, player, val)
-      return handyman.renderCached("%gui/commonParts/text.tpl", { texts = [{ tag = "textareaNoTab", text, fontTag = "smallFont" }] })
+      return player == null ? null : paramType.getTooltip(val, player, val)
+    }
+
+    function getTooltipContent(playerUserId, params) {
+      let text = this.getTooltipText(playerUserId, params)
+      return text == null ? "" : handyman.renderCached("%gui/commonParts/text.tpl",
+        { texts = [{ tag = "textareaNoTab", text, fontTag = "smallFont" }] })
     }
   }
 })
+
+addTooltipCardView("MP_STAT_PLAYER_PARAM",
+  @(id, params, _onUpdate) { view = getTooltipType("MP_STAT_PLAYER_PARAM").getTooltipText(id, params), side = "outside" })
 
 return {g_mplayer_param_type}

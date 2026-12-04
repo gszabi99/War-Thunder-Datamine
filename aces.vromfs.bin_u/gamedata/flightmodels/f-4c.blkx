@@ -3410,6 +3410,10 @@
         "blk": "gamedata/flightModels/weaponPresets/f_4c_bomb_m118.blk"
       },
       {
+        "name": "f_4c_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/f_4c_bl755.blk"
+      },
+      {
         "name": "f_4c_rockets_agm12",
         "blk": "gamedata/flightModels/weaponPresets/f_4c_rockets_agm12.blk"
       },
@@ -3917,6 +3921,25 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_slot2",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": [
+                "pylon_l_in",
+                "pylon_l_in_upor"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x2.blk",
+              "emitter": "ter_001",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.1
+            }
+          },
+          {
             "iconType": "napalm_large_group_x2",
             "name": "ter_blu_1_x2",
             "reqModification": "us_blu_1",
@@ -4297,6 +4320,22 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_slot6",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": "pylon_centr"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/mer_us_bl755_x2.blk",
+              "emitter": "mer_002",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.1
+            }
+          },
+          {
             "iconType": "bombs_heavy_middle",
             "name": "us_mk84",
             "reqModification": "us_2000lb_mk84",
@@ -4632,6 +4671,25 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/ter_us_1000lb_mk_83.blk",
+              "emitter": "ter_002",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.1
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_slot10",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": [
+                "pylon_r_in",
+                "pylon_r_in_upor"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x2.blk",
               "emitter": "ter_002",
               "external": true,
               "separate": true,

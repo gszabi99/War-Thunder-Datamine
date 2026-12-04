@@ -50,7 +50,7 @@ function generateDefaultPresets(groupsList) {
 function savePresets(presetId, countryPresets) {
   let blk = DataBlock()
   foreach (countryId, preset in countryPresets)
-    blk[countryId] <- ",".join(preset.units.map(@(unit) unit?.name ?? ""))
+    blk.addParam(countryId, ",".join(preset.units.map(@(unit) unit?.name ?? "")))
 
   let cfgBlk = loadLocalAccountSettings(getPresetSaveIdByEventId(presetId))
   if (isEqual(blk, cfgBlk))

@@ -39,29 +39,6 @@ modIcon{
         include "%gui/weaponry/presetCompositionComplexIcon.tpl"
       }
     <</presetCompositionIcon>>
-
-    <<#isCreateEmptyPresetBtnShown>>
-      div {
-        position:t='relative'
-        pos:t='50%pw-50%w, 50%ph-50%h'
-
-        img {
-          position:t='relative'
-          top:t='50%ph-50%h'
-          background-image:t='#ui/gameuiskin#btn_inc.svg'
-          size:t='0.75@newWidgetIconHeight, 0.75@newWidgetIconHeight'
-          background-svg-size:t='0.75@newWidgetIconHeight, 0.75@newWidgetIconHeight'
-          margin-right:t='2@weaponIconPadding'
-        }
-
-        textareaNoTab {
-          position:t='relative'
-          top:t='50%ph-50%h'
-          smallFont:t='yes'
-          text:t='#mainmenu/btnCreatePreset'
-        }
-      }
-    <</isCreateEmptyPresetBtnShown>>
   <</isFullItemSizedIcon>>
 
   tdiv{

@@ -14,11 +14,12 @@ from "string" import format
 from "math" import abs
 from "dagor.fs" import find_files
 from "%sqstd/string.nut" import lastIndexOf, INVALID_INDEX, utf8ToUpper, endsWith
-from "%scripts/dagui_natives.nut" import get_exe_dir, get_save_load_path
+from "%scripts/dagui_natives.nut" import get_exe_dir, get_save_load_path, dgs_get_argv
 from "%scripts/dagui_library.nut" import *
 
 let stdpath = require("%sqstd/path.nut")
 let { measureType } = require("%scripts/measureType.nut")
+
 
 let FileDialog = class (BaseGuiHandlerWT) {
   static wndType = handlerType.MODAL
@@ -389,7 +390,10 @@ let FileDialog = class (BaseGuiHandlerWT) {
   
 
   function initScreen() {
-    if (!this.scene)
+    if (!this.hasView())
+      return this.goBack()
+
+    if (dgs_get_argv("noshell"))
       return this.goBack()
 
     
@@ -454,12 +458,9 @@ let FileDialog = class (BaseGuiHandlerWT) {
     }
 
     
-    this.getObj("dialog_header").setValue(
-      loc(this.isSaveFile ? "filesystem/savefile" : "filesystem/openfile"))
+    this.setTitle(loc(this.isSaveFile ? "filesystem/savefile" : "filesystem/openfile"))
     this.updateAllDelayed()
-
-    move_mouse_on_child_by_value(this.getObj("file_table"))
-
+    this.setFocusToFileTable()
     this.restorePathFromSettings()
   }
 
@@ -511,12 +512,9 @@ let FileDialog = class (BaseGuiHandlerWT) {
 
 
   function onOpen() {
-    let dirPathObj = this.getObj("dir_path")
-    let fileNameObj = this.getObj("file_name")
-
-    if (dirPathObj.isFocused())
+    if (this.isPathBoxFocused())
       this.onDirPathEditBoxActivate()
-    else if (fileNameObj.isFocused())
+    else if (this.isNameBoxFocused())
       this.onFileNameEditBoxActivate()
     else {
       this.updateSelectedFileName()
@@ -535,23 +533,19 @@ let FileDialog = class (BaseGuiHandlerWT) {
 
 
   function onRefresh() {
-    let dirPathObj = this.getObj("dir_path")
-    let path = dirPathObj.isFocused() ? dirPathObj.getValue() : this.dirPath
-    this.openDirectory(path)
-    move_mouse_on_child_by_value(this.getObj("file_table"))
+    this.openDirectory(this.getTypedDirPath())
+    this.setFocusToFileTable()
   }
 
 
   function onDirPathEditBoxActivate() {
-    let dirPathObj = this.getObj("dir_path")
-    let path = dirPathObj.isFocused() ? dirPathObj.getValue() : this.dirPath
-    this.openFileOrDir(path)
-    move_mouse_on_child_by_value(this.getObj("file_table"))
+    this.openFileOrDir(this.getTypedDirPath())
+    this.setFocusToFileTable()
   }
 
 
   function onFileNameEditBoxActivate() {
-    this.fileName = this.getObj("file_name").getValue()
+    this.fileName = this.getTypedFileName()
     if (this.fileName != "")
       this.openFileOrDir(stdpath.join(this.dirPath, this.fileName))
   }
@@ -579,7 +573,10 @@ let FileDialog = class (BaseGuiHandlerWT) {
   function onToggleFocusDirPath() {
     let fileTableObj = this.getObj("file_table")
     let dirPathObj = this.getObj("dir_path")
-    if (dirPathObj.isHovered())
+    
+    let partsObj = this.getObj("dir_path_parts")
+    let isPartHovered = array(partsObj.childrenCount()).findindex(@(_, i) partsObj.getChild(i).isHovered()) != null
+    if (dirPathObj.isHovered() || isPartHovered)
       move_mouse_on_child_by_value(fileTableObj)
     else
       select_editbox(dirPathObj)
@@ -587,7 +584,7 @@ let FileDialog = class (BaseGuiHandlerWT) {
 
 
   function onFileNameEditBoxChangeValue() {
-    this.fileName = this.getObj("file_name").getValue()
+    this.fileName = this.getTypedFileName()
   }
 
 
@@ -716,24 +713,37 @@ let FileDialog = class (BaseGuiHandlerWT) {
   }
 
 
+  hasView = @() this.scene != null
   setFocusToFileTable = @() move_mouse_on_child_by_value(this.getObj("file_table"))
+  setTitle = @(text) this.getObj("dialog_header").setValue(text)
+  isPathBoxFocused = @() this.getObj("dir_path").isFocused()
+  isNameBoxFocused = @() this.getObj("file_name").isFocused()
+  getTypedFileName = @() this.getObj("file_name")?.getValue() ?? ""
+
+  getTypedDirPath = @() this.isPathBoxFocused() ? this.getObj("dir_path").getValue() : this.dirPath
+
+  function getSelectedRowId() {
+    let fileTableObj = this.getObj("file_table")
+    let selectedRowIdx = fileTableObj?.getValue() ?? -1
+    if (selectedRowIdx < 0 || selectedRowIdx >= fileTableObj.childrenCount())
+      return null
+    let childObj = fileTableObj.getChild(selectedRowIdx)
+    return checkObj(childObj) ? childObj?.id : null
+  }
+
+  function selectTableRow(rowIdx) {
+    let fileTableObj = this.getObj("file_table")
+    if (fileTableObj && rowIdx >= 0 && rowIdx < fileTableObj.childrenCount())
+      fileTableObj.setValue(rowIdx)
+  }
 
 
   function updateSelectedFileName() {
-    let fileTableObj = this.getObj("file_table")
-    if (!fileTableObj)
+    let rowId = this.getSelectedRowId()
+    if (rowId not in this.cachedFileNameByTableRowId)
       return
 
-    let selectedRowIdx = fileTableObj.getValue()
-    if (selectedRowIdx < 0 || selectedRowIdx >= fileTableObj.childrenCount())
-      return
-
-    let childObj = fileTableObj.getChild(selectedRowIdx)
-    if (!checkObj(childObj) ||
-      !(childObj?.id in this.cachedFileNameByTableRowId))
-      return
-
-    this.fileName = this.cachedFileNameByTableRowId[childObj.id]
+    this.fileName = this.cachedFileNameByTableRowId[rowId]
     defer(function() { this?.updateButtons() }.bindenv(this))
     let file = this.readFileInfo(stdpath.join(this.dirPath, this.fileName))
     if (file && !this.isDirectory(file))
@@ -775,15 +785,18 @@ let FileDialog = class (BaseGuiHandlerWT) {
     if (!this.isValid())
       return
 
+    this.getObj("btn_open").setValue(this.getOpenButtonText())
+    this.getObj("btn_backward").enable(this.dirHistoryBefore.len() > 0)
+    this.getObj("btn_forward").enable(this.dirHistoryAfter.len() > 0)
+  }
+
+  function getOpenButtonText() {
     local shouldUseSaveButton = this.isSaveFile
     if (shouldUseSaveButton && this.fileName in this.cachedFileFullPathByFileName) {
       let file = this.readFileInfo(this.cachedFileFullPathByFileName[this.fileName])
       shouldUseSaveButton = !this.isDirectory(file)
     }
-    this.getObj("btn_open").setValue(
-      loc(shouldUseSaveButton ? "filesystem/btnSave" : "filesystem/btnOpen"))
-    this.getObj("btn_backward").enable(this.dirHistoryBefore.len() > 0)
-    this.getObj("btn_forward").enable(this.dirHistoryAfter.len() > 0)
+    return loc(shouldUseSaveButton ? "filesystem/btnSave" : "filesystem/btnOpen")
   }
 
 
@@ -880,24 +893,15 @@ let FileDialog = class (BaseGuiHandlerWT) {
 
 
   function restoreLastSelectedFile() {
-    let fileTableObj = this.getObj("file_table")
-    if (!fileTableObj)
-      return
-
     let selectedFile = (this.lastSelectedFileByPath?[this.dirPath] ?? this.fileName)
-    if (selectedFile in this.cachedTableRowIdxByFileName) {
-      let rowIdx = this.cachedTableRowIdxByFileName[selectedFile]
-      if (rowIdx >= 0 && rowIdx < fileTableObj.childrenCount())
-        fileTableObj.setValue(rowIdx)
-      return
-    }
+    if (selectedFile in this.cachedTableRowIdxByFileName)
+      this.selectTableRow(this.cachedTableRowIdxByFileName[selectedFile])
   }
 
 
   function restoreFileName() {
-    let fileNameObj = this.getObj("file_name")
-    if (fileNameObj && this.fileName == "")
-      this.fileName = fileNameObj.getValue()
+    if (this.fileName == "")
+      this.fileName = this.getTypedFileName()
   }
 
 
@@ -941,35 +945,34 @@ let FileDialog = class (BaseGuiHandlerWT) {
     this.getObj("btn_refresh_img")["rotation"] = isFocused ?
       "90" : "0"
 
+    let partsObj = this.getObj("dir_path_parts")
     if (isFocused) {
       dirPathObj.setValue(this.dirPath)
-      this.guiScene.replaceContentFromText(dirPathObj, "", 0, this)
+      this.guiScene.replaceContentFromText(partsObj, "", 0, this)
     }
     else {
       dirPathObj.setValue("")
-      let pathParts = stdpath.splitToArray(this.dirPath)
-
-      this.cachedPathByPathPartId.clear()
-      let view = { items = [] }
-      local combinedPath = ""
-      foreach (idx, pathPart in pathParts) {
-        combinedPath = stdpath.join(combinedPath, pathPart)
-        if (pathPart == "")
-          continue
-
-        let id = $"dir_path_part_{idx}"
-        this.cachedPathByPathPartId[id] <- combinedPath
-        view.items.append({
-          id = id
-          text = pathPart != "/" ? $"{pathPart} / " : " / "
-          tooltip = combinedPath
-          onClick = "onDirPathPartClick"
-        })
-      }
-
+      let view = { items = this.getDirPathParts() }
       let data = handyman.renderCached(this.dirPathPartTemplate, view)
-      this.guiScene.replaceContentFromText(dirPathObj, data, data.len(), this)
+      this.guiScene.replaceContentFromText(partsObj, data, data.len(), this)
     }
+  }
+
+  function getDirPathParts() {
+    this.cachedPathByPathPartId.clear()
+    let parts = []
+    local combinedPath = ""
+    foreach (idx, pathPart in stdpath.splitToArray(this.dirPath)) {
+      combinedPath = stdpath.join(combinedPath, pathPart)
+      if (pathPart == "")
+        continue
+
+      let id = $"dir_path_part_{idx}"
+      this.cachedPathByPathPartId[id] <- combinedPath
+      parts.append({ id, text = pathPart != "/" ? $"{pathPart} / " : " / ", tooltip = combinedPath,
+        onClick = "onDirPathPartClick" })
+    }
+    return parts
   }
 
 
@@ -994,6 +997,12 @@ let FileDialog = class (BaseGuiHandlerWT) {
     this.fileTableObjFilledPath = this.dirPath
     this.fileTableObjFilledFilter = this.currentFilter
 
+    let data = handyman.renderCached(this.fileTableTemplate, this.getFileTableView())
+    this.guiScene.replaceContentFromText(fileTableObj, data, data.len(), this)
+    defer(function() { this?.restoreLastSelectedFile() }.bindenv(this))
+  }
+
+  function getFileTableView() {
     local filesList = this.readDirFiles(this.dirPath, this.maximumFilesToLoad)
     if (filesList.len() > this.maximumFilesToLoad)
       filesList = filesList.slice(0, this.maximumFilesToLoad)
@@ -1060,10 +1069,7 @@ let FileDialog = class (BaseGuiHandlerWT) {
       view.rows.append(rowView)
       isEven = !isEven
     }
-
-    let data = handyman.renderCached(this.fileTableTemplate, view)
-    this.guiScene.replaceContentFromText(fileTableObj, data, data.len(), this)
-    defer(function() { this?.restoreLastSelectedFile() }.bindenv(this))
+    return view
   }
 
 
@@ -1119,6 +1125,18 @@ let FileDialog = class (BaseGuiHandlerWT) {
 
     this.isNavListObjFilled = true
 
+    let items = this.getNavItems()
+    if (items.len() == 0) {
+      showObjById("nav_list", false, this.scene)
+      showObjById("nav_seperator", false, this.scene)
+    }
+    showObjById("btn_navigation", this.isNavigationToggleAllowed, this.scene)
+
+    let data = handyman.renderCached(this.navItemListTemplate, { items })
+    this.guiScene.replaceContentFromText(navListObj, data, data.len(), this)
+  }
+
+  function getNavItems() {
     let navList = this.getNavElements()
     let navListData = []
     this.filterNavElements(navList)
@@ -1127,28 +1145,21 @@ let FileDialog = class (BaseGuiHandlerWT) {
     if (navListData.len() == 0) {
       this.isNavigationToggleAllowed = false
       this.isNavigationVisible = false
-      showObjById("nav_list", false, this.scene)
-      showObjById("nav_seperator", false, this.scene)
     }
-    showObjById("btn_navigation", this.isNavigationToggleAllowed, this.scene)
 
-    let view = { items = [] }
     this.cachedPathByNavItemId.clear()
-    foreach (idx, navData in navListData) {
+    return navListData.map(function(navData, idx) {
       let id = $"nav_item_{idx}"
       if ("path" in navData)
         this.cachedPathByNavItemId[id] <- navData.path
-      view.items.append({
+      return {
         id = id
         isChapter = navData.depth == 0
         itemIcon = "path" in navData ? "#ui/gameuiskin#btn_load_from_file.svg" : ""
         isSelected = false
         itemText = navData.text
-      })
-    }
-
-    let data = handyman.renderCached(this.navItemListTemplate, view)
-    this.guiScene.replaceContentFromText(navListObj, data, data.len(), this)
+      }
+    }.bindenv(this))
   }
 
 
@@ -1159,24 +1170,21 @@ let FileDialog = class (BaseGuiHandlerWT) {
     if (!fileFilterObj || !shouldUseFilters || (this.isFiltersObjFilled && !forceUpdate))
       return
 
-    this.isNavListObjFilled = true
+    this.isFiltersObjFilled = true
 
-    let view = { items = [] }
-    local selectedIdx = 0
-    foreach (idx, filter in this.filters) {
-      view.items.append({
-        id = $"filter_{idx}"
-        isAllFiles = filter == this.allFilesFilter
-        fileExtension = filter
-        fileExtensionUpper = filter.toupper()
-      })
-      if (filter == this.currentFilter)
-        selectedIdx = idx
-    }
-
-    let data = handyman.renderCached(this.filterSelectTemplate, view)
+    let data = handyman.renderCached(this.filterSelectTemplate, { items = this.getFilterItems() })
     this.guiScene.replaceContentFromText(fileFilterObj, data, data.len(), this)
-    fileFilterObj.setValue(selectedIdx)
+    fileFilterObj.setValue(this.filters.indexof(this.currentFilter) ?? 0)
+  }
+
+  function getFilterItems() {
+    let { allFilesFilter } = this
+    return this.filters.map(@(filter, idx) {
+      id = $"filter_{idx}"
+      isAllFiles = filter == allFilesFilter
+      fileExtension = filter
+      fileExtensionUpper = filter.toupper()
+    })
   }
 
 

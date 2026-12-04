@@ -96,7 +96,7 @@ let Event = class (BaseQueue) {
 
   function clearAllQueues() {
     this.params.clusters.clear()
-    base.clearAllQueues()
+    BaseQueue.clearAllQueues.call(this)
   }
 
   static function getCustomMgm(eventName) {

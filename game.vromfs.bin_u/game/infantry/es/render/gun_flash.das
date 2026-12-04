@@ -3,6 +3,7 @@ require AnimV20
 require GeomNodeTree
 require DagorSystem
 require math.base
+require DagorRandom
 require %game.events
 require %appGame.infantry.client.ground_wave_common
 
@@ -15,12 +16,14 @@ def gun_flash_fx_mod_init(evt : Event;
                           @shared_comp gun_flash_fx__template : StringList;
                           @shared_comp gun_flash_fx__scale : FloatList;
                           @shared_comp gun_flash_fx__useModNodes : BoolList;
+                          @shared_comp gun_flash_fx__burstChance : FloatList const?;
                           var gun_flash_fx__nodeIds : IntList&;
                           var gun_flash_fx__modNodeIds : IntList&)
   let numFx = length(gun_flash_fx__nodes)
   gun_flash_fx__nodeIds |> resize(numFx)
   gun_flash_fx__modNodeIds |> resize(numFx)
-  if length(gun_flash_fx__template) != numFx || length(gun_flash_fx__scale) != numFx || length(gun_flash_fx__useModNodes) != numFx
+  if (length(gun_flash_fx__template) != numFx || length(gun_flash_fx__scale) != numFx || length(gun_flash_fx__useModNodes) != numFx ||
+      (gun_flash_fx__burstChance != null && length(*gun_flash_fx__burstChance) != numFx))
     logerr("[{eid}] {getEntityTemplateName(eid)}: gun_flash_fx has wrong number of elements in lists")
   query(animchar_attach__attachedTo) <| $ [es] (animchar aka gun_animchar : AnimcharBaseComponent;
                                                 var gun_flash_fx__modEid : EntityId&)
@@ -42,10 +45,12 @@ def gun_flash_fx_init(evt : Event;
                       @shared_comp gun_flash_fx__nodes : StringList;
                       @shared_comp gun_flash_fx__template : StringList;
                       @shared_comp gun_flash_fx__scale : FloatList;
+                      @shared_comp gun_flash_fx__burstChance : FloatList const?;
                       var gun_flash_fx__nodeIds : IntList&)
   let numFx = length(gun_flash_fx__nodes)
   gun_flash_fx__nodeIds |> resize(numFx)
-  if length(gun_flash_fx__template) != numFx || length(gun_flash_fx__scale) != numFx
+  if (length(gun_flash_fx__template) != numFx || length(gun_flash_fx__scale) != numFx ||
+      (gun_flash_fx__burstChance != null && length(*gun_flash_fx__burstChance) != numFx))
     logerr("[{eid}] {getEntityTemplateName(eid)}: gun_flash_fx has wrong number of elements in lists")
   for id, node in gun_flash_fx__nodeIds, gun_flash_fx__nodes
     id = geomtree_findNodeIndex(*animchar.nodeTree, string(node))
@@ -70,13 +75,21 @@ def gun_flash_fx_multiple_barrels_init(evt : Event;
     if id < 0
       logerr("[{eid}] {getEntityTemplateName(eid)}: gun_flash_fx_multiple_barrels node {node} not found")
 
+def private is_skipped_in_burst(burst_chance : FloatList const?; idx : int; is_burst_shot : bool) : bool
+  if !is_burst_shot || burst_chance == null || idx >= length(*burst_chance)
+    return false
+  let chance = (*burst_chance)[idx]
+  return chance < 1.0 && gfrnd() >= chance
+
 def flash_unmodded(gun_eid : EntityId;
                    animchar : AnimcharBaseComponent;
                    gun_flash_fx__nodeIds : IntList;
                    gun_flash_fx__template : StringList;
-                   gun_flash_fx__scale : FloatList)
-  for nodeId, fxTemplate, scale in gun_flash_fx__nodeIds, gun_flash_fx__template, gun_flash_fx__scale
-    if nodeId < 0
+                   gun_flash_fx__scale : FloatList;
+                   gun_flash_fx__burstChance : FloatList const?;
+                   is_burst_shot : bool)
+  for idx, nodeId, fxTemplate, scale in iter_range(gun_flash_fx__nodeIds), gun_flash_fx__nodeIds, gun_flash_fx__template, gun_flash_fx__scale
+    if nodeId < 0 || is_skipped_in_burst(gun_flash_fx__burstChance, idx, is_burst_shot)
       continue
     var tm : float3x4
     geomtree_getNodeWtmScalar(*animchar.nodeTree, nodeId, tm)
@@ -89,13 +102,17 @@ def flash_unmodded(gun_eid : EntityId;
 
 def flash_modded(gun_eid : EntityId;
                  gun_animchar : AnimcharBaseComponent;
-                 gun_flash_fx__modEid : EntityId)
+                 gun_flash_fx__modEid : EntityId;
+                 is_burst_shot : bool)
   query(gun_flash_fx__modEid) <| $ [es] (animchar aka mod_animchar : AnimcharBaseComponent;
                                          gun_flash_fx__nodeIds : IntList;
                                          gun_flash_fx__modNodeIds : IntList;
                                          @shared_comp gun_flash_fx__template : StringList;
-                                         @shared_comp gun_flash_fx__scale : FloatList)
-    for gunNodeId, modNodeId, fxTemplate, scale in gun_flash_fx__nodeIds, gun_flash_fx__modNodeIds, gun_flash_fx__template, gun_flash_fx__scale
+                                         @shared_comp gun_flash_fx__scale : FloatList;
+                                         @shared_comp gun_flash_fx__burstChance : FloatList const?)
+    for idx, gunNodeId, modNodeId, fxTemplate, scale in iter_range(gun_flash_fx__nodeIds), gun_flash_fx__nodeIds, gun_flash_fx__modNodeIds, gun_flash_fx__template, gun_flash_fx__scale
+      if is_skipped_in_burst(gun_flash_fx__burstChance, idx, is_burst_shot)
+        continue
       var tm : float3x4
       var eid : EntityId
       var nodeId = -1
@@ -126,6 +143,8 @@ def gun_flash_fx_on_shot(evt : Event;
                          gun_flash_fx__modEid : EntityId;
                          @shared_comp gun_flash_fx__template : StringList;
                          @shared_comp gun_flash_fx__scale : FloatList;
+                         @shared_comp gun_flash_fx__burstChance : FloatList const?;
+                         gun_muzzle_fx__isBurstShot : bool = false;
                          gun__barrelTipNode : string = "gunFx_main";
                          gun__curShellImpulse : float = 0.0;
                          gun_flash_fx__shellImpulse : float = 0.0;
@@ -135,9 +154,10 @@ def gun_flash_fx_on_shot(evt : Event;
   if !animchar__visible && !auto_gun_controller__enabled
     return
   if gun_flash_fx__modEid == INVALID_ENTITY_ID
-    flash_unmodded(eid, animchar, gun_flash_fx__nodeIds, gun_flash_fx__template, gun_flash_fx__scale)
+    flash_unmodded(eid, animchar, gun_flash_fx__nodeIds, gun_flash_fx__template, gun_flash_fx__scale,
+                   gun_flash_fx__burstChance, gun_muzzle_fx__isBurstShot)
   else
-    flash_modded(eid, animchar, gun_flash_fx__modEid)
+    flash_modded(eid, animchar, gun_flash_fx__modEid, gun_muzzle_fx__isBurstShot)
   let barrelTipNodeId = geomtree_findNodeIndex(*animchar.nodeTree, gun__barrelTipNode)
   if gun_flash_fx__spawnGroundWave
     let impulse = gun_flash_fx__shellImpulse <= 0.0 ? gun__curShellImpulse : gun_flash_fx__shellImpulse

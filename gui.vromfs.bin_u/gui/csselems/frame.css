@@ -48,9 +48,6 @@ frame.wndNav[padByLine=yes] {
 frame.wndNav[isHeaderHidden=yes] {
   padding:1@framePadding, 1@framePadding, 1@framePadding, 1@frameFooterHeight;
 }
-frame.wndNav[isDebriefing=yes] {
-  padding:1@framePadding, 1@framePadding, 1@framePadding, 0.5@frameFooterHeight;
-}
 
 frame.small {
   padding:1@framePadding, 1@framePadding, 1@framePadding, 1@frameFooterHeight;
@@ -59,6 +56,9 @@ frame.wnd {
   padding:1@framePadding, 1@frameTopPadding, 1@framePadding, 1@framePadding;
   border:no;
   background-color: @frameDarkTransparentBgColor;
+}
+frame.wnd[isBgInDarg=yes] {
+  background-color: @transparent;
 }
 frame.wnd[padByLine=yes] {
   padding:1@frameHeaderPad, 1@frameHeaderHeight +1@dp, 1@frameHeaderPad, 1@frameHeaderPad;

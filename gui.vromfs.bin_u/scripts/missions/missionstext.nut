@@ -41,9 +41,12 @@ function getCombineLocNameMission(missionInfo) {
 
   if (locName == "") {
     let misInfoPostfix = missionInfo?.postfix ?? ""
-    if (misInfoPostfix != "" && misInfoName.indexof(misInfoPostfix)) {
-      let name = misInfoName.slice(0, misInfoName.indexof(misInfoPostfix))
-      locName = "".concat("[", loc($"missions/{misInfoPostfix}"), "] ", loc($"missions/{name}"))
+    if (misInfoPostfix != "") {
+      let postfixIdx = misInfoName.indexof(misInfoPostfix) ?? 0
+      if (postfixIdx > 0) {
+        let name = misInfoName.slice(0, postfixIdx)
+        locName = "".concat("[", loc($"missions/{misInfoPostfix}"), "] ", loc($"missions/{name}"))
+      }
     }
   }
 

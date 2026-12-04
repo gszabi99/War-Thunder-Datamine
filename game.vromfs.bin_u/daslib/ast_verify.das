@@ -1,6 +1,7 @@
 options gen2
 options indenting = 4
 options strict_smart_pointers = true
+options no_aliasing = false
 
 module ast_verify shared private
 
@@ -32,26 +33,23 @@ require daslib/ast
 require daslib/ast_boost
 require strings
 
-def private batch_mode() : bool {
+def private cli_flag(name : string) : bool {
     let args <- get_command_line_arguments()
     for (arg in args) {
         return false if (arg == "--")
-        return true if (arg == "--ast-verify-batch")
+        return true if (arg == name)
     }
     return false
 }
 
-def private placeholder(at : LineInfo) : ExpressionPtr {
-    return new ExprConstInt(at = at, value = 0)
-}
+def private batch_mode() : bool => cli_flag("--ast-verify-batch")
 
-def private placeholder_block(at : LineInfo) : ExpressionPtr {
-    return new ExprBlock(at = at)
-}
+def private placeholder(at : LineInfo) : ExpressionPtr => new ExprConstInt(at = at, value = 0)
 
-def private placeholder_bool(at : LineInfo) : ExpressionPtr {
-    return new ExprConstBool(at = at, value = false)
-}
+def private placeholder_block(at : LineInfo) : ExpressionPtr => new ExprBlock(at = at)
+
+def private placeholder_bool(at : LineInfo) : ExpressionPtr =>
+    new ExprConstBool(at = at, value = false)
 
 let private STMT_ONLY_RTTI <- {
     "ExprBlock", "ExprLet", "ExprWhile", "ExprFor", "ExprIfThenElse", "ExprWith",
@@ -60,9 +58,8 @@ let private STMT_ONLY_RTTI <- {
     "ExprStaticAssert", "ExprAssume"
 }
 
-def private is_stmt_node(e : ExpressionPtr) : bool {
-    return e != null && key_exists(STMT_ONLY_RTTI, e.__rtti)
-}
+def private is_stmt_node(e : ExpressionPtr) : bool =>
+    e != null && key_exists(STMT_ONLY_RTTI, e.__rtti)
 
 
 def private repair_kind(want : string; at : LineInfo) : ExpressionPtr {
@@ -81,9 +78,7 @@ def private unqualified(nm : string) : string {
     return c >= 0 ? slice(nm, c + 2) : nm
 }
 
-def private same_var_name(a, b : string) : bool {
-    return unqualified(a) == unqualified(b)
-}
+def private same_var_name(a, b : string) : bool => unqualified(a) == unqualified(b)
 
 def private compact_nulls(var list : auto(LT)) : int {
     var removed = 0
@@ -103,9 +98,8 @@ let private UNARY_OPS <- { "-", "+", "~", "!", "++", "--", "+++", "---" }
 
 let private LVALUE_OPS <- { "++", "--", "+++", "---" }
 
-def private is_cpp_binding_at(at : LineInfo) : bool {
-    return at.fileInfo != null && starts_with(string(at.fileInfo.name), "<c++ binding")
-}
+def private is_cpp_binding_at(at : LineInfo) : bool =>
+    at.fileInfo != null && starts_with(string(at.fileInfo.name), "<c++ binding")
 
 def private is_enum_type(bt : Type) : bool {
     return (bt == Type.tEnumeration || bt == Type.tEnumeration8
@@ -176,10 +170,10 @@ class private AstVerifyVisitor : AstVisitor {
     ancestors : table<void?>
     type_ancestors : table<void?>
     closure_depth : int = 0
+    quote_depth : int = 0
+    template_depth : int = 0
 
-    def override canVisitFunction(fun : Function?) : bool {
-        return !fun.flags.generated
-    }
+    def override canVisitFunction(fun : Function?) : bool => !fun.flags.generated
 
     def report(at : LineInfo; msg : string) : void {
         error_count++
@@ -325,9 +319,7 @@ class private AstVerifyVisitor : AstVisitor {
         return expr
     }
 
-    def is_ancestor(slot : ExpressionPtr) : bool {
-        return slot != null && key_exists(ancestors, slot)
-    }
+    def is_ancestor(slot : ExpressionPtr) : bool => slot != null && key_exists(ancestors, slot)
 
     def dropped(n : int; what : string; at : LineInfo) : void {
         if (n > 0) {
@@ -452,7 +444,8 @@ class private AstVerifyVisitor : AstVisitor {
             report(expr.at, "ExprOp1 has op '{expr.op}', which is not a unary operator")
             expr.op := "-"
         }
-        if (key_exists(LVALUE_OPS, string(expr.op)) && expr.subexpr != null
+        if (quote_depth == 0 && template_depth == 0 && key_exists(LVALUE_OPS, string(expr.op))
+                && expr.subexpr != null
                 && starts_with(expr.subexpr.__rtti, "ExprConst")) {
             report(expr.at, "ExprOp1 '{expr.op}' needs an l-value, but its subexpr is {expr.subexpr.__rtti}")
             expr.op := "+"
@@ -517,8 +510,28 @@ class private AstVerifyVisitor : AstVisitor {
         }
     }
 
-    def override canVisitQuoteSubexpression(_expr : ExprQuote?) : bool {
-        return true
+    def override canVisitQuoteSubexpression(_expr : ExprQuote?) : bool => true
+
+    def override preVisitExprQuote(_expr : ExprQuote?) : void {
+        quote_depth++
+    }
+
+    def override visitExprQuote(var expr : ExprQuote?) : ExpressionPtr {
+        quote_depth--
+        return expr
+    }
+
+    def override preVisitStructure(str : StructurePtr) : void {
+        if (str.flags.isTemplate) {
+            template_depth++
+        }
+    }
+
+    def override visitStructure(var str : StructurePtr) : StructurePtr {
+        if (str.flags.isTemplate) {
+            template_depth--
+        }
+        return str
     }
 
     def override preVisitExprBlock(var expr : ExprBlock?) : void {
@@ -646,7 +659,7 @@ class private AstVerifyVisitor : AstVisitor {
         if (!expr.mmFlags.isLambda) {
             return
         }
-        var blk = unsafe(reinterpret<ExprBlock?>(expr._block))
+        let blk = unsafe(reinterpret<ExprBlock?>(expr._block))
         if (!blk.blockFlags.isLambdaBlock) {
             report(expr.at, "ExprMakeBlock is isLambda but its block is not isLambdaBlock")
             expr.mmFlags.isLambda = false
@@ -695,6 +708,14 @@ class private AstVerifyVisitor : AstVisitor {
         verify_value_elements(expr.values, expr.at, "ExprMakeArray.values")
     }
 
+    def is_bare_case_field(var expr : ExprMakeVariant?; decl : MakeFieldDeclPtr) : bool {
+        var vt : TypeDeclPtr = expr.makeType
+        while (vt != null && vt.baseType == Type.tFixedArray && vt.firstType != null) {
+            vt = vt.firstType
+        }
+        return vt != null && is_bare_variant_case(vt, string(decl.name))
+    }
+
     def check_make_field(var decl : MakeFieldDeclPtr; kind : string) : void {
         if (decl == null) {
             return
@@ -706,7 +727,9 @@ class private AstVerifyVisitor : AstVisitor {
         check_make_field(decl, "MakeFieldDecl")
     }
 
-    def override preVisitExprMakeVariantField(var _expr : ExprMakeVariant?; _index : int; var decl : MakeFieldDeclPtr; _last : bool) : void {
+    def override preVisitExprMakeVariantField(var expr : ExprMakeVariant?; _index : int;
+                                              var decl : MakeFieldDeclPtr; _last : bool) : void {
+        if (decl != null && decl.value == null && is_bare_case_field(expr, decl)) return
         check_make_field(decl, "ExprMakeVariant field")
     }
 
@@ -727,17 +750,14 @@ class private AstVerifyVisitor : AstVisitor {
         return placeholder(expr.at)
     }
 
-    def override visitExprReader(var expr : ExprReader?) : ExpressionPtr {
-        return payload_slot(expr, expr.macro != null, "macro")
-    }
+    def override visitExprReader(var expr : ExprReader?) : ExpressionPtr =>
+        payload_slot(expr, expr.macro != null, "macro")
 
-    def override visitExprCallMacro(var expr : ExprCallMacro?) : ExpressionPtr {
-        return payload_slot(expr, expr.macro != null, "macro")
-    }
+    def override visitExprCallMacro(var expr : ExprCallMacro?) : ExpressionPtr =>
+        payload_slot(expr, expr.macro != null, "macro")
 
-    def override visitExprConstEnumeration(var expr : ExprConstEnumeration?) : ExpressionPtr {
-        return payload_slot(expr, expr.enumType != null, "enumType")
-    }
+    def override visitExprConstEnumeration(var expr : ExprConstEnumeration?) : ExpressionPtr =>
+        payload_slot(expr, expr.enumType != null, "enumType")
 
     def override visitExprVar(var expr : ExprVar?) : ExpressionPtr {
         let v = expr.variable
@@ -801,6 +821,157 @@ class private AstVerifyVisitor : AstVisitor {
         verify_elements(expr.arguments, expr.at, "ExprCall.arguments")
         verify_value_elements(expr.arguments, expr.at, "ExprCall.arguments")
     }
+}
+
+struct private LocationFrame {
+    @do_not_delete node : Expression?
+    @do_not_delete file : FileInfo?
+    first : int2
+    last : int2
+    sibling_end : int2
+}
+
+def private before(a, b : int2) : bool => a.x < b.x || (a.x == b.x && a.y < b.y)
+
+def private at_first(e : Expression?) : int2 => int2(int(e.at.line), int(e.at.column))
+
+def private at_last(e : Expression?) : int2 => int2(int(e.at.last_line), int(e.at.last_column))
+
+class private ParserVerifyVisitor : AstVisitor {
+    prog : ProgramPtr
+    error_count : int = 0
+    locations : array<LocationFrame>
+    roots : table<Expression?>
+
+    def override canVisitFunction(fun : Function?) : bool => !fun.flags.generated
+
+    def report(at : LineInfo; msg : string) : void {
+        error_count++
+        let loc = describe(at)
+        to_log(LOG_ERROR, empty(loc) ? "AST verify: {msg}\n" : "AST verify: {msg} at {loc}\n")
+        if (prog != null) {
+            prog |> macro_sticky_error(at, "AST verify: {msg}")
+        }
+    }
+
+    def override preVisitExpression(var expr : ExpressionPtr) : void {
+        let first = at_first(expr)
+        let last = at_last(expr)
+        if (expr.at.fileInfo == null) {
+            report(expr.at, "{expr.__rtti} has no source location")
+        } elif (before(last, first)) {
+            report(expr.at, "{expr.__rtti} location ends before it starts")
+        }
+        let top = length(locations) - 1
+        if (top >= 0 && !key_exists(roots, expr)) {
+            let parent = locations[top].node
+            let generated = expr.genFlags.generated || parent.genFlags.generated
+            if (!generated && locations[top].file == expr.at.fileInfo) {
+                assume here = "{expr.__rtti} at {describe(expr.at, true)}"
+                if (before(first, locations[top].first) || before(locations[top].last, last)) {
+                    assume outer = "{parent.__rtti} at {describe(parent.at, true)}"
+                    report(expr.at, "{here} is not inside its parent {outer}")
+                } elif (first != locations[top].first || last != locations[top].last) {
+                    
+                    if (before(first, locations[top].sibling_end)) {
+                        let prev = locations[top].sibling_end
+                        assume outer = "{parent.__rtti} ends at {prev.x}:{prev.y}"
+                        report(expr.at, "{here} starts before the previous child of {outer}")
+                    }
+                    locations[top].sibling_end = last
+                }
+            }
+        }
+        locations |> push(LocationFrame(node = expr, file = expr.at.fileInfo,
+            first = first, last = last, sibling_end = first))
+    }
+
+    def override visitExpression(var expr : ExpressionPtr) : ExpressionPtr {
+        locations |> pop()
+        return expr
+    }
+
+    
+    
+    def override preVisitExprBlockArgumentInit(_blk : ExprBlock?; _arg : VariablePtr;
+                                               init : ExpressionPtr) : void {
+        roots |> insert(init)
+    }
+
+    
+    
+    def override preVisitTypeDecl(var typ : TypeDeclPtr) : void {
+        if (typ.fixedDimExpr != null) {
+            roots |> insert(typ.fixedDimExpr)
+        }
+        for (e in typ.typeMacroExpr) {
+            roots |> insert(e)
+        }
+    }
+
+    def restart_siblings() : void {
+        let top = length(locations) - 1
+        locations[top].sibling_end = locations[top].first
+    }
+
+    
+    def override preVisitExprLetVariable(expr : ExprLet?; _arg : VariablePtr; _last : bool) : void {
+        restart_siblings()
+    }
+
+    
+    
+    def override preVisitExprCallArgument(expr : ExprCall?; _arg : ExpressionPtr;
+                                          _last : bool) : void {
+        if (expr.name == "_::fmt") {
+            restart_siblings()
+        }
+    }
+
+    
+    
+    def override preVisitExprNamedCallArgument(expr : ExprNamedCall?; arg : MakeFieldDeclPtr;
+                                               _last : bool) : void {
+        if (arg == (*expr.arguments)[0]) {
+            restart_siblings()
+        }
+    }
+
+    
+    def override preVisitExprIfThenElseIfBlock(expr : ExprIfThenElse?;
+                                               _ifBlock : ExpressionPtr) : void {
+        restart_siblings()
+    }
+}
+
+def public verify_parsed_expression(var expr : ExpressionPtr) : int {
+    
+    
+    var v = new ParserVerifyVisitor()
+    make_visitor(*v) $(adapter) {
+        visit(expr, adapter)
+    }
+    let n = v.error_count
+    unsafe {
+        delete v
+    }
+    return n
+}
+
+def public verify_parsed_module(prog : ProgramPtr; mod : Module?) : int {
+    
+    
+    
+    var v = new ParserVerifyVisitor()
+    v.prog := prog
+    make_visitor(*v) $(adapter) {
+        visit_module(prog, adapter, mod)
+    }
+    let n = v.error_count
+    unsafe {
+        delete v
+    }
+    return n
 }
 
 def public verify_module(prog : ProgramPtr; mod : Module?) : int {
@@ -869,13 +1040,9 @@ struct private Anchor {
     phrase : string
 }
 
-def private located(e : Expression?) : bool {
-    return e != null && e.at.fileInfo != null
-}
+def private located(e : Expression?) : bool => e != null && e.at.fileInfo != null
 
-def private usable(e : Expression?) : bool {
-    return located(e) && !is_cpp_binding_at(e.at)
-}
+def private usable(e : Expression?) : bool => located(e) && !is_cpp_binding_at(e.at)
 
 class private FirstLocatedVisitor : AstVisitor {
     @do_not_delete found : Expression?
@@ -884,12 +1051,8 @@ class private FirstLocatedVisitor : AstVisitor {
             found = expr
         }
     }
-    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool {
-        return false
-    }
-    def override canVisitStructureFieldInit(st : StructurePtr) : bool {
-        return !st.flags.isTemplate
-    }
+    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool => false
+    def override canVisitStructureFieldInit(st : StructurePtr) : bool => !st.flags.isTemplate
 }
 
 def private first_located_inside(var expr : ExpressionPtr) : Expression? {
@@ -940,9 +1103,8 @@ class private AstPostInferVerifyVisitor : AstVisitor {
             phrase = passed != null ? "preceded by {passed.__rtti}" : last_passed.phrase)
     }
 
-    def override canVisitFunction(fun : Function?) : bool {
-        return !fun.moreFlags.isTemplate && !fun.moreFlags.stub
-    }
+    def override canVisitFunction(fun : Function?) : bool =>
+        !fun.moreFlags.isTemplate && !fun.moreFlags.stub
 
     def override preVisitFunction(var fun : FunctionPtr) : void {
         current_fn = fun
@@ -962,18 +1124,14 @@ class private AstPostInferVerifyVisitor : AstVisitor {
         return expr
     }
 
-    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool {
-        return false
-    }
+    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool => false
 
     def override canVisitStructureFieldInit(st : StructurePtr) : bool {
         decl_init_depth++
         return !st.flags.isTemplate
     }
 
-    def override canVisitStructure(st : Structure?) : bool {
-        return !st.flags.isTemplate
-    }
+    def override canVisitStructure(st : Structure?) : bool => !st.flags.isTemplate
 
     decl_init_depth : int = 0
 
@@ -1400,9 +1558,7 @@ class private AstGcReachVisitor : AstVisitor {
         }
     }
 
-    def override canVisitQuoteSubexpression(_expr : ExprQuote?) : bool {
-        return true
-    }
+    def override canVisitQuoteSubexpression(_expr : ExprQuote?) : bool => true
 
     def override preVisitExpression(var expr : ExpressionPtr) : void {
         reach_expr(expr, expr == null ? "expression" : "{expr.__rtti}")
@@ -1499,10 +1655,89 @@ def public verify_module_gc_root(var prog : ProgramPtr; mod : Module?) : int {
     return total
 }
 
+def private carries_unresolved_type(expr : ExpressionPtr) : bool {
+    
+    
+    
+    let closure = expr is ExprBlock && (expr as ExprBlock).blockFlags.isClosure
+    if (expr._type == null || !(expr._type.isAutoOrAlias || expr._type.isExprType)
+            || expr is ExprMakeBlock || closure) {
+        return false
+    }
+    let bt = expr._type.baseType
+    return !(expr is ExprMakeStruct && (bt == Type.tArray || bt == Type.tTable))
+}
+
+class private AstInferPassVerifyVisitor : AstVisitor {
+    prog : ProgramPtr
+    found : int = 0
+    def override canVisitFunction(fun : Function?) : bool => !fun.moreFlags.isTemplate
+    def override preVisitExpression(var expr : ExpressionPtr) : void {
+        if (!carries_unresolved_type(expr)) {
+            return
+        }
+        found++
+        if (prog != null) {
+            let text = ("AST verify (infer pass): {expr.__rtti} carries the unresolved type "
+                + "{describe(expr._type)}; an expression stays untyped until its type resolves")
+            to_log(LOG_ERROR, "{text} at {describe(expr.at)}\n")
+            prog |> macro_sticky_error(expr.at, text)
+            expr._type = null
+        }
+    }
+}
+
+def public count_unresolved_types(var expr : ExpressionPtr) : int {
+    
+    
+    var v = new AstInferPassVerifyVisitor()
+    make_visitor(*v) $(adapter) {
+        visit(expr, adapter)
+    }
+    let found = v.found
+    unsafe {
+        delete v
+    }
+    return found
+}
+
+[dirty_infer_macro]
+class AstInferPassVerifyMacro : AstPassMacro {
+    def override apply(prog : ProgramPtr; mod : Module?) : bool {
+        if (mod != null && !mod.moduleFlags.builtIn && cli_flag("--ast-verify-each-pass")) {
+            var v = new AstInferPassVerifyVisitor()
+            v.prog := prog
+            make_visitor(*v) $(adapter) {
+                visit_module(prog, adapter, mod)
+            }
+            unsafe {
+                delete v
+            }
+        }
+        return false
+    }
+}
+
+
+
+
+def private program_asked_for_verify(prog : ProgramPtr) : bool {
+    var asked = false
+    program_for_each_module(prog) $(m) {
+        if (m.name == "ast_verify") {
+            asked = true
+        }
+    }
+    return asked
+}
+
+def private verifies(mod : Module?) : bool =>
+    mod != null && !mod.moduleFlags.builtIn && !mod.moduleFlags.fromModuleCache
+
 [post_compile_macro]
 class AstPostCompileVerifyMacro : AstPassMacro {
     def override apply(var prog : ProgramPtr; mod : Module?) : bool {
-        if (mod != null && !mod.moduleFlags.builtIn) {
+        if (verifies(mod) && program_asked_for_verify(prog)) {
             verify_module(prog, mod)
             if (batch_mode()) {
                 verify_module_after_infer(prog, mod)
@@ -1521,7 +1756,7 @@ class AstPostCompileVerifyMacro : AstPassMacro {
 [post_rewrite_macro]
 class AstPostRewriteVerifyMacro : AstPassMacro {
     def override apply(prog : ProgramPtr; mod : Module?) : bool {
-        if (mod != null && !mod.moduleFlags.builtIn) {
+        if (verifies(mod)) {
             verify_module(prog, mod)
         }
         return true
@@ -1535,7 +1770,7 @@ class AstSimulateVerifyMacro : AstSimulateMacro {
     
     def override simulate(_prog : Program?; _ctx : Context?) : bool {
         let mod = compiling_module()
-        if (mod != null && !mod.moduleFlags.builtIn) {
+        if (verifies(mod)) {
             verify_module(compiling_program(), mod)
             if (batch_mode()) {
                 verify_module_after_infer(compiling_program(), mod)

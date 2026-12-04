@@ -136,7 +136,7 @@ function dialogRoot() {
   }
 
   return {
-    size = const [flex(), flex()]
+    size = const [FLEX, FLEX]
     flow = FLOW_HORIZONTAL
 
     watch = [filteredTemplatesCount, selectedGroupTemplatesCount, showDebugButtons, templateTooltip, selectedScene, allModifiableScenes]
@@ -176,7 +176,7 @@ function dialogRoot() {
             ]
           }
           {
-            size = const [flex(),fontH(100)]
+            size = const [FLEX,fontH(100)]
             children = combobox({
               value = selectedScene
               
@@ -197,7 +197,7 @@ function dialogRoot() {
           }
 
           {
-            size = const [flex(),fontH(100)]
+            size = const [FLEX,fontH(100)]
             children = combobox(selectedTemplatesGroup, templatesGroups)
           }
           filter

@@ -1,21 +1,22 @@
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/onlineShop/url.nut" import requestAuthenticatedUrl, getUrlWithQrRedirect
-from "%sqstd/qrCode.nut" import generateQrBlocks
-from "eventbus" import eventbus_subscribe
+from "eventbus" import eventbus_subscribe, eventbus_send
+from "dagor.workcycle" import setInterval, clearTimer
 from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
+from "%appGlobals/qrWindowState.nut" import setQrWindowField, resetQrWindowScreen
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, locText, whenNoModals
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
-let mulArr = @(arr, mul) $"{arr[0] * mul}, {arr[1] * mul}"
+const URL_REFRESH_SEC = 300.0
+
 
 local class qrWindow (BaseGuiHandler) {
   wndType = handlerType.MODAL
-  sceneTplName = "%gui/wndLib/qrWindow.tpl"
+  sceneBlkName = "%gui/empty.blk"
 
   headerText = ""
   qrCodesData = null
@@ -29,72 +30,40 @@ local class qrWindow (BaseGuiHandler) {
   needUrlWithQrRedirect = false
   needShowUrlLink = true
   autoRefreshAuthenticatedUrl = true
+  refreshUrls = null
 
-  getSceneTplView = @() {
-    headerText = this.headerText
-    qrCodes = this.getQrCodeView()
-    buttons = this.buttons
-    infoText = this.infoText ?? $"{loc("qrWindow/info")} {this.additionalInfoText}"
-  }
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "qrWindow" }]
 
   function initScreen() {
     if ((this.qrCodesData?.len() ?? 0) == 0) {
       this.goBack()
       return
     }
-    let wndTimer = this.scene.findObject("wnd_update")
+    resetQrWindowScreen()
+    setQrWindowField("title", locText(this.headerText))
+    setQrWindowField("infoText", locText(this.infoText ?? $"{loc("qrWindow/info")} {this.additionalInfoText}"))
+    setQrWindowField("buttons", (this.buttons ?? []).map(@(b) { text = locText(b?.text), shortcut = b?.shortcut }))
+    setQrWindowField("needPadCursor", !is_mouse_last_time_used())
+    setQrWindowField("qrSize", this.qrSize ?? to_pixels("0.5@sf"))
+    this.updateQrCode()
     if (this.autoRefreshAuthenticatedUrl) {
       this.updateAuthenticatedUrl()
-      wndTimer.setUserData(this)
-    } else {
-      wndTimer.enable = "no"
-    }
-
-    if (!is_mouse_last_time_used()) {
-      let firstBtn = this.scene.findObject("btnLink_0")
-      if (firstBtn?.isValid())
-        move_mouse_on_obj(firstBtn)
+      this.refreshUrls = this.updateAuthenticatedUrl.bindenv(this)
+      setInterval(URL_REFRESH_SEC, this.refreshUrls)
     }
   }
 
   function getQrCodeView() {
-    let qrCodes = []
     let isAllowExternalLink = hasFeature("AllowExternalLink")
-    local max_size = 0
-    this.qrSize = this.qrSize ?? to_pixels("0.5@sf")
-
-    foreach (idx, qrData in this.qrCodesData) {
-      let { urlWithoutTags = null, urlToOpen = null, url } = qrData
-      let urlForQr = this.needUrlWithQrRedirect ? getUrlWithQrRedirect(urlToOpen ?? url) : urlToOpen ?? url
-      let list = generateQrBlocks(urlForQr)
-      let cellSize = (this.qrSize.tofloat() / (list.size + 8)).tointeger()
-      let size = cellSize * (list.size + 8)
-      if ( max_size < size ) {
-        max_size = size
+    return this.qrCodesData.map(function(qrData) {
+      let { urlWithoutTags = "", urlToOpen = null, url } = qrData
+      return {
+        qrUrl = this.needUrlWithQrRedirect ? getUrlWithQrRedirect(urlToOpen ?? url) : urlToOpen ?? url
+        text = qrData?.text
+        hasLink = this.needShowUrlLink
+        linkText = isAllowExternalLink ? null : urlWithoutTags
       }
-      qrCodes.append({
-        btnId = $"btnLink_{idx}"
-        urlWithoutTags = urlWithoutTags
-        needShowUrlLink = this.needShowUrlLink
-        isAllowExternalLink
-        qrText = qrData?.text
-        qrSize = size
-        buttonKey = idx == 0 ? "X" : null
-        cellSize = cellSize
-        padding = (size - list.size * cellSize)/2
-        baseUrl = qrData.url
-        listSize = list.size
-        qrBlocks = list.list.map(@(b) {
-          blockSize = mulArr(b.size, cellSize)
-          blockPos = mulArr(b.pos, cellSize)
-        })
-      })
-    }
-    foreach (qrData in qrCodes) {
-      qrData.qrSize = max_size
-      qrData.padding = (max_size - qrData.listSize * qrData.cellSize)/2
-    }
-    return qrCodes
+    }.bindenv(this))
   }
 
   function updateAuthenticatedUrl() {
@@ -112,20 +81,27 @@ local class qrWindow (BaseGuiHandler) {
     this.updateQrCode()
   }
 
-  function updateQrCode() {
-    let data = handyman.renderCached("%gui/commonParts/qrCodes.tpl", {qrCodes = this.getQrCodeView()})
-    this.guiScene.replaceContentFromText(this.scene.findObject("wnd_content"), data, data.len(), this)
+  updateQrCode = @() setQrWindowField("codes", this.getQrCodeView())
+
+  function onLink(idx) {
+    let baseUrl = this.qrCodesData?[idx].url
+    if (baseUrl != null)
+      eventbus_send("open_url", { baseUrl, biqQueryKey = $"btnLink_{idx}", forceExternal = false })
   }
 
-  function onUpdate(_obj, _dt) {
-    if (!this.autoRefreshAuthenticatedUrl)
-      return
-    this.updateAuthenticatedUrl()
+  function onButton(idx) {
+    let onClick = this.buttons?[idx].onClick
+    if (type(onClick) == "string")
+      this[onClick]()
   }
 
   function goBack() {
     this.onEscapeCb?()
-    base.goBack()
+    BaseGuiHandler.goBack.call(this)
+  }
+
+  function onDestroy() {
+    clearTimer(this.refreshUrls)
   }
 
   function afterModalDestroy() {
@@ -134,6 +110,12 @@ local class qrWindow (BaseGuiHandler) {
 }
 
 register_gui_handler("qrWindow", qrWindow)
+
+subscribeScreenActions("qrWindow.action", qrWindow, {
+  link = @(h, p) h.onLink(p.idx)
+  button = @(h, p) h.onButton(p.idx)
+  goBack = @(h, _) h.goBack()
+}.map(whenNoModals))
 
 eventbus_subscribe("updateQrCodeUrlData", function(urlConfig) {
   let handler = handlersManager.findHandlerClassInScene(qrWindow)

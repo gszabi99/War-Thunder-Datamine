@@ -1,7 +1,7 @@
 import "DataBlock" as DataBlock
 import "%rGui/style/teamColors.nut" as teamColors
 from "math" import fabs
-from "guiMission" import CZ_IS_DISABLED, MISSION_CAPTURED_ZONE, get_current_mission_desc
+from "guiMission" import CZ_IS_DISABLED, ECT_SUPREMACY_CAPTURE_MIDPOINT, MISSION_CAPTURED_ZONE, get_current_mission_desc
 from "eventbus" import eventbus_subscribe
 from "%globalScripts/mpTeamConsts.nut" import MP_TEAM_NEUTRAL, MP_TEAM_A, MP_TEAM_B
 from "%rGui/missionState.nut" import localTeam, roundTimeLeft
@@ -16,8 +16,6 @@ from "%sqstd/time.nut" import secondsToTimeSimpleString
 from "%rGui/globals/ui_library.nut" import *
 
 let { playSoundByPath = @(_) null } = require_optional("sound_wt")
-
-let { ECT_SUPREMACY_CAPTURE_MIDPOINT = 9 } = require("guiMission")
 
 const FULL_PROGRESS = 100.0
 const ICON_LOCKED = "ui/gameuiskin#capturezone_small_locked_no_bg"
@@ -270,8 +268,7 @@ let zoneTimeTextStyle = freeze({
   monoWidth = "0"
 })
 
-
-let zoneTimeTextMinWidth = calc_str_box("00:00", zoneTimeTextStyle)[0] + 1
+let zoneTimeTextMinWidth = calc_str_box("00:00", zoneTimeTextStyle)[0]
 
 let zoneTimeText = @() zoneTimeTextStyle.__merge({
   watch = roundTimeLeft
@@ -323,7 +320,7 @@ let mkZoneTimerBody = @(color, isLeft) {
   valign = ALIGN_CENTER
   children = [
     {
-      size = flex()
+      size = FLEX
       rendObj = ROBJ_9RECT
       image = zoneTimerBodyPic
       texOffs = ZONE_TIMER_BODY_SLICE
@@ -500,7 +497,7 @@ function mkCaptureZonesStateIcons() {
   })
 
   let zonesRow = function() {
-    let children = capZones.get().map(@(_cz, idx) getZonePoint(idx))
+    let children = array(zonesCount.get()).map(@(_, idx) getZonePoint(idx))
     let timerIdx = timerPlace.get()?.idx
     if (hasZoneTime.get() && timerIdx != null)
       children.insert(timerIdx, zoneTimeBlock)

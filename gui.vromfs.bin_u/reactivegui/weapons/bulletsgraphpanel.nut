@@ -10,15 +10,13 @@ let mkCompByGraphId = {
   missileTelemetrySpeed        = mkMissileTelemetrySpeedGraph
 }
 
-function graphComp() {
-  let { graphParams, graphSize, graphId } = bulletsGraphParams.get()
-  let children = graphParams.len() == 0 ? null
-    : mkCompByGraphId?[graphId](graphParams, graphSize)
+let mkBulletsGraph = @(graphSize) function() {
+  let { graphParams, graphId } = bulletsGraphParams.get()
   return {
     watch = bulletsGraphParams
-    size = FLEX
-    children = children
+    size = graphSize
+    children = graphParams.len() == 0 ? null : mkCompByGraphId?[graphId](graphParams, graphSize)
   }
 }
 
-return graphComp
+return mkBulletsGraph

@@ -1,28 +1,38 @@
 import "DataBlock" as DataBlock
 from "controls" import getCurrentPreset
+from "%scripts/controls/controlsPresets.nut" import getControlsPresetFilename
 from "%sqstd/string.nut" import startsWith
+from "eventbus" import eventbus_subscribe
 from "%scripts/dagui_library.nut" import *
 
 let ControlsPreset = require("%scripts/controls/controlsPreset.nut")
 
 let isPresetChanged = Watched(false)
-local curPreset = null
+let curPreset = persist("curPreset", @() { value = null })
 local previewPreset = null
 
 function getCurControlsPreset() {
-  return curPreset
+  return curPreset.value
 }
 
 function setCurControlsPreset(preset) {
-  curPreset = preset
+  curPreset.value = preset
 }
 
 function getPreviewControlsPreset() {
-  return previewPreset ?? curPreset
+  return previewPreset ?? curPreset.value
 }
 
-function setPreviewControlsPreset(preset) {
-  previewPreset = preset
+function setPreviewControlsPresetByName(presetName) {
+  if (presetName == "") {
+    previewPreset = null
+    return
+  }
+
+  let selectedPreset = ControlsPreset(getControlsPresetFilename(presetName))
+  let currentPreset = getCurControlsPreset()
+  previewPreset = selectedPreset.basePresetPaths?["default"] == currentPreset.basePresetPaths?["default"]
+    ? currentPreset : selectedPreset
 }
 
 function clearControlsPresetGuiOptions(preset) {
@@ -46,13 +56,16 @@ function restoreCurControlPreset() {
   clearControlsPresetGuiOptions(preset)
   setCurControlsPreset(preset)
 }
-restoreCurControlPreset()
+if (curPreset.value == null)
+  restoreCurControlPreset()
+
+eventbus_subscribe("before_gui_vrom_unload", @(_) setCurControlsPreset(null))
 
 return freeze({
   getCurControlsPreset
   setCurControlsPreset
   getPreviewControlsPreset
-  setPreviewControlsPreset
+  setPreviewControlsPresetByName
   isPresetChanged
   clearControlsPresetGuiOptions
 })

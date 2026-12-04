@@ -43,10 +43,11 @@ function reqPlayerExternalIDsByPlayerId(playerId, taskOptions = {}, afterSuccess
     { playerId = playerId, afterSuccessUpdateFunc = afterSuccessUpdateFunc, fireEventAlways = fireEventAlways }, taskOptions)
 }
 
-function reqPlayerExternalIDsByUserId(uid, taskOptions = {}, afterSuccessUpdateFunc = null, fireEventAlways = false) {
+function reqPlayerExternalIDsByUserId(uid, taskOptions = {}, afterSuccessUpdateFunc = null, fireEventAlways = false,
+  requestId = null) {
   let taskId = req_player_external_ids(uid)
   requestExternalIDsFromServer(taskId,
-    { uid = uid, afterSuccessUpdateFunc = afterSuccessUpdateFunc, fireEventAlways = fireEventAlways }, taskOptions)
+    { uid, afterSuccessUpdateFunc, fireEventAlways, requestId }, taskOptions)
 }
 
 function getSelfExternalIds() {

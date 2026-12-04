@@ -42,11 +42,12 @@ enum CtrlsInGui {
 
 
 
+  CTRL_IN_MFD_WINDOW          = 0x00100000,
 
   
   CTRL_ALLOW_NONE             = 0x00000000,
   CTRL_ALLOW_FULL             = 0x00000FFF,
-  CTRL_WINDOWS_ALL            = 0x000FF000,
+  CTRL_WINDOWS_ALL            = 0x001FF000,
 
   CTRL_ALLOW_VEHICLE_FULL     = 0x0000000F
 };
@@ -67,17 +68,13 @@ enum AxisInvertOption {
 
 enum DargWidgets {
    NONE = 0
-  , HUD
-  , SHIP_OBSTACLE_RF
-  , SCOREBOARD
   , CHANGE_LOG
-  , HUD_TOUCH
   , RESPAWN
   , TANK_SIGHT_SETTINGS
   , WORLDWAR_MAP
-  , BULLETS_GRAPH
   , BULLETS_PENETRATION
   , SCREEN
+  , BATTLE
 };
 
 enum AirParamsMain {

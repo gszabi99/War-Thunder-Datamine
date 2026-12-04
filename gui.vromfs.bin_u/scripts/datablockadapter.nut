@@ -58,7 +58,7 @@ DataBlockAdapter = class {
     return this.___checkReturn___(this.___originData___[key], key)
   }
 
-  function _modulo(key) {
+  function getAllByName(key) {
     let res = []
     if (!(key in this.___originData___))
       return res

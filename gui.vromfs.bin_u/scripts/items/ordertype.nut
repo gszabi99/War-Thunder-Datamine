@@ -79,12 +79,6 @@ let orderTypes = {
         "items/order/type/%s/statusDescription", emptyColorScheme)
 
     
-    function getScoreHeaderText() {
-      const locPrefix = "items/order/scoreTable/scoreHeader/"
-      return loc($"{locPrefix}{this.name}" , loc($"{locPrefix}default"))
-    }
-
-    
     getAwardUnitText = @() loc($"items/order/awardUnit/{this.awardUnit}")
 
     function getParameterDescription(paramName, paramValue, localizeStringValue, colorScheme) {

@@ -1,3 +1,5 @@
+from "%scripts/unlocks/battleTaskCardView.nut" import mkTaskCard
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/options/safeAreaMenu.nut" import is_low_width_screen
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/unlocks/unlocksConditions.nut" import isBitModeType, isNestedUnlockMode, getMainConditionListPrefix, getHeaderCondition
@@ -9,7 +11,7 @@ from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltip
 from "%scripts/money.nut" import Cost
 from "%scripts/unlocks/battleTasksState.nut" import getDifficultyTypeByTask, getBattleTaskById, getBattleTaskNameById, isBattleTask
 from "%scripts/unlocks/battleTasks.nut" import getProposedTasks, getGenerationIdInt, isBattleTaskDone, getShowAllTasks, canPlayerInteractWithDifficulty, canGetBattleTaskReward, getTaskStatus
-  , isBattleTaskActive, getTotalActiveTasksNum
+  , isBattleTaskActive, isBattleTaskNew, getTotalActiveTasksNum
 from "%scripts/time.nut" import TIME_MINUTE_IN_SECONDS
 from "%scripts/unlocks/battleTaskDifficulty.nut" import getDifficultyTypeByName
 from "%scripts/sqDagui/timer/timer.nut" import Timer
@@ -101,12 +103,14 @@ function setBattleTasksUpdateTimer(task, taskBlockObj, addParams = {}) {
 }
 
 function getRewardMarkUpConfig(task, config) {
-  let rewardMarkUp = {}
+  let rewardMarkUp = { itemViews = [] }
   let itemId = task?.userLogId
   if (itemId) {
     let item = findItemById(to_integer_safe(itemId, itemId, false))
-    if (item)
+    if (item) {
       rewardMarkUp.itemMarkUp <- item.getNameMarkup(task?.amount_trophies)
+      rewardMarkUp.itemViews.append(item.getNameView(task?.amount_trophies))
+    }
   }
 
   local reward = getUnlockRewardsText(config)
@@ -114,6 +118,7 @@ function getRewardMarkUpConfig(task, config) {
   let unlockReward = getUnlockReward(activeUnlocks.get()?[difficulty.userstatUnlockId])
   reward = reward != "" ? $"{reward}\n{unlockReward.rewardText}" : unlockReward.rewardText
   rewardMarkUp.itemMarkUp <- $"{rewardMarkUp?.itemMarkUp ?? ""}{unlockReward.itemMarkUp}"
+  rewardMarkUp.itemViews.extend(unlockReward.itemViews)
 
   if (difficulty == MEDIUM_TASK) {
     let specialTaskAward = getCurrentWarbond()?.getAwardByType(warBondAwardType[EWBAT_BATTLE_TASK])
@@ -237,7 +242,7 @@ function getStreaksListView(config) {
   return res
 }
 
-function getBattleTaskDesc(config = null, paramsCfg = {}) {
+function getBattleTaskDescView(config = null, paramsCfg = {}) {
   if (!config)
     return null
 
@@ -278,7 +283,7 @@ function getBattleTaskDesc(config = null, paramsCfg = {}) {
     ? (config.curVal.tofloat() / (config?.maxVal ?? 1) * 1000)
     : 0
 
-  let view = {
+  return {
     id = config.id
     taskDescription =  "\n".join(taskDescription, true)
     taskSpecialDescription = getRefreshTimeTextForTask(task)
@@ -291,14 +296,16 @@ function getBattleTaskDesc(config = null, paramsCfg = {}) {
     isPromo = isPromo
     isOnlyInfo = paramsCfg?.isOnlyInfo ?? false
   }
-
-  return handyman.renderCached("%gui/unlocks/battleTasksDescription.tpl", view)
 }
+
+let renderBattleTaskDesc = @(view) view == null ? null
+  : handyman.renderCached("%gui/unlocks/battleTasksDescription.tpl", view)
 
 function getBattleTaskView(config, paramsCfg = {}) {
   let isPromo = paramsCfg?.isPromo ?? false
   let isShortDescription = paramsCfg?.isShortDescription ?? false
   let isInteractive = paramsCfg?.isInteractive ?? true
+  let isOnlyInfo = paramsCfg?.isOnlyInfo ?? false
   let task = getBattleTaskById(config) || config?.originTask
   let isTaskBattleTask = isBattleTask(task)
   let isCanGetReward = canGetBattleTaskReward(task)
@@ -313,6 +320,7 @@ function getBattleTaskView(config, paramsCfg = {}) {
     ? (config.curVal.tofloat() / (config?.maxVal ?? 1) * 1000)
     : 0
   let taskStatus = getTaskStatus(task)
+  let descView = isTaskBattleTask || isUnlock ? getBattleTaskDescView(config, paramsCfg) : null
 
   return {
     id
@@ -322,9 +330,10 @@ function getBattleTaskView(config, paramsCfg = {}) {
       && (task?.image || config?.image)
     taskDifficultyImage = getBattleTaskDifficultyImage(task)
     taskHeaderCondition = headerCond ? loc("ui/parentheses/space", { text = headerCond }) : null
-    description = isTaskBattleTask || isUnlock ? getBattleTaskDesc(config, paramsCfg) : null
+    description = renderBattleTaskDesc(descView)
+    descView
     reward = isPromo ? null : getRewardMarkUpConfig(task, config)
-    newIconWidget = (isInteractive && isTaskBattleTask && !isBattleTaskActive(task))
+    newIconWidget = (isInteractive && isTaskBattleTask && !isBattleTaskActive(task) && (!isOnlyInfo || isBattleTaskNew(id)))
       ? newIconWidget.createLayout()
       : null
     canGetReward = isInteractive && isTaskBattleTask && isCanGetReward
@@ -332,7 +341,7 @@ function getBattleTaskView(config, paramsCfg = {}) {
     otherTasksNum = (task && isPromo) ? getTotalActiveTasksNum() : null
     isLowWidthScreen = isPromo ? is_low_width_screen() : null
     isPromo
-    isOnlyInfo = paramsCfg?.isOnlyInfo ?? false
+    isOnlyInfo
     needShowProgressValue = (taskStatus == null)
       && (config?.curVal != null) && (config.curVal >= 0)
       && (config?.maxVal != null) && (config.maxVal >= 0)
@@ -343,10 +352,18 @@ function getBattleTaskView(config, paramsCfg = {}) {
     getTooltipId = (isPromo || isShortDescription) && isTaskBattleTask
       ? @() getTooltipType("BATTLE_TASK").getTooltipId(id)
       : null
-    isShortDescription
-    shouldRefreshTimer = config?.shouldRefreshTimer ?? false
   }
 }
+
+function getBattleTaskTooltipView(id) {
+  let task = getBattleTaskById(id)
+  return task == null ? null : getBattleTaskView(mkUnlockConfigByBattleTask(task), { isOnlyInfo = true })
+}
+
+addTooltipCardView("BATTLE_TASK", function(id, _params, _update) {
+  let view = getBattleTaskTooltipView(id)
+  return view == null ? null : { view = mkTaskCard(view).__update({ image = null, isNew = view.newIconWidget != null }) }
+})
 
 addTooltipTypes({
   SPECIAL_TASK = {
@@ -383,12 +400,9 @@ addTooltipTypes({
       if (!checkObj(obj))
         return false
 
-      let battleTask = getBattleTaskById(id)
-      if (!battleTask)
+      let view = getBattleTaskTooltipView(id)
+      if (view == null)
         return false
-
-      let config = mkUnlockConfigByBattleTask(battleTask)
-      let view = getBattleTaskView(config, { isOnlyInfo = true })
       let data = handyman.renderCached("%gui/unlocks/battleTasksItem.tpl", { items = [view], isSmallText = true })
 
       let guiScene = obj.getScene()
@@ -400,11 +414,13 @@ addTooltipTypes({
 })
 
 return freeze({
+  getRefreshTimeTextForTask
   setBattleTasksUpdateTimer
   getBattleTaskDifficultyImage
   getBattleTaskView
   getBattleTaskUserLogText
   getBattleTaskUpdateDesc
   mkUnlockConfigByBattleTask
-  getBattleTaskDesc
+  getBattleTaskDescView
+  renderBattleTaskDesc
 })

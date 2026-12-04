@@ -5,6 +5,7 @@ from "%sqstd/string.nut" import tostring_r
 from "%darg/ui_imports.nut" import *
 from "%sqstd/ecs.nut" import *
 from "types" import String
+from "ecs.inspect" import get_comp_val, set_comp_val
 
 let entity_editor = require_optional("entity_editor")
 let rexFloat = regexp(@"(\+|-)?([0-9]+\.?[0-9]*|\.[0-9]+)([eE](\+|-)?[0-9]+)?")
@@ -195,7 +196,7 @@ function compValToString(v, max_cvstr_len = 80): string {
 }
 
 function isCompReadOnly(eid, comp_name){
-  local object = _dbg_get_comp_val_inspect(eid, comp_name)
+  local object = get_comp_val(eid, comp_name)
   return object?.isReadOnly() ?? false
 }
 
@@ -222,7 +223,7 @@ function valueAtPath(object, path) {
 
 
 function writeComponent(eid, comp_name, path, val): bool {
-  let comp = _dbg_get_comp_val_inspect(eid, comp_name)
+  let comp = get_comp_val(eid, comp_name)
   if (comp?.isReadOnly() ?? false)
     return false
   local object = val
@@ -239,7 +240,7 @@ function writeComponent(eid, comp_name, path, val): bool {
   local written = false
   try {
     
-    written = obsolete_dbg_set_comp_val(eid, comp_name, object) == true
+    written = set_comp_val(eid, comp_name, object) == true
   }
   catch (e) {
     logerr($"Failed to write component {comp_name} of {eid}, reason: {e}")

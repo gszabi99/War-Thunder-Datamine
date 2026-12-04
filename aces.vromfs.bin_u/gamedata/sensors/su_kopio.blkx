@@ -420,7 +420,7 @@
       "distance": {
         "presents": true,
         "minValue": 250.0,
-        "maxValue": 10000.0,
+        "maxValue": 15000.0,
         "width": 250.0
       },
       "dopplerSpeed": {
@@ -442,7 +442,7 @@
       "distance": {
         "presents": true,
         "minValue": 250.0,
-        "maxValue": 10000.0,
+        "maxValue": 15000.0,
         "width": 250.0
       },
       "dopplerSpeed": {
@@ -496,6 +496,26 @@
         "signalWidthMin": 2.5,
         "width": 0.0
       }
+    },
+    "hmdLock": {
+      "groundClutter": false,
+      "aircraftAsTarget": true,
+      "angularAccuracy": 0.05,
+      "distanceAccuracy": 15.0,
+      "mainBeamNotchWidth": 40.0,
+      "distance": {
+        "presents": true,
+        "minValue": 250.0,
+        "maxValue": 20000.0,
+        "width": 250.0
+      },
+      "dopplerSpeed": {
+        "presents": true,
+        "minValue": -2500.0,
+        "maxValue": 2500.0,
+        "signalWidthMin": 2.0,
+        "width": 24.0
+      }
     }
   },
   "scanPatternSets": {
@@ -538,7 +558,10 @@
       "range4": 25000.0
     },
     "acm": {
-      "range1": 10000.0
+      "range1": 15000.0
+    },
+    "hmd": {
+      "range1": 20000.0
     }
   },
   "fsms": {
@@ -740,8 +763,8 @@
           },
           "setDistGatePos": {
             "source": "constRange",
-            "pos": 9250.0,
-            "width": 18500.0
+            "pos": 7500.0,
+            "width": 15000.0
           },
           "setRelSpeedGatePos": {
             "source": "constRange",
@@ -1142,16 +1165,13 @@
           "resetScanPhase": {},
           "setDistGatePos": {
             "source": "constRange",
-            "pos": 5000.0,
-            "width": 10000.0
+            "pos": 10000.0,
+            "width": 20000.0
           },
           "setRelSpeedGatePos": {
             "source": "constRange",
             "pos": 0.0,
             "width": 3000.0
-          },
-          "setScopeRangeSet": {
-            "scopeRangeSet": "acm"
           },
           "setFsmActive": {
             "fsm": "helmetDesignation",
@@ -1161,10 +1181,13 @@
             "transiver": "mprf"
           },
           "setSignal": {
-            "signal": "acmLock"
+            "signal": "hmdLock"
           },
           "setModeName": {
             "name": "PD HMD"
+          },
+          "setScopeRangeSet": {
+            "scopeRangeSet": "hmd"
           }
         },
         "resetHmdStandbyMode": {
@@ -1186,8 +1209,8 @@
           "resetScanPhase": {},
           "setDistGatePos": {
             "source": "constRange",
-            "pos": 5000.0,
-            "width": 10000.0
+            "pos": 10000.0,
+            "width": 20000.0
           },
           "setRelSpeedGatePos": {
             "source": "constRange",
@@ -1204,17 +1227,17 @@
               "active": true
             }
           ],
-          "setScopeRangeSet": {
-            "scopeRangeSet": "acm"
-          },
           "setTransiver": {
             "transiver": "mprf"
           },
           "setSignal": {
-            "signal": "acmLock"
+            "signal": "hmdLock"
           },
           "setModeName": {
             "name": "PD HMD"
+          },
+          "setScopeRangeSet": {
+            "scopeRangeSet": "hmd"
           }
         },
         "resetHmdLockMode": {

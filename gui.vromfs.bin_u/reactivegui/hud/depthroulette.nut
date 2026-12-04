@@ -255,7 +255,7 @@ let mkDepthArrow = @(command, arrowColor) {
 }
 
 let arrowGap = {
-  size = flex()
+  size = FLEX
 }
 let wishLeftArrow = mkDepthArrow([VECTOR_POLY, 0, 0, 100, 50, 0, 100, 0, 0], GREEN_DEPTH_COLOR)
 let wishRightArrow = mkDepthArrow([VECTOR_POLY, 100, 0, 0, 50, 100, 100, 100, 0], GREEN_DEPTH_COLOR)
@@ -323,7 +323,7 @@ function scaleTicks() {
   return styleLine.__merge({
     watch = [scaleEndDepth, periscopeDepthCtrl]
     rendObj = ROBJ_VECTOR_CANVAS
-    size = flex()
+    size = FLEX
     lineWidth = hdpx(2)
     commands
   })
@@ -332,7 +332,7 @@ function scaleTicks() {
 
 let mkScaleLabel = @(depth, px, color) {
   pos = [0, depth * px - labelHeight * 0.5]
-  size = const [flex(), labelHeight]
+  size = const [FLEX, labelHeight]
   valign = ALIGN_CENTER
   halign = ALIGN_CENTER
   children = styleScaleText.__merge({ text = depth.tointeger().tostring(), color })
@@ -353,7 +353,7 @@ function scaleLabels() {
 
   return {
     watch = [scaleEndDepth, pxPerMeter]
-    size = flex()
+    size = FLEX
     children
   }
 }
@@ -373,7 +373,7 @@ function periscopeDepthInd() {
     : {
         watch
         pos = [0, periscopeDepthCtrl.get() * pxPerMeter.get() - rouletteIconSize + hdpxi(2)]
-        size = const [flex(), rouletteIconSize]
+        size = const [FLEX, rouletteIconSize]
         flow = FLOW_VERTICAL
         halign = ALIGN_CENTER
         children = [
@@ -393,7 +393,7 @@ let isNearWaterSurface = Computed(@() waterDist.get() < 2)
 let waterSurfaceInd = @() {
   watch = isNearWaterSurface
   pos = const [0, -rouletteIconSize - hdpxi(5)]
-  size = const [flex(), rouletteIconSize]
+  size = const [FLEX, rouletteIconSize]
   flow = FLOW_VERTICAL
   halign = ALIGN_CENTER
   children = [
@@ -445,7 +445,7 @@ function scaleWindow() {
   let maskImg = maskImage.get()
   return {
     watch = maskImage
-    size = const [windowWidth, flex()]
+    size = const [windowWidth, FLEX]
     rendObj = maskImg == null ? null : ROBJ_MASK
     image = maskImg
     children = scaleContent
@@ -562,7 +562,7 @@ function shipExSettingsUpd(blk_name) {
       levels.append({ depth = val.x, killProb = val.y })
   }
 
-  levels.sortby(@(a) a.depth)
+  levels.sortby("depth")
   depthLevels.set(freeze(levels))
 }
 

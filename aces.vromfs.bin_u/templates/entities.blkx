@@ -1230,6 +1230,10 @@
     ],
     "static_camera_view:tag": {}
   },
+  "wait_for_scene_entities": {
+    "_singleton": true,
+    "wait_for_scene_entities:tag": {}
+  },
   "game_objects": {
     "_singleton": true,
     "nonCreatableObj": true,
@@ -1585,6 +1589,7 @@
       "human",
       "unit_repair"
     ],
+    "hitpoints__fuseArmorEquivalent": 100000.0,
     "mods:list<t>": {
       "mod": "toolkit_ecs"
     },
@@ -1854,6 +1859,30 @@
       "effect__name": "location_snow_pieces_fall_cmps_fx"
     }
   },
+  "camera_snow_heavy_near_effect": {
+    "_use": "camera_snow_light_effect",
+    "_group": {
+      "_tags": "render",
+      "camera_effect__offset": [
+        0.0,
+        -2.0,
+        0.0
+      ],
+      "camera_effect__distance": 0.0
+    }
+  },
+  "camera_snow_heavy_far_effect": {
+    "_use": "camera_snow_light_effect",
+    "_group": {
+      "_tags": "render",
+      "camera_effect__offset": [
+        0.0,
+        -4.0,
+        0.0
+      ],
+      "camera_effect__distance": 8.0
+    }
+  },
   "target_for_ai": {
     "ai_target__noiseLevel": 0.0,
     "ai_target": {
@@ -1913,6 +1942,14 @@
         "medicalkit_ecs",
         "ship_smokescreen_ecs"
       ]
+    }
+  },
+  "unit_close_up_zoom": {
+    "_group": {
+      "_tags": "gameClient",
+      "unit__enableCloseUpZoom": false,
+      "unit__closeUpZoomRadiusSq": 122500.0,
+      "unit__closeUpZoomViewSize": 500.0
     }
   },
   "tank_sector_capturer": {
@@ -2957,6 +2994,7 @@
       0.0,
       0.0
     ],
+    "bullet_target__minEdgeX": -1000000.0,
     "demonstrated_shell:tag": {}
   },
   "bullet_target_hefrag_200mm_hole": {
@@ -3319,7 +3357,7 @@
             "he_5mm:object": {
               "targetTemplate": "bullet_target_he_5mm",
               "penetration": [
-                7.0,
+                5.0,
                 12.0
               ],
               "targetOffset": [
@@ -3949,12 +3987,12 @@
             "ap_50mm:object": {
               "targetTemplate": "bullet_target_ap_50mm",
               "penetration": [
-                40.0,
+                38.0,
                 60.0
               ],
               "calibers": [
                 0.037,
-                0.055
+                0.058
               ],
               "targetOffset": [
                 -0.5,
@@ -4896,5 +4934,484 @@
   "hangar_weaponry_menu": {
     "_singleton": true,
     "hangar__isInWeaponryMenu": false
+  },
+  "hud_screen_state": {
+    "_singleton": true,
+    "in_tactical_map": false,
+    "in_mp_stat_screen": false,
+    "hud:tag": {}
+  },
+  "expo_anchor_pedestal": {
+    "transform": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "expo_anchor_pedestal__radius": 20.0,
+    "expo_anchor_pedestal__sector": [
+      -70.0,
+      70.0
+    ],
+    "expo_anchor_pedestal__padding": 1.0,
+    "expo_anchor_pedestal__createdCnt": 0,
+    "expo_anchor_pedestal:tag": {},
+    "expo_anchor_pedestal__debugUnitList:list<t>": {}
+  },
+  "expo_anchor_pier": {
+    "transform": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "expo_anchor_pier__align": "",
+    "expo_anchor_pier__debugUnit": ""
+  },
+  "expo_anchor_pier_ship": {
+    "_use": "expo_anchor_pier",
+    "expo_anchor_pier_ship:tag": {}
+  },
+  "expo_anchor_pier_boat": {
+    "_use": "expo_anchor_pier",
+    "expo_anchor_pier_boat:tag": {}
+  },
+  "expo_anchor_pier_hydroplane": {
+    "_use": "expo_anchor_pier",
+    "expo_anchor_pier_hydroplane:tag": {}
+  },
+  "expo_unit_preview_place": {
+    "transform": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "expo_unit_preview_place__type": "",
+    "expo_unit_preview_place__zfar": 100.0,
+    "expo_unit_preview_place:tag": {}
+  },
+  "tv_billboard_camera": {
+    "tv_billboard_camera__aspect": 2.0,
+    "tv_billboard_camera__arcDuration": 5.0,
+    "tv_billboard_camera__distBias": 1.0,
+    "tv_billboard_camera__distScale": 2.0,
+    "tv_billboard_camera__fov": [
+      30.0,
+      60.0
+    ],
+    "tv_billboard_camera__staticYaw": 35.0,
+    "tv_billboard_camera__staticPitch": 12.0,
+    "tv_billboard_camera__staticFov": 40.0,
+    "tv_billboard_camera__staticMargin": 1.1,
+    "tv_billboard_camera__staticDuration": 10.0,
+    "tv_billboard_camera__inited": false,
+    "tv_billboard_camera__zfar": 100.0,
+    "tv_billboard_camera__onWater": false,
+    "tv_billboard_camera__arcsBeforeChangeModel": 3,
+    "tv_billboard_camera__arcsEnd": 0,
+    "tv_billboard_camera__pointIdx": 0,
+    "tv_billboard_camera__fadeOut": 1.0,
+    "_tracked": "tv_billboard_camera__fadeOut",
+    "tv_billboard_camera__modelEid:eid": {},
+    "tv_billboard_camera__pointTypeSeq:list<t>": {
+      "point": [
+        "air_or_tank",
+        "big_ship",
+        "air_or_tank",
+        "boat",
+        "air_or_tank",
+        "hydroplane"
+      ]
+    }
+  },
+  "stop_engines": {
+    "stop_engines:tag": {}
+  },
+  "unit_placing_shift": {
+    "unit_placing_shift__type": ""
+  },
+  "pink_cyclorama": {
+    "_use": "rendinst_replicated",
+    "ri_extra__name": "pink_cyclorama"
+  },
+  "grey_cyclorama": {
+    "_use": "rendinst_replicated",
+    "ri_extra__name": "grey_cyclorama"
+  },
+  "hangar_outlineable_clickable_dynmodel": {
+    "_use": "simple_dynmodel",
+    "simpleObject__bboxMax": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "simpleObject__bboxMin": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "hangar_outlineable_clickable_dynmodel__guiEvent": ""
+  },
+  "hangar_tv_billboard_with_light": {
+    "_use": "hangar_outlineable_clickable_dynmodel",
+    "hangar_tv_billboard_with_light__lightTempl": "tv_billboard_light",
+    "hangar_tv_billboard_with_light__lightTm": [
+      [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "hangar_tv_billboard_with_light__baseBrightness": -1.0,
+    "hangar_tv_billboard_with_light__light:eid": {}
+  },
+  "tv_billboard_light": {
+    "_use": "spot_light",
+    "light__nightly": false,
+    "light__brightness": 5.0,
+    "spot_light__inner_attenuation": 0.7,
+    "light__max_radius": 15.0,
+    "light__color": [
+      116,
+      172,
+      194,
+      250
+    ],
+    "spot_light__shadows": true,
+    "spot_light__cone_angle": 175.0,
+    "light__affect_volumes": false,
+    "light__radius_scale": 5.0,
+    "spot_light__shadow_cone_angle": 100.0,
+    "spot_light__shadow_near_far_planes": [
+      0.0,
+      0.0
+    ],
+    "spot_light__contact_shadows": false
+  },
+  "expo_model_lighting": {
+    "expo_model_lighting__lights:list<eid>": {},
+    "expo_model_lighting__templates:list<t>": {},
+    "expo_model_lighting__tms:list<m>": {}
+  },
+  "expo_model_lighting_plane": {
+    "_use": "expo_model_lighting",
+    "expo_model_lighting__templates:list<t>": {
+      "l1": "top_plane_expo_light",
+      "l2": "side_plane_expo_light",
+      "l3": "side_plane_expo_light"
+    },
+    "expo_model_lighting__tms:list<m>": {
+      "l1": [
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          0.0,
+          12.0,
+          0.0
+        ]
+      ],
+      "l2": [
+        [
+          0.0,
+          0.7071068,
+          -0.7071068
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.7071068,
+          -0.7071068
+        ],
+        [
+          0.0,
+          7.0,
+          7.0
+        ]
+      ],
+      "l3": [
+        [
+          0.0,
+          -0.7071068,
+          -0.7071068
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.7071068,
+          0.7071068
+        ],
+        [
+          0.0,
+          7.0,
+          -7.0
+        ]
+      ]
+    }
+  },
+  "expo_model_lighting_tank": {
+    "_use": "expo_model_lighting",
+    "expo_model_lighting__templates:list<t>": {
+      "l1": "top_tank_expo_light",
+      "l2": "side_tank_expo_light",
+      "l3": "side_tank_expo_light"
+    },
+    "expo_model_lighting__tms:list<m>": {
+      "l1": [
+        [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          0.0,
+          10.5,
+          0.0
+        ]
+      ],
+      "l2": [
+        [
+          0.0,
+          0.7071068,
+          -0.7071068
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.7071068,
+          -0.7071068
+        ],
+        [
+          0.0,
+          5.0,
+          5.0
+        ]
+      ],
+      "l3": [
+        [
+          0.0,
+          -0.7071068,
+          -0.7071068
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          -0.7071068,
+          0.7071068
+        ],
+        [
+          0.0,
+          5.0,
+          -5.0
+        ]
+      ]
+    }
+  },
+  "top_plane_expo_light": {
+    "_use": "base_spot_light",
+    "light__affect_volumes": false,
+    "light__max_radius": 30.0,
+    "spot_light__shadows": true,
+    "light__nightly": false,
+    "light__brightness": 400.0,
+    "light__radius_scale": 1.0,
+    "spot_light__inner_attenuation": 0.1,
+    "spot_light__shadow_cone_angle": 120.0,
+    "spot_light__contact_shadows": false,
+    "spot_light__dynamic_light": false,
+    "spot_light__cone_angle": 120.0,
+    "spot_light__dynamic_obj_shadows": true
+  },
+  "side_plane_expo_light": {
+    "_use": "base_spot_light",
+    "light__affect_volumes": false,
+    "light__max_radius": 12.0,
+    "spot_light__shadows": false,
+    "light__nightly": false,
+    "light__brightness": 150.0,
+    "light__radius_scale": 1.0,
+    "spot_light__inner_attenuation": 0.1,
+    "spot_light__shadow_cone_angle": 80.0,
+    "spot_light__contact_shadows": false,
+    "spot_light__dynamic_light": false,
+    "spot_light__cone_angle": 120.0,
+    "spot_light__dynamic_obj_shadows": false,
+    "shreddableInDarkZone": false
+  },
+  "top_tank_expo_light": {
+    "_use": "base_spot_light",
+    "light__affect_volumes": false,
+    "light__max_radius": 30.0,
+    "spot_light__shadows": true,
+    "light__nightly": false,
+    "light__brightness": 400.0,
+    "light__radius_scale": 1.0,
+    "spot_light__inner_attenuation": 0.1,
+    "spot_light__shadow_cone_angle": 80.0,
+    "spot_light__contact_shadows": false,
+    "spot_light__dynamic_light": false,
+    "spot_light__cone_angle": 80.0,
+    "spot_light__dynamic_obj_shadows": true
+  },
+  "side_tank_expo_light": {
+    "_use": "base_spot_light",
+    "light__affect_volumes": false,
+    "light__max_radius": 8.0,
+    "spot_light__shadows": false,
+    "light__nightly": false,
+    "light__brightness": 100.0,
+    "light__radius_scale": 1.0,
+    "spot_light__inner_attenuation": 0.1,
+    "spot_light__shadow_cone_angle": 60.0,
+    "spot_light__contact_shadows": false,
+    "spot_light__dynamic_light": false,
+    "spot_light__cone_angle": 100.0,
+    "spot_light__dynamic_obj_shadows": false,
+    "shreddableInDarkZone": false
+  },
+  "background_model_expo": {
+    "_use": "background_model_collidable",
+    "collres__res": "",
+    "background_model__expo_anchor:eid": {},
+    "collres": {}
+  },
+  "expo_model_tracer": {
+    "_singleton": true,
+    "expo_model_tracer__mapHover": false,
+    "expo_model_tracer__mapPointerInside": false,
+    "_tracked": [
+      "expo_model_tracer__outlineModel",
+      "expo_model_tracer__cardBbox"
+    ],
+    "expo_model_tracer__outlineModel:eid": {},
+    "expo_model_tracer__cardBbox:p2": {},
+    "expo_model_tracer__hoveredTeleport:eid": {}
+  },
+  "expo_teleport_point": {
+    "expo_teleport_point__radius": 4.0,
+    "transform": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ]
   }
 }

@@ -99,7 +99,7 @@ class TrophyMultiAward {
       if (skipUnconditional)
         return ""
 
-      let uTypes = (awardBlk % "type").map(function(t) { return colorize(this.goodsColor, loc($"multiAward/type/{t}")) }.bindenv(this))
+      let uTypes = awardBlk.getAllByName("type").map(function(t) { return colorize(this.goodsColor, loc($"multiAward/type/{t}")) }.bindenv(this))
       return this.listDiv.join(uTypes, true)
     }
 
@@ -116,7 +116,7 @@ class TrophyMultiAward {
       if (skipUnconditional)
         return ""
 
-      let uTypes = (awardBlk % "resourceType").map(function(t) { return colorize(this.goodsColor, loc($"multiAward/type/{t}")) }.bindenv(this))
+      let uTypes = awardBlk.getAllByName("resourceType").map(function(t) { return colorize(this.goodsColor, loc($"multiAward/type/{t}")) }.bindenv(this))
       return this.listDiv.join(uTypes, true)
     }
 
@@ -172,7 +172,7 @@ class TrophyMultiAward {
   }
 
   function _addCondCountries(awardBlk, condList) {
-    local countries = awardBlk % "country"
+    local countries = awardBlk.getAllByName("country")
     if (!countries.len())
       return
 
@@ -183,7 +183,7 @@ class TrophyMultiAward {
   }
 
   function _addCondRanks(awardBlk, condList) {
-    local ranks = awardBlk % "ranksRange"
+    local ranks = awardBlk.getAllByName("ranksRange")
     if (!ranks.len())
       return
 
@@ -205,7 +205,7 @@ class TrophyMultiAward {
   }
 
   function _addCondUnitClass(awardBlk, condList) {
-    local classes = processUnitTypeArray(awardBlk % "unitClass")
+    local classes = processUnitTypeArray(awardBlk.getAllByName("unitClass"))
     if (!classes.len())
       return
 
@@ -298,7 +298,7 @@ class TrophyMultiAward {
     if (!list.len())
       list = this.getSpareListFromOldUserlogFormat(spareBlk)
 
-    list.sortby(@(a) a.spare)
+    list.sortby("spare")
     foreach (data in list)
       resList.append(DataBlockAdapter(data))
   }
@@ -443,7 +443,7 @@ class TrophyMultiAward {
 
       if (awardType == "unlocks" || awardType == "resource") {
         let typesKey = (awardType == "resource") ?  "resourceType" : "type"
-        let uTypes = awardBlk % typesKey
+        let uTypes = awardBlk.getAllByName(typesKey)
         if (uTypes.len() == 1)
           awardType = uTypes[0]
         else if (uTypes.len() > 1) {
@@ -482,7 +482,7 @@ class TrophyMultiAward {
 
       if (awardType == "unlocks" || awardType == "resource") {
         let typesKey = (awardType == "resource") ?  "resourceType" : "type"
-        let uTypes = awardBlk % typesKey
+        let uTypes = awardBlk.getAllByName(typesKey)
         foreach (uType in uTypes)
           u.appendOnce(uType, res)
         continue

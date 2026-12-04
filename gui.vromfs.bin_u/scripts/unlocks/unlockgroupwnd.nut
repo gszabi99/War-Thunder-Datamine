@@ -1,37 +1,27 @@
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/unlocks/unlocksViewModule.nut" import fillUnlockBlock
+from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockBlockView
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+import "%appGlobals/unlocks/unlockGroupView.nut" as unlockGroupView
 from "%scripts/dagui_library.nut" import *
 
 class UnlockGroupWnd (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
-  sceneBlkName = "%gui/emptyFrame.blk"
+  sceneBlkName = "%gui/wndLib/dargModalWithGamercard.blk"
+  needVoiceChat = false
   title = ""
   unlocksList = null
+  view = null
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "unlockGroup" }]
 
   function initScreen() {
-    if (!this.unlocksList || this.unlocksList.len() == 0)
+    if ((this.unlocksList?.len() ?? 0) == 0)
       return this.goBack()
-
-    let fObj = this.scene.findObject("wnd_frame")
-    fObj["max-height"] = "1@maxWindowHeight"
-    fObj["max-width"] = "1@maxWindowWidth"
-    fObj["class"] = "wnd"
-    fObj.width = "fw"
-
-    let listObj = this.scene.findObject("wnd_content")
-    listObj.width = $"2(@unlockBlockWidth + @framePadding) + @scrollBarSize"
-    listObj["overflow-y"] = "auto"
-    listObj.flow = "h-flow"
-    listObj.scrollbarShortcuts = "yes"
-
-    let titleObj = this.scene.findObject("wnd_title")
-    titleObj.setValue(this.title)
-
-    this.fillPage()
+    this.view = { title = this.title, cards = this.unlocksList.map(@(cfg) getUnlockBlockView(cfg)) }
+    unlockGroupView.set(this.view)
   }
 
   function reinitScreen(params = {}) {
@@ -39,32 +29,13 @@ class UnlockGroupWnd (BaseGuiHandlerWT) {
     this.initScreen()
   }
 
-  function fillPage() {
-    let listObj = this.scene.findObject("wnd_content")
-
-    this.guiScene.setUpdatesEnabled(false, false)
-    this.guiScene.replaceContentFromText(listObj, "", 0, this)
-
-    for (local i = 0; i < this.unlocksList.len(); ++i)
-      this.addUnlock(this.unlocksList[i], listObj)
-
-    this.guiScene.setUpdatesEnabled(true, true)
-    move_mouse_on_child_by_value(listObj)
-  }
-
-  function addUnlock(unlock, listObj) {
-    let obj = this.guiScene.createElementByObject(listObj, "%gui/unlocks/unlockBlock.blk", "frameBlock_dark", this)
-    obj.width = "1@unlockBlockWidth"
-    obj["margin-bottom"] = "1@framePadding"
-    obj["margin-right"] = "1@framePadding"
-    fillUnlockBlock(obj, unlock)
+  function onDestroy() {
+    if (unlockGroupView.get() == this.view)
+      unlockGroupView.set(null)
   }
 }
 
 register_gui_handler("UnlockGroupWnd", UnlockGroupWnd)
+subscribeScreenActions("unlockGroup.action", UnlockGroupWnd, { close = whenNoModals(@(h, _) h.goBack()) })
 
-function showUnlocksGroupWnd(unlocksList, title) {
-  loadHandler(UnlockGroupWnd, { unlocksList, title })
-}
-
-return showUnlocksGroupWnd
+return @(unlocksList, title) loadHandler(UnlockGroupWnd, { unlocksList, title })

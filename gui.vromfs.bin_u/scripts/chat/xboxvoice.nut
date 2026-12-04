@@ -1,4 +1,4 @@
-from "%scripts/gdk/voice.nut" import subscribe_to_state_update, add_voice_chat_member, remove_voice_chat_member, update_voice_chat_member_friendship, is_voice_chat_member_muted
+from "%scripts/gdk/voice.nut" import subscribe_to_state_update, add_voice_chat_member, remove_voice_chat_member, restore_voice_chat_members, update_voice_chat_member_friendship, is_voice_chat_member_muted
 from "%scripts/user/externalIdsService.nut" import reqPlayerExternalIDsByUserId
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/contacts/contactsChecks.nut" import isPlayerInContacts, isPlayerInFriendsGroup
@@ -94,6 +94,13 @@ function on_contacts_group_update(params) {
 }
 
 
+function on_login_complete() {
+  if (is_gdk)
+    restore_voice_chat_members()
+}
+
+
+add_event_listener("LoginComplete", @(_) on_login_complete())
 add_event_listener("ContactsUpdated", @(_) on_contacts_update())
 add_event_listener("ContactsGroupUpdate", @(p) on_contacts_group_update(p))
 add_event_listener("UpdateExternalsIDs", @(p) on_external_ids_update(p))

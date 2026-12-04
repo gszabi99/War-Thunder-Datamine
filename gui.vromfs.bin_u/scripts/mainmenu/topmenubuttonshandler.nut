@@ -156,7 +156,7 @@ let TopMenuButtonsHandler = class (BaseGuiHandlerWT) {
       hover["height-end"] = menu.getSize()[1] + this.guiScene.calcString("@dropDownMenuBottomActivityGap", null)
     }
 
-    base.onHoverSizeMove(obj);
+    BaseGuiHandlerWT.onHoverSizeMove.call(this, obj);
   }
 
   function updateButtonsStatus() {

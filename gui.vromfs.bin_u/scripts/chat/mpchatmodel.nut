@@ -9,7 +9,7 @@ from "%scripts/user/usersReputation.nut" import getUserReputation, updateUserRep
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isPlayerDedicatedSpectator
 from "%scripts/chat/chatUtils.nut" import filterMessageText
 from "%scripts/squads/squadManager.nut" import g_squad_manager
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, add_event_listener
 from "%globalScripts/chatState.nut" import ReputationType
 from "eventbus" import eventbus_send
 from "chat" import set_chat_handler, CHAT_MODE_ALL, CHAT_MODE_PRIVATE, chat_set_mode
@@ -59,6 +59,24 @@ function clearMpChatLog() {
   broadcastEvent("MpChatLogUpdated")
 }
 
+
+
+let mkHudMessage = @(message) message.__merge({
+  fullName = message.sender == "" ? ""
+    : getPlayerFullName(getPlayerName(message.sender), message.clanTag)
+  isSquadMember = g_squad_manager.isInMySquadById(message.uid)
+  isSenderSpectator = isPlayerDedicatedSpectator(message.sender)
+  filteredText = message.isAutomatic ? message.text
+    : message.isBlocked && !message.isMyself ? loc("chat/blocked_message")
+    : (filterMessageText(message.text, message.isMyself) ?? message.text)
+})
+
+let resendHudLog = @(_) eventbus_send("mpChatReplace", { messages = getMpChatLog()
+  .map(@(message) mkHudMessage(message.__merge({ isBlocked = isPlayerNickInContacts(message.sender, EPL_BLOCKLIST) }))) })
+add_event_listener("ContactsBlockStatusUpdated", resendHudLog)
+
+add_event_listener("ContactsGroupUpdate", resendHudLog)
+
 function onIncomingMessageImpl(sender, msg, mode, automatic, complaints) {
   let player = get_mplayer_by_name(sender)
   let isMyself = sender == userName.get() || getRealName(sender) == userName.get()
@@ -88,15 +106,7 @@ function onIncomingMessageImpl(sender, msg, mode, automatic, complaints) {
 
   addMessageToLog(message)
   broadcastEvent("MpChatLogUpdated")
-  
-  
-  eventbus_send("mpChatPushMessage", message.__merge({
-    fullName = sender == "" ? ""
-      : getPlayerFullName(getPlayerName(sender), message.clanTag)
-    isSquadMember = g_squad_manager.isInMySquadById(userId)
-    isSenderSpectator = isPlayerDedicatedSpectator(sender)
-    filteredText = automatic ? msg : (filterMessageText(msg, isMyself) ?? msg)
-  }))
+  eventbus_send("mpChatPushMessage", mkHudMessage(message))
 }
 
 function onIncomingMessage(sender, msg, _enemy, mode, automatic, complaints = "0 0 0 0") {
@@ -141,7 +151,6 @@ function onModeChanged(modeId, _playerName) {
 
 function onInputChanged(str) {
   eventbus_send("mpChatInputChanged", { str })
-  broadcastEvent("MpChatInputChanged", { str = str })
 }
 
 function onModeSwitched() {

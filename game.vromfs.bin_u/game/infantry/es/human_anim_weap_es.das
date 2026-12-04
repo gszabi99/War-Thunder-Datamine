@@ -239,13 +239,15 @@ def human_anim_weap(info : ParallelUpdateFrameDelayed;
                            gun__recoilOriMultInAim : float3;
                            gun__rotationSpringMult : float3;
                            gun__visualRecoilMult : float = 1.0;
+                           gun__visualRecoilAdsMult : float = 1.0;
                            gun__visualBoltRecoilMult : float = 0.3)
     let massInertia = float3(gun__inertialMass, gun__inertialMass, gun__inertialMass)
     let rotInertia = gun__rotInertia * gun__inertialMass
     var invMoi = safeinv(rotInertia)
     let dtRate = 60. * info.dt 
     if boltActionProgress > 0.5 && prevVisualBoltActionProgress <= 0.5
-      human_weap__recoil = gun__recoilAmount * gun__visualRecoilMult * human_weap__curRecoilMult * gun__visualBoltRecoilMult
+      let visualRecoilMult = human_net_phys__aimPosition > 0.5 ? gun__visualRecoilMult * gun__visualRecoilAdsMult : gun__visualRecoilMult
+      human_weap__recoil = gun__recoilAmount * visualRecoilMult * human_weap__curRecoilMult * gun__visualBoltRecoilMult
     if human_weap__recoil > 0.f
       let invMass = safeinv(massInertia)
       let velRecoilMult = random_p3(gun__recoilOffsetMean, gun__recoilOffsetDeviation)

@@ -15,6 +15,7 @@ require daslib/strings_boost
 require daslib/ast_boost
 require daslib/strings_boost
 require daslib/lint_config
+require daslib/lint_fixups
 require math
 
 [lint_macro]
@@ -83,9 +84,8 @@ def private note_ref(var self : RefIndex; fn : Function?; raw_name : string) : v
     }
 }
 
-def private knows(self : RefIndex; fn : Function?; nm : string) : bool {
-    return key_exists(self.functions, fn) || key_exists(self.names, nm)
-}
+def private knows(self : RefIndex; fn : Function?; nm : string) : bool =>
+    key_exists(self.functions, fn) || key_exists(self.names, nm)
 
 def private note_type(var self : RefIndex; t : TypeDecl?; depth : int; skip : Structure const? = null) : void {
     return if (t == null || depth > 24)
@@ -125,7 +125,6 @@ def private note_type_names(var self : RefIndex; t : TypeDecl?; depth : int) : v
 def private lint022_calls_may_be_inlined(prog : ProgramPtr) : bool {
     return (prog.getOptimize
         && !(prog._options |> find_arg("disable_auto_inline") ?as tBool ?? prog.policies.disable_auto_inline)
-        && !(prog._options |> find_arg("no_aliasing") ?as tBool ?? prog.policies.no_aliasing)
         && (prog._options |> find_arg("auto_inline_functions") ?as tBool ?? prog.policies.auto_inline_functions))
 }
 
@@ -156,6 +155,13 @@ def private lint022_is_skipped(fn : Function?; mod : Module?) : bool {
         || fn.at.fileInfo == null || fn._module != mod)
 }
 
+
+
+struct private Lint004Use {
+    @do_not_delete v : Variable const?
+    fix : LintFix
+}
+
 struct private Lint023Candidate {
     @do_not_delete v : Variable const?
     stores : int
@@ -166,6 +172,8 @@ struct private Lint023Candidate {
 struct private Lint030Mention {
     slot : int
     @do_not_delete v : Variable const?
+    
+    in_block : bool
 }
 
 
@@ -174,6 +182,8 @@ struct private Lint030Write {
     slot : int
     @do_not_delete v : Variable const?
     callee : string
+    
+    in_block : bool
 }
 
 
@@ -192,9 +202,8 @@ struct private Lint030Frame {
 
 var private lint030_writers : table<string; bool>
 
-def private lint030_bare_var(e : Expression?) : Variable const? {
-    return e is ExprVar ? (e as ExprVar).variable : null
-}
+def private lint030_bare_var(e : Expression?) : Variable const? =>
+    e is ExprVar ? (e as ExprVar).variable : null
 
 
 
@@ -213,13 +222,11 @@ struct private Lint030ArgFrame {
 }
 
 
-def private lint030_assigns(op : string) : bool {
-    return op |> ends_with("=") && op != "==" && op != "!=" && op != "<=" && op != ">="
-}
+def private lint030_assigns(op : string) : bool =>
+    op |> ends_with("=") && op != "==" && op != "!=" && op != "<=" && op != ">="
 
-def private lint030_steps(op : string) : bool {
-    return op == "++" || op == "--" || op == "+++" || op == "---"
-}
+def private lint030_steps(op : string) : bool =>
+    op == "++" || op == "--" || op == "+++" || op == "---"
 
 
 
@@ -392,14 +399,7 @@ def private lint031_carrier(expr : Expression const?) : Expression const? {
     return null
 }
 
-
-def private lint031_root_name(fn : Function const?) : string {
-    var root = fn
-    while (root.fromGeneric != null) {
-        root = root.fromGeneric
-    }
-    return string(root.name)
-}
+def private lint031_root_name(fn : Function const?) : string => string(root_generic(fn).name)
 
 def private lint031_is_intptr(call : ExprCall const?) : bool {
     if (call.func == null || length(call.arguments) != 1) return false
@@ -533,9 +533,979 @@ def private lint031_slot_written(call : ExprCall const?; arg : ExpressionPtr) : 
     return false
 }
 
+
+def private lint_var_keyword_fix(at : LineInfo; drop : bool) : LintFix {
+    let ln = int(at.line)
+    let col = int(at.column)
+    let head = slice(lint_source_line(at, ln), 0, col)
+    let kw = strip_right(head)
+    let kw_col = length(kw) - 3
+    if (kw_col < 0 || length(head) == length(kw) || !ends_with(kw, "var")) return LintFix()
+    let before = kw_col > 0 ? slice(kw, kw_col - 1, kw_col) : " "
+    if (before != " " && before != "(" && before != ";") return LintFix()
+    return drop ? LintFix(line = ln, column = kw_col, last_line = ln, last_column = col, replacement = "") : LintFix(line = ln, column = kw_col, last_line = ln, last_column = kw_col + 3, replacement = "let")
+}
+
+
+def private lint_mutable_slot(t : TypeDecl const?) : bool {
+    if (t == null) return false
+    if (t.isPointer) return !t.flags.constant || t.firstType == null || !t.firstType.flags.constant
+    return !t.flags.constant && (t.isRef || t.isRefType)
+}
+
+
+def private lint_value_source(e : Expression const?) : Expression const? {
+    let inner = lint031_pointee_of(e, true)
+    return inner if (inner != null)
+    let carried = lint031_carrier(e)
+    return carried if (carried != null)
+    if (e is ExprSafeField) return (e as ExprSafeField).value
+    if (e is ExprSafeAt) return (e as ExprSafeAt).subexpr
+    if (e is ExprAsVariant) return (e as ExprAsVariant).value
+    if (e is ExprSafeAsVariant) return (e as ExprSafeAsVariant).value
+    return null if (!(e is ExprCall))
+    let call = e as ExprCall
+    let prop = call.func != null && (call.func.moreFlags.propertyFunction || call.func.moreFlags.isCustomProperty)
+    return prop && length(call.arguments) > 0 ? call.arguments[0] : null
+}
+
+def private lint_start(at : LineInfo) : int2 => int2(int(at.line), int(at.column))
+
+
+
+def private lint_written_args(call : ExprCall?) : array<string> {
+    var texts : array<string>
+    if (call.func == null) return <- texts
+    for (arg, k in call.arguments, count()) {
+        continue if (arg.genFlags.generated)
+        break if (lint_unwritten_arg(call, k))
+        let text = lint_expr_text(arg)
+        if (empty(text)) {
+            texts |> clear()
+            return <- texts
+        }
+        texts |> push(text)
+    }
+    return <- texts
+}
+
+
+
+def private lint001_fix(e : Expression?) : LintFix {
+    if (!lint_fills_lines(e, false) || lint_has_comment(lint_expr_text(e))) return LintFix()
+    return LintFix(line = int(e.at.line), column = 0, last_line = int(e.at.last_line) + 1,
+                   last_column = 0, replacement = "")
+}
+
+
+
+def private lint008_fix(expr : ExprOp3?) : LintFix {
+    if (expr.subexpr == null || !expr.subexpr.flags.noSideEffects) return LintFix()
+    return lint_replace_fix(expr, lint_expr_text(expr.left))
+}
+
+
+
+
+def private lint009_fix(expr : ExprIfThenElse?) : LintFix {
+    if (expr.cond == null || !expr.cond.flags.noSideEffects
+        || !(expr.if_true is ExprBlock)) return LintFix()
+    let blk = expr.if_true as ExprBlock
+    if (!lint_fills_lines(expr, false) || empty(blk.list)
+        || lint_has_comment(lint_expr_text(expr))) return LintFix()
+    var declares = false
+    for (s in blk.list) {
+        declares ||= s is ExprLet
+    }
+    let first_e = declares ? expr.if_true : blk.list[0]
+    let last_e = declares ? expr.if_true : blk.list |> back()
+    if (first_e.genFlags.generated || last_e.genFlags.generated) return LintFix()
+    var head = expr.at
+    head.last_line = first_e.at.line
+    head.last_column = first_e.at.column
+    var tail = expr.at
+    tail.line = last_e.at.last_line
+    tail.column = last_e.at.last_column
+    var edits <- [lint_fix(head, ""), lint_fix(tail, "")]
+    let indent = int(expr.at.column)
+    let body_indent = int(first_e.at.column)
+    if (!declares && first_e.at.line != expr.at.line) {
+        for (ln in range(int(first_e.at.line) + 1, int(last_e.at.last_line) + 1)) {
+            let line = lint_source_line(expr.at, ln)
+            continue if (empty(strip(line)))
+            return LintFix() if (lint_indent_of(line) < body_indent)
+            edits |> push(
+                          LintFix(line = ln, column = indent, last_line = ln,
+                                  last_column = body_indent, replacement = ""))
+        }
+    } elif (!declares && last_e.at.last_line != expr.at.line) {
+        return LintFix()
+    }
+    return lint_merge_fixes(expr.at, edits)
+}
+
+
+
+def private lint018_fix(narrow : ExprCall?; widen : string) : LintFix {
+    let inner = lint_expr_text(narrow.arguments[0])
+    return lint_replace_fix(narrow, empty(widen) || empty(inner) ? inner : "{widen}({inner})")
+}
+
+
+
+def private lint018_narrowed_from(arg : Expression const?; also_uint : bool) : Type {
+    return Type.none if (!(arg is ExprCall))
+    let scall = arg as ExprCall
+    return Type.none if (scall.name != "int" || length(scall.arguments) != 1
+        || scall.arguments[0]._type == null)
+    let bt = scall.arguments[0]._type.baseType
+    let narrows = bt == Type.tInt64 || bt == Type.tUInt64 || (also_uint && bt == Type.tUInt)
+    return narrows ? bt : Type.none
+}
+
+typedef private Lint018Slots = tuple<first : int; second : int; isMem : bool>
+
+
+
+
+def private lint018_size_slots(call : ExprCall const?) : Lint018Slots {
+    let fname = string(call.func != null && call.func.fromGeneric != null
+        ? call.func.fromGeneric.name
+        : call.name)
+    let nargs = length(call.arguments)
+    if ((fname == "memcpy" || fname == "memmove" || fname == "memcmp") && nargs == 3) {
+        return (first = 2, second = -1, isMem = true)
+    }
+    let none = (first = -1, second = -1, isMem = false)
+    return none if (nargs < 2 || call.arguments[0]._type == null)
+    let bt = call.arguments[0]._type.baseType
+    if (bt == Type.tArray) {
+        let sized = (fname == "resize" || fname == "resize_no_init" || fname == "reserve"
+            || fname == "ensure_capacity" || fname == "scratch_reserve"
+            || fname == "scratch_ensure_capacity" || fname == "scratch_resize")
+        if ((nargs == 2 && (sized || fname == "erase")) || fname == "resize_and_init") {
+            return (first = 1, second = -1, isMem = false)
+        }
+        if (nargs == 3 && fname == "erase") return (first = 1, second = 2, isMem = false)
+    } elif (bt == Type.tTable && nargs == 2 && fname == "reserve") {
+        return (first = 1, second = -1, isMem = false)
+    }
+    return (first = -1, second = -1, isMem = false)
+}
+
+
+struct private Lint018ParamUse {
+    reads : int
+    size_reads : int
+}
+
+
+
+
+var private lint018_param_uses : table<string; Lint018ParamUse>
+
+
+
+def private lint018_passed_var(e : Expression const?) : Variable const? {
+    var expr = e
+    while (expr != null) {
+        if (expr is ExprVar) return (expr as ExprVar).variable
+        if (expr is ExprRef2Value) {
+            expr = (expr as ExprRef2Value).subexpr
+        } elif (expr is ExprCall) {
+            let c = expr as ExprCall
+            return null if (length(c.arguments) != 1 || !(c.name == "int" || c.name == "int64"
+                || c.name == "uint" || c.name == "uint64"))
+            expr = c.arguments[0]
+        } else {
+            return null
+        }
+    }
+    return null
+}
+
+
+
+
+class private Lint018ParamScan : AstVisitor {
+    @do_not_delete param : Variable const?
+    use : Lint018ParamUse
+    def override preVisitExprVar(expr : ExprVar?) : void {
+        if (lint018_passed_var(expr) == param) {
+            use.reads++
+        }
+    }
+    def override preVisitExprCall(expr : ExprCall?) : void {
+        let slots = lint018_size_slots(expr)
+        for (a, i in expr.arguments, count()) {
+            continue if (lint018_passed_var(a) != param)
+            if (i == slots.first || i == slots.second
+                    || lint018_param_use(expr.func, i).size_reads > 0) {
+                use.size_reads++
+            }
+        }
+    }
+}
+
+def private lint018_param_use(fn : Function const?; k : int) : Lint018ParamUse {
+    return Lint018ParamUse() if (fn == null || fn.flags.builtIn || fn.body == null
+        || k >= length(fn.arguments))
+    let key = "{fn.getMangledNameHash}#{k}"
+    if (key_exists(lint018_param_uses, key)) {
+        return lint018_param_uses?[key] ?? Lint018ParamUse()
+    }
+    lint018_param_uses[key] = Lint018ParamUse()
+    var scan = new Lint018ParamScan()
+    scan.param = fn.arguments[k]
+    make_visitor(*scan) $(adapter) {
+        visit(fn.body, adapter)
+    }
+    let use = scan.use
+    unsafe {
+        delete scan
+    }
+    lint018_param_uses[key] = use
+    return use
+}
+
+def private lint018_is_int64_twin(root, cand : Function const?; k : int) : bool {
+    return false if (cand == root || cand.name != root.name
+        || length(cand.arguments) != length(root.arguments))
+    for (a, b, i in root.arguments, cand.arguments, count()) {
+        return false if (a._type == null || b._type == null)
+        if (i == k) {
+            return false if (b._type.baseType != Type.tInt64)
+        } elif (describe(a._type) != describe(b._type)) {
+            return false
+        }
+    }
+    return true
+}
+
+def private lint018_has_int64_twin(root : Function const?; k : int) : bool {
+    return false if (root._module == null || root.arguments[k]._type == null
+        || root.arguments[k]._type.baseType != Type.tInt)
+    var found = false
+    let name = string(root.name)
+    for_each_function(root._module, name) $(fn) {
+        found = found || lint018_is_int64_twin(root, fn, k)
+    }
+    for_each_generic(root._module, name) $(fn) {
+        found = found || lint018_is_int64_twin(root, fn, k)
+    }
+    return found
+}
+
+def private lint018_option_takes(declared : TypeDecl const?; wide : Type) : bool {
+    for (alt in declared.argTypes) {
+        return true if (alt != null && alt.baseType == wide)
+    }
+    return false
+}
+
+
+
+def private lint020_fix(call : ExprCall?; twin, narrow : string; wide : Type) : LintFix {
+    var args : array<string>
+    for (a in call.arguments) {
+        return LintFix() if (!(a is ExprCall))
+        let c = a as ExprCall
+        return LintFix() if (c.name != narrow || length(c.arguments) != 1
+                             || c.arguments[0]._type == null
+            || c.arguments[0]._type.baseType != wide)
+        let text = lint_expr_text(c.arguments[0])
+        return LintFix() if (empty(text))
+        args |> push(text)
+    }
+    return lint_call_fix(call, twin, args)
+}
+
+
+
+
+def private lint022_struct_close(at : LineInfo; member_lines : array<int>) : int {
+    var last = 0
+    for (ln in member_lines) {
+        last = max(last, ln)
+    }
+    return last > 0 && strip(lint_source_line(at, last + 1)) == "\}" ? last + 1 : 0
+}
+
+
+
+
+def private lint022_fix(at : LineInfo; keyword : string; close : int) : LintFix {
+    let first = int(at.line)
+    let head = lint_source_line(at, first)
+    if (close < first || !starts_with(strip_left(head), "{keyword} ")
+        || lint_has_comment(head)) return LintFix()
+    var top = first
+    while (top > 1 && starts_with(strip(lint_source_line(at, top - 1)), "//!")) {
+        top--
+    }
+    let above = top > 1 ? strip(lint_source_line(at, top - 1)) : ""
+    if (starts_with(above, "//") || starts_with(above, "[")) return LintFix()
+    var next_exists = false
+    get_file_source_line(at.fileInfo, uint(close + 1)) $(_line) {
+        next_exists = true
+    }
+    let drop_blank = empty(above) && next_exists && empty(strip(lint_source_line(at, close + 1)))
+    return LintFix(line = top, column = 0, last_line = close + (drop_blank ? 2 : 1),
+                   last_column = 0, replacement = "")
+}
+
+
+
+
+struct private Lint034Container {
+    key : string
+    field : string
+    @do_not_delete root : Variable const?
+    @do_not_delete owner : Structure const?
+}
+
+
+
+
+struct private Lint034Event {
+    container : Lint034Container
+    fills : bool
+    slot : string
+    filled_by : string
+    @do_not_delete site : Expression const?
+}
+
+
+
+
+struct private Lint034State {
+    reached : bool
+    filled : array<Lint034Event>
+    emptied : array<Lint034Container>
+}
+
+struct private Lint034Flow {
+    now : Lint034State
+    loop_jumps : Lint034State
+    exits : Lint034State
+    stale : array<Lint034Event>
+    @do_not_delete finals : array<ExprBlock?>
+}
+
+
+
+
+struct private Lint034Summary {
+    stale : array<Lint034Event>
+    emptied : array<Lint034Container>
+}
+
+var private lint034_summary_memo : table<uint64; Lint034Summary>
+var private lint034_touches_memo : table<uint64; bool>
+var private lint034_reaches_memo : table<uint64; bool>
+var private lint034_home_module : uint64
+
+def private lint034_holds_pointer(t : TypeDecl const?; depth : int) : bool {
+    return false if (t == null || depth > 8)
+    let bt = t.baseType
+    return !t.flags.smartPtr if (bt == Type.tPointer)
+    if (bt == Type.tArray || bt == Type.tFixedArray) {
+        return lint034_holds_pointer(t.firstType, depth + 1)
+    }
+    if (bt == Type.tTable) {
+        return (lint034_holds_pointer(t.firstType, depth + 1)
+            || lint034_holds_pointer(t.secondType, depth + 1))
+    }
+    if (bt == Type.tStructure && t.structType != null) {
+        for (fld in t.structType.fields) {
+            return true if (lint034_holds_pointer(fld._type, depth + 1))
+        }
+    } elif (bt == Type.tTuple || bt == Type.tVariant) {
+        for (arg in t.argTypes) {
+            return true if (lint034_holds_pointer(arg, depth + 1))
+        }
+    }
+    return false
+}
+
+def private lint034_type_reaches_scratch(t : TypeDecl const?; depth : int) : bool {
+    
+    
+    return false if (t == null || depth > 8)
+    let bt = t.baseType
+    if (bt == Type.tPointer || bt == Type.tArray || bt == Type.tFixedArray) {
+        return lint034_type_reaches_scratch(t.firstType, depth + 1)
+    }
+    return lint034_type_reaches_scratch(t.secondType, depth + 1) if (bt == Type.tTable)
+    return false if (bt != Type.tStructure || t.structType == null)
+    for (fld in t.structType.fields) {
+        let slot = (lint_has_annotation(fld.annotation, "scratch")
+            && lint034_holds_pointer(fld._type, 0))
+        return true if (slot || lint034_type_reaches_scratch(fld._type, depth + 1))
+    }
+    return false
+}
+
+def private lint034_reaches_scratch(v : Variable const?) : bool {
+    return false if (v == null)
+    let key = intptr(v)
+    return lint034_reaches_memo?[key] ?? false if (key_exists(lint034_reaches_memo, key))
+    let slot = lint_has_annotation(v.annotation, "scratch") && lint034_holds_pointer(v._type, 0)
+    let reaches = slot || lint034_type_reaches_scratch(v._type, 0)
+    lint034_reaches_memo[key] = reaches
+    return reaches
+}
+
+def private lint034_names_scratch_global(expr : ExprVar const?) : bool {
+    
+    
+    return (!expr.varFlags.local && !expr.varFlags.argument && !expr.varFlags._block
+        && lint034_reaches_scratch(expr.variable))
+}
+
+def private lint034_declaring(st : Structure const?; name : string) : Structure const? {
+    
+    var at = st
+    while (at != null && at.parent != null) {
+        var inherited = false
+        for (fld in at.parent.fields) {
+            inherited ||= fld.name == name
+        }
+        break if (!inherited)
+        at = at.parent
+    }
+    return at
+}
+
+def private lint034_field_owner(f : ExprField const?) : Structure const? {
+    
+    let vt = f.value._type
+    return null if (vt == null)
+    let pointee = vt.baseType == Type.tPointer && vt.firstType != null
+    let st = pointee ? vt.firstType.structType : vt.structType
+    return lint034_declaring(st, "{f.name}")
+}
+
+def private lint034_container(expr : Expression const?; annotated_only : bool;
+                              mark : string) : Lint034Container {
+    
+    
+    
+    var dest : Lint034Container
+    var e = expr
+    var annotated = false
+    while (e != null) {
+        if (e is ExprField) {
+            let f = e as ExprField
+            let marked = f.field != null && lint_has_annotation(f.field.annotation, mark)
+            if (!annotated && marked) {
+                annotated = true
+                dest.field = ".{f.name}"
+                dest.owner = lint034_field_owner(f)
+            }
+            e = f.value
+        } elif (e is ExprVar) {
+            let ev = e as ExprVar
+            let v = ev.variable
+            return dest if (v == null || ev.varFlags._block || ev.varFlags.thisBlock)
+            annotated ||= lint_has_annotation(v.annotation, mark)
+            if (ev.varFlags.local) {
+                let source = v.init != null ? v.init : v.loop_source
+                return dest if (v._type == null || !v._type.flags.ref || source == null)
+                e = source
+            } else {
+                return dest if (annotated_only && !annotated)
+                dest.root = v
+                dest.key = "{v.name}{dest.field}"
+                return dest
+            }
+        } else {
+            e = lint_value_source(e)
+        }
+    }
+    return dest
+}
+
+class private Lint034BorrowScan : AstVisitor {
+    found : bool = false
+    call_depth : int = 0
+    def override preVisitExprCall(_expr : ExprCall?) : void {
+        call_depth++
+    }
+    def override visitExprCall(var expr : ExprCall?) : ExpressionPtr {
+        call_depth--
+        return expr
+    }
+    def override preVisitExprVar(expr : ExprVar?) : void {
+        let v = expr.variable
+        return if (found || call_depth > 0 || v == null || !lint034_holds_pointer(v._type, 0))
+        if (expr.varFlags.local) {
+            found = !(v.init != null && (v.init is ExprNew || v.init is ExprAscend))
+        } else {
+            found = expr.varFlags.argument || expr.varFlags._block
+        }
+    }
+}
+
+def private lint034_borrows(var value : Expression?) : bool {
+    
+    
+    return false if (value == null || !lint034_holds_pointer(value._type, 0))
+    var scan = new Lint034BorrowScan()
+    make_visitor(*scan) $(adapter) {
+        visit(value, adapter)
+    }
+    let found = scan.found
+    unsafe {
+        delete scan
+    }
+    return found
+}
+
+def private lint034_is_fill(origin : string) : bool {
+    return (origin == "push" || origin == "push_clone" || origin == "emplace"
+            || origin == "push_from" || origin == "push_clone_from"
+            || origin == "emplace_from" || origin == "insert" || origin == "insert_clone")
+}
+
+def private lint034_is_empty(call : ExprCall?; origin : string) : bool {
+    
+    return true if (origin == "clear" || origin == "finalize")
+    return (origin == "resize" && length(call.arguments) == 2
+        && call.arguments[1] is ExprConstInt && (call.arguments[1] as ExprConstInt).value == 0)
+}
+
+class private Lint034Events : AstVisitor {
+    events : array<Lint034Event>
+    def note_fill(container : Lint034Container; slot, filled_by : string;
+                  site : Expression const?) : void {
+        events |> push(Lint034Event(container = container, fills = true, slot = slot,
+            filled_by = filled_by, site = site))
+    }
+    def note_empty(container : Lint034Container; slot : string; site : Expression const?) : void {
+        events |> push(Lint034Event(container = container, fills = false, slot = slot, site = site))
+    }
+    def note_store(var left, right, site : Expression?) : void {
+        let dest = lint034_container(left, true, "scratch")
+        return if (dest.root == null || !lint034_holds_pointer(left._type, 0))
+        if (right is ExprConstPtr) {
+            note_empty(dest, describe(left), site)
+        } elif (lint034_borrows(right)) {
+            note_fill(dest, describe(left), "", site)
+        }
+    }
+    def callee_container(var expr : ExprCall?; theirs : Lint034Container) : Lint034Container {
+        
+        
+        
+        let arg = lint034_arg_index(expr.func, theirs.root)
+        return theirs if (arg < 0)
+        var mine : Lint034Container
+        return mine if (arg >= length(expr.arguments))
+        mine = lint034_container(expr.arguments[arg], empty(theirs.field), "scratch")
+        if (mine.root != null && !empty(theirs.field)) {
+            mine.field = theirs.field
+            mine.key = "{mine.root.name}{theirs.field}"
+        }
+        return mine
+    }
+    def note_call_summary(var expr : ExprCall?) : void {
+        var reaches = lint034_touches(expr.func)
+        for (p in expr.func.arguments) {
+            reaches ||= lint034_reaches_scratch(p)
+        }
+        return if (!reaches)
+        var summary = lint034_summary_of(expr.func)
+        for (theirs in summary.emptied) {
+            let mine = callee_container(expr, theirs)
+            note_empty(mine, "", expr) if (mine.root != null)
+        }
+        for (stale in summary.stale) {
+            let mine = callee_container(expr, stale.container)
+            note_fill(mine, stale.slot, "{expr.func.name}", expr) if (mine.root != null)
+        }
+    }
+    def override preVisitExprCall(var expr : ExprCall?) : void {
+        return if (expr.func == null)
+        let origin = string(root_generic(expr.func).name)
+        let empties = lint034_is_empty(expr, origin)
+        if (empty(expr.arguments) || (!empties && !lint034_is_fill(origin))) {
+            note_call_summary(expr) if (!expr.func.flags.builtIn && expr.func.body != null)
+            return
+        }
+        let dest = lint034_container(expr.arguments[0], true, "scratch")
+        return if (dest.root == null)
+        if (empties) {
+            note_empty(dest, "", expr)
+            return
+        }
+        for (i in range(1, length(expr.arguments))) {
+            if (lint034_borrows(expr.arguments[i])) {
+                note_fill(dest, "", "", expr)
+                return
+            }
+        }
+    }
+    def override preVisitExprCopy(var expr : ExprCopy?) : void {
+        note_store(expr.left, expr.right, expr)
+    }
+    def override preVisitExprMove(var expr : ExprMove?) : void {
+        note_store(expr.left, expr.right, expr)
+    }
+}
+
+def private lint034_events(var e : Expression?) : array<Lint034Event> {
+    var scan = new Lint034Events()
+    make_visitor(*scan) $(adapter) {
+        visit(e, adapter)
+    }
+    var events <- scan.events
+    unsafe {
+        delete scan
+    }
+    return <- events
+}
+
+def private lint034_filled_at(state : Lint034State; key, slot : string) : int {
+    
+    
+    for (ev, i in state.filled, count()) {
+        return i if (ev.container.key == key && (slot == "*" || ev.slot == slot))
+    }
+    return -1
+}
+
+def private lint034_emptied_at(emptied : array<Lint034Container>; key : string) : int {
+    for (c, i in emptied, count()) {
+        return i if (c.key == key)
+    }
+    return -1
+}
+
+def private lint034_join(var into : Lint034State; from : Lint034State) : void {
+    
+    
+    return if (!from.reached)
+    if (!into.reached) {
+        into := from
+        return
+    }
+    for (ev in from.filled) {
+        into.filled |> push(ev) if (lint034_filled_at(into, ev.container.key, ev.slot) < 0)
+    }
+    var both <- [for (c in into.emptied); c; where lint034_emptied_at(from.emptied, c.key) >= 0]
+    into.emptied <- both
+}
+
+def private lint034_apply(var flow : Lint034Flow; var e : Expression?) : void {
+    return if (e == null)
+    for (ev in lint034_events(e)) {
+        let key = ev.container.key
+        if (ev.fills) {
+            flow.now.filled |> push(ev) if (lint034_filled_at(flow.now, key, ev.slot) < 0)
+            let was_emptied = lint034_emptied_at(flow.now.emptied, key)
+            flow.now.emptied |> erase(was_emptied) if (was_emptied >= 0)
+        } elif (!empty(ev.slot)) {
+            let stored = lint034_filled_at(flow.now, key, ev.slot)
+            flow.now.filled |> erase(stored) if (stored >= 0)
+        } else {
+            var stored = lint034_filled_at(flow.now, key, "*")
+            while (stored >= 0) {
+                flow.now.filled |> erase(stored)
+                stored = lint034_filled_at(flow.now, key, "*")
+            }
+            let known = lint034_emptied_at(flow.now.emptied, key) >= 0
+            flow.now.emptied |> push(ev.container) if (!known)
+        }
+    }
+}
+
+def private lint034_exit(var flow : Lint034Flow) : void {
+    
+    
+    var after <- flow.now
+    flow.now := after
+    var finals <- flow.finals
+    for (i in range(length(finals))) {
+        var blk = finals[length(finals) - 1 - i]
+        for (s in blk.finalList) {
+            lint034_flow(flow, s)
+        }
+    }
+    for (ev in flow.now.filled) {
+        var seen = false
+        for (st in flow.stale) {
+            seen ||= st.container.key == ev.container.key
+        }
+        flow.stale |> push(ev) if (!seen)
+    }
+    lint034_join(flow.exits, flow.now)
+    flow.finals <- finals
+    flow.now <- after
+    flow.now.reached = false
+}
+
+def private lint034_flow_block(var flow : Lint034Flow; var blk : ExprBlock?) : void {
+    let has_final = !empty(blk.finalList)
+    flow.finals |> push(blk) if (has_final)
+    for (s in blk.list) {
+        lint034_flow(flow, s)
+    }
+    flow.finals |> pop() if (has_final)
+    for (s in blk.finalList) {
+        lint034_flow(flow, s)
+    }
+}
+
+def private lint034_flow_if(var flow : Lint034Flow; var ite : ExprIfThenElse?) : void {
+    lint034_apply(flow, ite.cond)
+    let entry := flow.now
+    lint034_flow(flow, ite.if_true)
+    let after_true <- flow.now
+    flow.now := entry
+    lint034_flow(flow, ite.if_false)
+    lint034_join(flow.now, after_true)
+}
+
+def private lint034_flow_loop(var flow : Lint034Flow; var body : Expression?) : void {
+    let entry := flow.now
+    var outer <- flow.loop_jumps
+    
+    for (_round in range(2)) {
+        lint034_flow(flow, body)
+        lint034_join(flow.now, entry)
+        lint034_join(flow.now, flow.loop_jumps)
+    }
+    flow.loop_jumps <- outer
+}
+
+def private lint034_flow_try(var flow : Lint034Flow; var tc : ExprTryCatch?) : void {
+    let entry := flow.now
+    lint034_flow(flow, tc.try_block)
+    lint034_join(flow.now, entry)
+    let after_try := flow.now
+    lint034_flow(flow, tc.catch_block)
+    lint034_join(flow.now, after_try)
+}
+
+def private lint034_flow(var flow : Lint034Flow; var e : Expression?) : void {
+    
+    
+    return if (e == null || !flow.now.reached)
+    if (e is ExprBlock) {
+        lint034_flow_block(flow, e as ExprBlock)
+    } elif (e is ExprIfThenElse) {
+        lint034_flow_if(flow, e as ExprIfThenElse)
+    } elif (e is ExprWith) {
+        lint034_flow(flow, (e as ExprWith).body)
+    } elif (e is ExprUnsafe) {
+        lint034_flow(flow, (e as ExprUnsafe).body)
+    } elif (e is ExprFor) {
+        var loop = e as ExprFor
+        for (s in loop.sources) {
+            lint034_apply(flow, s)
+        }
+        lint034_flow_loop(flow, loop.body)
+    } elif (e is ExprWhile) {
+        var loop = e as ExprWhile
+        lint034_apply(flow, loop.cond)
+        lint034_flow_loop(flow, loop.body)
+    } elif (e is ExprTryCatch) {
+        lint034_flow_try(flow, e as ExprTryCatch)
+    } elif (e is ExprReturn) {
+        lint034_apply(flow, (e as ExprReturn).subexpr)
+        lint034_exit(flow)
+    } elif (e is ExprBreak || e is ExprContinue) {
+        lint034_join(flow.loop_jumps, flow.now)
+        flow.now.reached = false
+    } else {
+        lint034_apply(flow, e)
+    }
+}
+
+def private lint034_arg_index(fn : Function const?; v : Variable const?) : int {
+    for (p, i in fn.arguments, count()) {
+        return i if (intptr(p) == intptr(v))
+    }
+    return -1
+}
+
+def private lint034_summarize(var fn : Function?) : Lint034Summary {
+    var flow : Lint034Flow
+    flow.now.reached = true
+    lint034_flow(flow, fn.body)
+    lint034_exit(flow) if (flow.now.reached)
+    return <- Lint034Summary(stale <- flow.stale, emptied <- flow.exits.emptied)
+}
+
+def private lint034_passes_to_caller(fn : Function const?; stale : Lint034Event) : bool {
+    
+    
+    return lint034_arg_index(fn, stale.container.root) >= 0 || fn.flags.privateFunction
+}
+
+def private lint034_summary_of(var fn : Function?) : Lint034Summary {
+    
+    
+    var for_callers : Lint034Summary
+    return <- for_callers if (fn == null || fn.body == null)
+    let key = fn.getMangledNameHash
+    if (key_exists(lint034_summary_memo, key)) {
+        for_callers := lint034_summary_memo[key]
+        return <- for_callers
+    }
+    lint034_summary_memo[key] <- for_callers
+    var full = lint034_summarize(fn)
+    for_callers.emptied <- full.emptied
+    for (stale in full.stale) {
+        for_callers.stale |> push(stale) if (lint034_passes_to_caller(fn, stale))
+    }
+    lint034_summary_memo[key] := for_callers
+    return <- for_callers
+}
+
+class private Lint034TouchScan : AstVisitor {
+    found : bool = false
+    def override preVisitExprVar(expr : ExprVar?) : void {
+        found ||= lint034_names_scratch_global(expr)
+    }
+    def override preVisitExprCall(expr : ExprCall?) : void {
+        found ||= lint034_touches(expr.func)
+    }
+}
+
+def private lint034_touches(fn : Function const?) : bool {
+    
+    
+    return false if (fn == null || fn.body == null || fn.flags.builtIn
+        || intptr(fn._module) != lint034_home_module)
+    let key = fn.getMangledNameHash
+    return lint034_touches_memo?[key] ?? false if (key_exists(lint034_touches_memo, key))
+    lint034_touches_memo[key] = false
+    var scan = new Lint034TouchScan()
+    make_visitor(*scan) $(adapter) {
+        visit(fn.body, adapter)
+    }
+    let found = scan.found
+    unsafe {
+        delete scan
+    }
+    lint034_touches_memo[key] = found
+    return found
+}
+
+def private lint035_field_key(st : Structure const?; name : string) : string =>
+    "{intptr(st)}.{name}"
+
+def private lint035_each_pool(mod : Module?;
+                              blk : block<(what, key : string; at : LineInfo) : void>) {
+    
+    
+    for_each_structure(mod) $(st) {
+        for (fld in st.fields) {
+            continue if (!lint_has_annotation(fld.annotation, "pool")
+                || !lint034_holds_pointer(fld._type, 0)
+                || intptr(lint034_declaring(st, "{fld.name}")) != intptr(st))
+            invoke(blk, "{st.name}.{fld.name}", lint035_field_key(st, "{fld.name}"), fld.at)
+        }
+    }
+    for_each_global(mod) $(v) {
+        return if (!lint_has_annotation(v.annotation, "pool") || !lint034_holds_pointer(v._type, 0))
+        invoke(blk, "{v.name}", "{intptr(v)}", v.at)
+    }
+}
+
+def private lint035_is_field(st : Structure const?; name : string; t : TypeDecl?) : bool {
+    
+    
+    for (fld in st.fields) {
+        return is_same_type(fld._type, t, false, false, false, false) if (fld.name == name)
+    }
+    return false
+}
+
+
+
+
+class private Lint035DrainScan : AstVisitor {
+    drained : table<string>
+    def note_deleted(t : TypeDecl const?; depth : int) : void {
+        
+        
+        return if (t == null || depth > 8)
+        let bt = t.baseType
+        if (bt == Type.tPointer || bt == Type.tArray || bt == Type.tFixedArray) {
+            note_deleted(t.firstType, depth + 1)
+        } elif (bt == Type.tTable) {
+            note_deleted(t.secondType, depth + 1)
+        } elif (bt == Type.tTuple || bt == Type.tVariant) {
+            for (arg in t.argTypes) {
+                note_deleted(arg, depth + 1)
+            }
+        } elif (bt == Type.tStructure) {
+            var st = t.structType
+            while (st != null) {
+                for (fld in st.fields) {
+                    if (lint_has_annotation(fld.annotation, "pool")) {
+                        drained |> insert(lint035_field_key(st, "{fld.name}"))
+                    }
+                    note_deleted(fld._type, depth + 1)
+                }
+                st = st.parent
+            }
+        }
+    }
+    def override preVisitExprCall(var expr : ExprCall?) : void {
+        return if (expr.func == null || empty(expr.arguments))
+        let origin = string(root_generic(expr.func).name)
+        return if (!lint034_is_empty(expr, origin))
+        let arg = expr.arguments[0]
+        if (origin == "finalize" && lint034_container(arg, false, "pool").root != null) {
+            note_deleted(arg._type, 0)
+        }
+        let dest = lint034_container(arg, true, "pool")
+        return if (dest.root == null)
+        if (dest.owner != null) {
+            let name = slice(dest.field, 1)
+            if (lint035_is_field(dest.owner, name, arg._type)) {
+                drained |> insert(lint035_field_key(dest.owner, name))
+            }
+        } elif (lint_has_annotation(dest.root.annotation, "pool")
+                && is_same_type(dest.root._type, arg._type, false, false, false, false)) {
+            drained |> insert("{intptr(dest.root)}")
+        }
+    }
+}
+
+def private lint035_drained(mod : Module?) : table<string> {
+    
+    
+    var scan = new Lint035DrainScan()
+    make_visitor(*scan) $(adapter) {
+        for_each_function(mod, "") $(fn) {
+            visit(fn, adapter) if (fn.body != null && is_user_authored_body(fn))
+        }
+    }
+    var drained <- scan.drained
+    unsafe {
+        delete scan
+    }
+    return <- drained
+}
+
 class LintVisitor : AstVisitor {
+    lint034_armed : bool = false
     lint030_frames : array<Lint030Frame>
+    lint030_plain_closures : array<bool>
     @do_not_delete lint014_candidates : array<Variable const?>
+    @do_not_delete lint003_deferred : array<Variable const?>
+    @do_not_delete lint004_deferred : array<Variable const?>
+    lint004_uses : array<Lint004Use>
+    @do_not_delete lint_fun : Function?
+    lint_fun_names : table<string>
+    lint_fun_names_ready : bool
+    @do_not_delete lint_expr_stack : array<Expression?>
+    @do_not_delete lint_mut_result : TypeDecl const?
     lint023_candidates : array<Lint023Candidate>
     lint023_store_nodes : table<uint64>
     @do_not_delete lint029_candidates : array<Variable const?>
@@ -578,46 +1548,20 @@ class LintVisitor : AstVisitor {
         }
         return is_lint_suppressed(at, code)
     }
-    def lint_error(text : string; at : LineInfo) : void {
+    def lint_error(text : string; at : LineInfo; fix : LintFix = LintFix()) : void {
         if (noLint || is_suppressed(text, at)
                 || (at.fileInfo != null && !empty(funcFile) && at.fileInfo.name != funcFile)) return
+        let msg = lint_fix_message(text, fix)
         if (compile_time_errors) {
-            compiling_program() |> macro_error(at, text)
+            compiling_program() |> macro_error(at, msg)
         } elif (collect_errors) {
-            errors |> push("{text} at {describe(at)}")
-            issues |> push(make_lint_issue(text, at))
+            errors |> push("{msg} at {describe(at)}")
+            var issue = make_lint_issue(text, at)
+            issue.fix = fix
+            issues |> push(issue)
         } else {
-            error("{text} at {describe(at)}\n")
+            error("{msg} at {describe(at)}\n")
         }
-    }
-    def private source_operator_is_clone(at : LineInfo) : bool {
-        
-        if (at.fileInfo == null || at.line == 0u || at.line != at.last_line) return false
-        var found = false
-        get_file_source_line(at.fileInfo, at.line) $(line) {
-            var start = int(at.column) - 1
-            if (start < 0) {
-                start = 0
-            }
-            var finish = int(at.last_column) + 1
-            if (finish < start + 3) {
-                finish = start + 3
-            }
-            if (finish > length(line)) {
-                finish = length(line)
-            }
-            if (finish > start) {
-                found = find(slice(line, start, finish), ":=") >= 0
-            }
-        }
-        return found
-    }
-    def private root_generic(fn : Function const?) : Function const? {
-        var root = fn
-        while (root != null && root.fromGeneric != null) {
-            root = root.fromGeneric
-        }
-        return root
     }
     def private is_temporary_string_source(expr : Expression?) : bool {
         if (expr == null) return false
@@ -688,7 +1632,7 @@ class LintVisitor : AstVisitor {
                 || expr.right._type.baseType != Type.tString
                 || is_temporary_string_source(expr.right)
                 || is_inferred_temp_string_clone(expr.right, expr.at)
-                || !source_operator_is_clone(expr.at)) return
+                || !expr.copy_flags.fromClone) return
         lint_error("LINT016: ':=' does not clone a string without 'options multiple_contexts'; use '=' for same-context storage, or did you mean 'clone_string(value)' for a cross-context copy", expr.at)
     }
     def private check_string_push_clone(expr : ExprCall?) : void {
@@ -711,11 +1655,20 @@ class LintVisitor : AstVisitor {
     def override preVisitProgram(_prog : ProgramPtr) : void {
         lint030_writers |> clear()
         lint031_writers |> clear()
+        lint018_param_uses |> clear()
+        lint034_summary_memo |> clear()
+        lint034_touches_memo |> clear()
+        lint034_reaches_memo |> clear()
     }
 
-    def override preVisitFunction(fun : FunctionPtr) : void {
+    def override preVisitFunction(var fun : FunctionPtr) : void {
         noLint = lint022_generic_sweep
+        lint_mut_result = fun.result
         funcFile = fun.at.fileInfo != null ? "{fun.at.fileInfo.name}" : ""
+        lint_fun = fun
+        lint034_armed = false
+        lint034_home_module = intptr(fun._module)
+        lint_fun_names_ready = false
         lint022_self_struct = null
         if (fun.flags.isClassMethod || fun.flags.generated) {
             if (fun.result != null && fun.result.structType != null) {
@@ -738,6 +1691,7 @@ class LintVisitor : AstVisitor {
         lint021_closure_depth = 0
         lint023_deferred_depth = 0
         lint030_frames |> clear()
+        lint030_plain_closures |> clear()
         flow_jumps = false
         if (fun.moreFlags.isTemplate) {
             noLint = true
@@ -751,6 +1705,7 @@ class LintVisitor : AstVisitor {
         }
     }
     def override preVisitExprReturn(expr : ExprReturn?) : void {
+        mut_use(expr.subexpr) if (lint_mut_result != null && !lint_mut_result.flags.constant)
         if (expr.subexpr != null && expr.subexpr is ExprVar) {
             let ev = expr.subexpr as ExprVar
             let idx = lint014_candidates |> find_index(ev.variable)
@@ -764,13 +1719,68 @@ class LintVisitor : AstVisitor {
         }
     }
 
+    def mut_use(e : Expression const?) : void {
+        
+        if (e == null) return
+        if (e is ExprVar) {
+            let v = (e as ExprVar).variable
+            let ai = v != null && v._type.isPointer ? lint014_candidates |> find_index(v) : -1
+            lint014_candidates |> erase(ai) if (ai >= 0)
+            let li = lint003_deferred |> find_index(v)
+            lint003_deferred |> erase(li) if (li >= 0)
+            mut_use(v.loop_source) if (v != null)
+        } elif (e is ExprOp3) {
+            mut_use((e as ExprOp3).left)
+            mut_use((e as ExprOp3).right)
+        } elif (e is ExprNullCoalescing) {
+            mut_use((e as ExprNullCoalescing).subexpr)
+            mut_use((e as ExprNullCoalescing).defaultValue)
+        } else {
+            mut_use(lint_value_source(e))
+        }
+    }
+
+    def mut_use_arguments(call : ExprCallFunc?) : void {
+        return if (call.func == null)
+        for (a, i in call.arguments, count()) {
+            mut_use(a) if (i < length(call.func.arguments) && (lint_mutable_slot(call.func.arguments[i]._type) || lint031_callee_writes(call.func, i)))
+        }
+    }
+
+    def lint034_report(var fun : FunctionPtr) : void {
+        return if (!lint034_armed || flow_jumps || noLint || genericDepth != 0
+            || key_exists(disabled_codes, "LINT034"))
+        var summary = lint034_summarize(fun)
+        for (stale in summary.stale) {
+            continue if (lint034_passes_to_caller(fun, stale))
+            let key = stale.container.key
+            let through = empty(stale.filled_by) ? "" : " through `{stale.filled_by}`"
+            lint_error("LINT034: @scratch `{key}` still holds a pointer that `{fun.name}` " +
+                "received from its caller{through} when `{fun.name}` returns. The caller may " +
+                "free that object, and the next reader or garbage collection then reads " +
+                "freed memory. Empty `{key}` on every exit; one `finally` block covers them all. " +
+                "A container that owns what it holds across calls - a free list, a cache - is " +
+                "marked @pool instead.",
+                stale.site.at)
+        }
+    }
     def override visitFunction(var fun : FunctionPtr) : FunctionPtr {
         if (!noLint && genericDepth == 0) {
             for (v in lint014_candidates) {
-                lint_error("LINT014: mutable argument {v.name}: {describe(v._type)} is never written; declare it without 'var'", v.at)
+                lint_error("LINT014: mutable argument {v.name}: {describe(v._type)} is never written; declare it without 'var'", v.at, lint_var_keyword_fix(v.at, true))
+            }
+            for (v in lint003_deferred) {
+                lint_error("LINT003: variable {v.name}: {describe(v._type)} can be made const (declare with 'let')", v.at, lint_var_keyword_fix(v.at, false))
             }
         }
+        for (v in lint004_deferred) {
+            lint_error("LINT004: variable '{v.name}' is used and should be named without " +
+                "underscore prefix", v.at, lint004_fix(v))
+        }
         lint014_candidates |> clear()
+        lint003_deferred |> clear()
+        lint004_deferred |> clear()
+        lint004_uses |> clear()
         if (!noLint && genericDepth == 0) {
             for (c in lint023_candidates) {
                 if (!c.disqualified && c.stores > 0 && !flow_jumps) {
@@ -806,6 +1816,7 @@ class LintVisitor : AstVisitor {
             }
         }
         lint021_candidates |> clear()
+        lint034_report(fun)
         noLint = false
         if (fun.fromGeneric != null || fun.flags.generated) {
             genericDepth--
@@ -819,6 +1830,7 @@ class LintVisitor : AstVisitor {
             branch_depth++
             lint021_closure_depth++
             lint023_deferred_depth++
+            lint030_plain_closures |> push(!bf.isLambdaBlock && !bf.isGeneratorBlock)
         }
     }
     def override visitExprBlock(var blk : ExprBlock?) : ExpressionPtr {
@@ -830,6 +1842,7 @@ class LintVisitor : AstVisitor {
             branch_depth--
             lint021_closure_depth--
             lint023_deferred_depth--
+            lint030_plain_closures |> pop()
         }
         return <- blk
     }
@@ -845,7 +1858,7 @@ class LintVisitor : AstVisitor {
     def override visitExprBlockExpression(_blk : ExprBlock?; var expr : ExpressionPtr) : ExpressionPtr {
         let lb = exprForTerminator |> back()
         if (lb != 0ul) {
-            lint_error("LINT001: unreachable code", expr.at)
+            lint_error("LINT001: unreachable code", expr.at, lint001_fix(expr))
         }
         if (!noLint && genericDepth == 0 && expr is ExprOp1 && !expr.genFlags.generated) {
             let op1 = expr as ExprOp1
@@ -901,50 +1914,107 @@ class LintVisitor : AstVisitor {
         if (name |> starts_with("_")) {
             if (name |> ends_with("_")) return
             if (v.access_flags.access_ref || v.access_flags.access_pass || v.access_flags.access_get || v.access_flags.access_fold) {
-                lint_error("LINT004: variable '{v.name}' is used and should be named without underscore prefix", v.at)
-                return
+                if (genericDepth == 0) {
+                    lint004_deferred |> push(v)
+                } else {
+                    lint_error("LINT004: variable '{v.name}' is used and should be named without " +
+                        "underscore prefix", v.at)
+                }
             }
             return
         }
+        let unused_fix = genericDepth == 0 ? underscore_fix(v) : LintFix()
         if (v.isAccessUnused) {
-            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an underscore prefix if you really need it)", v.at)
+            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an " +
+                "underscore prefix if you really need it)", v.at, unused_fix)
             return
         }
         if (!v.access_flags.access_ref && !v.access_flags.access_pass && v.init != null && v.init |> is_expr_const() && !v.access_flags.access_fold) {
-            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an underscore prefix if you really need it)", v.at)
+            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an " +
+                "underscore prefix if you really need it)", v.at, unused_fix)
             return
         }
         if (!v.access_flags.access_ref && !v.access_flags.access_pass && !v.access_flags.access_get && (v.init == null || v.init.flags.noSideEffects) && !v.access_flags.access_fold) {
-            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an underscore prefix if you really need it)", v.at)
+            lint_error("LINT002: unused variable {v.name}: {describe(v._type)} (add an " +
+                "underscore prefix if you really need it)", v.at, unused_fix)
             return
         }
         if (!v.access_flags.access_get && !v.access_flags.access_ref && (v.init == null)) {
-            lint_error("LINT002: variable {v.name}: {describe(v._type)} is never used", v.at)
+            lint_error("LINT002: variable {v.name}: {describe(v._type)} is never used", v.at,
+                       unused_fix)
             return
         }
         if (can_make_const && (v.flags.inScope || v.access_info.access_info_pass_mutable)) return
         if (can_make_const && v._type.baseType != Type.tPointer && !v._type.flags.constant && !v.access_flags.access_ref && v._type.canCloneFromConst) {
-            lint_error("LINT003: variable {v.name}: {describe(v._type)} can be made const (declare with 'let')", v.at)
+            lint_error("LINT003: variable {v.name}: {describe(v._type)} can be made const (declare with 'let')", v.at, lint_var_keyword_fix(v.at, false))
             return
         }
         if (can_make_const && v._type.baseType == Type.tPointer && !v._type.flags.constant && !(v.access_flags.access_ref || v.access_flags.access_pass) && v._type.canCloneFromConst) {
-            lint_error("LINT003: variable {v.name}: {describe(v._type)} can be made const (declare with 'let')", v.at)
+            lint_error("LINT003: variable {v.name}: {describe(v._type)} can be made const (declare with 'let')", v.at, lint_var_keyword_fix(v.at, false))
             return
+        }
+        if (can_make_const && !v._type.flags.constant
+                && (v._type.baseType == Type.tPointer || (!v.access_flags.access_ref && v.flags.init_via_move && !v._type.canCloneFromConst))) {
+            lint003_deferred |> push(v)
         }
     }
 
-    def validate_argument(v : VariablePtr; code, kind : string) {
+    def validate_argument(v : VariablePtr; code, kind : string; renamable : bool) {
+        
+        
         if (noLint || genericDepth > 0 || v.flags.generated || v.flags.marked_used) return
         let name = string(v.name)
         if (name |> starts_with("_") || find(name, "`") >= 0) return
         if (v.isAccessUnused) {
-            lint_error("{code}: unused {kind} {v.name}: {describe(v._type)} (add an underscore prefix or [unused_argument({v.name})] if intentional)", v.at)
+            lint_error("{code}: unused {kind} {v.name}: {describe(v._type)} (add an underscore " +
+                "prefix or [unused_argument({v.name})] if intentional)", v.at, renamable
+                    ? underscore_fix(v) : LintFix())
         }
+    }
+
+    
+    def fun_name_taken(name : string) : bool {
+        if (!lint_fun_names_ready && lint_fun != null) {
+            lint_fun_names <- lint_function_names(lint_fun)
+            lint_fun_names_ready = true
+        }
+        return key_exists(lint_fun_names, name)
+    }
+
+    
+    
+    def underscore_fix(v : Variable const?) : LintFix {
+        let name = string(v.name)
+        if (fun_name_taken("_{name}")) return LintFix()
+        return lint_token_fix(v.at, int(v.at.line), int(v.at.column), name, "_{name}")
+    }
+
+    
+    
+    
+    def lint004_fix(v : Variable const?) : LintFix {
+        let name = string(v.name)
+        let bare = slice(name, 1)
+        if (!is_alpha(first_character(bare)) || fun_name_taken(bare)) return LintFix()
+        var edits <- [lint_token_fix(v.at, int(v.at.line), int(v.at.column), name, bare)]
+        for (u in lint004_uses) {
+            edits |> push(u.fix) if (u.v == v)
+        }
+        for (e in edits) {
+            return LintFix() if (e.line == 0)
+        }
+        return lint_merge_fixes(v.at, edits)
     }
 
     def validate_unwritten_var_argument(fun : FunctionPtr; v : VariablePtr) {
         if (noLint || genericDepth > 0 || v.flags.generated || v.flags.marked_used) return
         let name = string(v.name)
+        if (v._type != null && v._type.isPointer && !v._type.flags.constant && lint_mutable_slot(v._type) && !(name |> starts_with("_")) && find(name, "`") < 0
+                && fun.name != "finalize" && fun.flags.privateFunction && !fun.moreFlags.addressTaken
+                && !v.access_info.access_info_pass_mutable && !v.isAccessUnused) {
+            lint014_candidates |> push(v)
+            return
+        }
         if ((name |> starts_with("_")) || find(name, "`") >= 0
                 || fun.name == "finalize" || fun.moreFlags.addressTaken
                 || v._type == null || v._type.flags.constant
@@ -1021,7 +2091,7 @@ class LintVisitor : AstVisitor {
         for (ann in fun.annotations) {
             if (ann.annotation.name == "extern") return
         }
-        validate_argument(arg, "LINT012", "function argument")
+        validate_argument(arg, "LINT012", "function argument", fun.flags.privateFunction)
         validate_unwritten_var_argument(fun, arg)
         lint023_collect_candidate(arg)
         lint029_collect_candidate(fun, arg)
@@ -1067,7 +2137,7 @@ class LintVisitor : AstVisitor {
     }
 
     def override preVisitExprBlockArgument(_blk : ExprBlock?; arg : VariablePtr; _lastArg : bool) : void {
-        validate_argument(arg, "LINT013", "block argument")
+        validate_argument(arg, "LINT013", "block argument", true)
     }
 
     def lint017_long_twin(fname : string; icall : ExprCall?) : string {
@@ -1082,6 +2152,18 @@ class LintVisitor : AstVisitor {
         return ""
     }
 
+    
+    
+    
+    def lint017_twin_call(call : ExprCall?) : string {
+        let name = string(call.func != null
+                          && call.func.fromGeneric != null ? call.func.fromGeneric.name : call.name)
+        let twin = lint017_long_twin(name, call)
+        if (empty(twin)) return ""
+        let args <- lint_written_args(call)
+        return empty(args) ? "" : "{twin}({join(args, ", ")})"
+    }
+
     def lint017_is_32bit_parse(fname : string; icall : ExprCall?) : bool {
         if (fname != "to_int" && fname != "to_uint") return false
         let nargs = length(icall.arguments)
@@ -1094,6 +2176,10 @@ class LintVisitor : AstVisitor {
     def lint017_parse_remedy(cast_name : string; iname : string; icall : ExprCall?) : string {
         let str_arg = describe(icall.arguments[0])
         let hex = length(icall.arguments) >= 2 ? describe(icall.arguments[1]) : "false"
+        return lint017_widened_parse(cast_name, iname, str_arg, hex)
+    }
+
+    def lint017_widened_parse(cast_name, iname, str_arg, hex : string) : string {
         let widened = "{iname}64({str_arg}, {hex})"
         let same_sign = cast_name == (iname == "to_int" ? "int64" : "uint64")
         return same_sign ? widened : "{cast_name}({widened})"
@@ -1111,11 +2197,24 @@ class LintVisitor : AstVisitor {
             : icall.name)
         let twin = lint017_long_twin(iname, icall)
         if (!empty(twin)) {
-            lint_error("LINT017: {expr.name}({iname}(...)) widens an already-32-bit result, so the 2^31 limit is still hit inside {iname} (as a wrap, or as the panic guard on array/table/string length) before the cast runs; call {twin}(...) instead", expr.at)
+            let call = lint017_twin_call(icall)
+            let fix = empty(call) ? LintFix() : lint_replace_fix(expr, expr.name == "int64"
+                    ? call : "{expr.name}({call})")
+            lint_error("LINT017: {expr.name}({iname}(...)) widens an already-32-bit result, so " +
+                "the 2^31 limit is still hit inside {iname} (as a wrap, or as the panic guard on " +
+                "array/table/string length) before the cast runs; call {twin}(...) instead",
+                expr.at, fix)
             return
         }
         if (lint017_is_32bit_parse(iname, icall)) {
-            lint_error("LINT017: {expr.name}({iname}(...)) widens a 32-bit string parse - {iname} answers 0 for any value that overflows 32 bits, so the cast asks for a range the parse cannot give; call {lint017_parse_remedy(string(expr.name), iname, icall)} instead", expr.at)
+            let args <- lint_written_args(icall)
+            let fix = empty(args) || length(args) > 2 ? LintFix() : lint_replace_fix(expr,
+                lint017_widened_parse(string(expr.name), iname, args[0],
+                                      length(args) == 2 ? args[1] : "false"))
+            lint_error("LINT017: {expr.name}({iname}(...)) widens a 32-bit string parse - " +
+                "{iname} answers 0 for any value that overflows 32 bits, so the cast asks for a " +
+                "range the parse cannot give; call " +
+                "{lint017_parse_remedy(string(expr.name), iname, icall)} instead", expr.at, fix)
         }
     }
 
@@ -1137,6 +2236,76 @@ class LintVisitor : AstVisitor {
         }
     }
 
+    
+    
+    def lint024_widen(expr : Expression?; wide : string) : array<LintFix> {
+        if (expr is ExprOp2) {
+            let op2 = expr as ExprOp2
+            if (op2.op == "*" || op2.op == "+" || op2.op == "-") {
+                var edits <- lint024_widen(op2.left, wide)
+                edits |> push_from(lint024_widen(op2.right, wide))
+                return <- edits
+            }
+        }
+        let text = lint_expr_text(expr)
+        let twin = expr is ExprCall ? lint017_twin_call(expr as ExprCall) : ""
+        let int_text = expr is ExprConstInt && text == "{(expr as ExprConstInt).value}"
+        let int_value = int_text ? int64((expr as ExprConstInt).value) : 0l
+        let literal = int_text ? lint_int_literal_as(wide, int_value, text) : ""
+        var leaf = "{wide}({text})"
+        if (empty(text)) {
+            leaf = ""
+        } elif (!empty(literal)) {
+            leaf = literal
+        } elif (expr is ExprConstUInt && wide == "uint64"
+                && text == "{(expr as ExprConstUInt).value}u") {
+            leaf = "{text}l"
+        } elif (!empty(twin)) {
+            leaf = wide == "int64" ? twin : "{wide}({twin})"
+        }
+        return <- [lint_replace_fix(expr, leaf)]
+    }
+
+    
+    
+    
+    def lint024_fix(expr : ExprCall?) : LintFix {
+        let wide = string(expr.name)
+        let inner = expr.arguments[0]
+        var edits <- lint024_widen(inner, wide)
+        for (e in edits) {
+            return LintFix() if (e.line == 0)
+        }
+        var head = expr.at
+        head.last_line = inner.at.line
+        head.last_column = inner.at.column
+        var tail = expr.at
+        tail.line = inner.at.last_line
+        tail.column = inner.at.last_column
+        if (strip(lint_span_text(head)) != "{wide}("
+            || strip(lint_span_text(tail)) != ")") return LintFix()
+        let n = length(lint_expr_stack)
+        let parent = n >= 2 ? lint_expr_stack[n - 2] : null
+        let top = string((inner as ExprOp2).op)
+        var bare = (parent == null || parent is ExprLet || parent is ExprReturn
+                || parent is ExprCopy || parent is ExprMove || parent is ExprClone)
+        if (!bare && parent is ExprCall) {
+            let call = parent as ExprCall
+            bare = empty(call.arguments) || call.arguments[0] != expr || !(
+                lint_start(call.at) == lint_start(expr.at))
+        } elif (!bare && parent is ExprOp2) {
+            let op2 = parent as ExprOp2
+            let op = string(op2.op)
+            bare = (ends_with(op, "=") || op == "<" || op == ">" || op == "&&" || op == "||"
+                    || op == "^^"
+                || ((op == "+" || op == "-") && (top == "*" || op2.left == expr))
+                || (op == "*" && top == "*" && op2.left == expr))
+        }
+        edits |> push(lint_fix(head, bare ? "" : "("))
+        edits |> push(lint_fix(tail, bare ? "" : ")"))
+        return lint_merge_fixes(expr.at, edits)
+    }
+
     def check_lint024_widened_product(expr : ExprCall?) : void {
         if (noLint || genericDepth > 0
             || (expr.name != "int64" && expr.name != "uint64")
@@ -1149,57 +2318,80 @@ class LintVisitor : AstVisitor {
         var has_call = false
         lint024_scan(inner, has_product, has_call)
         if (!has_product || !has_call) return
-        lint_error("LINT024: {expr.name}(...) widens a product that already wrapped - every factor is 32-bit, so the multiply overflows at 2^31 before the cast runs; widen a factor instead: {expr.name}(a) * b", expr.at)
+        lint_error("LINT024: {expr.name}(...) widens a product that already wrapped - every " +
+            "factor is 32-bit, so the multiply overflows at 2^31 before the cast runs; widen the " +
+            "factors instead: {expr.name}(a) * {expr.name}(b)", expr.at, lint024_fix(expr))
     }
 
     def lint018_check_arg(expr : ExprCall?; fname : string; idx : int; isMem : bool) : bool {
         let a = expr.arguments[idx]
-        if (!(a is ExprCall)) return false
+        let bt = lint018_narrowed_from(a, isMem)
+        if (bt == Type.none) return false
         let scall = a as ExprCall
-        if (scall.name != "int" || length(scall.arguments) != 1) return false
-        let src = scall.arguments[0]._type
-        if (src == null) return false
-        let bt = src.baseType
         if (isMem) {
-            if (bt != Type.tInt64 && bt != Type.tUInt64 && bt != Type.tUInt) return false
-            lint_error("LINT018: int(...) truncates the {fname} size above 2^31; {fname} has uint/int64/uint64 overloads, so drop the cast", expr.at)
+            lint_error("LINT018: int(...) truncates the {fname} size above 2^31; {fname} has " +
+                "uint/int64/uint64 overloads, so drop the cast", scall.at, lint018_fix(scall, ""))
         } elif (bt == Type.tInt64) {
-            lint_error("LINT018: int(...) truncates the {fname} argument above 2^31; {fname} has an int64 overload, so drop the cast", expr.at)
-        } elif (bt == Type.tUInt64) {
-            lint_error("LINT018: int(...) truncates the {fname} argument above 2^31; {fname} has an int64 overload - widen with int64(...) instead of narrowing", expr.at)
+            lint_error("LINT018: int(...) truncates the {fname} argument above 2^31; {fname} has " +
+                "an int64 overload, so drop the cast", scall.at, lint018_fix(scall, ""))
         } else {
-            return false
+            lint_error("LINT018: int(...) truncates the {fname} argument above 2^31; {fname} has " +
+                "an int64 overload - widen with int64(...) instead of narrowing", scall.at,
+                lint018_fix(scall, "int64"))
         }
         return true
     }
 
+    def check_lint018_forwarded_size(expr : ExprCall?) : void {
+        let fn = expr.func
+        return if (fn == null || fn.flags.builtIn || fn.body == null)
+        let root = root_generic(fn)
+        let fname = string(root.name)
+        for (a, k in expr.arguments, count()) {
+            break if (k >= length(fn.arguments) || k >= length(root.arguments))
+            let bt = lint018_narrowed_from(a, false)
+            let declared = root.arguments[k]._type
+            continue if (bt == Type.none || declared == null)
+            let scall = a as ExprCall
+            let head = ("LINT018: int(...) truncates the {fname} argument " +
+                "{root.arguments[k].name} above 2^31; ")
+            if (declared.baseType == Type.option) {
+                let declared_text = (describe(declared) |> replace(" const", "")
+                    |> replace("|", " | "))
+                if (lint018_option_takes(declared, bt)) {
+                    lint_error("{head}{fname} declares it {declared_text}, so drop the cast",
+                        scall.at, lint018_fix(scall, ""))
+                } elif (lint018_option_takes(declared, Type.tInt64)) {
+                    lint_error("{head}{fname} declares it {declared_text} - widen with " +
+                        "int64(...) instead of narrowing", scall.at, lint018_fix(scall, "int64"))
+                }
+                continue
+            }
+            let use = lint018_param_use(fn, k)
+            continue if (bt != Type.tInt64 || use.size_reads == 0)
+            if (lint018_has_int64_twin(root, k)) {
+                lint_error("{head}{fname} passes it on as a size and has an int64 overload, " +
+                    "so drop the cast", scall.at, lint018_fix(scall, ""))
+            } elif (declared.baseType == Type.autoinfer && empty(declared.alias)
+                    && use.size_reads == use.reads) {
+                lint_error("{head}{fname} takes any type there and only passes it on as a size, " +
+                    "so drop the cast", scall.at, lint018_fix(scall, ""))
+            }
+        }
+    }
+
     def check_lint018_mem_size_narrowing(expr : ExprCall?) : void {
         if (noLint || genericDepth > 0) return
+        let slots = lint018_size_slots(expr)
+        if (slots.first < 0) {
+            check_lint018_forwarded_size(expr)
+            return
+        }
         let fname = string(expr.func != null && expr.func.fromGeneric != null
             ? expr.func.fromGeneric.name
             : expr.name)
-        let nargs = length(expr.arguments)
-        if ((fname == "memcpy" || fname == "memmove" || fname == "memcmp") && nargs == 3) {
-            lint018_check_arg(expr, fname, 2, true)
-            return
-        }
-        if (nargs < 2 || expr.arguments[0]._type == null) return
-        let bt = expr.arguments[0]._type.baseType
-        if (bt == Type.tArray) {
-            if (nargs == 2 && (fname == "resize" || fname == "resize_no_init"
-                    || fname == "resize_and_init" || fname == "reserve" || fname == "erase")) {
-                lint018_check_arg(expr, fname, 1, false)
-            } elif (nargs == 3 && fname == "resize_and_init") {
-                lint018_check_arg(expr, fname, 1, false)
-            } elif (nargs == 3 && fname == "erase") {
-                if (!lint018_check_arg(expr, fname, 1, false)) {
-                    lint018_check_arg(expr, fname, 2, false)
-                }
-            }
-        } elif (bt == Type.tTable) {
-            if (nargs == 2 && fname == "reserve") {
-                lint018_check_arg(expr, fname, 1, false)
-            }
+        if (!lint018_check_arg(expr, fname, slots.first, slots.isMem) && slots.second >= 0) {
+            lint018_check_arg(expr, fname, slots.second, slots.isMem)
         }
     }
 
@@ -1217,11 +2409,18 @@ class LintVisitor : AstVisitor {
             if ((scall.name != "int" && scall.name != "uint") || length(scall.arguments) != 1) { continue; }
             let src = scall.arguments[0]._type
             if (src == null || (src.baseType != Type.tInt64 && src.baseType != Type.tUInt64)) { continue; }
+            let wide = isURange ? Type.tUInt64 : Type.tInt64
+            let narrow = isURange ? "uint" : "int"
             if (isInterval) {
-                lint_error("LINT020: {scall.name}(...) truncates a 64-bit bound above 2^31; interval has an int64 form, so drop the cast", expr.at)
+                lint_error("LINT020: {scall.name}(...) truncates a 64-bit bound above 2^31; " +
+                    "interval has an int64 form, so drop the cast", expr.at, lint020_fix(expr,
+                    "interval", narrow, wide))
             } else {
                 let twin = isRange ? "range64" : "urange64"
-                lint_error("LINT020: {expr.name}({scall.name}(...)) truncates a 64-bit bound above 2^31; use {twin}(...) on the 64-bit values directly - arrays and pointers index with int64/uint64 as-is", expr.at)
+                lint_error("LINT020: {expr.name}({scall.name}(...)) truncates a 64-bit bound " +
+                    "above 2^31; use {twin}(...) on the 64-bit values directly - arrays and " +
+                    "pointers index with int64/uint64 as-is", expr.at, lint020_fix(expr, twin,
+                    narrow, wide))
             }
             return
         }
@@ -1243,7 +2442,8 @@ class LintVisitor : AstVisitor {
     
     
     
-    def private lint030_note_writes(call : ExprCall const?; slot : int; var into : array<Lint030Write>) : void {
+    def private lint030_note_writes(call : ExprCall const?; slot : int; in_block : bool;
+                                    var into : array<Lint030Write>) : void {
         return if (call.func == null)
         for (k in range(min(length(call.arguments), length(call.func.arguments)))) {
             let p = call.func.arguments[k]
@@ -1251,9 +2451,18 @@ class LintVisitor : AstVisitor {
                 || !lint030_callee_writes(call.func, k))
             let v = lint030_bare_var(call.arguments[k])
             if (v != null) {
-                into |> push(Lint030Write(slot = slot, v = v, callee = "{call.name}"))
+                into |> push(Lint030Write(slot = slot, v = v, callee = "{call.name}",
+                                          in_block = in_block))
             }
         }
+    }
+
+    
+    
+    def private lint030_nesting(frame_depth, depth : int) : int {
+        return 0 if (depth == frame_depth)
+        return 1 if (depth == frame_depth + 1 && back(lint030_plain_closures))
+        return -1
     }
 
     
@@ -1269,9 +2478,10 @@ class LintVisitor : AstVisitor {
         return if (noLint || genericDepth > 0 || frame.call == null)
         var reported : table<int>
         for (w in frame.writes) {
-            continue if (key_exists(reported, w.slot))
+            continue if (w.in_block || key_exists(reported, w.slot))
             for (m in frame.mentions) {
-                continue if (m.slot == w.slot || m.v != w.v || lint030_passed_by_ref(frame.call, m.slot, m.v))
+                continue if (m.in_block || m.slot == w.slot || m.v != w.v
+                    || lint030_passed_by_ref(frame.call, m.slot, m.v))
                 lint_error("LINT030: argument {m.slot + 1} reads `{m.v.name}` while the call `{w.callee}(...)` in argument {w.slot + 1} writes it by reference - the order arguments are evaluated in is not defined, so the read sees the value before or after the write by the compiler's choice; run the writing call as a statement of its own first", frame.call.at)
                 reported |> insert(w.slot)
                 break
@@ -1287,6 +2497,8 @@ class LintVisitor : AstVisitor {
     }
 
     def override preVisitExprCall(expr : ExprCall?) : void {
+        mut_use_arguments(expr)
+        lint034_armed ||= lint034_touches(expr.func)
         lint030_frames |> emplace(Lint030Frame(call = expr, slot = -1, closure_depth = lint021_closure_depth))
         var kind = Lint021CallKind.plain
         if (!noLint && genericDepth == 0) {
@@ -1315,14 +2527,19 @@ class LintVisitor : AstVisitor {
             if (!empty(lint030_frames)) {
                 let parent = length(lint030_frames) - 1
                 let slot = lint030_frames[parent].slot
-                if (slot >= 0 && frame.closure_depth == lint030_frames[parent].closure_depth) {
+                let nesting = lint030_nesting(lint030_frames[parent].closure_depth,
+                                              frame.closure_depth)
+                if (slot >= 0 && nesting >= 0) {
+                    let in_block = nesting > 0
                     for (m in frame.mentions) {
-                        lint030_frames[parent].mentions |> push(Lint030Mention(slot = slot, v = m.v))
+                        lint030_frames[parent].mentions |> push(Lint030Mention(slot = slot,
+                            v = m.v, in_block = in_block))
                     }
                     for (w in frame.writes) {
-                        lint030_frames[parent].writes |> push(Lint030Write(slot = slot, v = w.v, callee = w.callee))
+                        lint030_frames[parent].writes |> push(Lint030Write(slot = slot,
+                            v = w.v, callee = w.callee, in_block = in_block))
                     }
-                    lint030_note_writes(expr, slot, lint030_frames[parent].writes)
+                    lint030_note_writes(expr, slot, in_block, lint030_frames[parent].writes)
                 }
             }
         }
@@ -1351,7 +2568,8 @@ class LintVisitor : AstVisitor {
         return <- st
     }
 
-    def override preVisitExpression(expr : ExpressionPtr) : void {
+    def override preVisitExpression(var expr : ExpressionPtr) : void {
+        lint_expr_stack |> push(expr)
         lint022_refs |> note_type(expr._type, 0, lint022_self_struct)
         if (lint022_generic_sweep) {
             lint022_refs |> note_type_names(expr._type, 0)
@@ -1364,6 +2582,13 @@ class LintVisitor : AstVisitor {
         }
     }
 
+    def override visitExpression(var expr : ExpressionPtr) : ExpressionPtr {
+        if (!empty(lint_expr_stack) && lint_expr_stack |> back() == expr) {
+            lint_expr_stack |> pop()
+        }
+        return expr
+    }
+
     def override preVisitExprAddr(expr : ExprAddr?) : void {
         lint022_note(expr.func, "{expr.target}")
     }
@@ -1373,10 +2598,12 @@ class LintVisitor : AstVisitor {
             lint022_refs |> note_type_names(expr.typeexpr, 0)
         }
         lint022_note(expr.func, "{expr.name}")
+        mut_use_arguments(expr)
     }
 
     def override preVisitExprOp1(expr : ExprOp1?) : void {
         lint022_note(expr.func, "{expr.name}")
+        mut_use(expr.subexpr) if (expr.op == "++" || expr.op == "--" || expr.op == "+++" || expr.op == "---")
         if (lint030_steps(string(expr.op))) {
             lint031_note_write(expr.subexpr, expr.at)
         }
@@ -1483,29 +2710,66 @@ class LintVisitor : AstVisitor {
         if (check_functions) {
             for_each_function(mod, "") $(fn) {
                 return if (!lint022_is_unreferenced(fn, mod) || (skip_block_functions && lint022_takes_block(fn)))
-                lint022_report_at_decl("LINT022: private function '{fn.name}' is never used; remove it, or make it public if another module needs it", fn.at)
+                let close = fn.body != null && empty(strip(slice(lint_source_line(fn.at,
+                    int(fn.body.at.last_line)),
+                    int(fn.body.at.last_column)))) ? int(fn.body.at.last_line) : 0
+                lint_report_at_decl("LINT022: private function '{fn.name}' is never used; " +
+                    "remove it, or make it public if another module needs it", fn.at,
+                    lint022_fix(fn.at, "def", close))
             }
         }
         for_each_structure(mod) $(st) {
             return if (!lint022_struct_unreferenced(st, mod))
             let kind = st.flags.isClass ? "class" : "structure"
-            lint022_report_at_decl("LINT022: private {kind} '{st.name}' is never used; remove it, or make it public if another module needs it", st.at)
+            lint_report_at_decl("LINT022: private {kind} '{st.name}' is never used; remove " +
+                "it, or make it public if another module needs it", st.at,
+                lint022_fix(st.at, kind == "class" ? "class" : "struct",
+                            lint022_struct_close(st.at,
+                                                 [for (f in st.fields); int(f.at.last_line);
+                                                  where !f.flags.parentType])))
         }
         for_each_enumeration(mod) $(en) {
             return if (!lint022_enum_unreferenced(en, mod))
-            lint022_report_at_decl("LINT022: private enumeration '{en.name}' is never used; remove it, or make it public if another module needs it", en.at)
+            lint_report_at_decl("LINT022: private enumeration '{en.name}' is never used; " +
+                "remove it, or make it public if another module needs it", en.at,
+                lint022_fix(en.at, "enum",
+                            lint022_struct_close(en.at, [for (e in en.list); int(e.at.last_line)])))
         }
     }
 
-    def lint022_report_at_decl(msg : string; at : LineInfo) : void {
-        
-        funcFile = at.fileInfo != null ? "{at.fileInfo.name}" : ""
-        lint_error(msg, at)
+    def lint035_report(what : string; at : LineInfo) : void {
+        lint_report_at_decl("LINT035: @pool `{what}` can hold raw pointers, and nothing in " +
+            "this module empties it. A pool owns what it holds, so its module carries the " +
+            "drain the shutdown or drop path runs: `clear`, `resize(.., 0)` or `delete` on " +
+            "the container, or a `delete` of the value that holds it. Add that drain, or mark " +
+            "the container @scratch if its contents are dead when the function that fills it " +
+            "returns.", at, LintFix())
     }
 
-    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool {
-        return false
+    def lint035_check_pool_drains(prog : ProgramPtr) : void {
+        return if (key_exists(disabled_codes, "LINT035")
+                    || (!empty(enabled_codes) && !key_exists(enabled_codes, "LINT035")))
+        let mod = prog.getThisModule
+        return if (mod == null)
+        var any = false
+        lint035_each_pool(mod) $(_what, _key; _at) {
+            any = true
+        }
+        return if (!any)
+        var drained <- lint035_drained(mod)
+        lint035_each_pool(mod) $(what, key; at) {
+            lint035_report(what, at) if (!key_exists(drained, key))
+        }
+        delete drained
     }
+
+    def lint_report_at_decl(msg : string; at : LineInfo; fix : LintFix) : void {
+        
+        funcFile = at.fileInfo != null ? "{at.fileInfo.name}" : ""
+        lint_error(msg, at, fix)
+    }
+
+    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool => false
 
     def override preVisitExprLet(expr : ExprLet?) : void {
         for (v in expr.variables) {
@@ -1532,8 +2796,9 @@ class LintVisitor : AstVisitor {
 
     def override preVisitExprOp2(expr : ExprOp2?) : void {
         lint022_note(expr.func, "{expr.name}")
-        if (noLint || genericDepth > 0) return
         let op = string(expr.op)
+        mut_use(expr.left) if (ends_with(op, "=") && op != "==" && op != "!=" && op != "<=" && op != ">=")
+        if (noLint || genericDepth > 0) return
         if (length(op) >= 2 && op |> ends_with("=") && op != "==" && op != "!=" && op != "<=" && op != ">=") {
             lint023_mark_store_target(expr.left)
             lint031_note_write(expr.left, expr.at)
@@ -1561,14 +2826,16 @@ class LintVisitor : AstVisitor {
         lint022_note(expr.func, "{expr.name}")
         if (noLint || genericDepth > 0) return
         if (expr_equal(expr.left, expr.right, false)) {
-            lint_error("LINT008: both branches of ternary '?:' are equivalent", expr.at)
+            lint_error("LINT008: both branches of ternary '?:' are equivalent", expr.at,
+                       lint008_fix(expr))
         }
     }
 
     def override preVisitExprIfThenElse(expr : ExprIfThenElse?) : void {
         if (noLint || genericDepth > 0) return
         if (expr.if_false != null && expr_equal(expr.if_true, expr.if_false, false)) {
-            lint_error("LINT009: 'then' branch is equivalent to 'else' branch", expr.at)
+            lint_error("LINT009: 'then' branch is equivalent to 'else' branch", expr.at,
+                       lint009_fix(expr))
         }
         branch_depth++
     }
@@ -1609,6 +2876,7 @@ class LintVisitor : AstVisitor {
             lint022_refs |> note_type_names(v._type, 0)
         }
         check_string_clone_init(v)
+        mut_use(v.init) if (v._type != null && !v._type.flags.constant)
         if (noLint || genericDepth > 0) return
         if (v._type != null && !v._type.flags.ref && v.init != null && !v.flags.generated
                 && (v._type.baseType == Type.tInt64 || v._type.baseType == Type.tUInt64)) {
@@ -1637,13 +2905,22 @@ class LintVisitor : AstVisitor {
         if (lint022_generic_sweep) {
             lint022_refs.names |> insert("{expr.name}")
         }
+        if (lint004_deferred |> find_index(expr.variable) >= 0) {
+            let name = string(expr.name)
+            let fix = expr.genFlags.generated ? LintFix() : lint_token_fix(expr.at,
+                int(expr.at.line), int(expr.at.column), name, slice(name, 1))
+            lint004_uses |> push(Lint004Use(v = expr.variable, fix = fix))
+        }
         if (!empty(lint030_frames)) {
             let top = length(lint030_frames) - 1
-            if (lint030_frames[top].slot >= 0 && lint030_frames[top].closure_depth == lint021_closure_depth) {
-                lint030_frames[top].mentions |> push(Lint030Mention(slot = lint030_frames[top].slot, v = expr.variable))
+            let nesting = lint030_nesting(lint030_frames[top].closure_depth, lint021_closure_depth)
+            if (lint030_frames[top].slot >= 0 && nesting >= 0) {
+                lint030_frames[top].mentions |> push(Lint030Mention(
+                    slot = lint030_frames[top].slot, v = expr.variable, in_block = nesting > 0))
             }
         }
         if (noLint || genericDepth > 0) return
+        lint034_armed ||= lint034_names_scratch_global(expr)
         if (key_exists(lint023_store_nodes, intptr(expr))) {
             lint029_note_mutation(expr.variable)
         }
@@ -1683,16 +2960,57 @@ class LintVisitor : AstVisitor {
     }
 
     def override preVisitExprCopy(expr : ExprCopy?) : void {
+        mut_use(expr.left)
+        mut_use(expr.right)
         lint023_mark_store_target(expr.left)
         lint031_note_write(expr.left, expr.at)
     }
     def override preVisitExprClone(expr : ExprClone?) : void {
+        mut_use(expr.left)
+        mut_use(expr.right)
         lint023_mark_store_target(expr.left)
         lint031_note_write(expr.left, expr.at)
     }
     def override preVisitExprMove(expr : ExprMove?) : void {
+        mut_use(expr.left)
+        mut_use(expr.right)
         lint023_mark_store_target(expr.left)
         lint031_note_write(expr.left, expr.at)
+    }
+    def override preVisitExprInvoke(expr : ExprInvoke?) : void {
+        return if (length(expr.arguments) == 0 || expr.arguments[0]._type == null)
+        let bt = expr.arguments[0]._type
+        for (a, i in expr.arguments, count()) {
+            mut_use(a) if (i > 0 && i - 1 < length(bt.argTypes) && lint_mutable_slot(bt.argTypes[i - 1]))
+        }
+    }
+    def override preVisitExprDelete(expr : ExprDelete?) : void {
+        mut_use(expr.subexpr)
+    }
+    def override preVisitExprAt(expr : ExprAt?) : void {
+        mut_use(expr.subexpr) if (expr.subexpr._type != null && expr.subexpr._type.isGoodTableType)
+    }
+    def override preVisitExprMakeArray(expr : ExprMakeArray?) : void {
+        for (v in expr.values) {
+            mut_use(v)
+        }
+    }
+    def override preVisitExprMakeTuple(expr : ExprMakeTuple?) : void {
+        for (v in expr.values) {
+            mut_use(v)
+        }
+    }
+    def override preVisitExprMakeStruct(expr : ExprMakeStruct?) : void {
+        for (st in expr.structs) {
+            for (mf in *st) {
+                mut_use(mf.value)
+            }
+        }
+    }
+    def override preVisitExprMakeVariant(expr : ExprMakeVariant?) : void {
+        for (mf in expr.variants) {
+            mut_use(mf.value)
+        }
     }
     def override visitExprCopy(var expr : ExprCopy?) : ExpressionPtr {
         check_string_clone_assign(expr)
@@ -1777,6 +3095,7 @@ def public paranoid(prog : ProgramPtr; compile_time_errors : bool; disabled_code
         visit(prog, adapter)
     }
     astVisitor->lint022_check_unused_private(prog)
+    astVisitor->lint035_check_pool_drains(prog)
     unsafe {
         delete astVisitor
     }
@@ -1804,6 +3123,7 @@ def public paranoid_collect(prog : ProgramPtr; var errors : array<string>;
         visit(prog, adapter)
     }
     astVisitor->lint022_check_unused_private(prog)
+    astVisitor->lint035_check_pool_drains(prog)
     let count = length(astVisitor.errors)
     errors |> push_from(astVisitor.errors)
     unsafe {
@@ -1827,6 +3147,7 @@ def public paranoid_collect_issues(prog : ProgramPtr; var issues : array<LintIss
         visit(prog, adapter)
     }
     astVisitor->lint022_check_unused_private(prog)
+    astVisitor->lint035_check_pool_drains(prog)
     let count = length(astVisitor.issues)
     issues |> push_from(astVisitor.issues)
     unsafe {
@@ -1835,9 +3156,7 @@ def public paranoid_collect_issues(prog : ProgramPtr; var issues : array<LintIss
     return count
 }
 
-def private is_nolint_space(b : uint8) : bool {
-    return int(b) == ' ' || int(b) == '\t'
-}
+def private is_nolint_space(b : uint8) : bool => int(b) == ' ' || int(b) == '\t'
 
 def private comment_start_outside_literals(d : array<uint8> const# implicit) : int {
     let n = length(d)
@@ -1912,20 +3231,55 @@ def private stale_scan_line(bytes : array<uint8> const# implicit; fname : string
     }
 }
 
+def private uninstanced_generic_lines(prog : ProgramPtr; fname : string) : array<int2> {
+    let mod = prog.getThisModule
+    var instanced : table<int>
+    for_each_function(mod, "") $(fn) {
+        let root = root_generic(fn.fromGeneric)
+        if (root != null && root._module == mod) {
+            instanced |> insert(int(root.at.line))
+        }
+    }
+    var lines : array<int2>
+    for_each_generic(mod, "") $(g) {
+        if (g.body != null && g.at.fileInfo != null && g.at.fileInfo.name == fname && !key_exists(instanced, int(g.at.line))) {
+            lines |> push(int2(int(g.at.line), int(g.body.at.last_line)))
+        }
+    }
+    return <- lines
+}
+
+
+def private lint019_fix(line : string; line_no : int; stale : array<string>) : LintFix {
+    var comment = -1
+    peek_data(line) $(bytes) {
+        comment = comment_start_outside_literals(bytes)
+    }
+    let at = comment < 0 ? -1 : find(line, "nolint:", comment)
+    return LintFix() if (at < 0)
+    let list_end = at + 7 + length(split(slice(line, at + 7), " ")[0])
+    return LintFix() if (list_end == at + 7)
+    let kept <- [for (code in split(slice(line, at + 7, list_end), ",")); code; where find_index(stale, code) < 0]
+    return LintFix(line = line_no, column = at + 7, last_line = line_no, last_column = list_end, replacement = join(kept, ",")) if (!empty(kept))
+    let code_end = length(strip_right(slice(line, 0, comment)))
+    return LintFix(line = line_no, column = code_end, last_line = line_no, last_column = length(line), replacement = "")
+}
 
 
 
-def public stale_nolint_collect(fname, source : string; disabled_codes, enabled_codes : table<string>; var issues : array<LintIssue>) : int {
+
+def public stale_nolint_collect(prog : ProgramPtr; fname, source : string; disabled_codes, enabled_codes : table<string>; var issues : array<LintIssue>) : int {
     return 0 if (key_exists(disabled_codes, "LINT019")
                     || (!empty(enabled_codes) && !key_exists(enabled_codes, "LINT019")))
     var count = 0
     var line_no = 0
     var stale_codes : array<string>
     stale_codes |> reserve(4)
+    let skipped <- uninstanced_generic_lines(prog, fname)
     for (raw_line in split(source, "\n")) {
         line_no++
         let line = raw_line |> ends_with("\r") ? slice(raw_line, 0, length(raw_line) - 1) : raw_line
-        continue if (find(line, "nolint:") < 0)
+        continue if (find(line, "nolint:") < 0 || find_index_if(skipped, $(r) => line_no >= r.x && line_no <= r.y) >= 0)
         stale_codes |> clear()
         var self_suppressed = false
         peek_data(line) $(bytes) {
@@ -1934,10 +3288,15 @@ def public stale_nolint_collect(fname, source : string; disabled_codes, enabled_
         }
         if (!self_suppressed) {
             issues |> reserve(length(issues) + length(stale_codes))
-            for (code in stale_codes) {
+            let fix = lint019_fix(line, line_no, stale_codes)
+            for (code, k in stale_codes, count()) {
                 let msg = "LINT019: stale nolint - {code} suppresses nothing on this line; remove it, or add LINT019 to the list if the rule fires only in downstream compiles (generic bodies - instantiations elsewhere fire at the generic's line - macro-template lines, option-gated rules)"
-                issues |> push(LintIssue(code = "LINT019", message = msg, file = fname,
-                    line = line_no, column = 0, last_line = line_no, last_column = 0))
+                issues |> push(
+                               LintIssue(code = "LINT019",
+                                         message = msg,
+                    file = fname,
+                    line = line_no, column = 0, last_line = line_no, last_column = 0,
+                    fix = k == 0 ? fix : LintFix()))
                 count++
             }
         }

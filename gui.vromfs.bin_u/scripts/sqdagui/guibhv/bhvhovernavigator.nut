@@ -24,7 +24,7 @@ let HoverNavigator = class (posNavigator) {
   getSelectedValue = @(obj) this.getValue(obj)
   getCanSelectNone = @(_obj) true
   selectItem = @(obj, idx, idxObj = null, needSound = true, _needSetMouse = false)
-    base.selectItem(obj, idx, idxObj, needSound, true)
+    posNavigator.selectItem.call(this, obj, idx, idxObj, needSound, true)
 
   function onLMouse(obj, _mx, _my, is_up, bits) {
     if (!is_up && (bits & BITS_MOUSE_DBL_CLICK) && (bits & BITS_MOUSE_BTN_L)) {

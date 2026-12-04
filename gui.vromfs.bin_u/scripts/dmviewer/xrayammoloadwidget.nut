@@ -92,7 +92,7 @@ let XrayAmmoLoadWindow = class (BaseGuiHandlerWT) {
   }
 
   function isValid() {
-    return base.isValid()
+    return BaseGuiHandlerWT.isValid.call(this)
       && (this.scene.findObject("ammo_load_popup_nest")?.isValid() ?? false)
   }
 }

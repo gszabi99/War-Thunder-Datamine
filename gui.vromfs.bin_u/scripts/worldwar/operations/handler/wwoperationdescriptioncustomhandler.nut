@@ -26,7 +26,7 @@ register_gui_handler("WwOperationDescriptionCustomHandler", class (WwMapDescript
     if (newDescItem && !(newDescItem instanceof WwOperation))
       return
 
-    base.setDescItem(newDescItem)
+    WwMapDescription.setDescItem.call(this, newDescItem)
   }
 
   function updateView() {

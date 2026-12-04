@@ -3111,6 +3111,10 @@
         "blk": "gamedata/flightModels/weaponPresets/rafale_c_f3_r550.blk"
       },
       {
+        "name": "rafale_c_f3_mica_ir",
+        "blk": "gamedata/flightModels/weaponPresets/rafale_c_f3_mica_ir.blk"
+      },
+      {
         "name": "rafale_c_f3_samp_mk82",
         "blk": "gamedata/flightModels/weaponPresets/rafale_c_f3_samp_mk82.blk"
       },
@@ -3396,7 +3400,7 @@
         "order": 1,
         "WeaponPreset": [
           {
-            "iconType": "missile_type_c_air_to_air",
+            "iconType": "missile_type_b_air_to_air",
             "name": "r550_magic_2_slot1_default",
             "Weapon": {
               "trigger": "aam",
@@ -3416,6 +3420,19 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_001",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot1",
+            "reqModification": "fr_mica_ir",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
               "emitter": "rocket_mica_001",
               "bullets": 1
             }
@@ -4204,7 +4221,7 @@
         "order": 2,
         "WeaponPreset": [
           {
-            "iconType": "missile_type_c_air_to_air",
+            "iconType": "missile_type_b_air_to_air",
             "name": "r550_magic_2_slot12_default",
             "Weapon": {
               "trigger": "aam",
@@ -4224,6 +4241,19 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_008",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot12",
+            "reqModification": "fr_mica_ir",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
               "emitter": "rocket_mica_008",
               "bullets": 1
             }
@@ -5486,6 +5516,11 @@
     "fr_mica_em": {
       "prevModification": "aden_new_gun",
       "tier": 3,
+      "modClass": "weapon"
+    },
+    "fr_mica_ir": {
+      "reqModification": "fr_mica_em",
+      "tier": 4,
       "modClass": "weapon"
     },
     "fr_talios_pod": {

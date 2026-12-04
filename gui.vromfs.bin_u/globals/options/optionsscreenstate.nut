@@ -24,6 +24,7 @@ let getOptionsItem = @(id) items.get()?[id]
 
 return freeze({
   OPTIONS_HIDDEN_AT_START
+  optionsScreenModel = freeze({ screen, items, setItem })
   optionsScreen = screen
   optionsItems = items
   optionsItemW = itemW

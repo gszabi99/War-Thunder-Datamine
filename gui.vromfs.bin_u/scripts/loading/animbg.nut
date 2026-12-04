@@ -9,6 +9,7 @@ from "%appGlobals/login/loginState.nut" import hasFullLoginState, isProfileRecei
 from "dagor.fs" import file_exists
 from "dagor.random" import frnd
 from "%appGlobals/loading/loadingBgChoice.nut" import pickLoadingBg, loadingBgBlkPath
+from "%appGlobals/loading/loadingScreenState.nut" import setLoadingScreenField
 from "%scripts/dagui_natives.nut" import get_file_modify_time_sec
 from "dagor.workcycle" import deferOnce, resetTimeout
 from "eventbus" import eventbus_subscribe
@@ -68,16 +69,11 @@ function loadBgBlk(name) {
   return res
 }
 
-function load(blkFilePath = "", obj = null, curBgData = null) {
-  if (!obj)
-    obj = get_cur_gui_scene()["animated_bg_picture"]
-  if (!checkObj(obj))
-    return
-
+function pickBg(blkFilePath = "", curBgData = null) {
   curBgData = curBgData ?? getCurLoadingBgData()
   local curBgList = curBgData.list
   if (!curBgList.len())
-    return
+    return null
 
   if (blkFilePath != "")
     lastBg = blkFilePath
@@ -92,16 +88,28 @@ function load(blkFilePath = "", obj = null, curBgData = null) {
       lastBg = pickLoadingBg(curBgList, frnd())
     }
 
-  local bgBlk = loadBgBlk(lastBg)
+  let bgBlk = loadBgBlk(lastBg)
   if (!bgBlk) {
     invalidateCache()
-    load("", obj)
-    return
+    return pickBg()
   }
 
-  if (!isDebugMode && !fileCheck.isAllBlkImagesPrefetched(bgBlk)
-    && curBgData.reserveBg.len())
-    bgBlk = loadBgBlk(curBgData.reserveBg) || bgBlk
+  if (!isDebugMode && !fileCheck.isAllBlkImagesPrefetched(bgBlk) && curBgData.reserveBg.len()) {
+    let reserveBlk = loadBgBlk(curBgData.reserveBg)
+    if (reserveBlk)
+      return { name = curBgData.reserveBg, blk = reserveBlk }
+  }
+  return { name = lastBg, blk = bgBlk }
+}
+
+function load(blkFilePath = "", obj = null, curBgData = null) {
+  if (!obj)
+    obj = get_cur_gui_scene()["animated_bg_picture"]
+  if (!checkObj(obj))
+    return
+  let bgBlk = pickBg(blkFilePath, curBgData)?.blk
+  if (!bgBlk)
+    return
 
   if (isDebugMode && loadErrorText) {
     let markup = "textAreaCentered { pos:t='pw/2-w/2, ph/2-h/2'; position:t='absolute'; text:t='{0}' }".subst(loadErrorText)
@@ -115,9 +123,22 @@ function load(blkFilePath = "", obj = null, curBgData = null) {
   debugLastModified = MODIFY_UNKNOWN
 }
 
-function enableDebugUpdate() {
+function pickAnimBgName(blkFilePath = "") {
+  let bg = pickBg(blkFilePath)
+  if (bg)
+    addShownBgImages(bg.blk)
+  return bg?.name ?? ""
+}
+
+function showDebugBg(blkFilePath) {
+  setLoadingScreenField("bgName", pickAnimBgName(blkFilePath))
+  if (loadErrorText)
+    logerr(loadErrorText)
+}
+
+function enableDebugUpdate(obj) {
   SecondsUpdater(
-    get_cur_gui_scene()["bg_picture_container"],
+    obj,
     function(_tObj, _params) {
       let fileName = getLastBgFileName()
       if (!fileName.len())
@@ -130,8 +151,10 @@ function enableDebugUpdate() {
       if (debugLastModified == modified)
         return
 
-      if (debugLastModified != MODIFY_UNKNOWN)
-        load(lastBg)
+      if (debugLastModified != MODIFY_UNKNOWN) {
+        setLoadingScreenField("bgName", "")
+        resetTimeout(0.1, @() showDebugBg(lastBg))
+      }
       debugLastModified = modified
     },
     false)
@@ -143,9 +166,10 @@ function debugLoad(blkFilePath = "") {
   if (!isDebugMode)
     return
 
-  handlersManager.loadHandler(get_gui_handler("LoadingHandler"))
-  load(blkFilePath)
-  enableDebugUpdate()
+  let handler = handlersManager.loadHandler(get_gui_handler("LoadingHandler"))
+  showDebugBg(blkFilePath)
+  debugLastModified = MODIFY_UNKNOWN
+  enableDebugUpdate(handler.scene)
 }
 
 subscriptions.addListenersWithoutEnv({
@@ -157,6 +181,7 @@ eventbus_subscribe("onGuiFinishLoading", @(_) deferOnce(releaseUnusedBgTextures)
 
 return freeze({
   animBgLoad = load
+  pickAnimBgName
   debugLoad = debugLoad
   releaseUnusedBgTextures
 })

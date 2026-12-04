@@ -165,7 +165,7 @@ function isUnlockVisibleByTime(id, hasIncludTimeBefore = true, resWhenNoTimeLimi
 }
 
 function isHiddenByUnlockedUnlocks(unlockBlk) {
-  foreach (value in (unlockBlk % "hideWhenUnlocked")) {
+  foreach (value in unlockBlk.getAllByName("hideWhenUnlocked")) {
     local unlockedCount = 0
     let unlockIds = value.split("; ")
     foreach (id in unlockIds)
@@ -210,10 +210,10 @@ function isUnlockVisible(unlockBlk, needCheckVisibilityByPlatform = true) {
     return false
   if (unlockBlk?.showByEntitlement && !has_entitlement(unlockBlk.showByEntitlement))
     return false
-  if ((unlockBlk % "hideForLang").indexof(getLanguageName()) != null)
+  if (unlockBlk.getAllByName("hideForLang").indexof(getLanguageName()) != null)
     return false
 
-  foreach (feature in unlockBlk % "reqFeature")
+  foreach (feature in unlockBlk.getAllByName("reqFeature"))
     if (!hasFeature(feature))
       return false
 

@@ -1,0 +1,126 @@
+{
+  "orderedSelector": {
+    "name": "garrison",
+    "sequencer": [
+      {
+        "setIntVar": [
+          {
+            "to": "shootVehicle",
+            "value": 0
+          },
+          {
+            "to": "atStance",
+            "value": 2
+          }
+        ],
+        "findWeaponSlotWithSpecAIType": {
+          "specAIWeapTypeName": "ROCKET_LAUNCHERS",
+          "toParam": "atWeaponSlot",
+          "minAmmo": 1
+        },
+        "periodicTimer": {
+          "timeParam": "atCheckTime",
+          "timePeriod": [
+            2.0,
+            4.0
+          ]
+        },
+        "findPiercableEnemyVehicle": {
+          "outTargetEidParam": "shootVehicle",
+          "outLocalPosParam": "shootAtLocalPos",
+          "weaponSlotParam": "atWeaponSlot",
+          "shootStance": 2,
+          "wideTraceRadius": 0.1,
+          "wideTraceOffsetUp": 0.1,
+          "wideTraceDistance": 5.0,
+          "ignoreMovingSpeed": 40.0
+        },
+        "setPosFromEntity": {
+          "to": "shootVehiclePos",
+          "from": "shootVehicle",
+          "projectToNavmesh": false
+        },
+        "rotateToPoint": {
+          "posParam": "shootVehiclePos",
+          "aimSpeedCoef": 0.5
+        },
+        "changeWeapon": {
+          "param": "atWeaponSlot"
+        },
+        "wait": [
+          {
+            "range": [
+              2.0,
+              2.5
+            ],
+            "resetable": true
+          },
+          {
+            "range": [
+              1.0,
+              2.0
+            ],
+            "resetable": true
+          }
+        ],
+        "checkReloadWeapon": {
+          "waitReloadFinish": true
+        },
+        "success": {
+          "shootAtUnit": {
+            "distOfAimingFade": 10.0,
+            "accuracyForceShot": [
+              0.9,
+              0.75
+            ],
+            "forceStanceLimit": true,
+            "targetUnitParam": "shootVehicle",
+            "targetLocalPosParam": "shootAtLocalPos",
+            "shootCycles": 0,
+            "minStanceParam": "atStance",
+            "maxStanceParam": "atStance",
+            "chooseStance": false,
+            "accuracyRescale": [
+              0.8,
+              0.9
+            ],
+            "time": [
+              4.0,
+              5.0
+            ],
+            "cooldownTime": [
+              0.3,
+              0.5
+            ],
+            "minAimTime": [
+              1.5,
+              2.1
+            ],
+            "checkFriendlyFireRadius": 1.0
+          }
+        }
+      },
+      {
+        "copyEcsValue": {
+          "ecsName": "garrison_bot__targetEid",
+          "blackboardName": "shootEnemy"
+        },
+        "checkTarget": {
+          "targetUnitParam": "shootEnemy"
+        },
+        "setIntVar": {
+          "to": "primarySlot",
+          "value": 0
+        },
+        "changeWeapon": {
+          "param": "primarySlot"
+        },
+        "shootAtUnit": {
+          "targetUnitParam": "shootEnemy",
+          "minStance": 1,
+          "alwaysAiming": true
+        }
+      }
+    ]
+  }
+}

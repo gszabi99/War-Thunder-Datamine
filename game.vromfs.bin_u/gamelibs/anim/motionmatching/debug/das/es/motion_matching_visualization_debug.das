@@ -103,9 +103,6 @@ def draw_foot_locker_debug(evt : UpdateStageInfoRenderDebug;
 
   end_draw_cached_debug_lines()
 
-def draw_debug_line(p1, p2 : float3; color : E3DCOLOR)
-  draw_cached_debug_line(p1, p2, color)
-
 [es(tag=(dev, render), no_order)]
 def mm_draw_feature_nodes_debug(evt : UpdateStageInfoRenderDebug;
                                 mm_imguiAnimcharEid : EntityId;
@@ -119,13 +116,15 @@ def mm_draw_feature_nodes_debug(evt : UpdateStageInfoRenderDebug;
   let frameIdx = mm_visualization__currentFrameIdx
   query(mm_imguiAnimcharEid) <| $ [es] (motion_matching__controller : MotionMatchingController)
     assume dataBase = *motion_matching__controller.dataBase
+    if !dataBase.hasClipFrame(clipIdx, frameIdx)
+      return
     begin_draw_cached_debug_lines(false, true, false);
     for i in range(dataBase.nodeCount)
       let pos = mm_visualization__rootTm * dataBase.getNodePositionFeature(clipIdx, frameIdx, i)
       let vel = rotate(mm_visualization__rootTm, dataBase.getNodeVelocityFeature(clipIdx, frameIdx, i))
       let VELOCITY_SCALE = 0.15f
       draw_cached_debug_sphere(pos, 0.15f, E3DCOLOR(0xFFFFFFFF), 10)
-      draw_debug_line(pos, pos + vel * VELOCITY_SCALE, E3DCOLOR(0xFF00FFFF))
+      draw_cached_debug_line(pos, pos + vel * VELOCITY_SCALE, E3DCOLOR(0xFF00FFFF))
     end_draw_cached_debug_lines()
 
 [es(tag=(dev, render), no_order)]
@@ -145,11 +144,13 @@ def mm_draw_trajectory_debug(evt : UpdateStageInfoRenderDebug;
                              mm_visualization__physTrajectoryDir : Point3List)
   if !mm_visualization_show_trajectory || mm_visualization__currentClipIdx < 0 || mm_visualization__currentFrameIdx < 0
     return
-  let curClipOverride = mm_visualization__selectedClipIdx >= 0
-  let clipIdx = curClipOverride ? mm_visualization__selectedClipIdx : mm_visualization__currentClipIdx
-  let frameIdx = curClipOverride ? mm_visualization__selectedFrameIdx : mm_visualization__currentFrameIdx
   query(mm_imguiAnimcharEid) <| $ [es] (motion_matching__controller : MotionMatchingController)
     assume dataBase = *motion_matching__controller.dataBase
+    let curClipOverride = dataBase.hasClipFrame(mm_visualization__selectedClipIdx, mm_visualization__selectedFrameIdx)
+    let clipIdx = curClipOverride ? mm_visualization__selectedClipIdx : mm_visualization__currentClipIdx
+    let frameIdx = curClipOverride ? mm_visualization__selectedFrameIdx : mm_visualization__currentFrameIdx
+    if !dataBase.hasClipFrame(clipIdx, frameIdx)
+      return
 
     begin_draw_cached_debug_lines(false, true, false)
     let currentColor = E3DCOLOR(uint4(50, 150, 255, 255))
@@ -165,8 +166,8 @@ def mm_draw_trajectory_debug(evt : UpdateStageInfoRenderDebug;
     let currentAnimDir = -mm_visualization__rootTm[2]
     draw_cached_debug_sphere(currentPos, SPHERE_RADIUS, currentColor, SPHERE_SEGMENTS)
     draw_cached_debug_sphere(currentAnimPos, SPHERE_RADIUS, animationColor, SPHERE_SEGMENTS)
-    draw_debug_line(currentPos, currentPos + currentDir * DIRECTION_SCALE, currentColor)
-    draw_debug_line(currentAnimPos, currentAnimPos + currentAnimDir * DIRECTION_SCALE, animationColor)
+    draw_cached_debug_line(currentPos, currentPos + currentDir * DIRECTION_SCALE, currentColor)
+    draw_cached_debug_line(currentAnimPos, currentAnimPos + currentAnimDir * DIRECTION_SCALE, animationColor)
 
     for i in range(length(mm_visualization__predictedTrajectoryPos))
       let clipPos = dataBase.getTrajectoryPositionFeature(clipIdx, frameIdx, i)
@@ -177,8 +178,8 @@ def mm_draw_trajectory_debug(evt : UpdateStageInfoRenderDebug;
       let predictedDir = rotate(mm_visualization__rootTm, mm_visualization__predictedTrajectoryDir[i])
       draw_cached_debug_sphere(predictedPos, SPHERE_RADIUS, predictionColor, SPHERE_SEGMENTS)
       draw_cached_debug_sphere(animatedPos, SPHERE_RADIUS, animationColor, SPHERE_SEGMENTS)
-      draw_debug_line(predictedPos, predictedPos + predictedDir * DIRECTION_SCALE, predictionColor)
-      draw_debug_line(animatedPos, animatedPos + animatedDir * DIRECTION_SCALE, animationColor)
+      draw_cached_debug_line(predictedPos, predictedPos + predictedDir * DIRECTION_SCALE, predictionColor)
+      draw_cached_debug_line(animatedPos, animatedPos + animatedDir * DIRECTION_SCALE, animationColor)
 
     if mm_visualization__showPhysTrajectory
       let physColor = E3DCOLOR(uint4(255, 0, 255, 255))
@@ -186,7 +187,7 @@ def mm_draw_trajectory_debug(evt : UpdateStageInfoRenderDebug;
         let physPos = mm_visualization__physTrajectoryPos[i]
         let physDir = mm_visualization__physTrajectoryDir[i]
         draw_cached_debug_sphere(physPos, SPHERE_RADIUS, physColor, SPHERE_SEGMENTS)
-        draw_debug_line(physPos, physPos + physDir * DIRECTION_SCALE, physColor)
+        draw_cached_debug_line(physPos, physPos + physDir * DIRECTION_SCALE, physColor)
 
     end_draw_cached_debug_lines()
 

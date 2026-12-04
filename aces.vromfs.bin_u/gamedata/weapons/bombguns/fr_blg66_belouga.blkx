@@ -6,6 +6,8 @@
   "external": true,
   "sound": "weapon.bombgun",
   "mesh": "fr_blg66_belouga_na",
+  "mesh_deployed": "fr_blg66_belouga",
+  "shellAnimChar": "fr_blg66_belouga_char",
   "offsetForDemonstration": [
     0.0,
     -0.03,
@@ -35,6 +37,12 @@
     "length": 3.33,
     "distFromCmToStab": 1.05,
     "dragCx": 0.097,
+    "brakeTime": [
+      0.5,
+      1.1
+    ],
+    "brakeCxK": 110.0,
+    "brakeArm": 3.0,
     "normalizationPreset": "heat",
     "ricochetPreset": "heat_fs",
     "groundRicochetPreset": "bomb_ground",
@@ -102,6 +110,9 @@
     "clusterMunition": {
       "radius": 20.0,
       "count": 151,
+      "brakeAnimMax": 0.5,
+      "dispenseAnimFrom": 0.6,
+      "dispenseAnimTo": 1.0,
       "maxDirectHits": 3,
       "fxCount": 40,
       "collisionFxDelayMax": 0.5,

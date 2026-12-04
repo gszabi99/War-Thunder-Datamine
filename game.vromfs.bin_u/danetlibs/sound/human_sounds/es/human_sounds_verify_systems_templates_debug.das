@@ -61,8 +61,11 @@ struct HumanVoiceEffect
   human_voice_effect__type : string
   human_voice_effect__isActive : bool
   human_voice_effect__event : SoundEvent
+  human_voice_effect__oneshotEvent : SoundEvent
+  human_voice_effect__oneshotType : string
   human_voice_sound__path : SharedObject
   human_voice_sound__descs : SharedObject
+  sound_event_group : SoundEventGroup
   sound_tags : Object
   transform : float3x4
 

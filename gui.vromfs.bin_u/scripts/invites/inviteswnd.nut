@@ -1,4 +1,7 @@
-from "dagor.workcycle" import defer
+from "dagor.workcycle" import clearTimer, defer, resetTimeout
+from "eventbus" import eventbus_subscribe
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/baseGuiHandlerManagerWT.nut" import handlersManager
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
@@ -9,14 +12,48 @@ from "%scripts/user/balanceFeatures.nut" import isShowGoldBalanceWarning
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/invites/invites.nut" import getInvitesList, findInviteByUid, markAllInvitesSeen
 from "%sqstd/string.nut" import clearBorderSymbols, utf8ToLower
-from "dagor.workcycle" import resetTimeout
+from "%appGlobals/invites/invitesScreenState.nut" import battleInvitesId, invitesScreen, setInvitesField, resetInvitesScreen
+from "%scripts/contacts/contactsInfo.nut" import createPsnBlackIcon
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%scripts/dagui_library.nut" import *
 
 const INVITES_PER_PAGE = 30
 const MORE_BTN_ID = "showMoreBtn"
 const LIST_UPDATE_TIMER_ID = "timer_invite_list_update"
+const AUTO_CLOSE_SETTING = "wnd/invites_auto_close"
 
-register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
+let mkInviteView = @(invite) {
+  uid = invite.uid
+  inviterName = invite.hasInviter() ? getPlayerName(invite.inviterName) : null
+  icon = invite.getIcon()
+  text = invite.getInviteText().replace(createPsnBlackIcon(), PSN_ICON)
+  restrictions = invite.getRestrictionText()
+  hasRestrictions = invite.haveRestrictions()
+}
+
+function filterInvites(list, search) {
+  let filterText = utf8ToLower(clearBorderSymbols(search))
+  return filterText == "" ? list
+    : list.filter(@(invite) getPlayerName(invite.inviterNameToLower).indexof(filterText) != null)
+}
+
+let loadVisibleInvites = @() getInvitesList().filter(@(invite) invite.isVisible()).sortby(@(a) -a.receivedTime)
+
+function tryAcceptInvite(invite) {
+  if (!invite.haveRestrictions()) {
+    invite.accept()
+    return true
+  }
+  if (!invite.needCheckSystemRestriction)
+    showInfoMsgBox(invite.getRestrictionText())
+  else if (!isMultiplayerPrivilegeAvailable.get())
+    checkAndShowMultiplayerPrivilegeWarning()
+  else if (!isShowGoldBalanceWarning() && !invite.isAvailableByCrossPlay())
+    checkAndShowCrossplayWarning(@() showInfoMsgBox(invite.getRestrictionText()))
+  return false
+}
+
+let InvitesWnd = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/chat/invitesWnd.blk"
 
@@ -38,9 +75,7 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
   }
 
   function updateListView() {
-    let filterText = utf8ToLower(clearBorderSymbols(this.searchString))
-    let list = filterText == "" ? this.invitesList
-      : this.invitesList.filter(@(invite) getPlayerName(invite.inviterNameToLower).indexof(filterText) != null)
+    let list = filterInvites(this.invitesList, this.searchString)
     let listObj = this.scene.findObject("invites_list")
     this.guiScene.setUpdatesEnabled(false, false)
     let isFullListVisible = this.showedInvites >= list.len()
@@ -91,15 +126,12 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
   }
 
   function updateList() {
-    this.invitesList = getInvitesList().filter(@(invite) invite.isVisible())
+    this.invitesList = loadVisibleInvites()
     let hasInvites = this.invitesList.len() > 0
     this.scene.findObject("invites_list_place").show(hasInvites)
     this.scene.findObject("now_new_invites").show(!hasInvites)
-    if (!hasInvites)
-      return
-
-    this.invitesList.sortby(@(a) -a.receivedTime)
-    this.updateListView()
+    if (hasInvites)
+      this.updateListView()
   }
 
   function updateSingleInvite(invite) {
@@ -130,31 +162,7 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
       return
 
     defer(function() {
-      if (invite.haveRestrictions()) {
-        if (invite.needCheckSystemRestriction) {
-          if (!isMultiplayerPrivilegeAvailable.get()) {
-            checkAndShowMultiplayerPrivilegeWarning()
-            return
-          }
-
-          if (isShowGoldBalanceWarning())
-            return
-
-          if (!invite.isAvailableByCrossPlay()) {
-            checkAndShowCrossplayWarning(@() showInfoMsgBox(invite.getRestrictionText()))
-            return
-          }
-        }
-        else
-          showInfoMsgBox(invite.getRestrictionText())
-
-        return
-      }
-      invite.accept()
-
-      if (this == null)
-        return
-      if (this.isAutoClose)
+      if (tryAcceptInvite(invite) && (this?.isAutoClose ?? false))
         this.goBack()
     }.bindenv(this))
   }
@@ -168,19 +176,21 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
   }
 
   function initAutoClose() {
-    this.isAutoClose = loadLocalByAccount("wnd/invites_auto_close", true)
+    this.isAutoClose = loadLocalByAccount(AUTO_CLOSE_SETTING, true)
     this.scene.findObject("auto_close").setValue(this.isAutoClose)
   }
 
   function onAutoCloseChange(obj) {
-    if (!obj)
-      return
-    let value = obj.getValue()
+    if (obj)
+      this.setAutoClose(obj.getValue())
+  }
+
+  function setAutoClose(value) {
     if (value == this.isAutoClose)
       return
 
     this.isAutoClose = value
-    saveLocalByAccount("wnd/invites_auto_close", this.isAutoClose)
+    saveLocalByAccount(AUTO_CLOSE_SETTING, this.isAutoClose)
   }
 
   function onInviterInfo(obj) {
@@ -237,8 +247,11 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
 
   function onInviteSelect(obj) {
     let childId = getSelectedChild(obj)?.id ?? ""
-    if (childId != MORE_BTN_ID)
-      return
+    if (childId == MORE_BTN_ID)
+      this.showMore()
+  }
+
+  function showMore() {
     this.showedInvites = this.showedInvites + INVITES_PER_PAGE
     this.updateListView()
   }
@@ -256,8 +269,117 @@ register_gui_handler("InvitesWnd", class (BaseGuiHandlerWT) {
       this.goBack()
   }
 
-  function onSearchEditBoxChangeValue(obj) {
-    this.searchString = obj.getValue()
+  onSearchEditBoxChangeValue = @(obj) this.setSearch(obj.getValue())
+
+  function setSearch(value) {
+    this.searchString = value
     resetTimeout(0.3, (@() (this?.isValid() ?? false) ? this.updateListView() : null).bindenv(this), LIST_UPDATE_TIMER_ID)
+  }
+}
+register_gui_handler("InvitesWnd", InvitesWnd)
+
+local active = null
+local lastId = 0
+
+function updateBattleInvites(_ = null) {
+  if (active == null)
+    return
+  let visible = loadVisibleInvites()
+  let list = filterInvites(visible, invitesScreen.get().search)
+  let hasMore = active.pageSize < list.len()
+  let rows = list.slice(0, hasMore ? active.pageSize - 1 : list.len()).map(mkInviteView)
+  let hasInvites = visible.len() > 0
+  invitesScreen.mutate(@(s) s.__update({ rows, hasMore, hasInvites }))
+}
+
+function closeBattleInvites(_ = null) {
+  let wnd = active
+  if (wnd == null)
+    return
+  active = null
+  clearTimer(wnd.update)
+  wnd.closeMenu?()
+  battleInvitesId.set(null)
+  resetInvitesScreen()
+  markAllInvitesSeen()
+}
+
+function openBattleInvites(_) {
+  let owner = handlersManager.getActiveBaseHandler()
+  if (active != null || !(owner?.isSceneActiveNoModals() ?? false))
+    return
+  let id = ++lastId
+  active = { id, owner, pageSize = INVITES_PER_PAGE, closeMenu = null,
+    update = @() active?.id == id ? updateBattleInvites() : null }
+  setInvitesField("isAutoClose", loadLocalByAccount(AUTO_CLOSE_SETTING, true))
+  updateBattleInvites()
+  battleInvitesId.set(id)
+}
+
+let isCurrent = @(wnd) active == wnd && wnd.owner == handlersManager.getActiveBaseHandler()
+  && wnd.owner.isSceneActiveNoModals()
+
+let actions = {
+  more = function(_) {
+    active.pageSize += INVITES_PER_PAGE
+    updateBattleInvites()
+  }
+  autoClose = function(p) {
+    if (p.value == invitesScreen.get().isAutoClose)
+      return
+    saveLocalByAccount(AUTO_CLOSE_SETTING, p.value)
+    setInvitesField("isAutoClose", p.value)
+  }
+  search = function(p) {
+    setInvitesField("search", p.value)
+    resetTimeout(0.3, active.update)
+  }
+  back = function(_) {
+    if (invitesScreen.get().search == "")
+      return closeBattleInvites()
+    setInvitesField("search", "")
+    clearTimer(active.update)
+    updateBattleInvites()
+  }
+  goBack = closeBattleInvites
+}
+
+eventbus_subscribe("invites.action", function(p) {
+  let wnd = active
+  if (wnd == null || wnd.id != p?.id)
+    return
+  if (p.action == "drop")
+    return closeBattleInvites()
+  if (!isCurrent(wnd))
+    return
+  if (p.action in actions)
+    return actions[p.action](p)
+  let invite = findInviteByUid(p?.uid)
+  if (invite == null)
+    return
+  let canApply = @() isCurrent(wnd) && findInviteByUid(invite.uid) == invite
+  if (p.action == "inviter")
+    invite.showInviterMenu(p?.pos, { canOpen = canApply, onOpened = @(close) wnd.closeMenu = close })
+  else if (p.action == "accept")
+    defer(@() canApply() && tryAcceptInvite(invite) && active == wnd && invitesScreen.get().isAutoClose
+      ? closeBattleInvites() : null)
+  else if (p.action == "reject")
+    defer(@() canApply() ? invite.reject() : null)
+})
+
+addListenersWithoutEnv({
+  OpenBattleInvites = openBattleInvites
+  CloseBattleDargModals = closeBattleInvites
+  GuiSceneCleared = closeBattleInvites
+  ChatOpenPrivateRoom = closeBattleInvites
+  InviteReceived = updateBattleInvites
+  InviteRemoved = updateBattleInvites
+  XboxMultiplayerPrivilegeUpdated = updateBattleInvites
+  CrossPlayOptionChanged = updateBattleInvites
+  function InviteUpdated(p) {
+    if (active != null) {
+      let view = mkInviteView(p.invite)
+      invitesScreen.mutate(@(s) s.rows = s.rows.map(@(r) r.uid == view.uid ? view : r))
+    }
   }
 })

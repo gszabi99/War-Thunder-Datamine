@@ -865,7 +865,7 @@ let WwBattleDescription = class (BaseGuiHandlerWT) {
         return
       }
 
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onShowHelp(obj) {

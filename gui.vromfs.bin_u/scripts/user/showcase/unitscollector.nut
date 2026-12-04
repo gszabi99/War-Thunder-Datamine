@@ -1,5 +1,4 @@
 import "DataBlock" as DataBlock
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
 from "%scripts/unlocks/unlocksViewModule.nut" import getConditionsToUnlockShowcaseById
 from "%scripts/user/showcase/showcaseValues.nut" import getUnitFromTerseInfo
@@ -16,6 +15,7 @@ let unitsCollector = {
   scorePeriod = "value_total"
   terseName = "unit_collector"
   locName = "unit_collector/name"
+  tplName = "%gui/profile/showcase/unitsCollector.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("unit_collector/name")
   isDisabled = @() !isUnlockOpened("unit_collector")
@@ -40,10 +40,10 @@ let unitsCollector = {
   }
   getSaveData = function(terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "unit_collector"
+    data.addParam("showcaseType", "unit_collector")
     if (terseInfo.showcase?.units)
       foreach (unit in terseInfo.showcase.units)
-        data.unitCollectorFavorites <- unit ?? ""
+        data.addParam("unitCollectorFavorites", unit ?? "")
     return data
   }
   getUnitsFilter = function(terseInfo, unitIdx) {
@@ -55,7 +55,7 @@ let unitsCollector = {
     return @(u) !blockedUnits.contains(u.name)
   }
 
-  getViewData = function(showcase, playerStats, terseInfo, viewParams = null) {
+  getView = function(showcase, playerStats, terseInfo, viewParams = null) {
     if (terseInfo.showcase?.units == null)
       terseInfo.showcase.units <- []
     else if (!isArray(terseInfo.showcase.units))
@@ -114,9 +114,9 @@ let unitsCollector = {
       unitsImages.append(statData)
     }
 
-    return handyman.renderCached("%gui/profile/showcase/unitsCollector.tpl", { textStats
+    return { textStats
       scale, unitsImages, flags, hasFlags = (flags?.len() ?? 0) > 0, hasUnitImage = unitsImages.len() > 0
-    })
+    }
   }
 }
 

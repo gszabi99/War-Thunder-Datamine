@@ -21,7 +21,7 @@ let ModOverdrive = class (BaseItemModClass) {
   isActiveOverdrive = false
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItemModClass.constructor.call(this, blk, invBlk, slotData)
 
     this.isActiveOverdrive = slotData?.isActive ?? false
   }
@@ -38,13 +38,13 @@ let ModOverdrive = class (BaseItemModClass) {
         btnName = loc("item/activate")
       }
 
-    return base.getMainActionData(isShort, params)
+    return BaseItemModClass.getMainActionData.call(this, isShort, params)
   }
 
   function doMainAction(cb, handler, params = null) {
     if (this.canActivate())
       return this.activate(cb, handler)
-    return base.doMainAction(cb, handler, params)
+    return BaseItemModClass.doMainAction.call(this, cb, handler, params)
   }
 
   function activate(cb, _handler = null) {

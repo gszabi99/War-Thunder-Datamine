@@ -4146,14 +4146,15 @@
             0.5,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -4178,14 +4179,15 @@
             1.0,
             0.5
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -4290,7 +4292,6 @@
             0.5,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "custom",
@@ -4307,10 +4308,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -7604,6 +7607,10 @@
         "blk": "gamedata/flightModels/weaponPresets/cf_188a_mk83_air.blk"
       },
       {
+        "name": "cf_188a_canada_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/cf_188a_canada_bl755.blk"
+      },
+      {
         "name": "cf_188a_mk77_mod4",
         "blk": "gamedata/flightModels/weaponPresets/cf_188a_mk77_mod4.blk"
       },
@@ -7977,6 +7984,21 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": "pylon1"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/us_bru_33aa_bl755_x2.blk",
+              "emitter": "pylon_ver_1",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_large_high_drag",
             "name": "us_mk83_air_x1_slot2",
             "ShowNodes": {
@@ -8336,6 +8358,21 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/us_bru_33aa_mk82_snakeye_x2.blk",
+              "emitter": "pylon_ver_2",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/us_bru_33aa_bl755_x2.blk",
               "emitter": "pylon_ver_2",
               "external": true,
               "separate": true,
@@ -8950,6 +8987,21 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/us_bru_33aa_bl755_x2.blk",
+              "emitter": "pylon_ver_4",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_large_high_drag",
             "name": "us_mk83_air_x1_slot7",
             "ShowNodes": {
@@ -9343,6 +9395,21 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/us_bru_33aa_mk82_snakeye_x2.blk",
+              "emitter": "pylon_ver_5",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": "pylon4"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/us_bru_33aa_bl755_x2.blk",
               "emitter": "pylon_ver_5",
               "external": true,
               "separate": true,

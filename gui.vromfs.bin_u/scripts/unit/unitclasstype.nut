@@ -175,7 +175,7 @@ function() {
   this.expClassName = this.code == EUCT_SPAA ? this.name.toupper() : this.name
 })
 
-unitClassType.types.sortby(@(a) a.checkOrder)
+unitClassType.types.sortby("checkOrder")
 
 function getTypesFromCodeMask(codeMask) {
   let resultTypes = []

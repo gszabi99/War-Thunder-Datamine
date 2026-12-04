@@ -103,7 +103,7 @@ function toPlain(v) {
   if (packed.is_view(v))
     return packed.unpack(v)
   let t = type(v)
-  return t == "table" || t == "array" ? v.map(toPlain) : v
+  return t == "table" || t == "array" ? v.$map(toPlain) : v
 }
 
 let persistOnHardReloadData = persist("PERSIST_ON_RELOAD_DATA", @() {})

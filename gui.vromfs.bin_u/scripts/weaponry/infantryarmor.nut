@@ -150,20 +150,22 @@ function getUnitArmorData(unit) {
   }
   unitArmorDataCache[unit.name] <- res
 
-  return res.sortby(@(a) a.armorWeight)
+  return res.sortby("armorWeight")
 }
 
-function getAppliedArmorForUnit(unit) {
+function getAppliedArmorForUnit(unit, overrideMods = null) {
   local res = null
   let unitArmorData = getUnitArmorData(unit)
   if (!unitArmorData.len())
     return res
 
   foreach (armData in unitArmorData) {
+    let isEnabled = overrideMods != null ? overrideMods.contains(armData.name)
+      : shopIsModificationEnabled(unit.name, armData.name)
+    if (isEnabled)
+      return armData
     if (armData?.isDefaultArmor)
       res = armData
-    if (shopIsModificationEnabled(unit.name, armData.name))
-      return armData
   }
   return res
 }
@@ -173,7 +175,6 @@ function getArmorIconViewData(unit) {
   return {
     weaponName = armorData?.name ?? ""
     itemImg = armorData?.image ?? ""
-    hasMargin = false
   }
 }
 

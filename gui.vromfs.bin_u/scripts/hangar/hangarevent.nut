@@ -6,6 +6,8 @@ from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient, isUnlockOpen
 from "%scripts/clientState/contentPacks.nut" import checkPackageAndAskDownload
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission, isCustomMissionFlight
 from "%scripts/queue/queueManager.nut" import checkQueueAndStart
+from "%scripts/hangar/expoBq.nut" import sendExpoBqEvent
+from "%scripts/hangar/expoShowcase.nut" import refreshExpoShowcase
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "eventbus" import eventbus_subscribe
@@ -105,41 +107,41 @@ function clickToReqUnlock(params) {
   reqUnlockByClient(unlockName)
 }
 
+function enterShowroom() {
+  const misName = "showroom"
+  let misBlk = get_meta_mission_info_by_gm_and_name(GM_SINGLE_MISSION, misName)
+  if (!misBlk || (("reqFeature" in misBlk) && !hasFeature(misBlk.reqFeature)))
+    return
 
+  let startShowroom = function() {
+    checkQueueAndStart(function() {
+      refreshExpoShowcase()
+      sendExpoBqEvent("expo_enter")
+      isCustomMissionFlight.set(true)
+      currentCampaignMission.set(misName)
+      select_training_mission(misBlk)
+    }, null, "isCanNewflight")
+  }
 
+  if (misBlk?.requiredPackage != null)
+    checkPackageAndAskDownload([misBlk.requiredPackage], null, startShowroom)
+  else
+    startShowroom()
+}
 
+function suggestVisitShowroom() {
+  scene_msg_box("suggestion_visit_showroom", null, loc("msg/suggestion_visit_showroom"),
+    [
+      ["no", @() null],
+      ["yes", enterShowroom]
+    ],
+    "yes",
+    { cancel_fn = @() null }
+  )
+}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+eventbus_subscribe("suggestVisitShowroom", @(_) suggestVisitShowroom())
+eventbus_subscribe("gui_start_expo_showroom", @(_) enterShowroom())
 
 addListenersWithoutEnv({
   SignOut = @(_) clickCountByUnlock.clear()

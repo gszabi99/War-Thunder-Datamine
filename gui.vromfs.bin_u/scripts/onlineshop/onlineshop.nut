@@ -141,11 +141,11 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
       }
 
       if (ib?.bundle)
-        this.bundles[name] <- ib.bundle % "item"
+        this.bundles[name] <- ib.bundle.getAllByName("item")
 
       foreach (param in ["entitlementGift", "aircraftGift", "showEntAsGift"]) {
         let arr = []
-        let list = ib % param
+        let list = ib.getAllByName(param)
         foreach (l in list)
           if (!isInArray(l, arr))
             arr.append(l)
@@ -380,7 +380,7 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, params)
     if (this.isSceneActiveNoModals())
       move_mouse_on_child_by_value(this.getObj("items_list"))
   }
@@ -457,7 +457,7 @@ register_gui_handler("IngameCurrencyShopHandler", class (OnlineShopHandler) {
 
   function initScreen() {
     this.updateBanner()
-    base.initScreen()
+    OnlineShopHandler.initScreen.call(this)
   }
 
   function updateBanner() {
@@ -484,7 +484,7 @@ register_gui_handler("IngameCurrencyShopHandler", class (OnlineShopHandler) {
   }
 
   function reinitScreen(params = {}) {
-    base.reinitScreen(params)
+    OnlineShopHandler.reinitScreen.call(this, params)
     this.updateBanner()
     foreach (productId, product in this.goods) {
       this.updateProductInfo(product, productId) 

@@ -32,7 +32,7 @@ function getSettingsArray(param) {
     initWWSettings()
 
   if(!(param in settingsCache))
-    settingsCache[param] <- mapSettingsBlk.guiMap % param
+    settingsCache[param] <- mapSettingsBlk.guiMap.getAllByName(param)
   return settingsCache[param]
 }
 

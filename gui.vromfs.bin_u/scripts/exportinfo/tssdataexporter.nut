@@ -208,7 +208,7 @@ class ExporterForTss {
     if (!blk?.imports)
       return []
 
-    let importRecords = blk.imports % "import_record"
+    let importRecords = blk.imports.getAllByName("import_record")
 
     let rankSensitiveImports = []
 

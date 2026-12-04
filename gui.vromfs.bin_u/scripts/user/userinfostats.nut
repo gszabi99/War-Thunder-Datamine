@@ -281,7 +281,7 @@ function getAirsStatsFromBlk(blk) {
   return res
 }
 
-function buildProfileSummaryRowData(config, summary, diffCode, textId = "") {
+function getProfileSummaryValue(config, summary, diffCode) {
   let diff = g_difficulty.getDifficultyByDiffCode(diffCode)
   if (diff == g_difficulty.UNKNOWN)
     return null
@@ -308,17 +308,34 @@ function buildProfileSummaryRowData(config, summary, diffCode, textId = "") {
   if (config.fm != null && config.id == "timePlayed" && value < time.TIME_MINUTE_IN_SECONDS)
     return null
 
-  let s = config.timeFormat
+  return config.timeFormat
     ? time.hoursToString(time.secondsToHours(value), false)
     : value.tostring()
+}
 
-  let row = [
-    { id = textId, text = $"#{config.name}", tdalign = "left",
-      rawParam = "isTableStatsName:t='yes'", textType = "text" },
-    { text = s, textType = "text", rawParam = "isTableStatsVal:t='yes'" }
-  ]
 
-  return buildTableRowNoPad("", row)
+function getProfileSummaryRows(summary, diffCode) {
+  let rows = []
+  foreach (idx, item in statsConfig) {
+    if (!hasAllFeatures(item.reqFeature))
+      continue
+
+    if (item.header)
+      rows.append({ isHeader = true, isFirst = idx == 0, locId = item.name })
+    else if (item.separateRowsByFm)
+      foreach (i, fm in statsFm) {
+        let value = getProfileSummaryValue(item.__merge({ fm }), summary, diffCode)
+        if (value != null)
+          rows.append({ locId = item.name, rowId = $"row_{idx}_{i}", value,
+            fmText = "".concat(loc(item.name), " (", loc($"mainmenu/type_{fm.tolower()}"), ")") })
+      }
+    else {
+      let value = getProfileSummaryValue(item, summary, diffCode)
+      if (value != null)
+        rows.append({ locId = item.name, value })
+    }
+  }
+  return rows
 }
 
 function checkAndToggleStatsBottomFade(sObj) {
@@ -340,29 +357,19 @@ function fillProfileSummary(sObj, summary, diff) {
   let guiScene = sObj.getScene()
   local data = ""
   let textsToSet = {}
-  foreach (idx, item in statsConfig) {
-    if (!hasAllFeatures(item.reqFeature))
+  foreach (row in getProfileSummaryRows(summary, diff)) {
+    if (row?.isHeader) {
+      data = "".concat(data, buildTableRowNoPad("", [{ text = $"#{row.locId}", textType = "text"}], null,
+        format("headerRow:t='%s'; ", row.isFirst ? "first" : "yes")))
       continue
-
-    if (item.header)
-      data = "".concat(data, buildTableRowNoPad("", [{ text = $"#{item.name}", textType = "text"}], null,
-        format("headerRow:t='%s'; ", idx ? "yes" : "first")))
-    else if (item.separateRowsByFm)
-      for (local i = 0; i < statsFm.len(); i++) {
-        let rowId = $"row_{idx}_{i}"
-        item.fm = statsFm[i]
-        let row = buildProfileSummaryRowData(item, summary, diff, rowId)
-        if (!row)
-          continue
-
-        data = "".concat(data, row)
-        textsToSet[$"txt_{rowId}"] <- "".concat(loc(item.name), " (", loc($"mainmenu/type_{statsFm[i].tolower()}"), ")")
-      }
-    else {
-      let row = buildProfileSummaryRowData(item, summary, diff)
-      if (row)
-        data = "".concat(data, row)
     }
+    let { locId, value, rowId = "", fmText = null } = row
+    data = "".concat(data, buildTableRowNoPad("", [
+      { id = rowId, text = $"#{locId}", tdalign = "left", rawParam = "isTableStatsName:t='yes'", textType = "text" },
+      { text = value, textType = "text", rawParam = "isTableStatsVal:t='yes'" }
+    ]))
+    if (fmText != null)
+      textsToSet[$"txt_{rowId}"] <- fmText
   }
 
   guiScene.replaceContentFromText(sObj, data, data.len(), this)
@@ -389,7 +396,7 @@ function getPlayerStatsFromBlk(blk) {
     lastDay = blk?.lastDay
     registerDay = blk?.registerDay
     title = blk?.title ?? ""
-    titles = (blk?.titles ?? DataBlock()) % "name"
+    titles = (blk?.titles ?? DataBlock()).getAllByName("name")
     clanTag = blk?.clanTag ?? ""
     clanName = blk?.clanName ?? ""
     clanType = blk?.clanType ?? 0
@@ -547,6 +554,7 @@ function getPlayerSummaryMode(player, modeName) {
 
 return {
   fillProfileSummary
+  getProfileSummaryRows
   getCountryMedals
   getPlayerStatsFromBlk
   getPlayerSummary

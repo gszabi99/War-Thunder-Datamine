@@ -4,24 +4,16 @@ require ecs
 require ecs.extra_set
 require EcsUtils
 require math
-require math.base
 require imgui/imgui_boost
 require daslib/static_let
 require daslib/safe_addr
-require daslib/strings_boost
 require strings
 require gameLibs.assets_import.main.import_rendinst_common
 require gameLibs.assets_import.das_includes.utility
 require gameLibs.assets_import.das_includes.dag_ui
-require AssetsImport
+require gameLibs.assets_import.das_includes.composit_spawn
 require DagorEditor
-require DagorDataBlock
 require stddlg
-
-def create_rendinst(name : string; transform : float3x4; template_name : string)
-  return createEntity(template_name) <| $(init)
-    set(init, "transform", transform)
-    set(init, "ri_extra__name", name)
 
 def spawn_rendinst(rendinst_template : string)
   view_dag_assets("rendInst") <| $(assetName)
@@ -34,17 +26,6 @@ def spawn_rendinst(rendinst_template : string)
     createEntity(rendinst_template, callback) <| $(init)
       set(init, "transform", find_transform())
       set(init, "ri_extra__name", assetName)
-
-def create_gameobj(transform : float3x4; template_name : string)
-  if getTemplateByName(template_name) == null
-    return INVALID_ENTITY_ID
-
-  let finalTemplateName = add_sub_template_name(template_name, "game_object")
-  let eid = createEntity(finalTemplateName) <| $(init)
-    set(init, "transform", transform)
-
-  return eid
-
 
 def create_new_rendinst_asset()
   query() <| $ [es] (asset__baseFolderAbsPath : string;
@@ -97,55 +78,6 @@ def create_new_rendinst_asset()
     if imgui::Button("clear") || importedRI
       activeRI__lodDistances |> clear()
       activeRI__lodFiles |> clear()
-
-
-def composit_tree(asset__manager : DagorAssetMgr; var entities : EidList; node : DataBlock; transform : float3x4)
-
-  let nodeName = datablock_getStr(node, "name", "")
-  let localTransform = datablock_getTm(node, "tm", IDENT_TM)
-  let nodeTransform = transform * localTransform
-
-  if nodeName != ""
-    let typeParsed <- nodeName |> split(":")
-    let assetName = typeParsed[0]
-    let assetType = length(typeParsed) > 1 ? typeParsed[1] : ""
-    let typeIdx = asset__manager |> getAssetTypeId(assetType)
-
-    let asset = typeIdx >= 0 ? asset__manager |> findAsset(assetName, typeIdx) : asset__manager |> findAsset(assetName)
-    if asset != null 
-
-      let nodeType = (*asset).typeName
-      if nodeType == "rendInst"
-        entities |> push(create_rendinst(assetName, nodeTransform, "composit_child_rendinst"))
-      elif nodeType == "composit"
-        entities |> push(create_composit_entity(assetName, nodeTransform, true))
-      elif nodeType == "gameObj"
-        let eid = create_gameobj(nodeTransform, assetName)
-        if eid != INVALID_ENTITY_ID
-          entities |> push(eid)
-
-
-  datablock_for_each_block(node, "node") <| $(blk)
-    composit_tree(asset__manager, entities, blk, nodeTransform)
-
-
-
-def create_composit_entity(name : string; transform : float3x4; nested : bool = false)
-  let initList = $ <| (var init : ComponentsInitializer)
-    set(init, "transform", transform)
-    set(init, "composit__name", name)
-
-  if nested
-    return createEntity("composit_rendinst", initList)
-  else
-    init_entity_object_editor()
-    
-    let eid = createEntitySync("composit_rendinst", initList)
-    scene_insert_empty_entity_record(get_active_scene(), eid, "composit_rendinst")
-    entity_object_editor_addEntityWithUndo(eid)
-    entity_obj_editor_saveComponent(eid, "transform")
-    entity_obj_editor_saveComponent(eid, "composit__name")
-    return eid
 
 
 def spawn_composit()

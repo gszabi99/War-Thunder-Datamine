@@ -1,10 +1,10 @@
 import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child
 from "chard" import save_profile
 from "eventbus" import eventbus_subscribe
-from "string" import format
+from "gameplayBinding" import isInFlight
+import "%scripts/options/battleGraphicsEditor.nut" as openBattleGraphicsEditor
 from "math" import round
 from "postFxSettings" import setPostFxVignetteMultiplier, getPostFxVignetteMultiplier, getDefaultPostFxVignetteMultiplier, setSharpenTps, getSharpenTps, getDefaultSharpenTps, setSharpenGunner
   , getSharpenGunner, getDefaultSharpenGunner, setSharpenBomber, getSharpenBomber, getDefaultSharpenBomber, setSharpenCockpit, getSharpenCockpit
@@ -15,8 +15,10 @@ from "postFxSettings" import setPostFxVignetteMultiplier, getPostFxVignetteMulti
   , getTonemappingMode, getDefaultTonemappingMode, useLenseFlares, setLenseFlareHaloPower, getLenseFlareHaloPower, getDefaultLenseFlareHaloPower, setLenseFlareGhostsPower
   , getLenseFlareGhostsPower, getDefaultLenseFlareGhostsPower, setLenseFlareMode, getLenseFlareMode, getDefaultLenseFlareMode, setIsUsingDynamicLut, getIsUsingDynamicLut
   , setEnableFilmGrain, getEnableFilmGrain
+from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
 from "%scripts/dagui_library.nut" import *
-from "%scripts/options/optionsCtors.nut" import create_option_slider, create_option_switchbox, create_option_list
+from "%appGlobals/options/postFxState.nut" import setPostFxField, setPostFxItem, resetPostFxScreen
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, locText, whenNoModals
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -30,7 +32,6 @@ let lut_textures = persist("lut_textures", @() [""])
 const scale = 1000
 const recScale = 0.001
 const maxSliderSteps = 50
-const firstColumnWidth = 0.45
 
 function getLutIndexByTexture(texture) {
   foreach (index, listName in lut_textures) {
@@ -47,336 +48,162 @@ function check_cur_lut_texture() {
     setLutTexture(getDefaultLutTexture())
 }
 
-let PostFxSettings = class (BaseGuiHandlerWT) {
-  sceneBlkName = "%gui/postfxSettings.blk"
+let isCustomLut = @() !getIsUsingDynamicLut()
+let mkTonemappingCheck = @(mode) @() isCustomLut() && getTonemappingMode() == mode
+
+function setDynamicLut(isOn) {
+  setIsUsingDynamicLut(isOn) 
+  setTonemappingMode(getTonemappingMode())
+}
+
+let curveSlider = @(id, get, set, def, maxValue = 5) { id, kind = "slider", min = 0.01, max = maxValue,
+  hasValueText = true, get, set = @(v) set(v, true), def, isShown = mkTonemappingCheck(2) }
+
+
+let postFxSettings = [
+  { id = "isDynamicLut", kind = "switchbox", get = getIsUsingDynamicLut, set = setDynamicLut, def = @() true }
+  { id = "vignette", kind = "slider", min = 0.01, max = 1, get = @() 1 - getPostFxVignetteMultiplier(),
+    set = @(v) setPostFxVignetteMultiplier(1 - v), def = @() 1 - getDefaultPostFxVignetteMultiplier() }
+  { id = "sharpenTPS", kind = "slider", min = 0, max = 0.4, get = getSharpenTps, set = setSharpenTps,
+    def = getDefaultSharpenTps }
+  { id = "sharpenGunner", kind = "slider", min = 0, max = 0.7, get = getSharpenGunner, set = setSharpenGunner,
+    def = getDefaultSharpenGunner }
+  { id = "sharpenBomber", kind = "slider", min = 0, max = 0.7, get = getSharpenBomber, set = setSharpenBomber,
+    def = getDefaultSharpenBomber }
+  { id = "sharpenCockpit", kind = "slider", min = 0, max = 0.7, get = getSharpenCockpit, set = setSharpenCockpit,
+    def = getDefaultSharpenCockpit }
+  { id = "lutTexture", kind = "combobox", items = @() lut_list, get = @() getLutIndexByTexture(getLutTexture()),
+    set = @(idx) setLutTexture(lut_textures[idx]), def = @() getLutIndexByTexture(getDefaultLutTexture()),
+    isShown = isCustomLut }
+  { id = "lenseFlareMode", kind = "combobox", items = @() lenseFlareMode_list, get = getLenseFlareMode,
+    set = setLenseFlareMode, def = getDefaultLenseFlareMode, isAvailable = useLenseFlares }
+  { id = "lenseFlareHaloPower", kind = "slider", min = 0, max = 1, hasValueText = true, get = getLenseFlareHaloPower,
+    set = setLenseFlareHaloPower, def = getDefaultLenseFlareHaloPower, isAvailable = useLenseFlares,
+    isShown = @() getLenseFlareMode() > 0 }
+  { id = "lenseFlareGhostsPower", kind = "slider", min = 0, max = 1, hasValueText = true,
+    get = getLenseFlareGhostsPower, set = setLenseFlareGhostsPower, def = getDefaultLenseFlareGhostsPower,
+    isAvailable = useLenseFlares, isShown = @() getLenseFlareMode() > 0 }
+  { id = "tonemappingMode", kind = "combobox", items = @() tonemappingMode_list, get = getTonemappingMode,
+    set = setTonemappingMode, def = getDefaultTonemappingMode, isShown = isCustomLut }
+  { id = "L_inv_white", kind = "slider", min = 0, max = 1, hasValueText = true, get = getLInvWhite,
+    set = setLInvWhite, def = getDefaultLInvWhite, isShown = mkTonemappingCheck(1) }
+  curveSlider("U_A", getUA, setUA, getDefaultUA)
+  curveSlider("U_B", getUB, setUB, getDefaultUB)
+  curveSlider("U_C", getUC, setUC, getDefaultUC)
+  curveSlider("U_D", getUD, setUD, getDefaultUD)
+  curveSlider("U_E", getUE, setUE, getDefaultUE)
+  curveSlider("U_F", getUF, setUF, getDefaultUF)
+  curveSlider("UWhite", getUWhite, setUWhite, getDefaultUWhite, 4)
+  { id = "enableFilmGrain", kind = "switchbox", get = getEnableFilmGrain, set = setEnableFilmGrain, def = @() false }
+]
+
+let toControlValue = @(s, v) s.kind == "slider" ? round(v * scale).tointeger() : v
+
+function mkRowView(s) {
+  let { id, kind } = s
+  let row = { id, kind, label = loc($"options/{id}") }
+  if (kind == "switchbox")
+    return row.__update({ textChecked = "On", textUnchecked = "Off" })
+  if (kind == "combobox")
+    return row.__update({ items = s.items().map(locText) })
+  let lo = toControlValue(s, s.min)
+  let hi = toControlValue(s, s.max)
+  return row.__update({ min = lo, max = hi, step = max(1, round((hi - lo).tofloat() / maxSliderSteps).tointeger()),
+    hasValueText = s?.hasValueText ?? false })
+}
+
+let PostFxModel = class {
+  settings = null
+
+  function open() {
+    
+    setTonemappingMode(getTonemappingMode())
+    if (useLenseFlares())
+      setLenseFlareMode(getLenseFlareMode())
+
+    this.settings = postFxSettings.filter(@(s) s?.isAvailable?() ?? true)
+    resetPostFxScreen()
+    setPostFxField("title", loc("mainmenu/btnPostFxSettings"))
+    setPostFxField("rows", this.settings.map(mkRowView))
+    setPostFxField("needPadCursor", !is_mouse_last_time_used())
+    foreach (s in this.settings)
+      this.showValue(s, toControlValue(s, s.get()))
+    this.updateVisibility()
+  }
+
+  function showValue(s, value) {
+    setPostFxItem(s.id, "value", value)
+    if (s?.hasValueText)
+      setPostFxItem(s.id, "valueText", (value * recScale).tostring())
+  }
 
   function updateVisibility() {
-
-    let isDynamicLut = getIsUsingDynamicLut();
-    this.scene.findObject("lutTexture").show(!isDynamicLut);
-    this.scene.findObject("tonemappingMode").show(!isDynamicLut);
-    this.scene.findObject("L_inv_white").show(!isDynamicLut);
-    this.scene.findObject("U_A").show(!isDynamicLut);
-    this.scene.findObject("U_B").show(!isDynamicLut);
-    this.scene.findObject("U_C").show(!isDynamicLut);
-    this.scene.findObject("U_D").show(!isDynamicLut);
-    this.scene.findObject("U_E").show(!isDynamicLut);
-    this.scene.findObject("U_F").show(!isDynamicLut);
-    this.scene.findObject("UWhite").show(!isDynamicLut);
-
-    
-    if (useLenseFlares()) {
-      let lfm = getLenseFlareMode();
-      let showLenseFlareSettings = lfm > 0;
-      this.scene.findObject("lenseFlareHaloPower").show(showLenseFlareSettings);
-      this.scene.findObject("lenseFlareGhostsPower").show(showLenseFlareSettings);
-    }
-
-    if (isDynamicLut)
-      return;
-
-    
-    let tm = getTonemappingMode();
-
-    let reinard = tm == 1;
-    let polynom = tm == 2;
-
-    this.scene.findObject("L_inv_white").show(reinard);
-    this.scene.findObject("U_A").show(polynom);
-    this.scene.findObject("U_B").show(polynom);
-    this.scene.findObject("U_C").show(polynom);
-    this.scene.findObject("U_D").show(polynom);
-    this.scene.findObject("U_E").show(polynom);
-    this.scene.findObject("U_F").show(polynom);
-    this.scene.findObject("UWhite").show(polynom);
+    foreach (s in this.settings)
+      setPostFxItem(s.id, "isShown", s?.isShown?() ?? true)
   }
 
-  function updateSliderValue(name, value) {
-    let valueObj = this.scene.findObject($"{name}_value")
-    if (!valueObj)
+  function applyValue(s, value) {
+    this.showValue(s, value)
+    s.set(s.kind == "slider" ? value * recScale : value)
+  }
+
+  function onValue(id, value) {
+    let s = this.settings.findvalue(@(s) s.id == id)
+    if (s == null)
       return
-    let valueText = value.tostring();
-    valueObj.setValue(valueText)
+    this.applyValue(s, value)
+    this.updateVisibility()
   }
 
-  function createRowMarkup(name, controlMarkup) {
-    let controlCell = format("td { width:t='%.3fpw'; padding-left:t='@optPad'; %s }", 1.0 - firstColumnWidth, controlMarkup)
-    let res = format("tr{ id:t='%s'; td { width:t='%.3fpw'; overflow:t='hidden'; optiontext {text:t='%s'; } } %s }",
-      name, firstColumnWidth,$"#options/{name}", controlCell)
-    return res
+  function onResetToDefaults() {
+    foreach (s in this.settings)
+      this.applyValue(s, toControlValue(s, s.def()))
+    this.updateVisibility()
   }
+}
 
-  function createOneSlider(name, value, cb, params, showValue) {
-    params.step <- params?.step ?? max(1, round((params.max - params.min) / maxSliderSteps).tointeger())
-    local markup = create_option_slider($"postfx_settings_{name}", value.tointeger(), cb, true, "slider", params)
-    if (showValue)
-      markup = "".concat(markup, format(" optionValueText { id:t='%s' } ", $"{name}_value"))
-    markup = this.createRowMarkup(name, markup)
+let PostFxSettings = class (BaseGuiHandlerWT) {
+  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
+  model = null
 
-    let dObj = this.scene.findObject("postfx_table")
-    this.guiScene.appendWithBlk(dObj, markup, this)
-
-    if (showValue)
-      this.updateSliderValue(name, value * recScale)
-  }
-
-  function createOneSpinner(name, list, value, cb) {
-    local markup = create_option_list($"postfx_settings_{name}", list, value, cb, true)
-    markup = this.createRowMarkup(name, markup)
-    let dObj = this.scene.findObject("postfx_table")
-    this.guiScene.appendWithBlk(dObj, markup, this)
-  }
-
-  function createOneCheckbox(name, defaultValue, cb) {
-    local markup = create_option_switchbox({
-      id = $"postfx_settings_{name}"
-      value = defaultValue
-      textChecked = "On"
-      textUnchecked = "Off"
-      cb = cb
-    })
-    markup = this.createRowMarkup(name, markup)
-    let dObj = this.scene.findObject("postfx_table")
-    this.guiScene.appendWithBlk(dObj, markup, this)
-  }
-
-  function createObjects() {
-    this.createOneCheckbox("isDynamicLut", getIsUsingDynamicLut(), "onDynamicLutChanged")
-
-    this.createOneSlider("vignette", (1 - getPostFxVignetteMultiplier()) * scale, "onVignetteChanged",
-      { min = 0.01 * scale, max = scale }, false)
-
-    this.createOneSlider("sharpenTPS", getSharpenTps() * scale, "onSharpenTpsChanged",
-      { min = 0, max = 0.4 * scale }, false)
-    this.createOneSlider("sharpenGunner", getSharpenGunner() * scale, "onSharpenGunnerChanged",
-      { min = 0, max = 0.7 * scale }, false)
-    this.createOneSlider("sharpenBomber", getSharpenBomber() * scale, "onSharpenBomberChanged",
-      { min = 0, max = 0.7 * scale }, false)
-    this.createOneSlider("sharpenCockpit", getSharpenCockpit() * scale, "onSharpenCockpitChanged",
-      { min = 0, max = 0.7 * scale }, false)
-
-    this.createOneSpinner("lutTexture", lut_list, getLutIndexByTexture(getLutTexture()), "onLutTextureChanged");
-
-    if (useLenseFlares()) {
-      this.createOneSpinner("lenseFlareMode", lenseFlareMode_list, getLenseFlareMode(), "onLenseFlareModeChanged")
-      this.createOneSlider("lenseFlareHaloPower", getLenseFlareHaloPower() * scale, "onLenseFlareHaloPowerChanged",
-        { min = 0, max = scale }, true)
-      this.createOneSlider("lenseFlareGhostsPower", getLenseFlareGhostsPower() * scale, "onLenseFlareGhostsPowerChanged",
-        { min = 0, max = scale }, true)
-    }
-    this.createOneSpinner("tonemappingMode", tonemappingMode_list, getTonemappingMode(), "onTonemappingModeChanged")
-    this.createOneSlider("L_inv_white", getLInvWhite() * scale, "onLInvWhiteChanged", { min = 0, max = scale }, true)
-    this.createOneSlider("U_A", getUA() * scale, "onUAChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("U_B", getUB() * scale, "onUBChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("U_C", getUC() * scale, "onUCChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("U_D", getUD() * scale, "onUDChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("U_E", getUE() * scale, "onUEChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("U_F", getUF() * scale, "onUFChanged", { min = 0.01 * scale, max = 5 * scale }, true)
-    this.createOneSlider("UWhite", getUWhite() * scale, "onUWhiteChanged", { min = 0.01 * scale, max = 4 * scale }, true)
-
-    this.createOneCheckbox("enableFilmGrain", getEnableFilmGrain(), "onFilmGrainChanged")
-
-    this.updateVisibility();
-  }
-
-  function setValue(name, value) {
-    let sliderObj = this.scene.findObject(name);
-    if (checkObj(sliderObj))
-      sliderObj.setValue(value);
-  }
-  function getValue(name) {
-    let sliderObj = this.scene.findObject(name);
-    return sliderObj.getValue();
-  }
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "postFx" }]
 
   function initScreen() {
-    
-    setTonemappingMode(getTonemappingMode());
-    if (useLenseFlares())
-      setLenseFlareMode(getLenseFlareMode());
-
-    this.createObjects();
-    move_mouse_on_child(this.scene.findObject("postfx_table"), 0)
-  }
-
-  function onResetToDefaults(_obj) {
-    if (!this.isValid())
-      return
-    this.setValue("postfx_settings_vignette", getDefaultPostFxVignetteMultiplier() * scale);
-    this.setValue("postfx_settings_sharpenTPS", getDefaultSharpenTps() * scale);
-    this.setValue("postfx_settings_sharpenGunner", getDefaultSharpenGunner() * scale);
-    this.setValue("postfx_settings_sharpenBomber", getDefaultSharpenBomber() * scale);
-    this.setValue("postfx_settings_sharpenCockpit", getDefaultSharpenCockpit() * scale);
-    this.setValue("postfx_settings_L_inv_white", getDefaultLInvWhite() * scale);
-    this.setValue("postfx_settings_U_A", getDefaultUA() * scale);
-    this.setValue("postfx_settings_U_B", getDefaultUB() * scale);
-    this.setValue("postfx_settings_U_C", getDefaultUC() * scale);
-    this.setValue("postfx_settings_U_D", getDefaultUD() * scale);
-    this.setValue("postfx_settings_U_E", getDefaultUE() * scale);
-    this.setValue("postfx_settings_U_F", getDefaultUF() * scale);
-    this.setValue("postfx_settings_UWhite", getDefaultUWhite() * scale);
-    this.setValue("postfx_settings_lutTexture", getLutIndexByTexture(getDefaultLutTexture()));
-    this.setValue("postfx_settings_tonemappingMode", getDefaultTonemappingMode());
-    this.setValue("postfx_settings_isDynamicLut", true);
-    if (useLenseFlares()) {
-      this.setValue("postfx_settings_lenseFlareMode", getDefaultLenseFlareMode());
-      this.setValue("postfx_settings_lenseFlareHaloPower", getDefaultLenseFlareHaloPower() * scale);
-      this.setValue("postfx_settings_lenseFlareGhostsPower", getDefaultLenseFlareGhostsPower() * scale);
-    }
-    this.setValue("postfx_settings_enableFilmGrain", false);
-
-    setPostFxVignetteMultiplier(getDefaultPostFxVignetteMultiplier());
-    setSharpenTps(getDefaultSharpenTps());
-    setSharpenGunner(getDefaultSharpenGunner());
-    setSharpenBomber(getDefaultSharpenBomber());
-    setSharpenCockpit(getDefaultSharpenCockpit());
-    setLInvWhite(getDefaultLInvWhite());
-    setUA(getDefaultUA(), true);
-    setUB(getDefaultUB(), true);
-    setUC(getDefaultUC(), true);
-    setUD(getDefaultUD(), true);
-    setUE(getDefaultUE(), true);
-    setUF(getDefaultUF(), true);
-    setUWhite(getDefaultUWhite(), true);
-    setLutTexture(getDefaultLutTexture());
-    setIsUsingDynamicLut(true); 
-    setTonemappingMode(getDefaultTonemappingMode());
-    if (useLenseFlares()) {
-      setLenseFlareMode(getDefaultLenseFlareMode());
-      setLenseFlareHaloPower(getDefaultLenseFlareHaloPower());
-      setLenseFlareGhostsPower(getDefaultLenseFlareGhostsPower());
-    }
-    setEnableFilmGrain(false);
+    this.model = PostFxModel()
+    this.model.open()
   }
 
   function goBack() {
     save_profile(false);
-    base.goBack();
-  }
-
-  function onDynamicLutChanged(obj) {
-    if (!obj)
-      return;
-
-    setIsUsingDynamicLut(obj.getValue()); 
-    setTonemappingMode(getTonemappingMode());
-    this.updateVisibility();
-  }
-  function onVignetteChanged(obj) {
-    if (!obj)
-      return;
-    setPostFxVignetteMultiplier(1 - obj.getValue() * recScale);
-  }
-  function onSharpenTpsChanged(obj) {
-    if (!obj)
-      return;
-    setSharpenTps(obj.getValue() * recScale);
-  }
-  function onSharpenGunnerChanged(obj) {
-    if (!obj)
-      return;
-    setSharpenGunner(obj.getValue() * recScale);
-  }
-  function onSharpenBomberChanged(obj) {
-    if (!obj)
-      return;
-    setSharpenBomber(obj.getValue() * recScale);
-  }
-  function onSharpenCockpitChanged(obj) {
-    if (!obj)
-      return;
-    setSharpenCockpit(obj.getValue() * recScale);
-  }
-
-  function onLutTextureChanged(obj) {
-    if (!obj)
-      return;
-    setLutTexture(lut_textures[obj.getValue()]);
-  }
-
-  function onLenseFlareModeChanged(obj) {
-    if (!obj)
-      return;
-    setLenseFlareMode(obj.getValue());
-
-    this.updateVisibility();
-  }
-  function onLenseFlareHaloPowerChanged(obj) {
-    if (!obj)
-      return;
-    setLenseFlareHaloPower(obj.getValue() * recScale);
-    this.updateSliderValue("lenseFlareHaloPower", obj.getValue() * recScale)
-  }
-  function onLenseFlareGhostsPowerChanged(obj) {
-    if (!obj)
-      return;
-    setLenseFlareGhostsPower(obj.getValue() * recScale);
-    this.updateSliderValue("lenseFlareGhostsPower", obj.getValue() * recScale)
-  }
-
-  function onTonemappingModeChanged(obj) {
-    if (!obj)
-      return;
-    setTonemappingMode(obj.getValue());
-
-    this.updateVisibility();
-  }
-  function onLInvWhiteChanged(obj) {
-    if (!obj)
-      return;
-    setLInvWhite(obj.getValue() * recScale);
-    this.updateSliderValue("L_inv_white", obj.getValue() * recScale)
-  }
-
-  function onUAChanged(obj) {
-    if (!obj)
-      return;
-    setUA(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_A", obj.getValue() * recScale)
-  }
-  function onUBChanged(obj) {
-    if (!obj)
-      return;
-    setUB(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_B", obj.getValue() * recScale)
-  }
-  function onUCChanged(obj) {
-    if (!obj)
-      return;
-    setUC(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_C", obj.getValue() * recScale)
-  }
-  function onUDChanged(obj) {
-    if (!obj)
-      return;
-    setUD(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_D", obj.getValue() * recScale)
-  }
-  function onUEChanged(obj) {
-    if (!obj)
-      return;
-    setUE(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_E", obj.getValue() * recScale)
-  }
-  function onUFChanged(obj) {
-    if (!obj)
-      return;
-    setUF(obj.getValue() * recScale, true);
-    this.updateSliderValue("U_F", obj.getValue() * recScale)
-  }
-  function onUWhiteChanged(obj) {
-    if (!obj)
-      return;
-    setUWhite(obj.getValue() * recScale, true);
-    this.updateSliderValue("UWhite", obj.getValue() * recScale)
-  }
-  function onFilmGrainChanged(obj) {
-    if (!obj)
-      return;
-    setEnableFilmGrain(obj.getValue());
+    BaseGuiHandlerWT.goBack.call(this);
   }
 }
 register_gui_handler("PostFxSettings", PostFxSettings)
+
+let actions = {
+  value = @(model, p) model.onValue(p.id, p.value)
+  onResetToDefaults = @(model, _) model.onResetToDefaults()
+}
+
+subscribeScreenActions("postFx.action", PostFxSettings, {
+  value = @(h, p) actions.value(h.model, p)
+  goBack = @(h, _) h.goBack()
+  onResetToDefaults = @(h, p) actions.onResetToDefaults(h.model, p)
+}.map(whenNoModals))
+
+function guiStartPostfxSettings(owner) {
+  if (!isInFlight())
+    return handlersManager.loadHandler(PostFxSettings)
+  return openBattleGraphicsEditor("postFx", owner, function() {
+    let model = PostFxModel()
+    model.open()
+    return {
+      value = @(p) actions.value(model, p)
+      onResetToDefaults = @(p) actions.onResetToDefaults(model, p)
+      save = @() save_profile(false)
+    }
+  })
+}
 
 function init_postfx() {
   let blk = DataBlock()
@@ -384,7 +211,7 @@ function init_postfx() {
   if (blk?.lut_list) {
     lut_list.clear()
     lut_textures.clear()
-    foreach (lut in (blk.lut_list % "lut")) {
+    foreach (lut in blk.lut_list.getAllByName("lut")) {
       lut_list.append("".concat("#options/", lut.getStr("id", "")))
       lut_textures.append(lut.getStr("texture", ""))
     }
@@ -396,5 +223,5 @@ eventbus_subscribe("on_renderer_init_environment", @(_) setTonemappingMode(getTo
 
 return freeze({
   init_postfx
-  guiStartPostfxSettings = @() handlersManager.loadHandler(PostFxSettings)
+  guiStartPostfxSettings
 })

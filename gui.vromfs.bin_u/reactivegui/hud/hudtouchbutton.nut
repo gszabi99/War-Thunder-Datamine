@@ -15,31 +15,31 @@ const ship_steering_rangeMin = "ship_steering_rangeMin"
 
 let touchButtonsConfigs = {
   ["ID_FLIGHTMENU_SETUP"] = {
-    image = Picture("!ui/gameuiskin#menu_1")
+    image = "!ui/gameuiskin#menu_1"
     size = [menuTouchButtonWidth, menuTouchButtonHeight]
   },
   ["ID_SHOW_VOICE_MESSAGE_LIST"] = {
-    image = Picture("!ui/gameuiskin#radio_1")
+    image = "!ui/gameuiskin#radio_1"
     size = [menuTouchButtonWidth, menuTouchButtonHeight]
   },
   ["ID_MPSTATSCREEN"] = {
-    image = Picture("!ui/gameuiskin#statistics_1")
+    image = "!ui/gameuiskin#statistics_1"
     size = [menuTouchButtonWidth, menuTouchButtonHeight]
   },
   ["ID_TACTICAL_MAP"] = {
-    image = Picture("!ui/gameuiskin#map_1")
+    image = "!ui/gameuiskin#map_1"
     size = [menuTouchButtonWidth, menuTouchButtonHeight]
   },
   ["ID_ZOOM_TOGGLE"] = {
-    image = Picture("!ui/gameuiskin#sniper_mode")
+    image = "!ui/gameuiskin#sniper_mode"
   },
   ["ID_SHIP_WEAPON_ALL"] = {
-    image = Picture("!ui/gameuiskin#fire")
+    image = "!ui/gameuiskin#fire"
     size = bigTouchButtonSize
   },
   ["ship_steering_rangeMax"] = {
     id = ship_steering_rangeMax
-    image = Picture("!ui/gameuiskin#accelerator_left")
+    image = "!ui/gameuiskin#accelerator_left"
     size = bigTouchButtonSize
     behavior = WtBhv.TouchScreenButton
     onTouchBegin = @() setShortcutOn(ship_steering_rangeMax)
@@ -48,7 +48,7 @@ let touchButtonsConfigs = {
   },
   ["ship_steering_rangeMin"] = {
     id = ship_steering_rangeMin
-    image = Picture("!ui/gameuiskin#accelerator_right")
+    image = "!ui/gameuiskin#accelerator_right"
     size = bigTouchButtonSize
     behavior = WtBhv.TouchScreenButton
     onTouchBegin = @() setShortcutOn(ship_steering_rangeMin)
@@ -57,12 +57,12 @@ let touchButtonsConfigs = {
   },
   ["ship_main_engine_rangeMax"] = {
     id = "ship_main_engine_rangeMax"
-    image = Picture("!ui/gameuiskin#accelerator_up_v1")
+    image = "!ui/gameuiskin#accelerator_up_v1"
     size = bigTouchButtonSize
   },
   ["ship_main_engine_rangeMin"] = {
     id = "ship_main_engine_rangeMin"
-    image = Picture("!ui/gameuiskin#accelerator_down_v1")
+    image = "!ui/gameuiskin#accelerator_down_v1"
     size = bigTouchButtonSize
   },
 }
@@ -71,7 +71,8 @@ function mkTouchButton(id, overrideParams = {}) {
   if (id not in touchButtonsConfigs)
     return null
 
-  let buttonConfig = touchButtonsConfigs[id]
+  let config = touchButtonsConfigs[id]
+  let buttonConfig = config.__merge({ image = Picture(config.image) })
   let stateFlags = Watched(0)
   return @() {
     watch = stateFlags

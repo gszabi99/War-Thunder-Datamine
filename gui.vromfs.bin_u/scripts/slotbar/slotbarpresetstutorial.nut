@@ -7,7 +7,7 @@ from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/slotbar/slotbarView.nut" import getSlotObj
 from "%scripts/slotbar/crewsList.nut" import getCrewById
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeId, setCurrentGameModeById, getCurrentGameMode, getRequiredUnitTypes, getGameModeItemId, isUnitAllowedForGameMode
+from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeId, setCurrentGameModeById, getCurrentGameMode, getRequiredUnitTypes, isUnitAllowedForGameMode
 from "%scripts/guiTutorial.nut" import gui_modal_tutor
 from "%scripts/slotbar/slotbarPresetsHelpers.nut" import getCurrentSlotbarPreset
 from "%scripts/slotbar/slotbarPresetsList.nut" import getSlotbarPresetsList
@@ -132,11 +132,11 @@ let SlotbarPresetsTutorial = class {
       this.onComplete({ result = "success" })
   }
 
-  function createMessageWhithUnitType(partLocId = "selectPreset") {
+  function createMessageWhithUnitType() {
     let types = getRequiredUnitTypes(this.tutorialGameMode)
     let unitType = unitTypes.getByEsUnitType(u.max(types))
     let unitTypeLocId =$"options/chooseUnitsType/{unitType.lowerName}"
-    return loc($"slotbarPresetsTutorial/{partLocId}", { unitType = loc(unitTypeLocId) })
+    return loc("slotbarPresetsTutorial/selectPreset", { unitType = loc(unitTypeLocId) })
   }
 
   function createMessage_pressToBattleButton() {
@@ -255,61 +255,7 @@ let SlotbarPresetsTutorial = class {
     let gameModeChangeButtonObj = this.currentHandler?.gameModeChangeButtonObj
     if (!checkObj(gameModeChangeButtonObj))
       return
-    subscriptions.add_event_listener("GamercardDrawerOpened", this.onEventGamercardDrawerOpened, this)
     this.currentHandler.openGameModeSelect()
-  }
-
-  function onEventGamercardDrawerOpened(_params) {
-    if (this.checkCurrentTutorialCanceled())
-      return
-    subscriptions.removeEventListenersByEnv("GamercardDrawerOpened", this)
-
-    this.startSelectGameModeStep()
-  }
-
-  function startSelectGameModeStep() {
-    if (this.checkCurrentTutorialCanceled())
-      return
-    let gameModeSelectHandler = this.currentHandler?.gameModeSelectHandler
-    if (!gameModeSelectHandler)
-      return
-    let gameModeItemId = getGameModeItemId(this.tutorialGameMode.id)
-    let gameModeObj = gameModeSelectHandler.scene.findObject(gameModeItemId)
-    if (!checkObj(gameModeObj))
-      return
-
-    let steps = [{
-      obj = [gameModeObj]
-      text = this.createMessageWhithUnitType("selectGameMode")
-      actionType = tutorAction.OBJ_CLICK
-      shortcut = SHORTCUT.GAMEPAD_X
-      cb = Callback(this.onSelectGameMode, this)
-      keepEnv = true
-    }]
-    this.currentStepsName = "selectGameMode"
-    this.currentTutorial = gui_modal_tutor(steps, this.currentHandler, true)
-  }
-
-  function onSelectGameMode() {
-    if (this.checkCurrentTutorialCanceled())
-      return
-    subscriptions.add_event_listener("CurrentGameModeIdChanged", this.onEventCurrentGameModeIdChanged, this)
-    let gameModeSelectHandler = this.currentHandler?.gameModeSelectHandler
-    if (!gameModeSelectHandler)
-      return
-    let gameModeItemId = getGameModeItemId(this.tutorialGameMode.id)
-    let gameModeObj = gameModeSelectHandler.scene.findObject(gameModeItemId)
-    if (!checkObj(gameModeObj))
-      return
-    gameModeSelectHandler.onGameModeSelect(gameModeObj)
-  }
-
-  function onEventCurrentGameModeIdChanged(_params) {
-    if (this.checkCurrentTutorialCanceled())
-      return
-    subscriptions.removeEventListenersByEnv("CurrentGameModeIdChanged", this)
-
-    this.startPressToBattleButtonStep()
   }
 
   function checkCurrentTutorialCanceled() {

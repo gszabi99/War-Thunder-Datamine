@@ -2,10 +2,11 @@ from "string" import format
 from "math" import min, max
 from "%darg/ui_imports.nut" import *
 from "%darg/laconic.nut" import *
+from "%sqstd/underscore.nut" import isEqual
 
 let entity_editor = require_optional("entity_editor")
 let { SceneOutlinerWndId, selectedEntities, edObjectFlagsUpdateTrigger, DEPENDS_ON } = require("state.nut")
-let { sceneTree, sortedScenes, sceneIdMap, canSceneBeModified, sceneDisplayName } = require("sceneModel.nut")
+let { sceneTree, freeEntities, sortedScenes, sceneIdMap, canSceneBeModified, sceneDisplayName } = require("sceneModel.nut")
 let { selection, selectedItems, hasSelection, markedSceneCount, isObjMarked,
   markObjects, toggleObject, setSelection, clearSelection, applyToEditor } = require("selection.nut")
 let { colors } = require("components/style.nut")
@@ -68,10 +69,11 @@ let itemFilter = Computed(@() {
   filterStr = (filterString.get() ?? "").tolower()
 })
 
-let isFilteringEnabled = Computed(function() {
-  let filter = itemFilter.get()
+function filtersEntities(filter) {
   return filter.onlySelected || filter.filterStr.len() != 0 || !filter.showEntities
-})
+}
+
+let isFilteringEnabled = Computed(@() filtersEntities(itemFilter.get()))
 
 let fakeScene = {
   loadType = 3
@@ -86,7 +88,7 @@ let fakeScene = {
 let isFakeSceneHidden = Computed(function() {
   DEPENDS_ON(edObjectFlagsUpdateTrigger)
 
-  let entities = sceneTree.get().freeEntities
+  let entities = freeEntities.get()
   foreach (id in entities) {
     if (!entity_editor?.get_instance().isEntityHidden(id)) {
       return false
@@ -98,7 +100,7 @@ let isFakeSceneHidden = Computed(function() {
 let isFakeSceneLocked = Computed(function() { 
   DEPENDS_ON(edObjectFlagsUpdateTrigger)
 
-  let entities = sceneTree.get().freeEntities
+  let entities = freeEntities.get()
   foreach (id in entities) {
     if (!entity_editor?.get_instance().isEntityLocked(id)) {
       return false
@@ -122,56 +124,44 @@ function isSceneTypeHidden(scene, filter) {
     (scene.loadType == 3 && !filter.showImportScenes)
 }
 
-
-function filterItem(item, filter) {
-  if (item?.entity != null && !filter.showEntities) {
+function filterScene(scene, filter) {
+  if (filter.onlySelected) {
     return false
   }
+  return filter.filterStr.len() == 0 || sceneToText(scene).tolower().contains(filter.filterStr)
+}
 
-  if (filter.onlySelected) {
-    if (item?.entity == null) {
-      return false
-    }
-
-    if (!filter.selectedEntities?[item.entity.id]) {
-      return false
-    }
+function filterEntity(eid, filter) {
+  if (!filter.showEntities || (filter.onlySelected && !filter.selectedEntities?[eid])) {
+    return false
   }
-
-  if (filter.filterStr.len() != 0) {
-    let itemStr = item?.scene != null ? sceneToText(item.scene) : entityToTxt(item.entity.id)
-    return itemStr.tolower().contains(filter.filterStr)
-  }
-  return true
+  return filter.filterStr.len() == 0 || entityToTxt(eid).tolower().contains(filter.filterStr)
 }
 
 
 
-function filterSceneNode(scene, scenes, tree, filter) {
+
+function filterSceneNode(scene, scenes, entries, freeEids, filter) {
   if (isSceneTypeHidden(scene, filter)) {
     return null
   }
 
-  let children = []
+  let checkEntities = filtersEntities(filter)
+  local children = null
   if (scene.id == fakeScene.id) {
-    foreach (eid in tree.freeEntities) {
-      let child = { entity = { id = eid, parentSceneId = fakeScene.id } }
-      if (filterItem(child, filter)) {
-        children.append(child)
-      }
-    }
+    children = checkEntities ? freeEids.filter(@(eid) filterEntity(eid, filter)) : freeEids
   }
   else {
-    foreach (entry in tree.entries?[scene.id] ?? []) {
-      if (entry.isEntity) {
-        let child = { entity = { id = entry.eid, parentSceneId = scene.id } }
-        if (filterItem(child, filter)) {
-          children.append(child)
+    children = []
+    foreach (entry in entries?[scene.id] ?? []) {
+      if (type(entry) == "integer") {
+        if (!checkEntities || filterEntity(entry, filter)) {
+          children.append(entry)
         }
       }
       else {
-        let subScene = scenes?[entry.sid]
-        let child = subScene != null ? filterSceneNode(subScene, scenes, tree, filter) : null
+        let subScene = scenes?[entry.id]
+        let child = subScene != null ? filterSceneNode(subScene, scenes, entries, freeEids, filter) : null
         if (child != null) {
           children.append(child)
         }
@@ -179,44 +169,35 @@ function filterSceneNode(scene, scenes, tree, filter) {
     }
   }
 
-  let node = { scene, children }
-  return children.len() != 0 || filterItem(node, filter) ? node : null
+  return (children.len() != 0 || filterScene(scene, filter)) ? { scene, children } : null
 }
 
 
 let filteredTree = Computed(function() {
   let filter = itemFilter.get().__merge({ selectedEntities = selectedEntities.get() })
-  let tree = sceneTree.get()
+  let { entries } = sceneTree.get()
+  let freeEids = freeEntities.get()
   let scenes = sceneIdMap.get()
 
   let roots = []
   foreach (scene in sortedScenes.get()) {
     if (!scene.hasParent) {
-      let node = filterSceneNode(scene, scenes, tree, filter)
+      let node = filterSceneNode(scene, scenes, entries, freeEids, filter)
       if (node != null) {
         roots.append(node)
       }
     }
   }
-  let freeEntities = filterSceneNode(fakeScene, scenes, tree, filter)
-  if (freeEntities != null) {
-    roots.append(freeEntities)
+  let freeNode = filterSceneNode(fakeScene, scenes, entries, freeEids, filter)
+  if (freeNode != null) {
+    roots.append(freeNode)
   }
   return roots
 })
 
-function forEachTreeNode(nodes, fn) {
-  foreach (node in nodes) {
-    fn(node)
-    if (node?.children != null) {
-      forEachTreeNode(node.children, fn)
-    }
-  }
-}
-
 function findSceneNode(nodes, sceneId) {
   foreach (node in nodes) {
-    if (node?.scene != null) {
+    if (type(node) != "integer") {
       if (node.scene.id == sceneId) {
         return node
       }
@@ -231,63 +212,96 @@ function findSceneNode(nodes, sceneId) {
 
 
 
-function appendRows(node, order, depth, expanded, rows) {
-  if (node?.entity != null) {
-    rows.append({ entity = node.entity, order, depth })
+
+
+function appendRows(node, order, depth, expanded, counts, rows) {
+  let { scene, children } = node
+  let editor = entity_editor?.get_instance()
+  let isRealScene = scene.id != fakeScene.id
+  let canModify = canSceneBeModified(scene)
+  rows.append({
+    scene, order, depth, canModify
+    hasChildren = children.len() != 0
+    text = sceneToText(scene)
+    entityCount = counts?[scene.id] ?? 0
+    isChild = editor?.isChildScene(scene.id) ?? false
+    isTransformable = (isRealScene && canModify) ? (editor?.isSceneInTransformableHierarchy(scene.id) ?? false) : false
+  })
+  if (!(expanded?[scene.id] ?? false)) {
     return
   }
 
-  rows.append({ scene = node.scene, order, depth, hasChildren = node.children.len() != 0 })
-  if (!(expanded?[node.scene.id] ?? false)) {
-    return
-  }
-
-  let isFakeScene = node.scene.id == fakeScene.id
-  foreach (i, child in node.children) {
-    if (isFakeScene && i >= MAX_FREE_ENTITIES) {
+  foreach (i, child in children) {
+    if (!isRealScene && i >= MAX_FREE_ENTITIES) {
       rows.append({ text = "More entities ...", parentSceneId = fakeScene.id, depth = depth + 1 })
       break
     }
-    appendRows(child, i, depth + 1, expanded, rows)
+    if (type(child) == "integer") {
+      rows.append({
+        entity = { id = child, parentSceneId = scene.id }
+        order = i
+        depth = depth + 1
+        text = entityToTxt(child)
+        canModify = (!isRealScene || canModify) && !(editor?.isEntityLocked(child) ?? false)
+        isTransformable = editor?.isEntityTransformable(child) ?? false
+      })
+    }
+    else {
+      appendRows(child, i, depth + 1, expanded, counts, rows)
+    }
   }
 }
 
-let filteredItems = Computed(function() {
+let itemKey = @(item) item?.scene != null ? $"s{item.scene.id}" : item?.entity != null ? $"e{item.entity.id}" : $"t{item.parentSceneId}"
+
+let filteredItems = Computed(function(prev) {
+  DEPENDS_ON(edObjectFlagsUpdateTrigger)
+
   let expanded = expandedStateScenes.get()
+  let counts = { ...sceneTree.get().entityCounts, [fakeScene.id] = freeEntities.get().len() }
   let rows = []
   foreach (order, node in filteredTree.get()) {
-    appendRows(node, order, 0, expanded, rows)
+    appendRows(node, order, 0, expanded, counts, rows)
   }
-  return rows
-})
 
-function getEntityCount(scene, tree) {
-  if (scene.id == fakeScene.id) {
-    return tree.freeEntities.len()
+  let isFirst = prev == FRP_INITIAL
+  let prevRows = {}
+  foreach (row in (isFirst ? [] : prev)) {
+    prevRows[itemKey(row)] <- row
   }
-  return tree.entityCounts?[scene.id] ?? 0
-}
+  
+  local same = !isFirst && rows.len() == prev.len()
+  foreach (i, row in rows) {
+    let prevRow = prevRows?[itemKey(row)]
+    if (prevRow != null && isEqual(prevRow, row)) {
+      rows[i] = prevRow
+      same = same && prevRow == prev[i]
+    }
+    else {
+      same = false
+    }
+  }
+  return same ? prev : rows
+})
 
 let filteredScenesCount = Computed(@() filteredItems.get().filter(@(item) item?.scene != null && item.scene.id != ecs.INVALID_SCENE_ID).len())
 
 let filteredScenesEntityCount = Computed(function() {
-  let tree = sceneTree.get()
   local eCount = 0
   foreach (item in filteredItems.get()) {
     if (item?.scene != null) {
-      eCount += getEntityCount(item.scene, tree)
+      eCount += item.entityCount
     }
   }
   return eCount
 })
 
 let numMarkedScenesEntityCount = Computed(function() {
-  let tree = sceneTree.get()
   let marked = selection.get().scenes
   local count = 0
   foreach (item in filteredItems.get()) {
     if (item?.scene != null && item.scene.id in marked) {
-      count += getEntityCount(item.scene, tree)
+      count += item.entityCount
     }
   }
   return count
@@ -309,9 +323,21 @@ function isItemSelected(item, sel) {
   return obj != null && isObjMarked(sel, obj)
 }
 
+function appendTreeObjs(nodes, objs) {
+  foreach (node in nodes) {
+    if (type(node) == "integer") {
+      objs.append({ id = node, isEntity = true })
+    }
+    else {
+      objs.append(itemToObj(node))
+      appendTreeObjs(node.children, objs)
+    }
+  }
+}
+
 function markTreeNodes(nodes, on) {
   let objs = []
-  forEachTreeNode(nodes, @(node) objs.append(itemToObj(node)))
+  appendTreeObjs(nodes, objs)
   markObjects(objs, on)
 }
 
@@ -492,7 +518,7 @@ function setScenePrettyName(sceneId) {
       RendObj(ROBJ_SOLID)
       Padding(hdpx(10))
       Colr(20,20,20,255)
-      vflow(Size(flex(), SIZE_TO_CONTENT), txt("Enter scene name:"))
+      vflow(Size(FLEX, SIZE_TO_CONTENT), txt("Enter scene name:"))
       textInput(sceneName)
       hflow(
         textButton("Cancel", close, {hotkeys=[["Esc"]]})
@@ -538,12 +564,12 @@ function getTreeControl(item, isLastSibling) {
   while (currentOffset < offset - 1) {
     objs.append(
       {
-        size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), flex()]
+        size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), FLEX]
         valign = ALIGN_CENTER
         halign = ALIGN_CENTER
         children = {
           rendObj = ROBJ_SOLID
-          size = const [1, flex()]
+          size = const [1, FLEX]
           color = TREE_CONNECTIONS_COLOR
         }
       }
@@ -552,29 +578,28 @@ function getTreeControl(item, isLastSibling) {
     ++currentOffset
   }
 
-  if ((isScene && !(item.scene?.importDepth == 0 || (item.scene?.importDepth != 0 && !entity_editor?.get_instance().isChildScene(item.scene.id))))
-    || !isScene) {
+  if (!isScene || (item.scene.importDepth != 0 && item.isChild)) {
     if (isLastSibling) {
       objs.append(
         {
-          size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), flex()]
+          size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), FLEX]
           valign = ALIGN_CENTER
           halign = ALIGN_RIGHT
           flow = FLOW_HORIZONTAL
           children = [
             {
-              size = const [1, flex()]
+              size = const [1, FLEX]
               flow = FLOW_VERTICAL
               children = [
                 {
                   rendObj = ROBJ_SOLID
                   valign = ALIGN_TOP
-                  size = const [1, flex()]
+                  size = const [1, FLEX]
                   color = TREE_CONNECTIONS_COLOR
                 }
                 {
                   valign = ALIGN_TOP
-                  size = const [1, flex()]
+                  size = const [1, FLEX]
                 }
               ]
             }
@@ -591,14 +616,14 @@ function getTreeControl(item, isLastSibling) {
     else {
       objs.append(
         {
-          size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), flex()]
+          size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), FLEX]
           valign = ALIGN_CENTER
           halign = ALIGN_RIGHT
           flow = FLOW_HORIZONTAL
           children = [
             {
               rendObj = ROBJ_SOLID
-              size = const [1, flex()]
+              size = const [1, FLEX]
               color = TREE_CONNECTIONS_COLOR
             }
             {
@@ -615,7 +640,7 @@ function getTreeControl(item, isLastSibling) {
 
   if (isScene && item.hasChildren) {
     objs.append({
-      size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), flex()]
+      size = const [hdpx(TREE_CONTROL_CONTROL_WIDTH), FLEX]
       halign = ALIGN_CENTER
       valign = ALIGN_CENTER
       children = {
@@ -643,18 +668,6 @@ function getTreeControl(item, isLastSibling) {
   }
 
   return objs
-}
-
-function getRowText(item) {
-  if (item?.scene != null) {
-    return sceneToText(item.scene)
-  }
-  else if (item?.entity != null) {
-    return entityToTxt(item.entity.id)
-  }
-  else {
-    return item.text
-  }
 }
 
 function mkTag(icon, bgColor, color, text, maxTextString, tooltip = null) {
@@ -729,52 +742,25 @@ function mkDataRow(item, textColor, hovered, row) {
   let isRealScene = item?.scene != null && item.scene.id != fakeScene.id
   let isEntity = item?.entity != null
   let isScene = item?.scene != null
-  let isOtherItem = item?.text != null
+  let isOtherItem = !isScene && !isEntity
+  let canBeModified = item?.canModify ?? false
+  let canBeRemoved = (item?.scene.importDepth ?? 1) != 0 && canBeModified
+  let isTransformable = item?.isTransformable ?? false
 
   function getTagWidth(hasIcon, maxTextString) {
     return calc_comp_size(mkTag(hasIcon ? getIcon("select_none") : null, Color(0, 0, 0), Color(0, 0, 0), "", maxTextString))[0]
   }
 
-  function canBeModified() {
-    if (isScene) {
-      return canSceneBeModified(item.scene)
-    }
-    else if (isEntity) {
-      return item.entity.parentSceneId == fakeScene.id || canSceneBeModified(sceneIdMap.get()[item.entity.parentSceneId])
-    }
-
-    return false
-  }
-
-  function canBeRemoved() {
-    return (item?.scene.importDepth ?? 1) != 0 && canBeModified()
-  }
-
-  function isTransformable() {
-    if (isScene) {
-      if (!canBeModified() || !isRealScene) {
-        return false
-      }
-
-      return entity_editor?.get_instance().isSceneInTransformableHierarchy(item.scene.id)
-    }
-    else if (isEntity) {
-      return entity_editor?.get_instance().isEntityTransformable(item.entity.id)
-    }
-
-    return false
-  }
-
   function getTransformableIconOpacity() {
     if (isScene) {
-      if (!canBeModified() || !isRealScene) {
+      if (!canBeModified || !isRealScene) {
         return 0.5
       }
 
-      return isTransformable() ? 0.9 : 0.75
+      return isTransformable ? 0.9 : 0.75
     }
     else if (isEntity) {
-      return isTransformable() ? 0.9 : 0.5
+      return isTransformable ? 0.9 : 0.5
     }
     else {
       return 0
@@ -788,7 +774,7 @@ function mkDataRow(item, textColor, hovered, row) {
   }
 
   return {
-    size = const [flex(), SIZE_TO_CONTENT]
+    size = FLEX_H
     flow = FLOW_HORIZONTAL
     gap = fsh(0.5)
     children = [
@@ -799,13 +785,13 @@ function mkDataRow(item, textColor, hovered, row) {
           color = textColor
           halign = ALIGN_LEFT
           valign = ALIGN_CENTER
-          size = [calc_str_box({rendObj = ROBJ_TEXT, text = "888"})[0], flex()]
+          size = [calc_str_box({rendObj = ROBJ_TEXT, text = "888"})[0], FLEX]
         }
         : null
       {
         rendObj = ROBJ_TEXT
-        text = getRowText(item)
-        size = [flex(), SIZE_TO_CONTENT]
+        text = item.text
+        size = FLEX_H
         color = textColor
         halign = ALIGN_LEFT
         valign = ALIGN_CENTER
@@ -815,23 +801,23 @@ function mkDataRow(item, textColor, hovered, row) {
         valign = ALIGN_CENTER
         children = IconButton(
           getIcon("rename"),
-          isRealScene && canSceneBeModified(item.scene) ? @() setScenePrettyName(item.scene.id) : null,
-          isRealScene && canSceneBeModified(item.scene)
+          isRealScene && canBeModified ? @() setScenePrettyName(item.scene.id) : null,
+          isRealScene && canBeModified
           hovered, 0.9, "Rename alias")
       }
       isScene
         ? mkTag(null, Color(67, 67, 67), Color(154, 154, 154),
           getSceneTypeTagText(item.scene), "COMMON", $"{getSceneTypeTagText(item.scene)} scene")
-        : { rendObj = ROBJ_BOX, size = [ getTagWidth(false, "COMMON"), flex() ] }
+        : { rendObj = ROBJ_BOX, size = [ getTagWidth(false, "COMMON"), FLEX ] }
       isScene
-        ? mkTag(getIcon("select_none"), Color(75, 51, 49), Color(174, 143, 109), getEntityCount(item.scene, sceneTree.get()), "88888",
-          $"{getEntityCount(item.scene, sceneTree.get())} entities")
-        : { rendObj = ROBJ_BOX, size = [ getTagWidth(true, "88888"), flex() ] }
+        ? mkTag(getIcon("select_none"), Color(75, 51, 49), Color(174, 143, 109), item.entityCount, "88888",
+          $"{item.entityCount} entities")
+        : { rendObj = ROBJ_BOX, size = [ getTagWidth(true, "88888"), FLEX ] }
       {
         halign = ALIGN_LEFT
         valign = ALIGN_CENTER
         children = IconButton(getIcon("move"), null, true, true, getTransformableIconOpacity(),
-          isTransformable() ? "Transformable" : "Not transformable")
+          isTransformable ? "Transformable" : "Not transformable")
       }
       {
         halign = ALIGN_LEFT
@@ -887,11 +873,10 @@ function mkDataRow(item, textColor, hovered, row) {
       {
         halign = ALIGN_LEFT
         valign = ALIGN_CENTER
-        children = IconButton(getIcon("delete"), function() {
-          entity_editor?.get_instance().removeObjects([obj])
-        }, !isOtherItem, hovered, canBeRemoved() ? 0.9 : 0.5, canBeRemoved()
-          ? "Remove item"
-          : "This item cannot be removed")
+        children = IconButton(getIcon("delete"),
+          canBeRemoved ? @() entity_editor?.get_instance().removeObjects([obj]) : null,
+          !isOtherItem, hovered, canBeRemoved ? 0.9 : 0.5,
+          canBeRemoved ? "Remove item" : "This item cannot be removed")
       }
     ]
   }
@@ -965,8 +950,6 @@ function separatorColor(dropPosition, canDrop, position) {
   return Color(0, 0, 0)
 }
 
-let itemKey = @(item) item?.scene != null ? $"s{item.scene.id}" : item?.entity != null ? $"e{item.entity.id}" : $"t{item.parentSceneId}"
-
 
 
 let SceneRow = StatefulComp(function(scope, item, idx, isLastSibling) {
@@ -1035,7 +1018,7 @@ let SceneRow = StatefulComp(function(scope, item, idx, isLastSibling) {
       item = cur
       watch = [item, idx, isLastSibling, isMarked, stateFlags, textColor, topSeparatorColor, bottomSeparatorColor,
         expandedStateScenes, sceneIdMap]
-      behavior = cur?.text == null ? [Behaviors.TrackMouse, Behaviors.DragAndDrop] : []
+      behavior = (isScene || cur?.entity != null) ? [Behaviors.TrackMouse, Behaviors.DragAndDrop] : []
       flow = FLOW_HORIZONTAL
       eventPassThrough = true
       dropData = cur
@@ -1146,27 +1129,27 @@ let SceneRow = StatefulComp(function(scope, item, idx, isLastSibling) {
       children = [
         {
           flow = FLOW_VERTICAL
-          size = const [flex(), SIZE_TO_CONTENT]
+          size = FLEX_H
           children = [
             {
               rendObj = ROBJ_SOLID
-              size = const [flex(), 1]
+              size = const [FLEX, 1]
               color = topSeparatorColor.get()
             }
             {
               flow = FLOW_HORIZONTAL
-              size = const [ flex(), SIZE_TO_CONTENT ]
+              size = FLEX_H
               children = [
                 {
                   halign = ALIGN_CENTER
                   valign = ALIGN_CENTER
                   flow = FLOW_HORIZONTAL
-                  size = const [ SIZE_TO_CONTENT, flex() ]
+                  size = FLEX_V
                   padding = const [0, fsh(0.5), 0, fsh(0.5)]
                   children = getTreeControl(cur, isLastSibling.get())
                 }
                 {
-                  size = const [ flex(), SIZE_TO_CONTENT ]
+                  size = FLEX_H
                   padding = const [fsh(0.5), fsh(0.5), fsh(0.5), 0]
                   children = mkDataRow(cur, textColor.get(), (sf & S_HOVER) != 0, row)
                 }
@@ -1174,7 +1157,7 @@ let SceneRow = StatefulComp(function(scope, item, idx, isLastSibling) {
             }
             {
               rendObj = ROBJ_SOLID
-              size = const [flex(), 1]
+              size = const [FLEX, 1]
               color = bottomSeparatorColor.get()
             }
           ]
@@ -1523,18 +1506,18 @@ function createFilterControls() {
           children = {
             flow = FLOW_HORIZONTAL
             margin = hdpx(3)
-            size = flex()
+            size = FLEX
             children = [
               {
                 rendObj = ROBJ_SOLID
-                size = flex()
+                size = FLEX
                 color = !filterSelectedEntities.get()
                   ? ((stateFlags.get() & S_HOVER) ? colors.Hover : Color(115, 115, 115))
                   : colors.ControlBgOpaque
               }
               {
                 rendObj = ROBJ_SOLID
-                size = flex()
+                size = FLEX
                 color = filterSelectedEntities.get()
                   ? ((stateFlags.get() & S_HOVER) ? colors.Hover : Color(115, 115, 115))
                   : colors.ControlBgOpaque
@@ -1555,7 +1538,7 @@ function createFilterControls() {
 
 function mkImportButton() {
   return @() {
-    size = const [SIZE_TO_CONTENT, flex()]
+    size = FLEX_V
     watch = [canAddImport]
     children = textButton("Import", function() {
         addImportDialog(function(path) {
@@ -1584,14 +1567,14 @@ function mkImportButton() {
         },
         boxStyle = {
           normal = {
-            size = const [SIZE_TO_CONTENT, flex()]
+            size = FLEX_V
             margin = 0
             padding = const [hdpx(1),hdpx(10)]
           }
         }
         textStyle = {
           normal = {
-            size = const [SIZE_TO_CONTENT, flex()]
+            size = FLEX_V
             valign = ALIGN_CENTER
             halign = ALIGN_CENTER
           }
@@ -1620,13 +1603,13 @@ function mkFilterOptionsButton() {
 
   function popupWrapper(popupContent) {
     let children = [
-      {size = const [flex(), ph(100)]}
-      {size = const [flex(), hdpx(2)]}
+      {size = const [FLEX, ph(100)]}
+      {size = const [FLEX, hdpx(2)]}
       popupContent
     ]
 
     return {
-      size = flex()
+      size = FLEX
       flow = FLOW_VERTICAL
       vplace = ALIGN_TOP
       valign = ALIGN_TOP
@@ -1684,11 +1667,11 @@ function mkFilterOptionsButton() {
 
     return {
       zOrder = getPopupZOrder()
-      size = flex()
+      size = FLEX
       children = [
         dropdownBgOverlay(doHideDropDown)
         {
-          size = flex()
+          size = FLEX
           behavior = Behaviors.Button
           onClick = @() doHideDropDown()
           rendObj = ROBJ_FRAME
@@ -1702,7 +1685,7 @@ function mkFilterOptionsButton() {
   return watchElemState( @(sf) {
     rendObj = ROBJ_BOX
     behavior = Behaviors.Button
-    size = const [SIZE_TO_CONTENT, flex()]
+    size = FLEX_V
     valign = ALIGN_CENTER
     halign = ALIGN_CENTER
     watch = [dropDownOpen]
@@ -1751,7 +1734,7 @@ function mkScenesList() {
   let scrollListScenes = makeVertScroll(listSceneContent, {
     scrollHandler
     rootBase = {
-      size = flex()
+      size = FLEX
       onAttach = @() scrollScenesBySelection()
     }
   })
@@ -1759,7 +1742,7 @@ function mkScenesList() {
   return  @() {
     flow = FLOW_VERTICAL
     gap = fsh(0.5)
-    size = flex()
+    size = FLEX
     children = [
       {
         size = FLEX_H
@@ -1773,7 +1756,7 @@ function mkScenesList() {
       }
       {
         flow = FLOW_HORIZONTAL
-        size = const [flex(), SIZE_TO_CONTENT]
+        size = FLEX_H
         children = [
           filterControls
           hflow(
@@ -1796,7 +1779,7 @@ function mkScenesList() {
         ]
       }
       {
-        size = flex()
+        size = FLEX
         children = scrollListScenes
       }
       statusLineScenes

@@ -51,7 +51,7 @@ let WwReinforcementArmy = class (WwFormation) {
   }
 
   function clear() {
-    base.clear()
+    WwFormation.clear.call(this)
 
     this.suppliesEndMillisec = 0
     this.entrenchEndMillisec = 0

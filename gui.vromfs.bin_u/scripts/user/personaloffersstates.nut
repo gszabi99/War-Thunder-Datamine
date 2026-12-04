@@ -132,12 +132,12 @@ function validatePersonalOffer(personalOffer, currentOfferData) {
     return false
   }
 
-  if (discountValue > 0 && getContentUnitDiscount(offerBlk % "i") > discountValue) {
+  if (discountValue > 0 && getContentUnitDiscount(offerBlk.getAllByName("i")) > discountValue) {
     sendDataToBqOnce({ offerName, serverTime, reason = "greater_unit_discount", desc = offer })
     return false
   }
 
-  let receivedOfferContent = getReceivedOfferContent(offerBlk % "i")
+  let receivedOfferContent = getReceivedOfferContent(offerBlk.getAllByName("i"))
   if(receivedOfferContent.len() > 0) {
     sendDataToBqOnce({ offerName, serverTime, reason = "has_content", desc = ";".join(receivedOfferContent) })
     return false
@@ -182,7 +182,7 @@ function onGetExternalItems(notExistedItems, externalItems, currentOfferData) {
 }
 
 function getNotExistedAndExternalOfferItems(currentOfferData) {
-  let offerContent = currentOfferData.offerBlk % "i"
+  let offerContent = currentOfferData.offerBlk.getAllByName("i")
   let notExistedItems = []
   let externalItems = []
   foreach(offer in offerContent) {

@@ -1098,7 +1098,7 @@ def human_weap_on_net_shoot_es(evt : CmdNetUnitShot;
                                                  damageId = int16(-1),
                                                  ballisticsId = int16(-1),
                                                  gunPropsId = int16(-1),
-                                                 atTime = get_sync_time(),
+                                                 atTime = evt.atTime,
                                                  initialLifeTime = 0.,
                                                  tm = shootTm,
                                                  vel = evt.vel,

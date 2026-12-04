@@ -39,7 +39,8 @@ from "%scripts/warbonds/warbondsState.nut" import getWarbondPriceText
 from "%scripts/clans/clanTextInfo.nut" import amendUGCText
 from "%scripts/contacts/contacts.nut" import getContact
 from "%scripts/items/itemsConsts.nut" import itemType
-from "%scripts/items/prizesView.nut" import getTrophyRewardText, getRewardsListViewData, getPrizeImageByConfig, getPrizeTypeIcon
+from "%scripts/items/prizesView.nut" import getTrophyRewardText, getRewardsListPrizesData, getPrizesListMarkupByData,
+  getPrizeImageByConfig, getPrizeTypeIcon
 from "%scripts/worldWar/operations/model/wwOperationView.nut" import getOperationNameTextByIdAndMapName
 from "%scripts/shop/shopCountryInfo.nut" import getShopCountry
 from "%scripts/unlocks/unlocks.nut" import buildLogUnlockData
@@ -145,6 +146,12 @@ function getDecoratorUnlock(resourceId, resourceType) {
   return unlock
 }
 
+function appendImagePart(parts, config) {
+  if ((config?.descrImage ?? "") != "")
+    parts.append({ kind = "image", image = config.descrImage, isAnimated = config?.isAnimatedImage ?? false,
+      size = config?.descrImageSize ?? "0.05sh, 0.05sh", props = config?.iconParams.imageProps ?? "" })
+}
+
 function getResourcesConfig(resources) {
   if (resources == null)
     return null
@@ -152,7 +159,7 @@ function getResourcesConfig(resources) {
   let res = {
     description = []
     logImg = null
-    resourcesImagesMarkupArr = []
+    imageParts = []
   }
 
   
@@ -167,20 +174,13 @@ function getResourcesConfig(resources) {
       res.description.append(desc)
 
     res.logImg = unlock?.image ?? res.logImg
-    let descrImage = unlock?.descrImage ?? ""
-    if (descrImage != "") {
-      let imgSize = unlock?.descrImageSize ?? "0.05sh, 0.05sh"
-      res.resourcesImagesMarkupArr.append(format(imgFormat, imgSize, unlock.descrImage, ""))
-    }
+    appendImagePart(res.imageParts, unlock)
   }
 
   return res
 }
 
 function getLinkMarkup(text, url, acccessKeyName = null) {
-  if (!u.isString(url) || url.len() == 0 || !hasFeature("AllowExternalLink"))
-    return ""
-
   let btnParams = {
     text = text
     isHyperlink = true
@@ -192,7 +192,7 @@ function getLinkMarkup(text, url, acccessKeyName = null) {
   return handyman.renderCached("%gui/commonParts/button.tpl", btnParams)
 }
 
-function getUserlogImageItem(item, params = {}) {
+function getUserlogItemView(item, params = {}) {
   let defaultParams = {
     enableBackground = false,
     showAction = false,
@@ -203,8 +203,11 @@ function getUserlogImageItem(item, params = {}) {
     interactive = true
   }
 
-  params = defaultParams.__merge(params)
-  return item ? handyman.renderCached(("%gui/items/item.tpl"), { items = item.getViewData(params) }) : ""
+  return item.getViewData(defaultParams.__merge(params))
+}
+
+function getUserlogImageItem(item, params = {}) {
+  return item ? handyman.renderCached(("%gui/items/item.tpl"), { items = getUserlogItemView(item, params) }) : ""
 }
 
 function getExternalInventoryTrophyContent(config) {
@@ -256,6 +259,35 @@ let mkFreezingLine = @(txt, isFreezingStyle = true, align = "left")
   }".subst({ align, value = stripTags(txt), isFreezingStyle = isFreezingStyle ? "yes" : "no" })
 
 
+function appendItemPart(parts, item, params = {}) {
+  if (item != null)
+    parts.append({ kind = "item", view = getUserlogItemView(item, params) })
+}
+
+function appendLinkPart(parts, text, url) {
+  if (u.isString(url) && url.len() > 0 && hasFeature("AllowExternalLink"))
+    parts.append({ kind = "link", text, url })
+}
+
+
+let descPartMarkup = {
+  item = @(p) handyman.renderCached("%gui/items/item.tpl", { items = p.view })
+  image = @(p) format(imgFormat, p.size, p.image, p.props)
+  text = @(p) format(textareaFormat, stripTags(p.text))
+  itemName = @(p) handyman.renderCached("%gui/items/itemString.tpl", p.view)
+  link = @(p) getLinkMarkup(p.text, p.url, "Y")
+  hint = @(p) mkFreezingLine(p.text)
+  prizes = @(p) getPrizesListMarkupByData(p.view)
+  lbStats = @(p) format("tdiv { width:t='pw'; flow:t='h-flow'; %s }", getLeaderboardItemWidgets({ items = p.items }))
+  markup = @(p) p.markup
+}
+
+
+let renderFlatParts = @(parts) "".join(parts.map(@(p) descPartMarkup[p.kind](p)))
+let renderDescParts = @(parts) "".join(parts.map(@(p) p.kind == "hflow"
+  ? descriptionBlkMultipleFormat.subst(renderFlatParts(p.parts)) : descPartMarkup[p.kind](p)))
+
+
 function getUserlogViewData(logObj, isUgcAllowed) {
   let colon = loc("ui/colon")
   let res = {
@@ -268,9 +300,11 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     logIdx = logObj.idx
     buttonName = null
     isUserLogBattles = logObj.type == EULT_SESSION_RESULT
+    descParts = []
+    isMissionExtrLog = isMissionExtrByName(logObj?.mission ?? "")
   }
 
-  let isMissionExtrLog = isMissionExtrByName(logObj?.mission ?? "")
+  let { isMissionExtrLog } = res
   local logName = getLogNameByType(logObj.type)
   local priceText = Cost(("wpCost" in logObj) ? logObj.wpCost : 0,
     ("goldCost" in logObj) ? logObj.goldCost : 0).tostring()
@@ -515,10 +549,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
                                                  now[lbFieldsConfig.field],
                                                  lbDiff?[lbFieldsConfig.field]))
       }
-      let lbStatsBlk = getLeaderboardItemWidgets({ items = items })
-      if (!("descriptionBlk" in res))
-        res.descriptionBlk <- ""
-      res.descriptionBlk = "".concat(res.descriptionBlk, format("tdiv { width:t='pw'; flow:t='h-flow'; %s }", lbStatsBlk))
+      res.descParts.append({ kind = "lbStats", items })
     }
 
     let roomId = logObj?.roomId ?? 0
@@ -561,12 +592,9 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       res.logBonus = getBonus(expMul, wpMul, "item", "Log")
 
     if (hasFeature("ServerReplay"))
-      if ((logObj?.dedicatedReplay ?? false)) {
-        if (!("descriptionBlk" in res))
-          res.descriptionBlk <- ""
-        res.descriptionBlk = "".concat(res.descriptionBlk, getLinkMarkup(loc("mainmenu/btnViewServerReplay"),
-          getCurCircuitOverride("serverReplayURL", loc("url/serv_replay")).subst({ roomId = logObj.roomId }), "Y"))
-      }
+      if ((logObj?.dedicatedReplay ?? false))
+        appendLinkPart(res.descParts, loc("mainmenu/btnViewServerReplay"),
+          getCurCircuitOverride("serverReplayURL", loc("url/serv_replay")).subst({ roomId = logObj.roomId }))
   }
   else if (logObj.type == EULT_AWARD_FOR_PVE_MODE) {
     if ("country" in logObj)
@@ -675,7 +703,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     if (auto)
       res.name = "".concat(loc("userlog/buy_weapons_auto"), priceText)
     else
-      res.name = "".concat(format(loc("userlog/buy_weapon"), logObj.rawin("aname0") ? getUnitName(logObj.aname0) : ""), priceText)
+      res.name = "".concat(format(loc("userlog/buy_weapon"), "aname0" in logObj ? getUnitName(logObj.aname0) : ""), priceText)
 
     res.description <- ""
     local idx = 0
@@ -683,14 +711,14 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     do {
       local desc = ""
 
-      if (logObj.rawin($"aname{idx}") && logObj.rawin($"wname{idx}")) {
+      if ($"aname{idx}" in logObj && $"wname{idx}" in logObj) {
         desc = getWeaponNameText(logObj[$"aname{idx}"], false, logObj[$"wname{idx}"], ", ")
         local wpCost = 0
         local goldCost = 0
-        if (logObj.rawin($"wcount{idx}")) {
-          if (logObj.rawin($"wwpCost{idx}"))
+        if ($"wcount{idx}" in logObj) {
+          if ($"wwpCost{idx}" in logObj)
             wpCost = logObj[$"wwpCost{idx}"]
-          if (logObj.rawin($"wgoldCost{idx}"))
+          if ($"wgoldCost{idx}" in logObj)
             goldCost = logObj[$"wgoldCost{idx}"]
 
           desc = "".concat(desc, " x", logObj[$"wcount{idx}"], " ", Cost(wpCost, goldCost).tostring())
@@ -708,14 +736,14 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       idx = 0
       do {
         local desc = ""
-        if (logObj.rawin($"maname{idx}") && logObj.rawin($"mname{idx}")) {
+        if ($"maname{idx}" in logObj && $"mname{idx}" in logObj) {
           desc = $"{desc}{getModificationName(getAircraftByName(logObj[$"maname{idx}"]), logObj[$"mname{idx}"])}"
           local wpCost = 0
           local goldCost = 0
-          if (logObj.rawin($"mcount{idx}")) {
-            if (logObj.rawin($"mwpCost{idx}"))
+          if ($"mcount{idx}" in logObj) {
+            if ($"mwpCost{idx}" in logObj)
               wpCost = logObj[$"mwpCost{idx}"]
-            if (logObj.rawin($"mgoldCost{idx}"))
+            if ($"mgoldCost{idx}" in logObj)
               goldCost = logObj[$"mgoldCost{idx}"]
 
             desc = "".concat(desc, " x", logObj[$"mcount{idx}"], " ", Cost(wpCost, goldCost).tostring())
@@ -833,10 +861,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     if (desc != "")
       res.description <- desc
 
-    if (("descrImage" in config) && config.descrImage != "") {
-      let imgSize = ("descrImageSize" in config) ? config.descrImageSize : "0.05sh, 0.05sh"
-      res.descriptionBlk <- format(imgFormat, imgSize, config.descrImage, config?.iconParams.imageProps ?? "")
-    }
+    appendImagePart(res.descParts, config)
     if ((config.type == UNLOCKABLE_SLOT ||
          config.type == UNLOCKABLE_AWARD)
          && "country" in logObj) {
@@ -933,10 +958,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
 
     res.logImg = config.image
 
-    if ((config?.descrImage ?? "") != "") {
-      let imgSize = (config?.descrImageSize ?? "0.05sh, 0.05sh")
-      res.descriptionBlk <- format(imgFormat, imgSize, config.descrImage, config?.iconParams.imageProps ?? "")
-    }
+    appendImagePart(res.descParts, config)
   }
   else if (logObj.type == EULT_CHARD_AWARD) {
     let rewardType = (logObj?.rewardType ?? "")
@@ -1051,8 +1073,8 @@ function getUserlogViewData(logObj, isUgcAllowed) {
           res.description <- $"{res?.description ?? ""}{("description" in  res) ? "\n\n" : ""}{desc}"
         }
         res.logImg = resourcesConfig.logImg
-        if (resourcesConfig.resourcesImagesMarkupArr.len() > 0)
-          res.descriptionBlk <- descriptionBlkMultipleFormat.subst("".join(resourcesConfig.resourcesImagesMarkupArr))
+        if (resourcesConfig.imageParts.len() > 0)
+          res.descParts.append({ kind = "hflow", parts = resourcesConfig.imageParts })
       }
     }
 
@@ -1072,7 +1094,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       if (item)
         lineReward = colorize("activeTextColor", item.getName())
       res.logImg = getItemClass(itemType.TROPHY).typeIcon
-      res.descriptionBlk <- getUserlogImageItem(item)
+      appendItemPart(res.descParts, item)
 
       let { loginGuard = 0, loginGuardSpent = 0, loginGuardAdded = 0 } = logObj
       let freezingLocId = loginGuardAdded > 0 && loginGuardSpent > 0
@@ -1081,12 +1103,12 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         : loginGuardSpent > 0 ? "mainmenu/freezingUsed"
         : ""
       if (freezingLocId != "" && hasFeature("loginGuard"))
-        res.descriptionBlk = "".concat(mkFreezingLine(loc(freezingLocId, {
+        res.descParts.insert(0, { kind = "hint", text = loc(freezingLocId, {
           addCount = 1
           used = loginGuardSpent
           count = loginGuard
           total = MAX_LOGIN_GUARD_POINTS
-        })), res.descriptionBlk)
+        }) })
     }
     else if (isInArray(rewardType, ["WagerStageWin", "WagerStageFail", "WagerWin", "WagerFail"])) {
       let itemId = logObj?.id
@@ -1103,7 +1125,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
 
         res.logImg = "#ui/gameuiskin#unlock_achievement"
         res.description = "".concat(res.description, res.description == "" ? "" : "\n", "\n".join(desc, true))
-        res.descriptionBlk <- getUserlogImageItem(item)
+        appendItemPart(res.descParts, item)
       }
     }
     else if (rewardType == "TournamentReward") {
@@ -1181,14 +1203,14 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     idx = 0
     do {
       local desc = ""
-      if (logObj.rawin($"maname{idx}") && logObj.rawin($"mname{idx}")) {
+      if ($"maname{idx}" in logObj && $"mname{idx}" in logObj) {
         desc = $"{desc}{getModificationName(getAircraftByName(logObj[$"maname{idx}"]), logObj[$"mname{idx}"])}"
         local wpCost = 0
         local goldCost = 0
-        if (logObj.rawin($"mcount{idx}")) {
-          if (logObj.rawin($"mwpCost{idx}"))
+        if ($"mcount{idx}" in logObj) {
+          if ($"mwpCost{idx}" in logObj)
             wpCost = logObj[$"mwpCost{idx}"]
-          if (logObj.rawin($"mgoldCost{idx}"))
+          if ($"mgoldCost{idx}" in logObj)
             goldCost = logObj[$"mgoldCost{idx}"]
 
           desc = "".concat(desc, " x", logObj[$"mcount{idx}"], " ", Cost(wpCost, goldCost).tostring())
@@ -1224,16 +1246,16 @@ function getUserlogViewData(logObj, isUgcAllowed) {
 
     if (isItemDefAutoConsume && isExtTrophy) {
       let usedText = getTrophyRewardText(logObj, false, "userlogColoredText")
-      res.name = " ".concat(loc("ItemBlueprintAssembleUnitInfo"), usedText)
+      res.name = " ".concat(loc("userlog/trophy/received"), usedText)
       let receivedItem = findItemById(logObj?.item)
       if (receivedItem == null) {
         let { image, icon } = getExternalInventoryTrophyContent(logObj)
         res.logImg = icon
-        res.descriptionBlk <- image
+        res.descParts.append({ kind = "markup", markup = image })
       }
       else {
         res.logImg = receivedItem.getSmallIconName()
-        res.descriptionBlk <- getUserlogImageItem(receivedItem)
+        appendItemPart(res.descParts, receivedItem)
       }
     }
     else if (item) {
@@ -1251,7 +1273,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         ? loc("ui/parentheses/space", { text = $"{cost.getGoldText(true, false)}" }) : ""
       res.name = isAutoConsume
         ? " ".concat(item.blkType == "unlock" ? ""
-          : loc("ItemBlueprintAssembleUnitInfo"), usedText)
+          : loc("userlog/trophy/received"), usedText)
         : " ".concat(usedText, loc("trophy/unlockables_names/trophy"), costText)
 
       res.logImg = item.getSmallIconName()
@@ -1261,13 +1283,13 @@ function getUserlogViewData(logObj, isUgcAllowed) {
           res.logImg2Params <- "isCountryIcon:t='yes'"
       }
 
-      let nameMarkup = item.getNameMarkup(0, true, false, {needHideChances = true})
-      let rewardMarkup = format(textareaFormat,
-        stripTags($"{loc("reward")}{loc("ui/colon")}"))
-      res.descriptionBlk <- isAutoConsume
-        ? getUserlogImageItem(item)
-        : "".concat(format(textareaFormat,
-          $"{stripTags(usedText)}{loc("ui/colon")}"), $"{nameMarkup}{rewardMarkup}")
+      if (isAutoConsume)
+        appendItemPart(res.descParts, item)
+      else
+        res.descParts.append(
+          { kind = "text", text = $"{usedText}{loc("ui/colon")}" },
+          { kind = "itemName", view = item.getNameView(0, true, false, { needHideChances = true }) },
+          { kind = "text", text = $"{loc("reward")}{loc("ui/colon")}" })
 
       local resTextArr = []
       local rewards = {}
@@ -1292,13 +1314,12 @@ function getUserlogViewData(logObj, isUgcAllowed) {
               count = val
             }
             resTextArr.append(getTrophyRewardText(data))
-            res.descriptionBlk = "".concat(res.descriptionBlk,
-              getRewardsListViewData(logObj.__merge(data)))
+            res.descParts.append({ kind = "prizes", view = getRewardsListPrizesData(logObj.__merge(data)) })
           }
         }
         else {
           resTextArr = [getTrophyRewardText(logObj)]
-          res.descriptionBlk = $"{res.descriptionBlk}{getRewardsListViewData(logObj)}"
+          res.descParts.append({ kind = "prizes", view = getRewardsListPrizesData(logObj) })
         }
 
         let rewardText = "\n".join(resTextArr, true)
@@ -1319,7 +1340,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
                      price = Cost(logObj.cost * logObj.count, logObj.costGold * logObj.count).tostring()
                      amount = logObj.count
                    })
-    res.descriptionBlk <- getUserlogImageItem(item, { type = logObj.type })
+    appendItemPart(res.descParts, item, { type = logObj.type })
     res.logImg = item?.getSmallIconName() ?? BASE_ITEM_TYPE_ICON
   }
   else if (logObj.type == EULT_NEW_ITEM) {
@@ -1331,7 +1352,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
                      itemName = colorize("userlogColoredText", item ? item.getName() : "")
                      amount = logObj.count
                    })
-    res.descriptionBlk <- getUserlogImageItem(item, { count = logObj.count })
+    appendItemPart(res.descParts, item, { count = logObj.count })
   }
   else if (logObj.type == EULT_ACTIVATE_ITEM) {
     let itemId = (logObj?.id ?? "")
@@ -1354,7 +1375,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       if (wager > 0 || wagerGold > 0)
         res.description <- " ".concat(loc($"userlog/{logName}_desc/wager"), Cost(wager, wagerGold).tostring())
     }
-    res.descriptionBlk <- getUserlogImageItem(item)
+    appendItemPart(res.descParts, item)
   }
   else if (logObj.type == EULT_REMOVE_ITEM) {
     let itemId = (logObj?.id ?? "")
@@ -1370,19 +1391,20 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         let { count } = logObj
         let countTxt = count > 1 ? $" x{count}" : ""
         res.name = "".concat(loc(locId, { itemName }), countTxt)
-        res.descriptionBlk <- getUserlogImageItem(item)
+        appendItemPart(res.descParts, item)
       } else {
         let replaceItem = findItemById(replaceId)
         res.name = loc(locId, {
           itemName
           replacedItemName = colorize("userlogColoredText", replaceItem ? replaceItem.getName() : "")
         })
-        res.descriptionBlk <- "".concat(getUserlogImageItem(item), getUserlogImageItem(replaceItem))
+        appendItemPart(res.descParts, item)
+        appendItemPart(res.descParts, replaceItem)
       }
     }
     else {
       res.name = loc(locId, { itemName })
-      res.descriptionBlk <- getUserlogImageItem(item)
+      appendItemPart(res.descParts, item)
     }
     let itemTypeValue = logObj?.itemType ?? ""
     if (itemTypeValue == "universalSpare" && reason == "unknown") {
@@ -1398,9 +1420,10 @@ function getUserlogViewData(logObj, isUgcAllowed) {
                      numSpares = numSpares
                      unitName = (unit != null ? colorize("userlogColoredText", getUnitName(unit)) : "")
                    })
-      res.descriptionBlk <- format(textareaFormat,
-                                stripTags("".concat(loc($"{locId}_desc/universalSpare"), loc("ui/colon"))))
-      res.descriptionBlk = "".concat(res.descriptionBlk, item.getNameMarkup(numSpares, true))
+      res.descParts.replace_with([
+        { kind = "text", text = "".concat(loc($"{locId}_desc/universalSpare"), loc("ui/colon")) }
+        { kind = "itemName", view = item.getNameView(numSpares) }
+      ])
     }
     else if (itemTypeValue == "wager") {
       let earned = Cost((logObj?.wpEarned ?? 0), (logObj?.goldEarned ?? 0))
@@ -1416,7 +1439,6 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     local firstItemName = ""
     local itemsListText = ""
 
-    res.descriptionBlk <- ""
     foreach (data in logObj) {
       if (!("itemDefId" in data))
         continue
@@ -1426,7 +1448,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         continue
 
       let quantity = data?.quantity ?? 1
-      res.descriptionBlk = "".concat(res.descriptionBlk, item.getNameMarkup(quantity, true, true))
+      res.descParts.append({ kind = "itemName", view = item.getNameView(quantity, true, true) })
       res.logImg = res.logImg || item.getSmallIconName()
 
       amount += quantity
@@ -1509,17 +1531,6 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     res.description <- loc($"{logId}/desc", { cost = cost.tostring(), unitName = getUnitName(unitName),
       exp = Cost().setFrp(exp).tostring() })
   }
-  else if (logObj.type == EULT_SELL_BLUEPRINT) {
-    let itemId = (logObj?.id ?? "")
-    let item = findItemById(itemId)
-    let locId = $"userlog/{logName}{(logObj.count > 1) ? "/multiple" : ""}"
-    res.name = loc(locId, {
-                     itemName = colorize("userlogColoredText", item ? item.getName() : "")
-                     price = Cost(logObj.cost * logObj.count, logObj.costGold * logObj.count).tostring()
-                     amount = logObj.count
-                   })
-    res.descriptionBlk <- getUserlogImageItem(item)
-  }
   else if (isInArray(logObj.type, [EULT_PUNLOCK_ACCEPT,
                                   EULT_PUNLOCK_CANCELED,
                                   EULT_PUNLOCK_EXPIRED,
@@ -1563,29 +1574,6 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       res.name = loc($"userlog/{logName}", { taskName = text })
 
     res.logImg = getDifficultyByProposals(logObj.new_proposals).image
-  }
-  else if (logObj.type == EULT_CONVERT_BLUEPRINTS) {
-    let locId = $"userlog/{logName}"
-    res.name = loc(locId, {
-                     from = loc($"userlog/blueprintpart_name/{logObj?.from ?? ""}")
-                     to = loc($"userlog/blueprintpart_name/{logObj?.to ?? ""}")
-                   })
-
-    res.description <- loc($"{locId}/desc")
-
-    foreach (unitName, unitData in logObj) {
-      if (!("result" in unitData))
-        continue
-
-      let resItem = findItemById(unitData.result)
-      res.description = "".concat(res.description, "\n", loc($"{unitName}_0"), loc("ui/colon"), getUserlogImageItem(resItem))
-      local idx = 0
-      while (($"source{idx}") in unitData) {
-        let srcItem = findItemById(unitData[$"source{idx}"])
-        res.description = "".concat(res.description, getUserlogImageItem(srcItem))
-        idx++
-      }
-    }
   }
   else if (logObj.type == EULT_RENT_UNIT || logObj.type == EULT_RENT_UNIT_EXPIRED) {
     let unitName = logObj?.unit
@@ -1683,12 +1671,8 @@ function getUserlogViewData(logObj, isUgcAllowed) {
           if (award_val.type == "premium")
             desc = "".concat(desc, "\n", "<color=@activeTextColor>", award_val.award, "</color>")
           if (award_val.type == "booster") {
-            foreach (block in award_val.award) {
-              let item = findItemById(block)
-              if (!("descriptionBlk" in res))
-                res.descriptionBlk <- ""
-              res.descriptionBlk = "".concat(res.descriptionBlk, getUserlogImageItem(item))
-            }
+            foreach (block in award_val.award)
+              appendItemPart(res.descParts, findItemById(block))
           }
           if (award_val.type == "title")
             desc = "".concat(desc, "\n", "<color=@activeTextColor>", loc("trophy/unlockables_names/title"), ": ",
@@ -1697,11 +1681,9 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       }
       else if (action_tss == "invite_to_pick_tss") {
         res.name = loc("userlog/invite_to_pick_tss", { TournamentName = logObj.tournament_name })
-        if (!("descriptionBlk" in res))
-          res.descriptionBlk <- ""
         if ("circuit" in logObj)
-          res.descriptionBlk = "".concat(res.descriptionBlk, getLinkMarkup(loc("mainmenu/btnPickTSS"),
-            getCurCircuitOverride("serverPickTssURL", loc("url/serv_pick_tss")).subst({ port = logObj.port, circuit = logObj.circuit }), "Y"))
+          appendLinkPart(res.descParts, loc("mainmenu/btnPickTSS"),
+            getCurCircuitOverride("serverPickTssURL", loc("url/serv_pick_tss")).subst({ port = logObj.port, circuit = logObj.circuit }))
         desc = "".concat(desc, loc("invite_to_pick_tss/desc"))
       }
       else if (action_tss == "invite_to_tournament") {
@@ -1770,25 +1752,24 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       descLines.append(colorize("activeTextColor", item.getName()))
     res.logImg = item?.getSmallIconName()
 
-    let markupArr = []
-    let itemMarkup = getUserlogImageItem(item)
-    if (itemMarkup != "")
-      markupArr.append(itemMarkup)
-
+    let parts = item == null ? [] : [{ kind = "item", view = getUserlogItemView(item) }]
     let resourcesConfig = getResourcesConfig(logObj?.resources.resource)
     if (resourcesConfig != null) {
       if (resourcesConfig.description.len() > 0)
         descLines.append($"\n{"\n\n".join(resourcesConfig.description)}")
       res.logImg = res.logImg ?? resourcesConfig.logImg
-      markupArr.extend(resourcesConfig.resourcesImagesMarkupArr)
+      parts.extend(resourcesConfig.imageParts)
     }
 
-    res.descriptionBlk <- descriptionBlkMultipleFormat.subst("".join(markupArr))
+    res.descParts.append({ kind = "hflow", parts })
     res.description <- "\n".join(descLines, true)
   }
   else if (logObj.type == EULT_COMPLAINT_UPHELD) {
     res.name = loc($"userlog/{logName}/successful_single")
   }
+
+  if (res.descParts.len() > 0)
+    res.descriptionBlk <- renderDescParts(res.descParts)
 
   if (isMissionExtrLog || (res?.description ?? "") != "") {
     if (!("descriptionBlk" in res))
@@ -1800,6 +1781,8 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       let blk = hasAdditionalInfo
         ? handyman.renderCached("%gui/userLog/userLogBattleRewardsTable.tpl", {battleRewards})
         : ""
+      if (hasAdditionalInfo)
+        res.battleRewards <- battleRewards
 
       if (!hasAdditionalInfo && battleRewards.len() > 0) {
         let rewardsStrs = battleRewards.map(function(r) {
@@ -1857,6 +1840,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         }
 
       if (view.items.len() > 0) {
+        res.extrItems <- view.items
         let markup = handyman.renderCached("%gui/items/item.tpl", view)
         res.descriptionBlk = "".concat(res.descriptionBlk,
           format("tdiv { width:t='pw'; flow:t='h-flow'; %s }", markup))

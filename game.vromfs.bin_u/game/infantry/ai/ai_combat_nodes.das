@@ -700,7 +700,7 @@ class DecideOnAttackTarget : BehNodeAdapter
     focusTimeOutParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "focusTimeOutParam", ""), 0.0)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
 
     let targetEid = EntityId(uint(owner.blackBoard |> datablock_getInt(targetEidParam)))
     if targetEid == INVALID_ENTITY_ID
@@ -1092,7 +1092,7 @@ class FindDangerPosAround : BehNodeAdapter
     posParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "posParam", ""), float3())
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_FAILED
     if posParam < 0
@@ -2035,7 +2035,7 @@ class CheckFriendlyFire : BehNodeAdapter
     if !isFriendlyFireEnabled
       return EBehResult.ER_SUCCESS
 
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_SUCCESS
 

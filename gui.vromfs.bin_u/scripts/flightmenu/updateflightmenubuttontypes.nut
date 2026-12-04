@@ -11,4 +11,4 @@ flightMenuButtonTypes.types = [
   flightMenuButtonTypes.BAILOUT
   flightMenuButtonTypes.QUIT_MISSION
 ]
-.sortby(@(a) a.idx)
+.sortby("idx")

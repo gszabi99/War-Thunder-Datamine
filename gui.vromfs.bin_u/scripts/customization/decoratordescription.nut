@@ -1,3 +1,5 @@
+
+
 import "%scripts/customization/skinLocations.nut" as skinLocations
 from "%scripts/unlocks/unlocksState.nut" import getUnlockCondsDescByCfg, getUnlockMultDescByCfg, getUnlockMainCondDescByCfg, buildConditionsConfig
 from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc
@@ -5,6 +7,7 @@ from "%scripts/unlocks/unlocksCache.nut" import getUnlockById
 from "%scripts/customization/skinUtils.nut" import isDefaultSkin
 from "%scripts/customization/decoratorBaseType.nut" import getTypeByUnlockedItemType
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
 from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/items/itemsManagerGetters.nut" import getInventoryItemById
@@ -18,7 +21,7 @@ from "%scripts/dagui_library.nut" import *
 let { decoratorTypes } = require("%scripts/customization/decoratorBaseType.nut")
 
 
-function updateDecoratorDescription(obj, handler, decoratorType, decorator, params = {}) {
+function getDecoratorDescriptionView(decoratorType, decorator, params = {}) {
   local config = null
   let unlockBlk = getUnlockById(decorator?.unlockId)
   if (unlockBlk) {
@@ -26,40 +29,26 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
     buildUnlockDesc(config)
   }
 
-  let iObj = obj.findObject("image")
   let viewDecoratorType = getViewTypeByUnlockedItemType(decoratorType.unlockedItemType)
   let img = viewDecoratorType.getImage(decorator)
 
   let isSkin = decoratorType == decoratorTypes.SKINS
   let haveCouponsItem = isSkin ? findItemById(decorator.getCouponItemdefId()) : null
   let { needAddIndentationUnderImage = true } = params
-  if (haveCouponsItem != null) {
-    iObj["background-image"] = img
-    let textContainer = obj.findObject("text_container")
-    if (needAddIndentationUnderImage)
-      textContainer.top = "1@itemIconBlockHeight"
-    textContainer["min-width"] = "0.5@sf"
-  } else {
-    let iDivObj = iObj.getParent()
-    if (img != "") {
-      iObj["background-image"] = img
-      let imgSize = params?.imgSize ?? {}
-      let imgRatio = viewDecoratorType.getRatio(decorator)
-      let imageContainerHeight = imgSize?[1] ?? format("%.2f@decalIconHeight", sqrt(4.0 / imgRatio))
-      let imageContainerWidth = imgSize?[0] ?? $"{imgRatio}*({imageContainerHeight})"
-      iDivObj.height = imageContainerHeight
-      iDivObj.width  = imageContainerWidth
-      let textContainer = obj.findObject("text_container")
-      if (needAddIndentationUnderImage)
-        textContainer.top = imageContainerHeight
-      textContainer["min-width"] = imageContainerWidth
-    } else {
-      iDivObj.show(false)
-    }
+  local imageBox = null
+  if (haveCouponsItem != null)
+    imageBox = { image = img, size = null, textMinWidth = "0.5@sf",
+      textTop = needAddIndentationUnderImage ? "1@itemIconBlockHeight" : null }
+  else if (img != "") {
+    let imgSize = params?.imgSize ?? {}
+    let imgRatio = viewDecoratorType.getRatio(decorator)
+    let imageContainerHeight = imgSize?[1] ?? format("%.2f@decalIconHeight", sqrt(4.0 / imgRatio))
+    let imageContainerWidth = imgSize?[0] ?? $"{imgRatio}*({imageContainerHeight})"
+    imageBox = { image = img, size = [imageContainerWidth, imageContainerHeight], textMinWidth = imageContainerWidth,
+      textTop = needAddIndentationUnderImage ? imageContainerHeight : null }
   }
 
   let header = decorator.getName()
-  obj.findObject("header").setValue(header)
 
   let desc = [decorator.getDesc()]
   if (config?.isRevenueShare ?? false)
@@ -88,7 +77,7 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
     tags = tags.map(@(txt) colorize("activeTextColor", txt))
     desc.append($"\n{loc("ugm/tags")}{colonLoc}{commaLoc.join(tags, true)}")
   }
-  obj.findObject("disclaimer_text")?.setValue(decorator.getTypeDisclaimerText())
+  let disclaimer = decorator.getTypeDisclaimerText()
 
   let { isBanned = false } = params
   if(isBanned)
@@ -102,27 +91,18 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
     if (award)
       descText = award.addAmountTextToDesc(descText)
   }
-  obj.findObject("description").setValue(descText)
 
   let isTrophyContent  = params?.showAsTrophyContent ?? false
   let isReceivedPrizes = params?.receivedPrizes      ?? false
 
-  local canBuy = false
+  local price = null
   let hasDecor = decoratorType.isPlayerHaveDecorator(searchId)
   if (!hasDecor) {
     let cost = decorator.getCost()
-    let hasPrice = !isTrophyContent && !isReceivedPrizes && !cost.isZero()
-    let aObj = showObjById("price", hasPrice, obj)
-    if (hasPrice) {
-      canBuy = true
-      if (checkObj(aObj))
-        aObj.setValue(
-          "".concat(loc("ugm/price"), loc("ui/colon"), colorize("white", cost.getTextAccordingToBalance()))
-        )
-    }
+    if (!isTrophyContent && !isReceivedPrizes && !cost.isZero())
+      price = "".concat(loc("ugm/price"), loc("ui/colon"), colorize("white", cost.getTextAccordingToBalance()))
   }
-  else
-    showObjById("price", false, obj)
+  let canBuy = price != null
 
   local canConsumeCoupon = false
   local canFindOnMarketplace = false
@@ -133,26 +113,15 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
     canFindOnMarketplace = !canConsumeCoupon
   }
 
-  let markup = params?.additionalDescriptionMarkup
-  let dObj = showObjById("additional_description", markup != null, obj)
-  if (markup != null)
-    dObj.getScene().replaceContentFromText(dObj, markup, markup.len(), handler)
-
+  let view = { imageBox, header, desc = descText, disclaimer, price, conditions = null }
   let { hideUnlockInfo = false } = params
-  showObjById("conditions", !hideUnlockInfo, obj)
   if (hideUnlockInfo)
-    return
+    return view
 
-  
   let canShowUnlockDesc = !isTrophyContent && !isReceivedPrizes && config != null
   let mainCond = canShowUnlockDesc ? getUnlockMainCondDescByCfg(config) : ""
   let multDesc = canShowUnlockDesc ? getUnlockMultDescByCfg(config) : ""
   let conds = canShowUnlockDesc ? getUnlockCondsDescByCfg(config) : ""
-
-  let cObj = obj.findObject("conditions")
-  cObj.findObject("mainCond").setValue(mainCond)
-  cObj.findObject("multDesc").setValue(multDesc)
-  cObj.findObject("conds").setValue(conds)
 
   let isDefSkin = isSkin ? isDefaultSkin(searchId) : false
   local obtainInfo = ""
@@ -179,25 +148,85 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
     else
       obtainInfo = loc("multiplayer/notAvailable")
   }
-  cObj.findObject("obtain_info").setValue(obtainInfo)
 
-  let canShowProgressBar = !hasDecor && canShowUnlockDesc && config
-  if (canShowProgressBar) {
+  local progress = null
+  if (!hasDecor && canShowUnlockDesc) {
     let progressData = config.getProgressBarData()
-    let pObj = showObjById("progress", progressData.show, cObj)
     if (progressData.show)
-      pObj.setValue(progressData.value)
+      progress = progressData.value
   }
-  else
-    showObjById("progress", false, cObj)
+
+  let stateIcon = isDefSkin ? ""
+    : hasDecor ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#locked.svg"
+  view.conditions = { mainCond, multDesc, conds, obtainInfo, progress, stateIcon }
+  return view
+}
+
+function updateDecoratorDescription(obj, handler, decoratorType, decorator, params = {}) {
+  let { imageBox, header, desc, disclaimer, price, conditions } = getDecoratorDescriptionView(decoratorType, decorator, params)
+  let iObj = obj.findObject("image")
+  if (imageBox == null)
+    iObj.getParent().show(false)
+  else {
+    let { image, size, textTop, textMinWidth } = imageBox
+    iObj["background-image"] = image
+    if (size != null) {
+      let iDivObj = iObj.getParent()
+      iDivObj.height = size[1]
+      iDivObj.width  = size[0]
+    }
+    let textContainer = obj.findObject("text_container")
+    if (textTop != null)
+      textContainer.top = textTop
+    textContainer["min-width"] = textMinWidth
+  }
+
+  obj.findObject("header").setValue(header)
+  obj.findObject("disclaimer_text")?.setValue(disclaimer)
+  obj.findObject("description").setValue(desc)
+
+  let aObj = showObjById("price", price != null, obj)
+  if (price != null && checkObj(aObj))
+    aObj.setValue(price)
+
+  let markup = params?.additionalDescriptionMarkup
+  let dObj = showObjById("additional_description", markup != null, obj)
+  if (markup != null)
+    dObj.getScene().replaceContentFromText(dObj, markup, markup.len(), handler)
+
+  showObjById("conditions", conditions != null, obj)
+  if (conditions == null)
+    return
+
+  let cObj = obj.findObject("conditions")
+  cObj.findObject("mainCond").setValue(conditions.mainCond)
+  cObj.findObject("multDesc").setValue(conditions.multDesc)
+  cObj.findObject("conds").setValue(conditions.conds)
+  cObj.findObject("obtain_info").setValue(conditions.obtainInfo)
+
+  let { progress } = conditions
+  let pObj = showObjById("progress", progress != null, cObj)
+  if (progress != null)
+    pObj.setValue(progress)
 
   let stateIcon = cObj.findObject("state")
-  if (stateIcon?.isValid() ?? false) {
-    let iconName = isDefSkin ? ""
-      : hasDecor ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#locked.svg"
-    stateIcon["background-image"] = iconName
-  }
+  if (stateIcon?.isValid() ?? false)
+    stateIcon["background-image"] = conditions.stateIcon
 }
+
+function getTooltipDecorator(id, params) {
+  let decoratorType = getTypeByUnlockedItemType(params?.decorType ?? -1)
+  if (decoratorType == decoratorTypes.UNKNOWN)
+    return null
+  let decorator = getDecorator(id, decoratorType)
+  return decorator == null ? null : { decoratorType, decorator }
+}
+
+addTooltipCardView("DECORATION", function(id, params, _onUpdate) {
+  let found = getTooltipDecorator(id, params)
+  return found == null ? null
+    : { view = getDecoratorDescriptionView(found.decoratorType, found.decorator, params), side = "outside" }
+})
 
 addTooltipTypes({
   DECORATION = { 
@@ -212,18 +241,13 @@ addTooltipTypes({
 
     isCustomTooltipFill = true
     fillTooltip = function(obj, handler, id, params) {
-      let unlockType = (params?.decorType ?? -1)
-      let decoratorType = getTypeByUnlockedItemType(unlockType)
-      if (decoratorType == decoratorTypes.UNKNOWN)
-        return false
-
-      let decorator = getDecorator(id, decoratorType)
-      if (!decorator)
+      let found = getTooltipDecorator(id, params)
+      if (found == null)
         return false
 
       obj.getScene().replaceContent(obj, "%gui/customization/decalTooltip.blk", handler)
 
-      updateDecoratorDescription(obj, handler, decoratorType, decorator, params)
+      updateDecoratorDescription(obj, handler, found.decoratorType, found.decorator, params)
       return true
     }
   }

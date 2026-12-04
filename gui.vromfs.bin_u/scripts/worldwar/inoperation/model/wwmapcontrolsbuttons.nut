@@ -203,7 +203,7 @@ enumsAddTypes(g_ww_map_controls_buttons, {
   }
 }, null, "name")
 
-g_ww_map_controls_buttons.types.sortby(@(a) a.sortOrder)
+g_ww_map_controls_buttons.types.sortby("sortOrder")
 
 g_ww_map_controls_buttons.setSelectedObjectCode <- function setSelectedObjectCode(code) {
   this.selectedObjectCode = code

@@ -1,4 +1,5 @@
 require ecs
+require app
 require DagorMath
 require DagorSystem
 require AnimV20
@@ -26,7 +27,10 @@ def slot_attach_init_tms_impl(dt : float;
   var tmpTm : mat44f
   query(animchar_attach__attachedTo) <| $ [es] (animchar : AnimcharBaseComponent;
                                                 animchar__actOnDemand : Tag const?;
-                                                animchar__updatable : bool = true)
+                                                animchar__updatable : bool = true;
+                                                phys__tickRate : int = 1)
+    if phys__tickRate == 0 && is_dedicated()
+      return
     if animchar__updatable || animchar__actOnDemand != null
       let slotNodeWtm = animchar_getSlotNodeWtm(animchar, slot_attach__slotId)
       let slotNodeTm = animchar_getAttachmentTm(animchar, slot_attach__slotId)
@@ -43,6 +47,8 @@ def slot_attach_init_tms_impl(dt : float;
           tmpTm.col3 = pos
         else
           tmpTm = mat44f(float3x4(*slotNodeWtm) * float3x4(*slotNodeTm))
+      else
+        return
 
       let wtmOfs = *animchar.nodeTree |> geomtree_getWtmOfs()
       animchar_setTmWithOfs(attachmentAnimChar, tmpTm, wtmOfs)

@@ -314,7 +314,7 @@ function mkTankCrewMemberDesc(partType, params, commonData) {
     let memberBlk = getTankCrewMemberBlk(unitBlk.tank_crew, partName)
     if (memberBlk != null) {
       let memberRole = tankCrewMemberToRole[partType]
-      let alternativeRoles = (memberBlk % "role")
+      let alternativeRoles = memberBlk.getAllByName("role")
         .filter(@(r) r != memberRole)
         .map(@(r) loc($"duplicate_role/{r}"))
         .filter(@(n) n != "")
@@ -543,7 +543,7 @@ function mkTransmissionDesc(_partType, _params, commonData) {
     let maxSpeed = getProp_maxSpeed(commonData)
     if (maxSpeed != 0 && info?.gearRatios) {
       let devMode = !!getXrayDevMode()
-      let gearRatios = info.gearRatios % "ratio"
+      let gearRatios = info.gearRatios.getAllByName("ratio")
       gearRatios.sortby(@(a) -abs(a))
 
       local gearsF = 0
@@ -979,8 +979,8 @@ function getAmmoStowageBlockByParam(unitBlk, trigger, paramName) {
   let ammoCount = unitBlk.ammoStowages.blockCount()
   for (local i = 0; i < ammoCount; i++) {
     let ammo = unitBlk.ammoStowages.getBlock(i)
-    if ((ammo % "weaponTrigger").findvalue(@(inst) inst == trigger))
-      return (ammo % "shells").findvalue(@(inst) inst?[paramName])
+    if (ammo.getAllByName("weaponTrigger").findvalue(@(inst) inst == trigger))
+      return ammo.getAllByName("shells").findvalue(@(inst) inst?[paramName])
   }
   return null
 }
@@ -1160,7 +1160,7 @@ function getAmmoStowageBlockByTrigger(unitBlk, trigger) {
   let ammoCount = unitBlk.ammoStowages.blockCount()
   for (local i = 0; i < ammoCount; i++) {
     let ammo = unitBlk.ammoStowages.getBlock(i)
-    if ((ammo % "weaponTrigger").findvalue(@(t) t == trigger))
+    if (ammo.getAllByName("weaponTrigger").findvalue(@(t) t == trigger))
       return ammo
   }
   return null
@@ -1185,7 +1185,7 @@ function getAmmoClusterStageOrder(clusterBlk) {
 
 function hasAmmoStowageReserveBlocks(ammoStowage) {
   foreach (blockName in [ "shells", "charges" ])
-    foreach (block in (ammoStowage % blockName))
+    foreach (block in ammoStowage.getAllByName(blockName))
       if (getAmmoClusterStageOrder(block) == AMMO_CLUSTER_STAGE.SECOND_STAGE)
         return true
   return false
@@ -1276,10 +1276,10 @@ function findCompartmentLabels(unitBlk, partName) {
   let metaPartsBlk = unitBlk?.MetaParts
   for (local i = 0; i < (metaPartsBlk?.blockCount() ?? 0); i++) {
     let mpBlk = metaPartsBlk.getBlock(i)
-    let pressureEffectBlk = (mpBlk % "effect").findvalue(isPressureEffect)
+    let pressureEffectBlk = mpBlk.getAllByName("effect").findvalue(isPressureEffect)
     if (pressureEffectBlk == null)
       continue
-    if (!(mpBlk % "part").contains(partName))
+    if (!mpBlk.getAllByName("part").contains(partName))
       continue
 
     let blockName = mpBlk.getBlockName()
@@ -1314,12 +1314,12 @@ function getAmmoStowageInfo(unitBlk, weaponTrigger, ammoStowageId = null, collec
     let stowage = unitBlk?.ammoStowages[ammoId]
     if (!stowage)
       break
-    if (weaponTrigger && (stowage % "weaponTrigger").findvalue(@(t) t == weaponTrigger) == null)
+    if (weaponTrigger && stowage.getAllByName("weaponTrigger").findvalue(@(t) t == weaponTrigger) == null)
       continue
-    if ((unitBlk.ammoStowages % ammoId).len() > 1)
+    if (unitBlk.ammoStowages.getAllByName(ammoId).len() > 1)
       assert(false, $"ammoStowages contains non-unique ammo")
     foreach (blockName in [ "shells", "charges" ]) {
-      foreach (block in (stowage % blockName)) {
+      foreach (block in stowage.getAllByName(blockName)) {
         if (ammoStowageId && !block?[ammoStowageId])
           continue
         res.isCharges = blockName == "charges"
@@ -1445,7 +1445,7 @@ function mkWeaponDesc(partType, params, commonData) {
 
 
 function getAmmoStowageCountByWeapons(commonData, ammoStowageBlk) {
-  let weaponTriggers = ammoStowageBlk % "weaponTrigger"
+  let weaponTriggers = ammoStowageBlk.getAllByName("weaponTrigger")
   if (weaponTriggers.len() == 0)
     return 0
 
@@ -1466,7 +1466,7 @@ function getAmmoStowageDistributedCount(commonData, ammoBlk, blockName, targetPa
   
   let clusters = []
   local allIndexed = true
-  foreach (arrayIdx, cluster in ammoBlk % blockName) {
+  foreach (arrayIdx, cluster in ammoBlk.getAllByName(blockName)) {
     if (cluster?.index == null)
       allIndexed = false
     clusters.append({
@@ -1478,7 +1478,7 @@ function getAmmoStowageDistributedCount(commonData, ammoBlk, blockName, targetPa
     })
   }
   if (allIndexed)
-    foreach (cluster in ammoBlk % (blockName == "shells" ? "charges" : "shells"))
+    foreach (cluster in ammoBlk.getAllByName(blockName == "shells" ? "charges" : "shells"))
       if (cluster?.index == null) {
         allIndexed = false
         break
@@ -1550,7 +1550,7 @@ function getAmmoStowageDesc(unitBlk, partName, commonData, isShipOrBoat) {
     for (local i = 0; (i < ammoStowages.blockCount()) && (slotBlk == null); i++) {
       let blk = ammoStowages.getBlock(i)
       foreach (name in [ "shells", "charges" ]) {
-        foreach (c in blk % name) {
+        foreach (c in blk.getAllByName(name)) {
           let s = c?[partName]
           if (s != null) {
             stowageBlk = blk
@@ -1573,7 +1573,7 @@ function getAmmoStowageDesc(unitBlk, partName, commonData, isShipOrBoat) {
     return res
 
   let explicitCount = slotBlk?.count ?? 0
-  let weaponTriggers = stowageBlk % "weaponTrigger"
+  let weaponTriggers = stowageBlk.getAllByName("weaponTrigger")
   
   let countByName = {}
   foreach (weapon in commonData?.getUnitWeaponsList(commonData) ?? [])
@@ -1670,7 +1670,7 @@ function getModernArmorParamsByDmPartName(partName, commonData) {
   if (blk) {
     res.titleLoc = blk?.titleLoc ?? ""
 
-    let referenceProtectionBlocks = blk?.referenceProtectionTable ? (blk.referenceProtectionTable % "i")
+    let referenceProtectionBlocks = blk?.referenceProtectionTable ? blk.referenceProtectionTable.getAllByName("i")
       : (blk?.kineticProtectionEquivalent || blk?.cumulativeProtectionEquivalent) ? [ blk ]
       : []
     res.referenceProtectionArray = referenceProtectionBlocks.map(@(b) {
@@ -1680,7 +1680,7 @@ function getModernArmorParamsByDmPartName(partName, commonData) {
     })
 
     let armorParams = { armorClass = "", armorThickness = 0.0 }
-    let armorLayersArray = (blk?.armorArrayText ?? DataBlock()) % "layer"
+    let armorLayersArray = (blk?.armorArrayText ?? DataBlock()).getAllByName("layer")
 
     foreach (layer in armorLayersArray) {
       let info = getDamagePartParamsByDmPartName(unitBlk, layer?.dmPart, armorParams)
@@ -1775,10 +1775,10 @@ function mkCoalBunkerDesc(_partType, _params, commonData) {
 
 
 function isWeaponPresetModsAvailable(unitName, slotPresetBlk, isModAvailableOrFree) {
-  let reqMods = slotPresetBlk % "reqModification"
+  let reqMods = slotPresetBlk.getAllByName("reqModification")
   if (reqMods.len() == 0)
-    foreach (weaponBlk in slotPresetBlk % "Weapon")
-      reqMods.extend(weaponBlk % "reqModification")
+    foreach (weaponBlk in slotPresetBlk.getAllByName("Weapon"))
+      reqMods.extend(weaponBlk.getAllByName("reqModification"))
 
   foreach (req in reqMods)
     if (!isModAvailableOrFree(unitName, req))
@@ -1811,8 +1811,8 @@ function getUnitSensorsList(commonData) {
           appendEqualOnce(sensorBlkList, unitBlk.sensors.getBlock(b))
 
       if (unitBlk?.WeaponSlots)
-        foreach (slotBlk in unitBlk.WeaponSlots % "WeaponSlot")
-          foreach (slotPresetBlk in (slotBlk % "WeaponPreset"))
+        foreach (slotBlk in unitBlk.WeaponSlots.getAllByName("WeaponSlot"))
+          foreach (slotPresetBlk in slotBlk.getAllByName("WeaponPreset"))
             if (slotPresetBlk?.sensors != null) {
               if (installedSlotPresets != null && slotBlk?.tier != null
                   && !(installedSlotPresets?[slotBlk.index][slotPresetBlk.name] ?? false))
@@ -2450,7 +2450,7 @@ function mkSensorDesc(partType, params, commonData) {
   let desc = []
 
   foreach (sensorBlk in getUnitSensorsList(commonData)) {
-    if ((sensorBlk % "dmPart").findindex(@(v) v == partName) == null)
+    if (sensorBlk.getAllByName("dmPart").findindex(@(v) v == partName) == null)
       continue
     let sensorFilePath = sensorBlk.getStr("blk", "")
     if (sensorFilePath == "")
@@ -2600,9 +2600,9 @@ function mkPilotOrHelicopterGunnerDesc(partType, _params, commonData) {
 
   let slots = unitBlk?.WeaponSlots
   if (slots) {
-    let commonSlot = (slots % "WeaponSlot")?[0]
+    let commonSlot = slots.getAllByName("WeaponSlot")?[0]
     if (commonSlot) {
-      let counterMeasures = (commonSlot % "WeaponPreset").findvalue(
+      let counterMeasures = commonSlot.getAllByName("WeaponPreset").findvalue(
         @(v) v?.counterMeasures)?.counterMeasures
 
       for (local b = 0; b < (counterMeasures?.blockCount() ?? 0); b++) {
@@ -2642,11 +2642,11 @@ function mkAvionicsDesc(partType, params, commonData) {
   let desc = []
   desc.append(loc($"armor_class/desc/{partType}"))
   let damagePartsToAvionicsPartsMap = unitBlk?.damagePartsToAvionicsPartsMap
-  let avionicsParts = damagePartsToAvionicsPartsMap == null ? [] : (damagePartsToAvionicsPartsMap % "avionics")
+  let avionicsParts = damagePartsToAvionicsPartsMap == null ? [] : damagePartsToAvionicsPartsMap.getAllByName("avionics")
   let parts = []
   foreach (part in avionicsParts)
     if (part?.health.dm == partName)
-      foreach (avionicsName in part % "avionics")
+      foreach (avionicsName in part.getAllByName("avionics"))
         parts.append(loc($"xray/{avionicsName}"))
   desc.append("\n".join(parts, true))
   return { desc }
@@ -2725,14 +2725,14 @@ let getFireControlSystems = @(unitSensorsList, key, node) unitSensorsList
   .filter(function(blk) {
     if (blk.getBlockName() != "fireDirecting")
       return false
-    if ((blk % key).findvalue(@(v) v == node) != null)
+    if (blk.getAllByName(key).findvalue(@(v) v == node) != null)
       return true
     if (key == "dmPart")
       return getDmPartsFromLimits(blk).findvalue(@(v) v == node) != null
     return false
   })
 
-let getAllFireControlParts = @(fcBlk) (fcBlk % "dmPart").extend(getDmPartsFromLimits(fcBlk))
+let getAllFireControlParts = @(fcBlk) fcBlk.getAllByName("dmPart").extend(getDmPartsFromLimits(fcBlk))
 let getNumFireControlNodes = @(unitSensorsList, mainNode, nodeId)
   getFireControlSystems(unitSensorsList, "dmPartMain", mainNode)
     .map(@(fcBlk) getAllFireControlParts(fcBlk).filter(@(node) node.indexof(nodeId) == 0).len())
@@ -2826,7 +2826,7 @@ function isEffectsHaveLwsSensor(effectsBlk, sensorTypesCache) {
   let sensorsBlk = effectsBlk?.sensors
   if (sensorsBlk == null)
     return false
-  foreach (sensorBlk in sensorsBlk % "sensor") {
+  foreach (sensorBlk in sensorsBlk.getAllByName("sensor")) {
     let sensorBlkPath = sensorBlk?.blk
     if (sensorBlkPath != null && getSensorTypeByPath(sensorBlkPath, sensorTypesCache) == "lws")
       return true
@@ -2841,7 +2841,7 @@ function getRangefinderLocId(commonData, partName) {
   let sensorTypesCache = unitDataCache.sensorTypeByPath
   local isRangefinder = false
   foreach (effectsBlk in findEnabledModEffectsBlks(commonData, "rangefinderDmPart"))
-    if ((effectsBlk % "rangefinderDmPart").contains(partName)) {
+    if (effectsBlk.getAllByName("rangefinderDmPart").contains(partName)) {
       if (effectsBlk?.rangefinderMounted == true && effectsBlk?.isLaser == true
         && isEffectsHaveLwsSensor(effectsBlk, sensorTypesCache))
           return "modification/laser_rangefinder_lws"
@@ -2856,19 +2856,37 @@ const FCS_TURRET_PARTS = [
   { key = "shootingDmPart", locId = "xray/firing" }
 ]
 
+function getInstalledWeaponsList(commonData) {
+  let { unitBlk, findEnabledModEffectsBlks = @(...) [] } = commonData
+  let modEffectsBlk = findEnabledModEffectsBlks(commonData, "commonWeapons")?[0]
+  let commonWeaponsBlk = modEffectsBlk != null
+    ? modEffectsBlk.getAllByName("commonWeapons")[0]
+    : unitBlk?.commonWeapons
+  let res = []
+  foreach (weapon in commonWeaponsBlk?.getAllByName("Weapon") ?? [])
+    if (weapon?.blk != null && !weapon?.dummy)
+      res.append(weapon)
+  foreach (slot in unitBlk?.WeaponPilons?.getAllByName("WeaponSlot") ?? [])
+    foreach (preset in slot.getAllByName("WeaponPreset"))
+      foreach (weapon in preset.getAllByName("Weapon"))
+        if (weapon?.blk != null && !weapon?.dummy)
+          res.append(weapon)
+  return res
+}
+
 function mkFireControlSystemDesc(partType, params, commonData) {
-  let { getUnitWeaponsList, getWeaponNameByBlkPath, findAnyModEffectValueBlk, unitBlk } = commonData
+  let { getWeaponNameByBlkPath, findAnyModEffectValueBlk, unitBlk } = commonData
   let partName = params.name
   let desc = []
   let partsList = []
-  let unitWeaponsList = getUnitWeaponsList(commonData)
+  let unitWeaponsList = getInstalledWeaponsList(commonData)
 
   foreach (cfg in [
     { key = "stabilizerDmPart", locId = "armor_class/gun_stabilizer" }
     { key = "guidedWeaponControlsDmPart", locId = "armor_class/guided_weapon_controls" }
   ]) {
     foreach (weapon in unitWeaponsList)
-      if ((weapon % cfg.key).findindex(@(v) v == partName) != null) {
+      if (weapon.getAllByName(cfg.key).findindex(@(v) v == partName) != null) {
         partsList.append(loc(cfg.locId))
         break
       }
@@ -2884,7 +2902,7 @@ function mkFireControlSystemDesc(partType, params, commonData) {
     let weaponName = getWeaponNameByBlkPath(weapon?.blk ?? "")
     if (weaponName == "")
       continue
-    let usedParts = FCS_TURRET_PARTS.filter(@(cfg) (turretBlk % cfg.key).contains(partName))
+    let usedParts = FCS_TURRET_PARTS.filter(@(cfg) turretBlk.getAllByName(cfg.key).contains(partName))
     if (usedParts.len() == 0)
       continue
     if (weaponName not in usedKeysByWeapon) {
@@ -2909,8 +2927,8 @@ function mkFireControlSystemDesc(partType, params, commonData) {
 
   let nightVisionBlk = findAnyModEffectValueBlk(commonData, "nightVision")
   let unitNightVisionBlk = unitBlk?.nightVision
-  if ((!!nightVisionBlk && (nightVisionBlk % "nightVisionDmPart").contains(partName))
-    || (!!unitNightVisionBlk && (unitNightVisionBlk % "nightVisionDmPart").contains(partName)))
+  if ((!!nightVisionBlk && nightVisionBlk.getAllByName("nightVisionDmPart").contains(partName))
+    || (!!unitNightVisionBlk && unitNightVisionBlk.getAllByName("nightVisionDmPart").contains(partName)))
       partsList.append(loc("modification/night_vision_system"))
 
   if (partsList.len())
@@ -2941,7 +2959,7 @@ function mkHydraulicsSystemDesc(partType, params, commonData) {
   ]) {
     foreach (weapon in unitWeaponsList) {
       let turretBlk = weapon?.turret
-      if (turretBlk != null && (turretBlk % cfg.key).findindex(@(v) v == partName) != null) {
+      if (turretBlk != null && turretBlk.getAllByName(cfg.key).findindex(@(v) v == partName) != null) {
         partsList.append(loc(cfg.locId))
         break
       }
@@ -2958,7 +2976,7 @@ function mkElectronicEquipmentDesc(partType, params, commonData) {
   let desc = []
   let partsList = []
   foreach (sensorBlk in getUnitSensorsList(commonData)) {
-    if ((sensorBlk % "dmPart").findindex(@(v) v == partName) == null)
+    if (sensorBlk.getAllByName("dmPart").findindex(@(v) v == partName) == null)
       continue
 
     let sensorFilePath = sensorBlk.getStr("blk", "")
@@ -2984,23 +3002,67 @@ function isAmmoAutoloaderPart(unitBlk, partName) {
     return false
   for (local i = 0; i < stowagesBlk.blockCount(); i++) {
     let stowageBlk = stowagesBlk.getBlock(i)
-    if ((stowageBlk % "autoloader").contains(partName))
+    if (stowageBlk.getAllByName("autoloader").contains(partName))
       return true
     foreach (blockName in const ["shells", "charges"])
-      foreach (clusterBlk in (stowageBlk % blockName))
-        if ((clusterBlk % "autoloader").contains(partName))
+      foreach (clusterBlk in stowageBlk.getAllByName(blockName))
+        if (clusterBlk.getAllByName("autoloader").contains(partName))
           return true
   }
   return false
 }
 
+function getUnitRadarSensorsTypesText(commonData, sensorFilter = null) {
+  local isRadar = false
+  local isIrst = false
+  local isTv = false
+  foreach (sensorBlk in getUnitSensorsList(commonData)) {
+    if (sensorFilter != null && !sensorFilter(sensorBlk))
+      continue
+    let sensorFilePath = sensorBlk.getStr("blk", "")
+    if (sensorFilePath == "")
+      continue
+    let sensorPropsBlk = DataBlock()
+    sensorPropsBlk.load(sensorFilePath)
+    if (sensorPropsBlk.getStr("type", "") != "radar")
+      continue
+    let transiversBlk = sensorPropsBlk.getBlockByName("transivers")
+    for (local t = 0; t < (transiversBlk?.blockCount() ?? 0); t++) {
+      let targetSignatureType = transiversBlk.getBlock(t)?.targetSignatureType
+      if (targetSignatureType == "infraRed")
+        isIrst = true
+      else if (targetSignatureType == "optic")
+        isTv = true
+      else
+        isRadar = true
+    }
+  }
+  let typeKeys = []
+  if (isRadar)
+    typeKeys.append("radar")
+  if (isIrst)
+    typeKeys.append("irst")
+  if (isTv)
+    typeKeys.append("tv")
+  if (typeKeys.len() == 0)
+    return ""
+  let comboKey = "_".join(typeKeys)
+  if (doesLocTextExist(comboKey))
+    return loc(comboKey)
+  return "/".join(typeKeys.map(@(key) loc(key)))
+}
+
 function mkPowerSystemDesc(partType, params, commonData) {
-  let partsList = [
-    loc("armor_class/fire_control_system")
-    loc("armor_class/gun_stabilizer")
-    loc("armor_class/radar")
-  ]
-  if (isAmmoAutoloaderPart(commonData.unitBlk, params.name))
+  let { unitBlk, getUnitWeaponsList } = commonData
+  let hasGunStabilizer = getUnitWeaponsList(commonData)
+    .findvalue(@(weapon) weapon?.gunStabilizer != null) != null
+  let partsList = [ loc("armor_class/fire_control_system") ]
+  if (hasGunStabilizer)
+    partsList.append(loc("armor_class/gun_stabilizer"))
+  let radarSensorsTypesText = getUnitRadarSensorsTypesText(commonData)
+  if (radarSensorsTypesText != "")
+    partsList.append(radarSensorsTypesText)
+  if (isAmmoAutoloaderPart(unitBlk, params.name))
     partsList.append(loc("armor_class/autoloader"))
   return { desc = [ loc($"armor_class/desc/{partType}", { partsList = "\n".join(partsList) }) ] }
 }
@@ -3016,16 +3078,28 @@ function mkAuxiliaryPowerUnitDesc(partType, params, commonData) {
       : loc($"armor_class/desc/{partType}")
   ]
 
+  let partsList = []
+
   let drivesPoweredByApu = getUnitWeaponsList(commonData).findvalue(function(weapon) {
     let turretBlk = weapon?.turret
     return turretBlk != null
-      && ((turretBlk % "verDriveDm").contains(params.name)
-        || (turretBlk % "horDriveDm").contains(params.name))
+      && (turretBlk.getAllByName("verDriveDm").contains(params.name)
+        || turretBlk.getAllByName("horDriveDm").contains(params.name))
   }) != null
 
   if (drivesPoweredByApu)
+    partsList.append(loc("xray/filter/drives"))
+
+  if (apuBlk?.isAlwaysOn) {
+    let sensorsTypesText = getUnitRadarSensorsTypesText(commonData,
+      @(sensorBlk) sensorBlk.getAllByName("dmPart").contains(params.name))
+    if (sensorsTypesText != "")
+      partsList.append(sensorsTypesText)
+  }
+
+  if (partsList.len() > 0)
     desc.append(loc("armor_class/desc/auxiliary_power_unit_damaged",
-      { partsList = loc("xray/filter/drives") }))
+      { partsList = "\n".join(partsList) }))
 
   return { desc }
 }

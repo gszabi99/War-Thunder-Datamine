@@ -6,7 +6,8 @@ from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, get_cur_base_gui
 from "%sqstd/platform.nut" import isSony
 from "%appGlobals/clientState/platform.nut" import isPs4VsyncEnabled
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, getSessionLobbyMissionParam
-from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu
+from "%scripts/mainmenu/guiStartMainmenu.nut" import openAfterMainMenuReturn
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 from "%scripts/ranksAllowed.nut" import isRanksAllowed
 from "%scripts/matching/serviceNotifications/mroomsState.nut" import isHostInRoom
 from "%scripts/missions/missionsStates.nut" import get_mission_settings, isRemoteMissionVar, matchSearchGm, currentCampaignId
@@ -20,7 +21,7 @@ from "%scripts/clientState/contentPacks.nut" import checkGamemodePkg, checkPacka
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "eventbus" import eventbus_subscribe
 from "guiMission" import get_mission_difficulty, do_start_flight
-from "guiOptions" import set_cd_preset
+from "guiOptions" import getGuiOptionsMode, set_cd_preset
 from "%globalScripts/gameTypeConsts.nut" import *
 from "%scripts/dagui_natives.nut" import d3d_get_vsync_enabled, d3d_enable_vsync, get_game_mode_name, play_movie, set_context_to_player
 from "%globalScripts/gameModeNativeConsts.nut" import *
@@ -37,6 +38,7 @@ const DYNAMIC_REQ_COUNTRY_RANK = 1
 let needCheckForVictory = Watched(false)
 
 function guiStartSessionList() {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
   loadHandler(get_gui_handler("SessionsList"),
                   {
                     wndOptionsMode = getOptionsMode(get_game_mode())
@@ -102,8 +104,7 @@ function guiStartSkirmish(_ = null) {
   guiStartSessionList()
 }
 
-function guiStartMislist(isModal = false, setGameMode = null, addParams = {}) {
-  let hClass = isModal ? get_gui_handler("SingleMissionsModal") : get_gui_handler("SingleMissions")
+function loadMislist(handlerClass, setGameMode, addParams) {
   let params = clone addParams
   local gm = get_game_mode()
   if (setGameMode != null) {
@@ -116,16 +117,21 @@ function guiStartMislist(isModal = false, setGameMode = null, addParams = {}) {
   let showAllCampaigns = gm == GM_CAMPAIGN || gm == GM_SINGLE_MISSION
   currentCampaignId.set(showAllCampaigns ? null : get_game_mode_name(gm))
   params.showAllCampaigns <- showAllCampaigns
+  loadHandler(handlerClass, params)
+}
 
-  if (!isModal) {
-    params.backSceneParams = { eventbusName = "gui_start_mainmenu" }
-    if (isInSessionRoom.get() && (get_game_mode() == GM_DYNAMIC))
-      params.backSceneParams = { eventbusName = "guiStartDynamicSummary" }
-  }
+let guiStartMislist = @(setGameMode = null, addParams = {}) loadMislist(get_gui_handler("SingleMissionsModal"), setGameMode, addParams)
 
-  loadHandler(hClass, params)
-  if (!isModal)
-    handlersManager.setLastBaseHandlerStartParams({ eventbusName = "guiStartMislist" })
+let missionBrowserParams = @(backSceneParams = null) {
+  backSceneParams = backSceneParams ?? backToMainMenuWithoutChecks()
+  returnGameMode = get_game_mode()
+  returnOptionsMode = getGuiOptionsMode()
+}
+
+function guiStartMislistFullscreen(setGameMode, addParams = {}) {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  loadMislist(get_gui_handler("SingleMissionsFullscreen"), setGameMode,
+    missionBrowserParams().__update(addParams))
 }
 
 function guiStartDynamicSummary(_ = null) {
@@ -208,11 +214,10 @@ function guiStartCdOptions(afterApplyFunc, owner = null) {
 }
 
 eventbus_subscribe("guiStartSkirmish", guiStartSkirmish)
-eventbus_subscribe("guiStartMislist", @(_) guiStartMislist())
 eventbus_subscribe("guiStartDynamicSummary", guiStartDynamicSummary)
 
 function guiStartCampaignNoPack() {
-  guiStartMislist(true, GM_CAMPAIGN)
+  guiStartMislistFullscreen(GM_CAMPAIGN)
 
   if (needCheckForVictory.get()) {
     needCheckForVictory.set(false)
@@ -225,30 +230,27 @@ function guiStartCampaign() {
 }
 
 function guiStartMenuCampaign() {
-  gui_start_mainmenu()
-  guiStartCampaign()
+  openAfterMainMenuReturn(guiStartCampaign)
 }
 
 function guiStartSingleMissions() {
-  guiStartMislist(true, GM_SINGLE_MISSION)
+  guiStartMislistFullscreen(GM_SINGLE_MISSION)
 }
 
 function guiStartMenuSingleMissions() {
-  gui_start_mainmenu()
-  guiStartSingleMissions()
+  openAfterMainMenuReturn(guiStartSingleMissions)
 }
 
 function guiStartUserMissions() {
-  guiStartMislist(true, GM_SINGLE_MISSION, { misListType = g_mislist_type.UGM })
+  guiStartMislistFullscreen(GM_SINGLE_MISSION, { misListTypeName = g_mislist_type.UGM.id })
 }
 
 function guiStartMenuUserMissions() {
-  gui_start_mainmenu()
-  guiStartUserMissions()
+  openAfterMainMenuReturn(guiStartUserMissions)
 }
 
 function guiCreateSkirmish() {
-  guiStartMislist(true, GM_SKIRMISH)
+  guiStartMislist(GM_SKIRMISH)
 }
 
 function guiStartBenchmark() {
@@ -256,15 +258,16 @@ function guiStartBenchmark() {
     isPs4VsyncEnabled.set(d3d_get_vsync_enabled?() ?? false)
     d3d_enable_vsync?(false)
   }
-  guiStartMislist(true, GM_BENCHMARK)
+  guiStartMislistFullscreen(GM_BENCHMARK)
 }
 
 function guiStartTutorial() {
-  guiStartMislist(true, GM_TRAINING)
+  guiStartMislistFullscreen(GM_TRAINING)
 }
 
 function guiStartDynamicLayouts() {
-  loadHandler(get_gui_handler("DynamicLayouts"))
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  loadHandler(get_gui_handler("DynamicLayouts"), missionBrowserParams({ eventbusName = "gui_start_mainmenu" }))
 }
 
 function guiStartBuilder(params = {}) {

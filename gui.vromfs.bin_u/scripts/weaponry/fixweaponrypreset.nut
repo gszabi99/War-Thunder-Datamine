@@ -16,7 +16,7 @@ local handlerClass = class (EditWeaponryPresetsModal) {
     showObjById("btn_back", false, this.scene)
     this.scene.findObject("headerTxt").setValue(
     $"{loc("edit/secondary_weapons/old_preset_invalid_title")} {colorize("badTextColorDark", getUnitName(this.unit))}")
-    base.initScreen()
+    EditWeaponryPresetsModal.initScreen.call(this)
   }
 
   function getSceneTplView() {
@@ -62,7 +62,7 @@ local handlerClass = class (EditWeaponryPresetsModal) {
 
   function updateButtons() {
     showObjById("cancelBtn", false, this.scene)
-    base.updateButtons()
+    EditWeaponryPresetsModal.updateButtons.call(this)
   }
 
   function afterModalDestroy() {

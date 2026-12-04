@@ -11,14 +11,16 @@ enum consoleGraphicsPreset {
   QUALITY, 
   PERFORMANCE,
   RAYTRACED,
-  RAYTRACED_QUALITY
+  RAYTRACED_QUALITY,
+  QUALITY_FSR
 }
 
 let consoleGraphicsPresetMappingNames = {
   quality = consoleGraphicsPreset.QUALITY,
   performance = consoleGraphicsPreset.PERFORMANCE,
   raytraced = consoleGraphicsPreset.RAYTRACED,
-  raytraced_quality = consoleGraphicsPreset.RAYTRACED_QUALITY
+  raytraced_quality = consoleGraphicsPreset.RAYTRACED_QUALITY,
+  quality_fsr = consoleGraphicsPreset.QUALITY_FSR
 }
 
 

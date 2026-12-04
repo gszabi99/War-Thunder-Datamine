@@ -115,7 +115,7 @@ let ItemExternal = class (BaseItem) {
   canMultipleConsume = true
 
   constructor(itemDefDesc, itemDesc = null, _slotData = null) {
-    base.constructor(emptyBlk)
+    BaseItem.constructor.call(this, emptyBlk)
 
     this.itemDef = itemDefDesc
     this.id = this.itemDef.itemdefid
@@ -431,9 +431,9 @@ let ItemExternal = class (BaseItem) {
       loc($"{this.getLocIdsList().descReceipesListHeaderPrefix}{headerSuffix}"))
   }
 
-  isRare              = @() this.isDisguised ? base.isRare() : this.rarity.isRare
-  getRarity           = @() this.isDisguised ? base.getRarity() : this.rarity.value
-  getRarityColor      = @() this.isDisguised ? base.getRarityColor() : this.rarity.color
+  isRare              = @() this.isDisguised ? BaseItem.isRare.call(this) : this.rarity.isRare
+  getRarity           = @() this.isDisguised ? BaseItem.getRarity.call(this) : this.rarity.value
+  getRarityColor      = @() this.isDisguised ? BaseItem.getRarityColor.call(this) : this.rarity.color
   getTagsLoc          = @() this.rarity.tag && !this.isDisguised ? [ this.rarity.tag ] : []
 
   canConsume          = @() false
@@ -450,7 +450,7 @@ let ItemExternal = class (BaseItem) {
   needShowAsDisassemble     = @() this.hasMainActionDisassemble() || (this.canDisassemble() && !this.canAssemble())
 
   function getMainActionData(isShort = false, params = {}) {
-    let res = base.getMainActionData(isShort, params)
+    let res = BaseItem.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (this.amount && this.canConsume() && (params?.canConsume ?? true))
@@ -762,7 +762,7 @@ let ItemExternal = class (BaseItem) {
   }
 
    function hasLink() {
-    return !this.isDisguised && base.hasLink()
+    return !this.isDisguised && BaseItem.hasLink.call(this)
       && (this.itemDef?.marketable ?? false) && this.getNoTradeableTimeLeft() == 0
       && hasFeature("Marketplace")
   }
@@ -841,7 +841,7 @@ let ItemExternal = class (BaseItem) {
     return gen?.getRecipes() ?? []
   }
 
-  getExpireTimeTextShort = @() colorize(this.expireCountdownColor, base.getExpireTimeTextShort())
+  getExpireTimeTextShort = @() colorize(this.expireCountdownColor, BaseItem.getExpireTimeTextShort.call(this))
 
   function getCurExpireTimeText() {
     if (this.expireTimestamp == -1)
@@ -1117,7 +1117,7 @@ let ItemExternal = class (BaseItem) {
     if (item != null)
       return this.getSubstitutionViewData(item.getViewData(params), params)
 
-    let res = base.getViewData(params)
+    let res = BaseItem.getViewData.call(this, params)
     if (res.layered_image == "")
       res.nameText <- this.getName()
     let markPresetName = this.itemDef?.tags.markingPreset

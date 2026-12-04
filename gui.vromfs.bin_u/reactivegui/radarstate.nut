@@ -521,7 +521,7 @@ interop.updateLockZone <- function(x0, y0, x1, y1, x2, y2, x3, y3) {
   }
 }
 
-interop.updateLockZoneIls <- function(x0, y0, x1, y1, x2, y2, x3, y3) {
+interop.updateLockZoneIls <- function(x0, y0, x1, y1, x2, y2, x3, y3) { 
   let curVal = LockZoneIlsWatched.get()
   if (curVal.x0 != x0 || curVal.y0 != y0 || curVal.x1 != x1 || curVal.y1 != y1
     || curVal.x2 != x2 || curVal.y2 != y2 || curVal.x3 != x3 || curVal.y3 != y3) {

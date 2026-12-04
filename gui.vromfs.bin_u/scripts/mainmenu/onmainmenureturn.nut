@@ -74,11 +74,29 @@ function popGblkErrorPopups() {
 }
 
 
+function attachUnitInfoPanel(handler) {
+  if (handler.unitInfoPanel != null)
+    return
+  handler.unitInfoPanel = createSlotInfoPanel(handler.scene, {showTabs = true, configSaveId = "infantry_camouflage"})
+  handler.registerSubHandler(handler.unitInfoPanel)
+}
 
-function onMainMenuReturn(handler, isAfterLogin) {
+function finishMainMenuReturn(handler) {
+  handler.guiScene.initCursor("%gui/cursor.blk", "normal")
+  broadcastEvent("MainMenuReturn")
+}
+
+
+function onMainMenuReturn(handler, isAfterLogin, skipReturnChecks = false) {
   if (!handler)
     return
   local isAllowPopups = isProfileReceived.get() && !getFromSettingsBlk("debug/skipPopups")
+  if (skipReturnChecks) {
+    attachUnitInfoPanel(handler)
+    if (isAllowPopups)
+      handler.doWhenActiveOnce("initPromoBlock")
+    return finishMainMenuReturn(handler)
+  }
   local guiScene = handler.guiScene
   if (isAfterLogin && isAllowPopups)
     checkReconnect()
@@ -123,10 +141,7 @@ function onMainMenuReturn(handler, isAfterLogin) {
   if (isAfterLogin && isAllowPopups)
     handler.doWhenActive(@() checkShowGuestEmailRegistrationAfterLogin())
 
-  if (handler.unitInfoPanel == null) {
-    handler.unitInfoPanel = createSlotInfoPanel(handler.scene, {showTabs = true, configSaveId = "infantry_camouflage"})
-    handler.registerSubHandler(handler.unitInfoPanel)
-  }
+  attachUnitInfoPanel(handler)
 
   if (isAllowPopups) {
     handler.doWhenActiveOnce("checkShowChangelog")
@@ -169,9 +184,7 @@ function onMainMenuReturn(handler, isAfterLogin) {
 
   handler.doWhenActive(popGblkErrorPopups)
 
-  guiScene.initCursor("%gui/cursor.blk", "normal")
-
-  broadcastEvent("MainMenuReturn")
+  finishMainMenuReturn(handler)
 }
 
 onMainMenuReturnActions.mutate(@(v) v.onMainMenuReturn <- onMainMenuReturn)

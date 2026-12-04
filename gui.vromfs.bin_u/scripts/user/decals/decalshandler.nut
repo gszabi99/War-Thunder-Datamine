@@ -47,7 +47,7 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
   filterOptions = null
 
   function initScreen() {
-    this.filterOptions = { searchName = "", onlyRecieved = false }
+    this.filterOptions = this.filterOptions ?? { searchName = "", onlyRecieved = false }
     this.prepareDecals()
     this.updateTotalReceived()
     this.loadSelectedDecal()
@@ -108,7 +108,6 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
         id = decalId
         decal
         category = decal.category
-        getName = @() decal.getName()
         group = decal.group != "" ? decal.group : "other"
       })
 
@@ -126,7 +125,6 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
         continue
       let decalInList = {
         id = decalId
-        getName = @() decal.getName()
         decal
         category = FAVORITE_CATEGORY_ID
         group = "other"
@@ -316,11 +314,9 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
     if (!decal) {
       showObjectsByTable(this.scene, {
         btn_buy_decorator              = false
-        btn_fav                        = false
         btn_preview                    = false
         btn_use_decorator              = false
         btn_add_favorite               = false
-        btn_store                      = false
         btn_marketplace_consume_coupon = false
         btn_marketplace_find_coupon    = false
         btn_go_to_collection           = false
@@ -332,8 +328,6 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
     let canConsumeCoupon = !canBuy && decal.canGetFromCoupon(null)
     let canFindOnMarketplace = !canBuy && !canConsumeCoupon
       && decal.canBuyCouponOnMarketplace(null)
-    let canFindInStore = !canBuy && !canConsumeCoupon && !canFindOnMarketplace
-      && canGetDecoratorFromTrophy(decal)
 
     let containerObj = this.scene.findObject("page_content")
     let buyBtnObj = showObjById("btn_buy_decorator", canBuy, containerObj)
@@ -353,7 +347,6 @@ local DecalsHandler = class (BaseGuiHandlerWT) {
       btn_preview                    = isInMenu.get() && canPreview
       btn_use_decorator              = isInMenu.get() && canUse
       btn_add_favorite               = isInMenu.get()
-      btn_store                      = isInMenu.get() && canFindInStore
       btn_go_to_collection           = isInMenu.get() && isCollectionItem(decal)
       btn_marketplace_consume_coupon = canConsumeCoupon
       btn_marketplace_find_coupon    = canFindOnMarketplace

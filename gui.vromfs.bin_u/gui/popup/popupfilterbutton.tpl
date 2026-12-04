@@ -11,7 +11,6 @@ tdiv {
     <</hasBtnIcon>>
     noMargin:t='yes'
     width:t='<<btnWidth>>'
-    visualStyle:t='<<visualStyle>>'
     _on_click:t='<<on_click>>'
     <<#btnName>>
     btnName:t='<<btnName>>'

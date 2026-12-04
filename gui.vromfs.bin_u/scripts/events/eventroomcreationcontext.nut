@@ -214,7 +214,7 @@ let EventRoomCreationContext = class {
     if (!u.isDataBlock(blk))
       return
 
-    let chosenNames = blk % CHOSEN_EVENT_MISSIONS_SAVE_KEY
+    let chosenNames = blk.getAllByName(CHOSEN_EVENT_MISSIONS_SAVE_KEY)
     foreach (mission in this.fullMissionsList)
       if (isInArray(mission.id, chosenNames))
         this.chosenMissionsList.append(mission)

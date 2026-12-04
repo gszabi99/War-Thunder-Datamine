@@ -13,6 +13,7 @@ from "%scripts/user/usersReputation.nut" import getUserReputation, hasChatReputa
 from "%scripts/user/clanName.nut" import getMyClanTag
 from "%globalScripts/chatState.nut" import ReputationType
 from "string" import format
+from "types" import Function
 from "%sqstd/string.nut" import endsWith, slice, cutPrefix
 from "chard" import get_charserver_time_sec
 from "%globalScripts/externalPlayerListConsts.nut" import *
@@ -21,6 +22,7 @@ from "%scripts/dagui_library.nut" import *
 
 let { g_chat } = require("%scripts/chat/chat.nut")
 let { g_chat_room_type } = require("%scripts/chat/chatRoomType.nut")
+let { chatRooms } = require("%scripts/chat/chatStorage.nut")
 
 enum MESSAGE_TYPE {
   MY          = "my"
@@ -336,6 +338,10 @@ function newRoom(id, customScene = null, ownerHandler = null) {
 
   return r
 }
+
+foreach (room in chatRooms)
+  room.__update(newRoom(room.id, room.customScene, room.ownerHandler)
+    .filter(@(v, k) k == "type" || v instanceof Function))
 
 function initChatMessageListOn(sceneObject, handler, customRoomId = null) {
   let messages = []

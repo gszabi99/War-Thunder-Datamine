@@ -20,7 +20,7 @@ function getCrewInfo(isInBattle) {
     return crewInfo
 
   local curCountry = get_local_player_country()
-  if (curCountry == "")
+  if (curCountry == "" || curCountry == "country_0")
     curCountry = getProfileCountry() ?? "country_0"
   if (curCountry == "country_0") {
     if (!shouldDisableMenu)

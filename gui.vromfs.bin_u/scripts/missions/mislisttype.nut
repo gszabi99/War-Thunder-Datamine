@@ -46,7 +46,7 @@ function getMissionNameTextDefault(mission) {
 
 function sortMissionsByName(missions) {
   let sortData = missions.map(@(m) { locName = m.getNameText(), mission = m })
-  sortData.sortby(@(a) a.locName)
+  sortData.sortby("locName")
   return sortData.map(@(d) d.mission)
 }
 
@@ -408,7 +408,7 @@ enumsAddTypes(g_mislist_type, {
   }
 }, null, "id")
 
-g_mislist_type.types.sortby(@(a) a.tabsOrder)
+g_mislist_type.types.sortby("tabsOrder")
 
 function getMislistTypeByName(typeName) {
   let res = g_mislist_type?[typeName]

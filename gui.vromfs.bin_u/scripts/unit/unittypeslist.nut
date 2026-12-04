@@ -172,7 +172,7 @@ let unitTypes = {
       "unitTypesList"
     )
 
-    this.types.sortby(@(a) a.sortOrder)
+    this.types.sortby("sortOrder")
   }
 }
 

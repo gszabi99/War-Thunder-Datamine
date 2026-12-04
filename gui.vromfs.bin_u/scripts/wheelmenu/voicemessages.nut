@@ -1,6 +1,10 @@
 import "%scripts/penitentiary/localDevoice.nut" as localDevoice
 from "%scripts/squads/squadManager.nut" import g_squad_manager
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
+from "%scripts/options/consoleMode.nut" import showConsoleButtons
+from "%appGlobals/hud/wheelMenuState.nut" import voiceMenuView, setWheelMenuView, closeCurWheelmenu
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/clientState/clientStates.nut" import isInBattleState
+from "eventbus" import eventbus_subscribe
 from "%sqstd/platform.nut" import isSony
 from "%scripts/chat/mpChatModel.nut" import chatSystemMessage
 from "%scripts/contacts/contactsChecks.nut" import isPlayerNickInContacts
@@ -12,14 +16,16 @@ from "string" import format
 from "mission" import get_game_mode, get_game_type
 from "scriptRespondent" import registerRespondent
 from "%globalScripts/externalPlayerListConsts.nut" import *
-from "%scripts/dagui_natives.nut" import set_option_favorite_voice_message, add_voice_message, on_voice_message_button, get_option_favorite_voice_message
+from "%scripts/dagui_natives.nut" import set_option_favorite_voice_message, add_voice_message, on_voice_message_button,
+  get_option_favorite_voice_message, switch_voice_message_list_in_squad
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/hangarMiscConsts.nut" import *
 from "%scripts/utils_sa.nut" import is_multiplayer
 from "%appGlobals/missions/missionStateShared.nut" import isModeWithTeams
 
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
+let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
+let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
 const HIDDEN_CATEGORY_NAME = "hidden"
 const LIMIT_SHOW_VOICE_MESSAGE_PETALS = 8
@@ -100,7 +106,7 @@ function getFavoriteVoiceMessagesVariants() {
   return result;
 }
 
-function getVoiceMessageListLine(index, is_category, name, squad, targetName, _messageIndex = -1) {
+function getVoiceMessageListLine(index, is_category, name, targetName) {
   let scText = []
   if (!isSony) {
     let shortcutNames = [];
@@ -111,13 +117,12 @@ function getVoiceMessageListLine(index, is_category, name, squad, targetName, _m
 
     for (local sc = 0; sc < shortcuts.len(); sc++)
       if (shortcuts[sc].len())
-        scText.append(getShortcutText({ shortcuts = shortcuts, shortcutId = 0 }))
+        scText.append(getShortcutText({ shortcuts = shortcuts, shortcutId = 0, strip_tags = true, colored = false }))
   }
 
   return {
     shortcutText = "; ".join(scText, true)
     name = is_category ? getCategoryLoc(name) : format(loc($"{name}_0"), targetName)
-    chatMode = squad ? "squad" : "team"
   }
 }
 
@@ -133,38 +138,42 @@ function getCantUseVoiceMessagesReason(isForSquad) {
   return ""
 }
 
-let onVoiceMessageAnswer = @(index) on_voice_message_button(index) 
-
-function guiStartVoicemenu(config) {
-  if (isPlayerDedicatedSpectator())
-    return null
-
-  let joyParams = joystickGetCurSettings()
-  let { useMouseForVoiceMessage } = joyParams
-  let { menu = [], callbackFunc = null, squadMsg = false, category = ""} = config
-  let params = {
-    menu
-    callbackFunc
-    squadMsg
-    category
-    mouseEnabled = useMouseForVoiceMessage || joyParams.useJoystickMouseForVoiceMessage
-    useMouseForSelect = useMouseForVoiceMessage
-    axisEnabled  = true
+function getFastVoiceMessages() {
+  let res = []
+  for (local i = 0; i < NUM_FAST_VOICE_MESSAGES; i++) {
+    let messageIndex = get_option_favorite_voice_message(i)
+    let shortcutId = $"ID_FAST_VOICE_MESSAGE_{i + 1}"
+    if (messageIndex >= 0 && g_shortcut_type.getShortcutTypeByShortcutId(shortcutId).isAssigned(shortcutId))
+      res.append({ shortcutId,
+        name = format(loc($"{voiceMessageNames[messageIndex].name}_0"), loc("voice_message_target_placeholder")) })
   }
-
-  local handler = handlersManager.findHandlerClassInScene(get_gui_handler("voiceMenuHandler"))
-  if (handler)
-    handler.reinitScreen(params)
-  else
-    handler = handlersManager.loadHandler(get_gui_handler("voiceMenuHandler"), params)
-  return handler
+  return res
 }
 
-function closeCurVoicemenu() {
-  let handler = handlersManager.findHandlerClassInScene(get_gui_handler("voiceMenuHandler"))
-  if (handler && handler.isActive)
-    handler.showScene(false)
+function guiStartVoicemenu(menu, squad, category) {
+  if (isPlayerDedicatedSpectator())
+    return false
+
+  closeCurWheelmenu()
+  let { useMouseForVoiceMessage, useJoystickMouseForVoiceMessage } = joystickGetCurSettings()
+  let isMouseEnabled = useMouseForVoiceMessage || useJoystickMouseForVoiceMessage
+  setWheelMenuView(voiceMenuView, {
+    sectionId = $"{squad}/{category}"
+    title = "".concat(loc(squad ? "hotkeys/ID_SHOW_VOICE_MESSAGE_LIST_SQUAD" : "hotkeys/ID_SHOW_VOICE_MESSAGE_LIST"),
+      loc("ui/colon"), category == "" ? "" : getCategoryLoc(category))
+    isSquad = squad
+    items = menu.map(@(item) item.len() == 0 ? null : { name = item.name, shortcutText = item.shortcutText })
+    fastMessages = getFastVoiceMessages()
+    canSwitchChannel = (isMouseEnabled || showConsoleButtons.get()) && g_squad_manager.isInSquad(true)
+    isMouseEnabled
+    isMouseForSelect = useMouseForVoiceMessage
+    isShaded = true
+  })
+  return true
 }
+
+let closeCurVoicemenu = @() voiceMenuView.get() == null ? null : setWheelMenuView(voiceMenuView, null)
+let quitVoiceMenu = @() voiceMenuView.get() == null ? null : on_voice_message_button(-1)
 
 function showVoiceMessageList(show, category, squad, targetName) {
   if (!show) {
@@ -184,13 +193,13 @@ function showVoiceMessageList(show, category, squad, targetName) {
   let heroIsHuman = getAircraftByName(get_player_unit_name())?.isHuman() ?? false
   local shortcutTable = {}
 
-  foreach (idx, record in voiceMessageNames) {
+  foreach (record in voiceMessageNames) {
     if (category == "") { 
       if (isInArray(record.category, categories)
           || record.category == HIDDEN_CATEGORY_NAME)
         continue;
 
-      shortcutTable = getVoiceMessageListLine(menu.len(), true, record.category, squad, targetName, -1);
+      shortcutTable = getVoiceMessageListLine(menu.len(), true, record.category, targetName);
       shortcutTable.type <- "group"
 
       categories.append(record.category);
@@ -206,7 +215,7 @@ function showVoiceMessageList(show, category, squad, targetName) {
         || (record?.forTank && heroIsTank) || (record?.forHuman && heroIsHuman)
 
       if (isTrueUnitType && (!(record?.haveTarget ?? false) || targetName != "")) {
-        shortcutTable = getVoiceMessageListLine(menu.len(), false, record.name, squad, targetName, idx)
+        shortcutTable = getVoiceMessageListLine(menu.len(), false, record.name, targetName)
         shortcutTable.type <- "shortcut"
       } else
         shortcutTable = {}
@@ -234,7 +243,7 @@ function showVoiceMessageList(show, category, squad, targetName) {
         menu.append({})
         continue
       }
-      shortcutTable = getVoiceMessageListLine(menu.len(), false, record.name, squad, targetName, messageIndex);
+      shortcutTable = getVoiceMessageListLine(menu.len(), false, record.name, targetName);
       shortcutTable.type <- "favorite"
       menu.append(shortcutTable)
     }
@@ -243,13 +252,17 @@ function showVoiceMessageList(show, category, squad, targetName) {
   if (!menu.len())
     return false
 
-  return guiStartVoicemenu({ menu = menu,
-                                callbackFunc = onVoiceMessageAnswer,
-                                squadMsg = squad,
-                                category = category }) != null
+  return guiStartVoicemenu(menu, squad, category)
 }
 
 registerRespondent("showVoiceMessageListNative", showVoiceMessageList)
+eventbus_subscribe("voiceMenuApply", @(evt) voiceMenuView.get() == null ? null : on_voice_message_button(evt.index))
+eventbus_subscribe("voiceMenuSwitchChannel", @(_) switch_voice_message_list_in_squad())
+addListenersWithoutEnv({
+  HudEventManagerReset = @(_) g_hud_event_manager.subscribe("LocalPlayerDead", @(_) quitVoiceMenu())
+  HudTypeSwitched = @(_) quitVoiceMenu()
+})
+isInBattleState.subscribe(@(v) v ? null : closeCurVoicemenu())
 
 let removeFavoriteVoiceMessage = @(index) set_option_favorite_voice_message(index, -1)
 
@@ -265,13 +278,10 @@ function isVoiceMessagesMuted(name) {
 
 registerRespondent("isVoiceMessagesMutedNative", isVoiceMessagesMuted)
 
-let getVoiceMessageNames = @() voiceMessageNames
-
 return freeze({
-  getVoiceMessageNames = getVoiceMessageNames
-  getCategoryLoc = getCategoryLoc
   getFavoriteVoiceMessagesVariants = getFavoriteVoiceMessagesVariants
   getCantUseVoiceMessagesReason = getCantUseVoiceMessagesReason
   resetFastVoiceMessages = resetFastVoiceMessages
   closeCurVoicemenu
+  quitVoiceMenu
 })

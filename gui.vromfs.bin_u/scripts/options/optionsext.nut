@@ -39,7 +39,7 @@ from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, getS
 from "%scripts/misCustomRules/missionCustomState.nut" import getCurMissionRules
 from "%scripts/firstChoice/firstChoice.nut" import isCountryAvailable
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameMode
-from "%scripts/penitentiary/tribunal.nut" import complaintCategories
+from "%scripts/penitentiary/tribunal.nut" import getBanWndCategories
 from "%scripts/ranks.nut" import maxCountryRank
 from "%scripts/options/customSoundMods.nut" import isEnabledCustomSoundMods, setCustomSoundMods
 from "%scripts/weaponry/dmgModel.nut" import getTankXrayFilter, getShipXrayFilter, getAirXrayFilter
@@ -120,7 +120,8 @@ from "guiOptions" import get_unit_option, set_unit_option, set_gui_option, get_g
   , getOptionVibration, setOptionVibration
 from "unitCalculcation" import get_aircraft_fuel_consumption, get_aircraft_max_fuel
 from "%scripts/missions/missionsUtils.nut" import isSkirmishWithKillStreaks, getMissionAllowedUnittypesMask, getGameModeMaps
-from "graphicsOptions" import getDgsTexQuality, is_hfr_supported
+from "graphicsOptions" import getDgsTexQuality, is_hfr_supported, get_antialiasing_options
+from "app" import is_dev_version
 from "dagor.workcycle" import defer
 from "types" import String, Array
 from "%scripts/options/fonts.nut" import getAvailableFonts, getCurrentFontType, setCurrentFontType, getFontsSavePath
@@ -383,8 +384,12 @@ addListenersWithoutEnv({
   InitConfigs = @(_) initOptions()
 })
 
+let isFsrAvailable = @() get_antialiasing_options(false).split(";").map(@(mode) mode.split("|")[0]).contains("fsr")
+
 function getConsolePresets() {
   let res = ["quality"]
+  if (is_dev_version() && (is_xbox_anaconda || is_xbox_lockhart) && isFsrAvailable())
+    res.append("quality_fsr")
   if (!is_ps5_pro || is_hfr_supported())
     res.append("performance")
 
@@ -392,7 +397,9 @@ function getConsolePresets() {
     res.append("raytraced", "raytraced_quality")
   else if (hasFeature("optionRT"))
     res.append("raytraced")
-  return res.map(@(v) { valName = v, text = $"#options/{v}", tooltip = $"#{getVendorLocId($"options/{v}/tooltip")}" })
+  return res.map(@(v) (v == "quality_fsr")
+    ? { valName = v, text = "Quality - FSR" }
+    : { valName = v, text = $"#options/{v}", tooltip = $"#{getVendorLocId($"options/{v}/tooltip")}" })
 }
 
 function getConsolePresetsValues() {
@@ -1676,18 +1683,24 @@ let optionsMap = {
     descr.items = ["#options/situationCommon", "#options/situationAltAdv", "#options/situationAltDisAdv"]
     descr.values = [0, 1, 2]
   },
-  [USEROPT_CLIME] = function(_optionId, descr, _context) {
+  [USEROPT_CLIME] = function(_optionId, descr, context) {
     descr.id = "weather"
     descr.values = ["clear", "good", "hazy", "mist", "thin_clouds", "cloudy_windy", "cloudy",
-      "overcast", "poor", "blind",
-      
-      "rain"]
-    let isThunderAvailable = getGuiOptionsMode() != OPTIONS_MODE_TRAINING
-      || !getAircraftByName(unitNameForWeapons.get() ?? "")?.isBoat()
+      "overcast", "poor", "blind", "rain"]
+    let isWinterLocation = context?.isWinterLocation ?? false
+    if (isWinterLocation)
+      descr.values.remove(descr.values.indexof("cloudy_windy"))
+
+    let isThunderAvailable = !isWinterLocation
+      && (getGuiOptionsMode() != OPTIONS_MODE_TRAINING
+        || !getAircraftByName(unitNameForWeapons.get() ?? "")?.isBoat())
     if (isThunderAvailable)
       descr.values.append("thunder")
 
     descr.items = descr.values.map(getWeatherLocName)
+    let rainIdx = descr.values.indexof("rain") ?? -1
+    if ((context?.isTestFlightOptions ?? false) && rainIdx >= 0)
+      descr.items[rainIdx] = loc("options/weatherprecipitation")
     descr.defaultValue = "cloudy"
     if (isInSessionRoom.get())
       descr.prevValue = getSessionLobbyMissionParam("weather", null)
@@ -1805,10 +1818,9 @@ let optionsMap = {
   },
   [USEROPT_COMPLAINT_CATEGORY] = function(_optionId, descr, _context) {
     descr.id = "complaint_category"
-    descr.values = complaintCategories
-    descr.items = []
-    for (local i = 0; i < descr.values.len(); i++)
-      descr.items.append($"#charServer/ban/reason/{descr.values[i]}")
+    let { items, values } = getBanWndCategories()
+    descr.values = values
+    descr.items = items
   },
   [USEROPT_BAN_PENALTY] = function(_optionId, descr, _context) {
     descr.id = "ban_penalty"
@@ -2600,17 +2612,6 @@ let optionsMap = {
       descr.defaultValue = "any"
     }
 
-  },
-  [USEROPT_SEARCH_GAMEMODE] = function(_optionId, descr, _context) {
-    descr.id = "mp_mode"
-    descr.items = [ "#options/any", "#mainmenu/btnDynamic", "#mainmenu/btnBuilder", "#mainmenu/btnCoop" ]
-    descr.values = [ -1, GM_DYNAMIC, GM_BUILDER, GM_SINGLE_MISSION ]
-    descr.optionCb = "onGamemodeChange"
-  },
-  [USEROPT_SEARCH_GAMEMODE_CUSTOM] = function(_optionId, descr, _context) {
-    descr.id = "mp_mode"
-    descr.items = [ "#options/any", "#multiplayer/teamBattleMode", "#multiplayer/dominationMode", "#multiplayer/tournamentMode" ]
-    descr.values = [ -1, GM_TEAMBATTLE, GM_DOMINATION, GM_TOURNAMENT ]
   },
   [USEROPT_SEARCH_PLAYERMODE] = function(_optionId, descr, _context) {
     descr.id = "mp_mode"
@@ -4012,6 +4013,13 @@ let optionsMap = {
       descr.items.append(getMissionName(misBlk.name, misBlk))
     }
   },
+  [USEROPT_TEST_FLIGHT_LOCATION_VARIANT] = function(_optionId, descr, _context) {
+    descr.id = "test_flight_location_variant"
+    descr.values = ["summer", "winter"]
+    descr.items = descr.values.map(@(v) $"#options/test_flight_location_variant/{v}")
+    descr.defaultValue = "summer"
+    descr.optionCb = "onTestFlightLocationVariantChange"
+  },
   [USEROPT_AIR_SPAWN_POINT] = function(optionId, descr, _context) {
     descr.id = "air_spawn_point"
     let unitName = unitNameForWeapons.get()
@@ -4794,8 +4802,6 @@ let optionsSetMap = {
   [USEROPT_AAA_TYPE] = set_useropt_landing_mode,
   [USEROPT_SITUATION] = set_useropt_landing_mode,
   [USEROPT_SEARCH_DIFFICULTY] = set_useropt_landing_mode,
-  [USEROPT_SEARCH_GAMEMODE] = set_useropt_landing_mode,
-  [USEROPT_SEARCH_GAMEMODE_CUSTOM] = set_useropt_landing_mode,
   [USEROPT_NUM_PLAYERS] = set_useropt_landing_mode,
   [USEROPT_NUM_FRIENDLIES] = set_useropt_landing_mode,
   [USEROPT_NUM_ENEMIES] = set_useropt_landing_mode,
@@ -4970,6 +4976,7 @@ let optionsSetMap = {
   [USEROPT_XRAY_FILTER_SHIP] = set_xray_filter_option,
   [USEROPT_XRAY_FILTER_AIR] = set_xray_filter_option,
   [USEROPT_TEST_FLIGHT_NAME] = def_set_gui_option,
+  [USEROPT_TEST_FLIGHT_LOCATION_VARIANT] = set_useropt_landing_mode,
   [USEROPT_AIR_SPAWN_POINT] = def_set_gui_option,
   [USEROPT_TARGET_RANK] = def_set_gui_option,
   [USEROPT_HOLD_BUTTON_FOR_TACTICAL_MAP] = def_set_gui_option,

@@ -220,6 +220,8 @@ let SlotbarPresetsList = class {
     if (("canPresetChange" in this.ownerWeak) && !this.ownerWeak.canPresetChange())
       return
 
+    this.hoveredPresetIdx = null
+    this.slotbarWidgetHandler?.previewPreset(null)
     loadSlotbarPreset(idx)
     this.update()
   }

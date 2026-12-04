@@ -3,6 +3,8 @@ from "%rGui/dagui/units.nut" import px
 from "%rGui/components/wndFrame.nut" import wndFrame, frameInnerW, frameContentH, searchBox, searchBoxH
 from "%rGui/components/optionRows.nut" import rowPitch, mkRowsList
 from "%rGui/controls/controlRows.nut" import mkControlsRowCtx
+from "%rGui/fileDialog/fileDialogWindow.nut" import fileDialogHost
+from "%rGui/fileDialog/saveDataWindow.nut" import saveDataHost
 from "%appGlobals/controls/controlsScreenState.nut" import controlsScreen, controlsItems, controlsItemW,
   controlsScrollOffsY
 from "eventbus" import eventbus_send
@@ -12,6 +14,7 @@ import "%rGui/components/headerTabs.nut" as headerTabs
 import "%rGui/components/filterTabs.nut" as filterTabs
 import "%rGui/components/navigationPanel.nut" as navigationPanel
 import "%rGui/components/scrollBox.nut" as scrollBox
+from "%rGui/gamercard/gamercard.nut" import mkGamercardBottom
 
 
 
@@ -61,7 +64,7 @@ function onNavSelect(idx) {
 
 let navigation = @() {
   watch = navItemsW
-  size = const [SIZE_TO_CONTENT, flex()]
+  size = FLEX_V
   children = navigationPanel({ panelWidth = navPanelWidth, headerHeight = "0.05@sf + @sf/@pf", items = navItemsW.get() },
     curNavIdxW, onNavSelect)
 }
@@ -83,7 +86,7 @@ let controlsList = @(listW, listH)
 let searchComp = searchBox(searchTextW, @(text) sendAction("search", { text }), @() sendAction("searchCancel"))
 
 let content = {
-  size = flex()
+  size = FLEX
   flow = FLOW_HORIZONTAL
   children = [
     navigation
@@ -91,7 +94,7 @@ let content = {
       let listW = frameInnerW - (navItemsW.get().len() > 1 ? px(navPanelWidth) : 0)
       return {
         watch = [navItemsW, listHW]
-        size = [listW, flex()]
+        size = [listW, FLEX]
         flow = FLOW_VERTICAL
         children = [
           searchComp
@@ -103,16 +106,19 @@ let content = {
         ]
       }
     }
+    fileDialogHost
+    saveDataHost
   ]
 }
 
 let { textButton, imageButton, linkButton } = mkNavButtons(controlsItemW, sendButton,
   ["btn_reset_shortcut", "btn_reset_axis", "btn_assign"])
 
-return wndFrame({
+let frame = @() wndFrame({
   title = loc("mainmenu/btnControls")
   backSceneName = backSceneNameW
   onBack = @() sendButton("btn_back")
+  closeHotkey = "^Esc"
   tabs = groupTabs
   content
   navLeft = [
@@ -132,3 +138,5 @@ return wndFrame({
     textButton("btn_apply", loc("mainmenu/btnClose"), JB.B)
   ]
 })
+
+return { size = FLEX, children = [frame, @() mkGamercardBottom()] }

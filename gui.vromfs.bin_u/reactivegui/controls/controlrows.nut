@@ -19,7 +19,7 @@ let cellPart = @(part) "input" in part ? getShortcut(part.input, shortcutPlace)
   : rowLabel(part.text, cssColors.axisSymbolColor)
 
 let selectionFrame = freeze({
-  size = flex()
+  size = FLEX
   rendObj = ROBJ_FRAME
   borderWidth = 2 * dpPx
   color = mulAlpha(cssColors.commonTextColor, ROW_ALPHA)
@@ -41,7 +41,7 @@ function shortcutCell(p, row, w) {
     onElemState = @(s) sendAction((s & S_HOVER) != 0 ? "shortcutHover" : "shortcutUnhover", { rowIdx })
     children = [
       {
-        size = const [SIZE_TO_CONTENT, flex()]
+        size = FLEX_V
         padding = [0, isSelected.get() ? selectionPad : 0]
         flow = FLOW_HORIZONTAL
         valign = ALIGN_CENTER

@@ -72,7 +72,7 @@ let ChooseTitle = class (BaseGuiHandlerWT) {
     let columns = clamp(gRatioColumns, min(3, maxColumns), maxColumns)
 
     
-    titlesData.sortby(@(a) a.lowerText)
+    titlesData.sortby("lowerText")
     let orderedData = []
     let rows = ceil(titlesData.len().tofloat() / columns).tointeger()
     for (local i = 0; i < rows; i++)

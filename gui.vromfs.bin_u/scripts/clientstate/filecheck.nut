@@ -32,7 +32,7 @@ function isImagePrefetched(img) {
 function getBlkImages(blk, res = null) {
   res = res ?? []
   foreach (tag in ["background-image", "foreground-image"])
-    foreach (img in (blk % tag))
+    foreach (img in blk.getAllByName(tag))
       if (img instanceof String)
         res.append(img)
 

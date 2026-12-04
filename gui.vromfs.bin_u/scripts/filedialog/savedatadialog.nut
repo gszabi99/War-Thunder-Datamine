@@ -1,26 +1,44 @@
 import "%scripts/time.nut" as time
 import "%scripts/sqDagui/framework/progressMsg.nut" as progressMsg
-import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import activateObjsByTable, move_mouse_on_child_by_value, select_editbox
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
+import "%scripts/fileDialog/dargDialogBridge.nut" as mkDargDialogBridge
+from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
+from "%appGlobals/fileDialog/saveDataState.nut" import saveDataScreen, setSaveDataField, resetSaveDataScreen
 from "%scripts/dagui_library.nut" import *
-from "%scripts/utils_sa.nut" import buildTableRowNoPad
 
 const SAVEDATA_PROGRESS_MSG_ID = "SAVEDATA_IO_OPERATION"
 const LOCAL_SORT_ENTITIES_ID = "saveDataLastSort"
 
-let SaveDataDialog = class (BaseGuiHandlerWT) {
-  static wndType = handlerType.MODAL
-  static sceneBlkName = "%gui/fileDialog/saveDataDialog.blk"
+let buttonCalls = freeze({
+  btn_delete = @(h) h.onBtnDelete()
+  btn_load = @(h) h.onBtnLoad()
+  btn_save = @(h) h.onBtnSave()
+  btn_rewrite = @(h) h.onBtnRewrite()
+})
 
-  curHoverObjId = null
+let actions = freeze({
+  sort = @(d, p) d.onChangeSortParam(p.idx)
+  function button(d, p) {
+    setSaveDataField("lastButtonId", p.id)
+    buttonCalls?[p.id](d)
+  }
+  
+  function close(d, _) {
+    let { isEditFocused, fileName } = saveDataScreen.get()
+    if (isEditFocused && fileName != "")
+      setSaveDataField("fileName", "")
+    else
+      d.onCancel()
+  }
+  detach = @(d, _) d.onCancel()
+})
+let bridge = mkDargDialogBridge("saveData.action", setSaveDataField, @() saveDataScreen.get().focusSeq, actions,
+  { detach = true })
 
+
+let SaveDataDialog = class {
   getSaveDataContents = null
 
   doLoad = null
@@ -29,7 +47,6 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
   doCancel = null
 
   entries = []
-  tableEntries = {}
   createEntry = @(comment = "", path = "", mtime = 0) { comment = comment, path = path, mtime = mtime }
 
   sortParams = [
@@ -39,26 +56,15 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
     { id = "name", param = "comment", asc = false }
   ]
 
-  tableParams = [
-    {
-      id = "name"
-      headerLocId = "#save/fileName"
-      width = "fw"
-      param = "comment"
-    }
-    {
-      id = "mtime"
-      headerLocId = "#filesystem/fileMTime"
-      width = "0.22@sf"
-      param = "mtime"
-      textFunc = @(p) time.buildTabularDateTimeStr(p)
-    }
-  ]
+  isValid = @() bridge.isCurrent(this)
+
+  function goBack() {
+    if (!bridge.release(this))
+      return
+    resetSaveDataScreen()
+  }
 
   function initScreen() {
-    if (!this.scene)
-      this.goBack()
-
     if (!this.getSaveDataContents) {
       script_net_assert_once("SaveDataDialog: no listing function",
                                "SaveDataDialog: no mandatory listing function")
@@ -66,7 +72,14 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
       return
     }
 
-    this.updateSortingList()
+    resetSaveDataScreen()
+    setSaveDataField("sortItems", this.sortParams.map(@(p) { param = p.param, text = "{0} ({1})".subst(
+      loc($"items/sort/{p.id}"), loc(p.asc ? "items/sort/ascending" : "items/sort/descending")) }))
+    setSaveDataField("sortIdx", loadLocalByAccount(LOCAL_SORT_ENTITIES_ID, 0))
+    setSaveDataField("canLoad", this.doLoad != null)
+    setSaveDataField("canDelete", this.doDelete != null)
+    setSaveDataField("needPadCursor", !is_mouse_last_time_used())
+    setSaveDataField("isOpen", true)
     this.requestEntries()
   }
 
@@ -92,9 +105,14 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
   }
 
   function updateEntriesList() {
-    this.sortEntries()
-    this.renderSaveDataContents()
-    this.updateSelectionAfterDataLoaded()
+    let { param, asc } = this.sortParams[saveDataScreen.get().sortIdx]
+    this.entries.sort(@(a, b) (asc ? 1 : -1) * (a[param] <=> b[param]))
+    let isEntryLoaded = this.isEntryLoaded
+    
+    setSaveDataField("selectedIdx", min(saveDataScreen.get().hoveredIdx ?? 0, max(0, this.entries.len() - 1)))
+    setSaveDataField("rows", this.entries.map(@(e) {
+      comment = e.comment, mtimeText = time.buildTabularDateTimeStr(e.mtime), isLoaded = isEntryLoaded(e) }))
+    setSaveDataField("listings", saveDataScreen.get().listings + 1)
   }
 
   function requestEntries() {
@@ -103,175 +121,15 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
     this.getSaveDataContents(@(blk) cb(blk))
   }
 
-  function updateSortingList() {
-    let obj = this.scene.findObject("sorting_block_bg")
-    if (!checkObj(obj))
-      return
-
-    let curVal = loadLocalByAccount(LOCAL_SORT_ENTITIES_ID, 0)
-    let view = {
-      id = "sort_params_list"
-      btnName = "RB"
-      funcName = "onChangeSortParam"
-      values = this.sortParams.map(@(p, idx) {
-        text = "{0} ({1})".subst(loc($"items/sort/{p.id}"), loc(p.asc ? "items/sort/ascending" : "items/sort/descending"))
-        isSelected = curVal == idx
-      })
-    }
-
-    let data = handyman.renderCached("%gui/commonParts/comboBox.tpl", view)
-    this.guiScene.replaceContentFromText(obj, data, data.len(), this)
-    this.getSortListObj().setValue(curVal)
-  }
-
-  function onChangeSortParam(obj) {
-    let val = obj.getValue()
-    saveLocalByAccount(LOCAL_SORT_ENTITIES_ID, val)
-
+  function onChangeSortParam(idx) {
+    saveLocalByAccount(LOCAL_SORT_ENTITIES_ID, idx)
+    setSaveDataField("sortIdx", idx)
     this.updateEntriesList()
-  }
-
-  function sortEntries() {
-    let val = loadLocalByAccount(LOCAL_SORT_ENTITIES_ID, 0)
-    let p = this.sortParams[val].param
-    let isAscending = this.sortParams[val].asc
-    this.entries.sort(@(a, b) (isAscending ? 1 : -1) * (a[p] <=> b[p]))
-  }
-
-  function onHoverChange(obj) {
-    let id = obj.isHovered() ? obj.id : null
-    if (this.curHoverObjId == id)
-      return
-
-    this.curHoverObjId = id
-    this.updateButtons()
   }
 
   isEntryLoaded = @(entry) entry && entry.path != "" && entry.comment != ""
 
-  function updateButtons() {
-    if (!this.isValid())
-      return
-
-    let isNewFileSelected  = this.curHoverObjId == "file_name"
-    let isFileTableFocused = this.curHoverObjId == "file_table"
-    let curEntry = this.getSelectedEntry()
-    let isLoadedEntry = this.isEntryLoaded(curEntry)
-
-    showObjectsByTable(this.scene, {
-      btn_delete = this.doDelete && isFileTableFocused && isLoadedEntry,
-      btn_load = this.doLoad && isFileTableFocused && isLoadedEntry
-      btn_save = isNewFileSelected
-      btn_rewrite = isFileTableFocused
-    })
-
-    let newFileName = this.getObj("file_name").getValue()
-    activateObjsByTable(this.scene, { btn_save = newFileName != "" })
-  }
-
-  function renderSaveDataContents() {
-    let fileTableObj = this.getTableListObj()
-    if (!fileTableObj)
-      return
-
-    let curSortIdx = loadLocalByAccount(LOCAL_SORT_ENTITIES_ID, 0)
-    let sortParam = this.sortParams[curSortIdx].param
-    let headerRow = []
-    this.tableParams.each(function(p, _idx) {
-      headerRow.append({
-        id = $"file_header_{p.id}"
-        text = p.headerLocId
-        width = p.width
-        active = p.param == sortParam
-      })
-    })
-
-    local markUp = [
-      buildTableRowNoPad("row_header", headerRow, true,
-        "inactive:t='yes'; commonTextColor:t='yes'; skip-navigation:t='yes';")
-    ]
-
-    this.tableEntries.clear()
-
-    let rowData = []
-    foreach (idx, e in this.entries) {
-      rowData.clear()
-
-      let rowName = $"file_row_{idx}"
-      this.tableEntries[rowName] <- e
-      this.tableParams.each(function(p) {
-        rowData.append({
-          id = $"{rowName}_{p.id}"
-          text = p?.textFunc ? p.textFunc(e[p.param]) : e[p.param]
-          width = p.width
-          active = p.param == sortParam
-        })
-      })
-
-      markUp.append(buildTableRowNoPad(rowName, rowData, idx % 2 != 0))
-    }
-
-    markUp = "".join(markUp, true)
-    this.guiScene.replaceContentFromText(fileTableObj, markUp, markUp.len(), this)
-  }
-
-  function updateSelectionAfterDataLoaded() {
-    let fileTableObj = this.getTableListObj()
-    if (!fileTableObj)
-      return
-
-    if (this.tableEntries.len() > 0)
-      fileTableObj.setValue(1)
-
-    if (this.tableEntries.len() > 0)
-      move_mouse_on_child_by_value(this.getTableListObj())
-    else
-      select_editbox(this.getObj("file_name"))
-  }
-
-  function restoreFocus() {
-    if (this.curHoverObjId == "file_name")
-      select_editbox(this.getObj("file_name"))
-    else
-      move_mouse_on_child_by_value(this.getTableListObj())
-  }
-
-  function getSelectedEntry() {
-    if (!this.tableEntries.len())
-      return null
-
-    let tableObj = this.getTableListObj()
-    let selectedRowIdx = tableObj.getValue()
-    if (selectedRowIdx >= 0 && selectedRowIdx < tableObj.childrenCount()) {
-      let e = tableObj.getChild(selectedRowIdx)
-      if (e.id in this.tableEntries)
-        return this.tableEntries[e.id]
-    }
-
-    return null
-  }
-
-
-  function onFileTableSelect() {
-    this.updateButtons()
-  }
-
-
-  function onFileNameEditBoxChangeValue() {
-    this.updateButtons()
-  }
-
-
-  function onFileNameEditBoxAccesskey() {
-    select_editbox(this.getObj("file_name"))
-  }
-
-  function onFileNameEditBoxCancelEdit(obj) {
-    if (obj.getValue().len() > 0)
-      obj.setValue("")
-    else
-      this.goBack()
-  }
+  getSelectedEntry = @() this.entries?[saveDataScreen.get().selectedIdx]
 
   function onBtnDelete() {
     let curEntry = this.getSelectedEntry()
@@ -290,13 +148,13 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
   }
 
   function onBtnSave() {
-    let entryName = this.getObj("file_name").getValue()
+    let entryName = saveDataScreen.get().fileName
     if (entryName == "") {
       showInfoMsgBox(loc("save/saveNameMissing"))
       return
     }
 
-    let entry = this.getExistEntry(entryName) || this.createEntry(entryName)
+    let entry = this.entries.findvalue(@(e) e.comment == entryName) ?? this.createEntry(entryName)
     log("SAVE DIALOG: onBtnSave for entry:")
     debugTableData(entry)
 
@@ -304,13 +162,6 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
       this.doSave(entry)
     else
       this.doRewrite(entry)
-  }
-
-  function getExistEntry(name) {
-    if (this.tableEntries.len())
-      return u.search(this.tableEntries, @(e) e.comment == name)
-
-    return null
   }
 
   function onBtnRewrite() {
@@ -356,18 +207,11 @@ let SaveDataDialog = class (BaseGuiHandlerWT) {
       this.doCancel()
     this.goBack()
   }
-
-  function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
-    if (!this.isSceneActiveNoModals())
-      return
-    this.updateButtons()
-    this.restoreFocus()
-  }
-
-  getTableListObj = @() this.getObj("file_table")
-  getSortListObj = @() this.getObj("sort_params_list")
 }
-register_gui_handler("SaveDataDialog", SaveDataDialog)
 
-return freeze({ SaveDataDialog })
+function openSaveDataDialog(dialog) {
+  bridge.open(dialog)
+  dialog.initScreen()
+}
+
+return freeze({ SaveDataDialog, openSaveDataDialog })

@@ -24,7 +24,7 @@ let tankFootballer = {
   textForDisabled = @() getConditionsToUnlockShowcaseById("tank_footballer")
   getSaveData = function(_terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "tank_footballer"
+    data.addParam("showcaseType", "tank_footballer")
     return data
   }
 }

@@ -143,13 +143,9 @@ def public fold_children_or(e : ExpressionPtr; pred : block<(c : ExpressionPtr) 
     return false
 }
 
-def public is_flat_temp(name : das_string) : bool {
-    return name |> starts_with("__flat_")
-}
+def public is_flat_temp(name : das_string) : bool => name |> starts_with("__flat_")
 
-def public is_flat_inlined_local(name : das_string) : bool {
-    return name |> starts_with("__flat_loc_")
-}
+def public is_flat_inlined_local(name : das_string) : bool => name |> starts_with("__flat_loc_")
 
 class public FlatVarRef : AstVisitor {
     name  : string
@@ -246,7 +242,7 @@ def public is_zero_const(e : ExpressionPtr) : bool {
     if (e is ExprConstInt16) return (e as ExprConstInt16).value == int16(0)
     if (e is ExprConstInt64) return (e as ExprConstInt64).value == 0l
     if (e is ExprConstUInt) return (e as ExprConstUInt).value == 0u
-    if (e is ExprConstUInt8) return (e as ExprConstUInt8).value == uint8(0)
+    if (e is ExprConstUInt8) return (e as ExprConstUInt8).value == 0u8
     if (e is ExprConstUInt16) return (e as ExprConstUInt16).value == uint16(0)
     if (e is ExprConstUInt64) return (e as ExprConstUInt64).value == 0ul
     if (e is ExprConstFloat) return (e as ExprConstFloat).value == 0.0f
@@ -314,17 +310,14 @@ def public is_int_vec_neg_one(e : ExpressionPtr) : bool {
     return true
 }
 
-def public is_zero_const_op(e : ExpressionPtr) : bool {
-    return is_int_val(e, 0l) || is_real_val(e, 0.0lf) || is_int_vec_val(e, 0l) || is_real_vec_val(e, 0.0lf)
-}
+def public is_zero_const_op(e : ExpressionPtr) : bool =>
+    is_int_val(e, 0l) || is_real_val(e, 0.0lf) || is_int_vec_val(e, 0l) || is_real_vec_val(e, 0.0lf)
 
-def public is_one_const_op(e : ExpressionPtr) : bool {
-    return is_int_val(e, 1l) || is_real_val(e, 1.0lf) || is_int_vec_val(e, 1l) || is_real_vec_val(e, 1.0lf)
-}
+def public is_one_const_op(e : ExpressionPtr) : bool =>
+    is_int_val(e, 1l) || is_real_val(e, 1.0lf) || is_int_vec_val(e, 1l) || is_real_vec_val(e, 1.0lf)
 
-def public is_neg_one_const_op(e : ExpressionPtr) : bool {
-    return is_int_neg_one(e) || is_real_val(e, -1.0lf) || is_int_vec_neg_one(e) || is_real_vec_val(e, -1.0lf)
-}
+def public is_neg_one_const_op(e : ExpressionPtr) : bool =>
+    is_int_neg_one(e) || is_real_val(e, -1.0lf) || is_int_vec_neg_one(e) || is_real_vec_val(e, -1.0lf)
 
 def public is_bool_val(e : ExpressionPtr; want : bool) : bool {
     if (e == null) return false
@@ -332,39 +325,37 @@ def public is_bool_val(e : ExpressionPtr; want : bool) : bool {
     return false
 }
 
-def public negate(var e : ExpressionPtr) : ExpressionPtr {
-    return new ExprOp1(at = e.at, op := "-", subexpr = e)
-}
+def public negate(var e : ExpressionPtr) : ExpressionPtr =>
+    new ExprOp1(at = e.at, op := "-", subexpr = e)
 
-def public zero_const_of(t : TypeDeclPtr; at : LineInfo) : ExpressionPtr {   
+def public zero_const_of(t : TypeDeclPtr; at : LineInfo) : ExpressionPtr {
     if (t == null) return null
-    match (t.baseType) {
-        if (Type.tInt) { return new ExprConstInt(at = at, value = 0) }
-        if (Type.tInt8) { return new ExprConstInt8(at = at, value = int8(0)) }
-        if (Type.tInt16) { return new ExprConstInt16(at = at, value = int16(0)) }
-        if (Type.tInt64) { return new ExprConstInt64(at = at, value = 0l) }
-        if (Type.tUInt) { return new ExprConstUInt(at = at, value = 0u) }
-        if (Type.tUInt8) { return new ExprConstUInt8(at = at, value = uint8(0)) }
-        if (Type.tUInt16) { return new ExprConstUInt16(at = at, value = uint16(0)) }
-        if (Type.tUInt64) { return new ExprConstUInt64(at = at, value = 0ul) }
-        if (Type.tFloat) { return new ExprConstFloat(at = at, value = 0.0f) }
-        if (Type.tDouble) { return new ExprConstDouble(at = at, value = 0.0lf) }
-        if (Type.tFloat2) { return new ExprConstFloat2(at = at, value = float2(0.0)) }
-        if (Type.tFloat3) { return new ExprConstFloat3(at = at, value = float3(0.0)) }
-        if (Type.tFloat4) { return new ExprConstFloat4(at = at, value = float4(0.0)) }
-        if (Type.tInt2) { return new ExprConstInt2(at = at, value = int2(0)) }
-        if (Type.tInt3) { return new ExprConstInt3(at = at, value = int3(0)) }
-        if (Type.tInt4) { return new ExprConstInt4(at = at, value = int4(0)) }
-        if (Type.tUInt2) { return new ExprConstUInt2(at = at, value = uint2(0u)) }
-        if (Type.tUInt3) { return new ExprConstUInt3(at = at, value = uint3(0u)) }
-        if (Type.tUInt4) { return new ExprConstUInt4(at = at, value = uint4(0u)) }
+    return match (t.baseType) {
+        Type.tInt => new ExprConstInt(at = at, value = 0)
+        Type.tInt8 => new ExprConstInt8(at = at, value = int8(0))
+        Type.tInt16 => new ExprConstInt16(at = at, value = int16(0))
+        Type.tInt64 => new ExprConstInt64(at = at, value = 0l)
+        Type.tUInt => new ExprConstUInt(at = at, value = 0u)
+        Type.tUInt8 => new ExprConstUInt8(at = at, value = uint8(0))
+        Type.tUInt16 => new ExprConstUInt16(at = at, value = uint16(0))
+        Type.tUInt64 => new ExprConstUInt64(at = at, value = 0ul)
+        Type.tFloat => new ExprConstFloat(at = at, value = 0.0f)
+        Type.tDouble => new ExprConstDouble(at = at, value = 0.0lf)
+        Type.tFloat2 => new ExprConstFloat2(at = at, value = float2(0.0))
+        Type.tFloat3 => new ExprConstFloat3(at = at, value = float3(0.0))
+        Type.tFloat4 => new ExprConstFloat4(at = at, value = float4(0.0))
+        Type.tInt2 => new ExprConstInt2(at = at, value = int2(0))
+        Type.tInt3 => new ExprConstInt3(at = at, value = int3(0))
+        Type.tInt4 => new ExprConstInt4(at = at, value = int4(0))
+        Type.tUInt2 => new ExprConstUInt2(at = at, value = uint2(0u))
+        Type.tUInt3 => new ExprConstUInt3(at = at, value = uint3(0u))
+        Type.tUInt4 => new ExprConstUInt4(at = at, value = uint4(0u))
+        _ => null
     }
-    return null
 }
 
-def public expr_bt(e : ExpressionPtr) : Type {
-    return (e == null || e._type == null) ? Type.none : e._type.baseType
-}
+def public expr_bt(e : ExpressionPtr) : Type =>
+    (e == null || e._type == null) ? Type.none : e._type.baseType
 
 def public vec_elem_bt(bt : Type) : Type {
     if (bt == Type.tFloat2 || bt == Type.tFloat3 || bt == Type.tFloat4) return Type.tFloat
@@ -373,9 +364,8 @@ def public vec_elem_bt(bt : Type) : Type {
     return Type.none
 }
 
-def public is_float_family(bt : Type) : bool {
-    return bt == Type.tFloat || bt == Type.tFloat2 || bt == Type.tFloat3 || bt == Type.tFloat4
-}
+def public is_float_family(bt : Type) : bool =>
+    bt == Type.tFloat || bt == Type.tFloat2 || bt == Type.tFloat3 || bt == Type.tFloat4
 
 def public is_float_valued(e : ExpressionPtr) : bool {
     let bt = expr_bt(e)
@@ -396,9 +386,8 @@ def public ctor_dim_by_name(c : ExprCall?) : int {
     return length(c.arguments) == d ? d : 0
 }
 
-def public is_float_vec(bt : Type) : bool {
-    return bt == Type.tFloat2 || bt == Type.tFloat3 || bt == Type.tFloat4
-}
+def public is_float_vec(bt : Type) : bool =>
+    bt == Type.tFloat2 || bt == Type.tFloat3 || bt == Type.tFloat4
 
 def public splat_scalar_arg(e : ExpressionPtr) : ExpressionPtr {
     if (e == null || !(e is ExprCall)) return null
@@ -433,9 +422,8 @@ def public mad_shape(ta, tb, tc : Type) : bool {
     return ta == tc && tb != Type.none && vec_elem_bt(ta) == tb
 }
 
-def public lerp_shape(ta, tb, tt : Type) : bool {
-    return ta == tb && is_float_family(ta) && tt == Type.tFloat
-}
+def public lerp_shape(ta, tb, tt : Type) : bool =>
+    ta == tb && is_float_family(ta) && tt == Type.tFloat
 
 def public is_all_const(e : ExpressionPtr) : bool {
     if (e == null) return false
@@ -583,9 +571,7 @@ def public build_chain(var terms : array<ReTerm>; at : LineInfo; addOp, subOp : 
     return acc
 }
 
-def public sel3(e : ExpressionPtr) : ExprOp3? {
-    return (e != null && e is ExprOp3) ? (e as ExprOp3) : null
-}
+def public sel3(e : ExpressionPtr) : ExprOp3? => (e != null && e is ExprOp3) ? (e as ExprOp3) : null
 
 def public ref_var_name(e : ExpressionPtr) : string {
     var x = e
@@ -688,8 +674,8 @@ def public recip_const(e : ExpressionPtr) : ExpressionPtr {
     if (L.kind != CK_FLOAT) return null
     for (k in range(L.dim)) {
         if (L.f[k] == 0.0) return null
+        L.f[k] = float(1.0lf / double(L.f[k]))
     }
-    L.f = float4(1.0, 1.0, 1.0, 1.0) / L.f
     return make_const_lanes(L, e.at)
 }
 
@@ -718,11 +704,11 @@ def public component_read_of(var e : ExpressionPtr; var baseKey : string&; var b
     var v : ExpressionPtr
     var nm = ""
     match (e) {
-        if (ExprSwizzle(mask = $v(swMask), value = $v(swValue))) {
+        ExprSwizzle(mask = swMask, value = swValue) => $ {
             nm = "{swMask}"
             v = swValue
         }
-        if (ExprField(name = $v(flName), value = $v(flValue))) {
+        ExprField(name = flName, value = flValue) => $ {
             nm = "{flName}"
             v = flValue
         }
@@ -741,6 +727,14 @@ def public scalar_float_const(e : ExpressionPtr; var v : float&) : bool {
     if (L.kind != CK_FLOAT || L.dim != 1) return false
     v = L.f.x
     return true
+}
+
+def public float_ctor_of(e : ExpressionPtr) : ExprCall? {
+    if (e == null || !(e is ExprCall)) return null
+    var c = e as ExprCall
+    let nm = simple_name("{c.name}")
+    if (nm != "float2" && nm != "float3" && nm != "float4") return null
+    return c
 }
 
 def public make_float_splat(d : int; at : LineInfo; var sc : ExpressionPtr) : ExpressionPtr {

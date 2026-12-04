@@ -66,7 +66,7 @@ function createTabularGrid(gridStyle) {
 function makeTargetsText(settings) {
   local text = ""
   local rwrTargetsSorted = u.copy(rwrTargets)
-  rwrTargetsSorted.sortby(@(target) target.rangeRel)
+  rwrTargetsSorted.sortby("rangeRel")
   for (local i = 0; i < rwrTargetsSorted.len(); ++i) {
     let target = rwrTargetsSorted[i]
     if (!target.valid || target.groupId == null)

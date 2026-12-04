@@ -78,9 +78,6 @@ function updateView() {
 function setListening(isListening) {
   get_cur_gui_scene().sleepKeyRepeat(isListening)
   setBindMode(isListening)
-  
-  if (handlersManager.isHandlerValid(cur.owner))
-    showObjById("gamercard_bottom", !isListening, cur.owner.scene)
 }
 
 function showInputStep() {

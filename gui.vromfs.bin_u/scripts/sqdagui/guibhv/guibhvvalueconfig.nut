@@ -11,7 +11,7 @@ function stashBhvValueConfig(config) {
 }
 
 function popBhvValueConfig(id) {
-  return configs.rawdelete(id)
+  return configs.$rawdelete(id)
 }
 
 return freeze({

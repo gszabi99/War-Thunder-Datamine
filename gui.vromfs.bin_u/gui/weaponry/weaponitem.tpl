@@ -87,7 +87,9 @@ weaponry_item {
     <</isTooltipByHold>>
     <</isTooltipOnIcon>>
     include "%gui/weaponry/weaponIcon.tpl"
+    <<^hideWink>>
     itemWinkBlock { buttonWink { _transp-timer:t='0' } }
+    <</hideWink>>
     hoverHighlight {}
 
     img {
@@ -111,17 +113,30 @@ weaponry_item {
         size:t='pw, fh'
         max-height:t='2ph/3'
         css-hier-invalidate:t='yes'
-        textareaNoTab {
-          id:t='name'
-          <<#hideNameTextAndCenterIcon>>
-            display:t='hide'
-          <</hideNameTextAndCenterIcon>>
+        tdiv {
           width:t='fw'
           height:t='ph'
-          smallFont:t='yes'
-          pare-text:t='yes'
-          position:t='relative'
-          text:t='<<nameText>>'
+          css-hier-invalidate:t='yes'
+          unseenShellMark {
+            id:t='unseen_shell_mark'
+            display:t='hide'
+          }
+          textareaNoTab {
+            id:t='name'
+            <<#hideNameTextAndCenterIcon>>
+              display:t='hide'
+            <</hideNameTextAndCenterIcon>>
+            max-width:t='pw'
+            height:t='ph'
+            smallFont:t='yes'
+            pare-text:t='yes'
+            position:t='relative'
+            text:t='<<nameText>>'
+          }
+          bestShellMark {
+            id:t='best_shell_mark'
+            display:t='hide'
+          }
         }
 
         <<#wideItemWithSlider>>
@@ -183,6 +198,14 @@ weaponry_item {
           tinyFont:t='yes'
           text:t='<<bulletsCountText>>'
         }
+        textareaNoTab {
+          id:t='ammoCountText'
+          pos:t='pw-w, 0'
+          position:t='relative'
+          smallFont:t='yes'
+          display:t='hide'
+          text:t=''
+        }
 
         tdiv {
           width:t='pw'
@@ -222,6 +245,16 @@ weaponry_item {
             horizontalByShifts:t='yes'
             skip-navigation:t='yes'
 
+            ammoTrackMarks {
+              id:t='ammo_track_marks'
+              display:t='hide'
+              ammoTrackZone {
+                id:t='ammo_slow_zone'
+                type:t='slow'
+                pattern { type:t='dark_diag_lines' }
+              }
+            }
+
             expProgress {
               id:t='bulletsSlider'
               width:t='pw'
@@ -235,6 +268,14 @@ weaponry_item {
               <</sliderProgressType>>
               value:t='<<sliderValue>>'
               max:t='<<sliderMax>>'
+            }
+
+            ammoTrackTicks {
+              id:t='ammo_track_ticks'
+              display:t='hide'
+              ammoTrackZone { id:t='ammo_red_zone'; type:t='red' }
+              ammoTrackTick { id:t='ammo_slow_tick'; type:t='slow' }
+              ammoTrackTick { id:t='ammo_red_tick'; type:t='red' }
             }
 
             sliderButton {
@@ -372,6 +413,17 @@ weaponry_item {
       background-svg-size:t='19@sf/@pf, 10@sf/@pf'
       background-color:t='@dropMenuArrowColor'
     }
+
+    changeShellHint {
+      id:t='change_shell_hint'
+      hasMenu:t='no'
+      textareaNoTab {
+        pos:t='0.5pw-0.5w, 0.5ph-0.5h'
+        position:t='relative'
+        smallFont:t='yes'
+        text:t='#weaponry/ammoLoad/clickToChange'
+      }
+    }
   }
 
   <<^isTooltipByHold>>
@@ -429,9 +481,6 @@ weaponry_item {
         id:t='actionBtn'
         holderId:t='<<id>>'
         class:t='additional'
-        <<#deleteButtonCanShow>>
-          custom-width:t='half'
-        <</deleteButtonCanShow>>
         canShow:t='<<actionBtnCanShow>>'
         <<#actionButtonStyle>>
           visualStyle:t='<<actionButtonStyle>>'
@@ -453,28 +502,6 @@ weaponry_item {
         buttonGlance{}
         ButtonImg {}
       }
-
-      <<#deleteButtonCanShow>>
-      Button_text{
-        id:t='deleteBtn'
-        holderId:t='<<id>>'
-        class:t='additional'
-        custom-width:t='autoFull'
-        canShow:t='yes'
-        visualStyle:t='common'
-        skip-navigation:t='yes'
-        text:t='#msgbox/btn_delete'
-        on_click:t='onPresetDeleteBtn'
-        <<#isTooltipByHold>>
-        on_pushed:t='gcb.delayedTooltipChildPush'
-        on_hold_start:t='gcb.delayedTooltipChildHoldStart'
-        on_hold_stop:t='gcb.delayedTooltipChildHoldStop'
-        <</isTooltipByHold>>
-        btnName:t='X'
-        hasIncreasedTopMargin:t='yes'
-        ButtonImg {}
-      }
-      <</deleteButtonCanShow>>
     }
 
     Button_text{

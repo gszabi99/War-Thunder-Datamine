@@ -71,11 +71,7 @@ register_gui_handler("ChooseCountryView", class (BaseGuiHandlerWT) {
     let countryStyle = getCountryStyle(this.selectedCountry)
     local index = 0
     let styles = []
-    let countryDisplayStyles = countryDisplayStyle.values().sort(function(v1, _) {
-      if (v1 == countryDisplayStyle.DEFAULT)
-        return 1
-      return 0
-    })
+    let countryDisplayStyles = countryDisplayStyle.values().sort().sortby(@(v) v == countryDisplayStyle.DEFAULT)
     foreach (style in countryDisplayStyles) {
       styles.append({
         text = loc($"countriesAppearance/styles/{style}")
@@ -153,7 +149,7 @@ register_gui_handler("ChooseCountryView", class (BaseGuiHandlerWT) {
   function goBack(_obj) {
     if (this.hasChanges)
       broadcastEvent("CountryAppearanceChanged")
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onUseOperatorFlagsInBattle(obj) {

@@ -36,7 +36,7 @@ function migrateSavedRadarFilters(data) {
     foreach (m in radarFilterSaveMigrations)
       if (m.oldId in slot) {
         slot[m.newId] <- m.convert(slot[m.oldId])
-        slot.rawdelete(m.oldId)
+        slot.$rawdelete(m.oldId)
       }
   }
 }

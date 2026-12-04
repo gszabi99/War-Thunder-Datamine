@@ -128,98 +128,22 @@ def human_voice_effect_update(evt : Event;
 
 
 
-def play_oneshot_effect(phrase : string;
-                        ignore_disabled_sound_control : bool;
-
-                        sound_control__state : int;
-                        var human_voice_effect__oneshotEvent : SoundEvent&;
-                        human_voice_sound__path : Object;
-                        human_voice_sound__descs : Object;
-                        human_voice_effect__type : string;
-                        var human_voice_effect__oneshotType : das_string&;
-                        human_speech__curPhraseIdx : int;
-                        human_speech__locale : string;
-                        is_watched_sound : bool;
-                        human_sound_geomtree_nodes__headNodeId : int;
-                        animchar : AnimcharBaseComponent const?;
-                        sound_tags : Object;
-                        transform : float3x4)
-
-  if human_speech__curPhraseIdx != -1
-    return
-
-  if !ignore_disabled_sound_control && !have_sound(sound_control__state)
-    return
-
-  let desc = get_desc(human_voice_sound__descs, phrase)
-  if desc == null
-    return
-
-  if !empty(human_voice_effect__oneshotType)
-
-    if phrase == human_voice_effect__oneshotType
-      return
-
-    if (desc?.replaceAnyOneshot ?as Object) == null && get_desc(*desc, string(human_voice_effect__oneshotType)) == null
-      
-      return
-
-  if !empty(human_voice_effect__type)
-    if (desc?.parallelToAnyEffect ?as Object) == null && get_desc(*desc, human_voice_effect__type) == null
-      
-      return
-
-  let pos = get_human_voice_3d_pos(is_watched_sound, transform, human_sound_geomtree_nodes__headNodeId, animchar)
-  human_voice_effect__oneshotEvent |> reset(play_voice(phrase, human_voice_sound__path, human_voice_sound__descs, sound_tags, is_watched_sound, pos, human_speech__locale, false))
-  human_voice_effect__oneshotType := phrase
-  
-  if is_valid_handle_value(human_voice_effect__oneshotEvent) && !is_oneshot(human_voice_effect__oneshotEvent)
-    abandon(human_voice_effect__oneshotEvent, 1.)
-    sound_debug("warn: started non-oneshot phrase '{phrase}' as oneshot")
-
-
 [es(tag=sound)]
-def human_voice_effect_on_net_cmd(evt : CmdNetHumanVoiceEffect;
-                                  sound_control__state : int = default_sound_control_state();
-                                  var human_voice_effect__oneshotEvent : SoundEvent&;
-                                  @shared_comp human_voice_sound__path : Object;
-                                  @shared_comp human_voice_sound__descs : Object;
-                                  human_voice_effect__type : string;
-                                  var human_voice_effect__oneshotType : das_string&;
-                                  human_speech__curPhraseIdx : int = -1;
-                                  human_speech__locale = "";
-                                  is_watched_sound : bool = false;
-                                  human_sound_geomtree_nodes__headNodeId = -1;
-                                  animchar : AnimcharBaseComponent const?;
-                                  sound_tags : Object;
-                                  transform : float3x4)
+def human_voice_effect_on_net_cmd(evt : CmdNetHumanVoiceEffect; eid : EntityId)
   let maxNetDelay = 3.
   if get_sync_time() < evt.time + maxNetDelay
-    play_oneshot_effect(evt.phrase,
-                        false,
-                        sound_control__state,
-                        human_voice_effect__oneshotEvent,
-                        human_voice_sound__path,
-                        human_voice_sound__descs,
-                        human_voice_effect__type,
-                        human_voice_effect__oneshotType,
-                        human_speech__curPhraseIdx,
-                        human_speech__locale,
-                        is_watched_sound,
-                        human_sound_geomtree_nodes__headNodeId,
-                        animchar,
-                        sound_tags,
-                        transform)
+    sendEventImmediate(eid, CmdHumanVoiceEffect(phrase = evt.phrase))
 
 
 [es(tag=sound)]
 def human_voice_effect_on_cmd(evt : CmdHumanVoiceEffect;
                               sound_control__state : int = default_sound_control_state();
                               var human_voice_effect__oneshotEvent : SoundEvent&;
+                              var human_voice_effect__oneshotType : das_string&;
+                              var sound_event_group : SoundEventGroup&;
+                              human_voice_effect__type : string;
                               @shared_comp human_voice_sound__path : Object;
                               @shared_comp human_voice_sound__descs : Object;
-                              human_voice_effect__type : string;
-                              var human_voice_effect__oneshotType : das_string&;
                               human_speech__curPhraseIdx : int = -1;
                               human_speech__locale = "";
                               is_watched_sound : bool = false;
@@ -227,24 +151,41 @@ def human_voice_effect_on_cmd(evt : CmdHumanVoiceEffect;
                               animchar : AnimcharBaseComponent const?;
                               sound_tags : Object;
                               transform : float3x4)
-  play_oneshot_effect(evt.phrase,
-                      evt.ignoreDisabledSoundControl,
-                      sound_control__state,
-                      human_voice_effect__oneshotEvent,
-                      human_voice_sound__path,
-                      human_voice_sound__descs,
-                      human_voice_effect__type,
-                      human_voice_effect__oneshotType,
-                      human_speech__curPhraseIdx,
-                      human_speech__locale,
-                      is_watched_sound,
-                      human_sound_geomtree_nodes__headNodeId,
-                      animchar,
-                      sound_tags,
-                      transform)
-  if !empty(evt.varName)
-    set_var(human_voice_effect__oneshotEvent, evt.varName, evt.varValue)
+  if !evt.ignoreDisabledSoundControl && !have_sound(sound_control__state)
+    return
 
+  let desc = get_desc(human_voice_sound__descs, evt.phrase)
+  if desc == null
+    return
+
+  if has(*desc, "parallel")
+    let localPos = get_human_voice_local_pos(transform, human_sound_geomtree_nodes__headNodeId, animchar)
+    var handle = play_voice(evt.phrase, human_voice_sound__path, human_voice_sound__descs, sound_tags, is_watched_sound, transform * localPos, human_speech__locale, false)
+    if is_valid_handle_value(handle)
+      if !empty(evt.varName)
+        set_var(handle, evt.varName, evt.varValue)
+      if is_oneshot(handle)
+        add_sound(sound_event_group, sound_hash(""), localPos, handle, desc?.maxInstances ?? 2)
+      else
+        abandon(handle, 1.)
+        sound_debug("warn: started non-oneshot phrase '{evt.phrase}' as parallel oneshot")
+    return
+
+  if human_speech__curPhraseIdx != -1
+    return
+
+  if !can_start_oneshot_voice(evt.phrase, desc, human_voice_sound__descs, human_voice_effect__type, string(human_voice_effect__oneshotType))
+    return
+
+  let pos = get_human_voice_3d_pos(is_watched_sound, transform, human_sound_geomtree_nodes__headNodeId, animchar)
+  human_voice_effect__oneshotEvent |> reset(play_voice(evt.phrase, human_voice_sound__path, human_voice_sound__descs, sound_tags, is_watched_sound, pos, human_speech__locale, false))
+  human_voice_effect__oneshotType := evt.phrase
+  if is_valid_handle_value(human_voice_effect__oneshotEvent)
+    if !empty(evt.varName)
+      set_var(human_voice_effect__oneshotEvent, evt.varName, evt.varValue)
+    if !is_oneshot(human_voice_effect__oneshotEvent)
+      abandon(human_voice_effect__oneshotEvent, 1.)
+      sound_debug("warn: started non-oneshot phrase '{evt.phrase}' as oneshot")
 
 
 [es(tag=sound, on_event=ParallelUpdateFrameDelayed, after=sound_begin_update_es, before=sound_end_update_es)]
@@ -281,13 +222,9 @@ def human_voice_effect_oneshot_track_active(evt : Event;
                                             @shared_comp human_voice_sound__descs : Object;
                                             var human_voice_effect__oneshotEvent : SoundEvent&;
                                             var human_voice_effect__oneshotType : das_string&)
-  if !empty(human_voice_effect__type)
-
-    let desc = get_desc(human_voice_sound__descs, string(human_voice_effect__oneshotType))
-    if desc != null
-
-      if (desc?.parallelToAnyEffect ?as Object) == null && get_desc(*desc, human_voice_effect__type) == null
-        
-
-        release(human_voice_effect__oneshotEvent)
-        human_voice_effect__oneshotType := ""
+  if !empty(human_voice_effect__type) && !empty(human_voice_effect__oneshotType)
+    let oneshotId = string(human_voice_effect__oneshotType)
+    let oneshotDesc = get_desc(human_voice_sound__descs, oneshotId)
+    if oneshotDesc != null && !voice_wins(oneshotDesc, oneshotId, get_desc(human_voice_sound__descs, human_voice_effect__type), human_voice_effect__type, true)
+      release(human_voice_effect__oneshotEvent)
+      human_voice_effect__oneshotType := ""

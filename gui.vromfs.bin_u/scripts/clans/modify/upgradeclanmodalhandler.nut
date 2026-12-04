@@ -31,7 +31,7 @@ let UpgradeClanModalHandler = class (ModifyClanModalHandler) {
   function initScreen() {
     this.newClanType = this.clanData.clanType.getNextType()
     this.lastShownHintObj = this.scene.findObject("req_newclan_tag")
-    base.initScreen()
+    ModifyClanModalHandler.initScreen.call(this)
     this.updateSubmitButtonText()
     this.resetTagDecorationObj(this.clanData.tag)
     this.updateDescription()

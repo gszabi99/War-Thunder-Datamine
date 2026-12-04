@@ -47,8 +47,7 @@ function mkLegendBlock(graphParams) {
   }
 }
 
-function graphComp() {
-  let { graphParams, graphPos, graphSize } = bulletsPenetrationGraphParams.get()
+function mkPenetrationGraphContent(graphParams, graphSize) {
   let hasData = graphParams.len() > 0
   let graphAreaHeight = max(graphSize[1] - legendBlockHeight - graphGridLineThickness, 0)
   let graphAreaSize = [graphSize[0], graphAreaHeight]
@@ -61,12 +60,15 @@ function graphComp() {
     mkLegendBlock(graphParams)
   ]
   return {
-    watch = bulletsPenetrationGraphParams
     size = graphSize
-    pos = graphPos
     flow = FLOW_VERTICAL
     children
   }
+}
+
+function graphComp() {
+  let { graphParams, graphPos, graphSize } = bulletsPenetrationGraphParams.get()
+  return mkPenetrationGraphContent(graphParams, graphSize).__update({ watch = bulletsPenetrationGraphParams, pos = graphPos })
 }
 
 
@@ -93,4 +95,5 @@ let bulletsPenetrationGraphPanel = @() {
 return freeze({
   bulletsPenetrationGraphPanel
   bulletsPenetrationGraphWidget = graphComp
+  mkPenetrationGraphContent
 })

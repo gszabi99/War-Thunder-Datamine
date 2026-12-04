@@ -5,12 +5,17 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
+from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/time.nut" import buildDateTimeStr, getTimestampFromStringUtc
-from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID, openPopupFilter
-from "%scripts/events/eSport.nut" import getCurrentSeason, checkByFilter, getMatchingEventId, fetchLbData, getTourListViewData, getTourById, removeItemFromList
-  , getEventByDay, getOverlayTextColor, isTourStateChanged, getTourParams, getTourCommonViewParams, isTournamentWndAvailable, setSchedulerTimeColor
+from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID
+from "%scripts/events/eSport.nut" import getCurrentSeason, checkByFilter, getMatchingEventId, fetchLbData, getTourById, removeItemFromList
+  , getEventByDay, isTourStateChanged, getTourParams, getTourCommonViewParams, isTournamentWndAvailable
   , hasAnyTickets, getTourDay
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/events/eSportListState.nut" import eSportListScreen, setESportListField, setESportListItem,
+  resetESportListScreen
+from "%appGlobals/timeLoc.nut" import secondsToString
+from "%sqstd/underscore.nut" import isEqual
 from "%scripts/promo/promoActions.nut" import addPromoAction
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/leaderboard/leaderboard.nut" import gui_modal_event_leaderboards
@@ -18,6 +23,7 @@ from "%sqStdLibs/helpers/u.nut" import appendOnce
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "%sqstd/string.nut" import utf8ToUpper
 from "chard" import get_charserver_time_sec
+from "dagor.workcycle" import setInterval, clearTimer
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -30,62 +36,44 @@ let FILTER_CHAPTERS = ["tour", "unit"]
 
 local ESportList = class (BaseGuiHandlerWT) {
   wndType         = handlerType.BASE
-  sceneBlkName    = "%gui/events/eSportModal.blk"
-  sceneTplName    = "%gui/events/eSportContent.tpl"
-  eventTplName    = "%gui/events/eSportItem.tpl"
+  sceneBlkName    = "%gui/wndLib/emptySceneWithDarg.blk"
   handlerLocId    = "mainmenu/btnTournament"
 
   currSeason      = null
   tournamentList  = null
-  
-  filterObj       = null
-  eventListObj    = null
   filter          = {
     unitStates    = []
     tourStates    = []
   }
   unitTypes       = null
   tourTypes       = null
-  tourStatesList  = {}
-  ratingByTournaments = null
+  tourStatesList  = null
+  ratingFetched   = null
 
-  getSceneTplContainerObj = @() this.scene.findObject("eSport_container")
-
-  function getSceneTplView() {
-    this.initIncomingParams()
-    if (!this.currSeason)
-      return {}
-
-    return {
-      seasonHeader = "\n".join([utf8ToUpper(loc("mainmenu/btnTournament")),
-        $"{loc("tournaments/season")} {this.currSeason.competitiveSeason}"])
-      seasonDate = "".concat(
-        buildDateTimeStr(getTimestampFromStringUtc(this.currSeason.beginDate), false, false),
-        loc("ui/mdash"),
-        buildDateTimeStr(getTimestampFromStringUtc(this.currSeason.endDate), false, false))
-      items = getTourListViewData(this.tournamentList, this.filter)
-    }
-  }
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "eSportList" }]
 
   function initScreen() {
+    resetESportListScreen()
+    this.initIncomingParams()
+    setBreadcrumbGoBackParams(this)
+    setESportListField("backSceneName", getBackSceneName())
     if (!this.currSeason)
       return
 
-    this.ratingByTournaments = {}
-    this.scene.findObject("update_timer").setUserData(this)
-    setBreadcrumbGoBackParams(this)
-    this.eventListObj = this.scene.findObject("events_list")
+    this.ratingFetched = {}
+    this.tourStatesList = {}
+    setInterval(1.0, this.onTimer.bindenv(this), this)
+    setESportListField("header", "\n".join([utf8ToUpper(loc("mainmenu/btnTournament")),
+      $"{loc("tournaments/season")} {this.currSeason.competitiveSeason}"]))
+    setESportListField("dates", "".concat(
+      buildDateTimeStr(getTimestampFromStringUtc(this.currSeason.beginDate), false, false),
+      loc("ui/mdash"),
+      buildDateTimeStr(getTimestampFromStringUtc(this.currSeason.endDate), false, false)))
+    setESportListField("scrollToId", this.tournamentList.findvalue(@(tour) getTourDay(tour) >= 0)?.id)
+    setESportListField("filterView", this.getFiltersView())
     this.updateRatingByTournaments()
-    this.selectActiveTournament()
-    this.filterObj = this.scene.findObject("filter_nest")
-
-    openPopupFilter({
-      scene = this.scene.findObject("filter_nest")
-      onChangeFn = this.onFilterCbChange.bindenv(this)
-      filterTypesFn = this.getFiltersView.bindenv(this)
-      popupAlign = "top-center"
-      visualStyle = "tournament"
-    })
+    this.updateAllEventsByFilters()
   }
 
   function initIncomingParams() {
@@ -97,8 +85,8 @@ local ESportList = class (BaseGuiHandlerWT) {
     if (isProfileReceived.get()) {
       let myFilters = loadLocalAccountSettings(MY_FILTERS, DataBlock())
       this.filter.__update({
-        tourStates = myFilters?.tourStates ? myFilters.tourStates % "array" : []
-        unitStates = myFilters?.unitStates ? myFilters.unitStates % "array" : []
+        tourStates = myFilters?.tourStates ? myFilters.tourStates.getAllByName("array") : []
+        unitStates = myFilters?.unitStates ? myFilters.unitStates.getAllByName("array") : []
       })
     }
     this.fillUnitTypesList()
@@ -109,7 +97,7 @@ local ESportList = class (BaseGuiHandlerWT) {
     foreach (tour in this.tournamentList) {
       let curTourParams = getTourParams(tour)
       let id = tour.id
-      if (id in this.ratingByTournaments)
+      if (id in this.ratingFetched)
         continue
 
       let { beginDate = "" } = tour
@@ -119,89 +107,38 @@ local ESportList = class (BaseGuiHandlerWT) {
       if (event == null)
         continue
       fetchLbData(event, function(lbData) {
-        this.ratingByTournaments[id] <- stdMath.round(lbData.rows.findvalue(
-          @(row) row._id == userIdStr.get())?.rating ?? 0)
+        this.ratingFetched[id] <- true
+        let rating = lbData.rows.findvalue(@(row) row._id == userIdStr.get())?.rating ?? 0
+        setESportListItem(id, "rating", stdMath.round(rating))
       }, this)
     }
   }
 
-  function selectActiveTournament() {
-    if (!this.eventListObj?.isValid())
-      return
-
-    let idx = this.tournamentList.findindex(@(tour) getTourDay(tour) >= 0)
-    if (idx == null)
-      return
-
-    let tObj = this.eventListObj.getChild(idx)
-    if (!(tObj?.isValid() ?? false))
-      return
-    tObj.scrollToView(true)
-  }
-
-  function updateTourView(tObj, tour, tourParams) {
-    let { isSesActive, isTraining, dayNum } = tourParams
-    let { battleDay, isFinished, battlesNum, curSesTime,
-      isMyTournament } = getTourCommonViewParams(tour, tourParams)
-    let rating = this.ratingByTournaments?[tour.id] ?? 0
-    let prevState = clone this.tourStatesList?[tour.id]
-    let timeTxtObj = tObj.findObject("time_txt")
-    this.tourStatesList[tour.id] <- tourParams
-    let ratingObj = showObjById("rating_nest", rating > 0, tObj)
-    if (rating > 0)
-      ratingObj.findObject("rating_txt")?.setValue(rating.tostring())
-    if (!timeTxtObj?.isValid())
-      return
-
-    if (!isTourStateChanged(prevState, tourParams)) {
-      if (curSesTime)
-        timeTxtObj.setValue(curSesTime)
-
-      return
-    }
-
-    if (isFinished) {
-      let bgrObj = tObj.findObject("item_bgr")
-      if (bgrObj?.isValid())
-        bgrObj["background-saturate"] = 0
-    }
-
-    tObj.findObject("battle_day").setValue(battleDay)
-    let isTourWndAvailable = isTournamentWndAvailable(dayNum)
-    let battlesObj = showObjById("battle_nest", isTourWndAvailable, tObj)
-    let sesObj = showObjById("session_obj", isTourWndAvailable, tObj)
-    showObjById("leaderboard_obj", isFinished, tObj)
-    showObjById("my_tournament_img", isMyTournament, tObj)
-
-    if (!isTourWndAvailable)
-      return
-
-    let txtColor = getOverlayTextColor(isSesActive)
-    battlesObj.findObject("battle_num").setValue(battlesNum)
-    timeTxtObj.overlayTextColor = txtColor
-    let iconImg = $"#ui/gameuiskin#{isSesActive ? "play_tour" : "clock_tour"}.svg"
-    sesObj.findObject("session_ico")["background-image"] = iconImg
-    setSchedulerTimeColor(sesObj, isTraining, txtColor)
+  
+  function updateTour(tour) {
+    let { id } = tour
+    let params = getTourParams(tour)
+    let prevState = this.tourStatesList?[id]
+    this.tourStatesList[id] <- params
+    if (prevState == null || isTourStateChanged(prevState, params))
+      setESportListItem(id, "view", getTourCommonViewParams(tour, params))
+    setESportListItem(id, "timeText", params.sesTime < 0 ? null : secondsToString(params.sesTime))
   }
 
   function updateAllEventsByFilters() {
-    if (!this.tournamentList || !this.eventListObj?.isValid())
+    if (!this.tournamentList)
       return
-
-    for (local i = 0; i < this.eventListObj.childrenCount(); i++) {
-      let tObj = this.eventListObj.getChild(i)
-      if (!tObj?.isValid())
-        continue
-
-      let tour = getTourById(tObj.id)
-      if (!tour)
-        continue
-
-      let isVisible = checkByFilter(tour, this.filter)
-      tObj.show(isVisible)
-      if (isVisible)
-        this.updateTourView(tObj, tour, getTourParams(tour))
-    }
+    let { tourTypes, unitTypes } = this
+    let enabledIn = @(types) @(key) !(types?[key].isDisable ?? true)
+    
+    let appliedFilter = { tourStates = this.filter.tourStates.filter(enabledIn(tourTypes)),
+      unitStates = this.filter.unitStates.filter(enabledIn(unitTypes)) }
+    let visible = this.tournamentList.filter(@(tour) checkByFilter(tour, appliedFilter))
+    let visibleIds = visible.map(@(tour) tour.id)
+    if (!isEqual(visibleIds, eSportListScreen.get().visibleIds))
+      setESportListField("visibleIds", visibleIds)
+    foreach (tour in visible)
+      this.updateTour(tour)
   }
 
   isUnitTypeInEvents = @(typeName) this.tournamentList.findindex(@(p) p.armyId == typeName) != null
@@ -214,7 +151,7 @@ local ESportList = class (BaseGuiHandlerWT) {
       let selectedArr = this.filter[$"{tName}States"]
       let referenceArr = this[$"{tName}Types"]
 
-      let view = { checkbox = [] }
+      let view = { typeName = tName, checkbox = [] }
       foreach (idx, inst in referenceArr)
         view.checkbox.append({
           id        = inst.id
@@ -225,7 +162,7 @@ local ESportList = class (BaseGuiHandlerWT) {
           value     = !inst.isDisable && selectedArr.findindex(@(v) v == idx) != null
         })
 
-      view.checkbox.sortby(@(a) a.sortId)
+      view.checkbox.sortby("sortId")
       res.append(view)
     }
 
@@ -289,12 +226,13 @@ local ESportList = class (BaseGuiHandlerWT) {
         break
       }
 
+    setESportListField("filterView", this.getFiltersView())
     this.updateAllEventsByFilters()
     saveLocalAccountSettings(MY_FILTERS, this.filter)
   }
 
-  function onEvent(obj) {
-    let tournament = getTourById(obj.id)
+  function onEvent(id) {
+    let tournament = getTourById(id)
     if (!tournament)
       return
 
@@ -304,8 +242,8 @@ local ESportList = class (BaseGuiHandlerWT) {
       eSportTournamentModal({ tournament, curTourParams, curEvent })
   }
 
-  function onLeaderboard(obj) {
-    let tournament = getTourById(obj.eventId)
+  function onLeaderboard(id) {
+    let tournament = getTourById(id)
     if (tournament)
       gui_modal_event_leaderboards({ 
         eventId = getMatchingEventId(tournament.id, 0, false)
@@ -313,14 +251,25 @@ local ESportList = class (BaseGuiHandlerWT) {
       })
   }
 
-  onTimer = @(_obj, _dt) (this.scene.getModalCounter() != 0) ? null : this.updateAllEventsByFilters()
+  onTimer = @() this.isSceneActiveNoModals() ? this.updateAllEventsByFilters() : null
+  onDestroy = @() clearTimer(this)
 
   onEventGameModesUpdated = @(_) this.updateRatingByTournaments()
 }
 
 register_gui_handler("ESportList", ESportList)
 
-let openESportListWnd = @() handlersManager.loadHandler(ESportList)
+subscribeScreenActions("eSportList.action", ESportList, {
+  event = @(h, p) h.onEvent(p.id)
+  leaderboard = @(h, p) h.onLeaderboard(p.id)
+  filter = @(h, p) h.onFilterCbChange(p.id, p.typeName, p.value)
+  back = @(h, _) h.goBack()
+}.map(whenNoModals))
+
+function openESportListWnd() {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  handlersManager.loadHandler(ESportList)
+}
 
 addPromoAction("open_rating_battles", @(_handler, _params, _obj) openESportListWnd())
 

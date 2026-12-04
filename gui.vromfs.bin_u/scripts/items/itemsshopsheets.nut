@@ -80,7 +80,7 @@ shopSheets.addSheets <- function(sheetsTable) {
         this.searchId = this.id
     },
     "id")
-  shopSheets.types.sortby(@(a) a.sortId)
+  shopSheets.types.sortby("sortId")
 
   
   for (local tab = 0; tab < itemsTab.TOTAL; tab++)

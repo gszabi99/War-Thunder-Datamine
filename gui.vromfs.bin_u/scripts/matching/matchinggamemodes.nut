@@ -68,7 +68,7 @@ let showModesNotLoadedHelpMessage = @() needShowGameModesNotLoadedMsg.set(true)
 function notifyGmChanged() {
   let gameEventsOldFormat = {}
   let modes = gameModes.values()
-  modes.sortby(@(a) a.gameModeId)
+  modes.sortby("gameModeId")
   foreach (modeInfo in modes) {
     let name = modeInfo.name
     if (name in gameEventsOldFormat)
@@ -341,7 +341,7 @@ function getAllCountriesSets(event) {
 
   let res = []
   let mgmList = getGameModesByEconomicName(getEventEconomicName(event))
-  mgmList.sortby(@(a) a.gameModeId) 
+  mgmList.sortby("gameModeId") 
   foreach (mgm in mgmList) {
     if (isCustomGameMode(mgm))
       continue

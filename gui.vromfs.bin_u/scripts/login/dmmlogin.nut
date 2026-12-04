@@ -3,12 +3,10 @@ import "%scripts/utils/exitGamePlatform.nut" as exitGamePlatform
 import "statsd" as statsd
 from "%scripts/login/loginState.nut" import get_disable_autorelogin_once
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
-from "%scripts/loading/animBg.nut" import animBgLoad
-from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
+from "%scripts/login/platformLoginShell.nut" import PLATFORM_LOGIN_SHELL_BLK, getPlatformLoginWidgets, initPlatformLogin
+from "%appGlobals/login/platformLoginState.nut" import setPlatformLoginField
 from "%scripts/login/loginManager.nut" import addLoginState
-from "%scripts/viewUtils/projectAwards.nut" import setProjectAwards
 from "%scripts/utils/errorMsgBox.nut" import showErrorMessageBox
 from "auth_wt" import checkLoginPass, setLoginPass
 from "%globalScripts/yuplay2Consts.nut" import *
@@ -17,33 +15,21 @@ from "%scripts/dagui_library.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
 
 register_gui_handler("LoginWndHandlerDMM", class (BaseGuiHandler) {
-  sceneBlkName = "%gui/loginBoxSimple.blk"
+  sceneBlkName = PLATFORM_LOGIN_SHELL_BLK
+  getWidgetsList = getPlatformLoginWidgets
 
   function initScreen() {
-    animBgLoad()
-    setVersionText(this.scene)
-    setProjectAwards(this)
+    initPlatformLogin()
 
     let isAutologin = !get_disable_autorelogin_once()
     if (isAutologin) {
-      defer(function() { this?.doLogin() }.bindenv(this))
+      defer(function() { this?.onOk() }.bindenv(this))
       return
     }
-
-    let data = handyman.renderCached("%gui/commonParts/button.tpl", {
-      id = "authorization_button"
-      text = "#HUD_PRESS_A_CNT"
-      shortcut = "A"
-      funcName = "doLogin"
-      delayed = true
-      visualStyle = "noBgr"
-      mousePointerCenteringBelowText = true
-      actionParamsMarkup = "bigBoldFont:t='yes'; shadeStyle:t='shadowed'"
-    })
-    this.guiScene.prependWithBlk(this.scene.findObject("authorization_button_place"), data, this)
+    setPlatformLoginField("hasAuthButton", true)
   }
 
-  function doLogin() {
+  function onOk() {
     log("DMM Login: checkLoginPass")
     log("DMM Login: dmm_user_id ", dgs_get_argv("dmm_user_id"))
     log("DMM Login: dmm_token ", dgs_get_argv("dmm_token"))
@@ -66,15 +52,15 @@ register_gui_handler("LoginWndHandlerDMM", class (BaseGuiHandler) {
       this.msgBox("dmm_error_not_found_user", loc("yn1/error/DMM_NOT_FOUND", { link = loc("warthunder_dmm_link") }),
       [
         ["exit", exitGamePlatform ],
-        ["tryAgain", Callback(this.doLogin, this)]
-      ], "tryAgain", { cancel_fn = Callback(this.doLogin, this) })
+        ["tryAgain", Callback(this.onOk, this)]
+      ], "tryAgain", { cancel_fn = Callback(this.onOk, this) })
     }
     else {
       showErrorMessageBox("yn1/connect_error", result,
       [
         ["exit", exitGamePlatform],
-        ["tryAgain", Callback(this.doLogin, this)]
-      ], "tryAgain", { cancel_fn = Callback(this.doLogin, this) })
+        ["tryAgain", Callback(this.onOk, this)]
+      ], "tryAgain", { cancel_fn = Callback(this.onOk, this) })
     }
   }
 

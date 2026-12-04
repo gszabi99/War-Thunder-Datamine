@@ -57,14 +57,12 @@ let rowCtx = mkControlsRowCtx({ itemW = axisSetupItemW, selectedRowIdW, activeRo
 let { textButton, imageButton } = mkNavButtons(axisSetupItemW, sendButton, ["btn_reset_shortcut", "btn_assign"])
 
 let mkText = @(text, font = fontNormal, color = cssColors.commonTextColor) { rendObj = ROBJ_TEXT, font, color, text }
-let pointPic1 = Picture("ui/gameuiskin#axis_point1")
-let pointPic2 = Picture("ui/gameuiskin#axis_point2")
-let point1 = freeze({ size = pointSize, rendObj = ROBJ_IMAGE, image = pointPic1, color = 0xFFFF0000 })
-let point2 = freeze({ size = pointSize, rendObj = ROBJ_IMAGE, image = pointPic2, color = 0xFF00FF00 })
+let point1 = @() { size = pointSize, rendObj = ROBJ_IMAGE, image = Picture("ui/gameuiskin#axis_point1"), color = 0xFFFF0000 }
+let point2 = @() { size = pointSize, rendObj = ROBJ_IMAGE, image = Picture("ui/gameuiskin#axis_point2"), color = 0xFF00FF00 }
 
 let movingPoint = @(point, idx) @() {
   watch = axisPoints
-  size = flex()
+  size = FLEX
   valign = ALIGN_CENTER
   children = {
     pos = [((axisPoints.get()[idx] + 1.0) * 0.5 * (testBoxSize[0] - pointSize)).tointeger(), 0]
@@ -96,7 +94,7 @@ let axisList = @() {
 }
 
 let testBox = {
-  size = [flex(), SIZE_TO_CONTENT]
+  size = FLEX_H
   margin = [blockInterval, framePadding]
   halign = ALIGN_CENTER
   flow = FLOW_VERTICAL
@@ -104,7 +102,7 @@ let testBox = {
   children = [
     autodetectSwitch
     {
-      size = [flex(), SIZE_TO_CONTENT]
+      size = FLEX_H
       flow = FLOW_HORIZONTAL
       valign = ALIGN_CENTER
       gap = testBoxPad
@@ -140,7 +138,7 @@ let rowsList = @() {
 }
 
 let header = {
-  size = [flex(), headerH]
+  size = [FLEX, headerH]
   padding = [0, framePadding]
   rendObj = ROBJ_SOLID
   color = cssColors.frameHeaderBackgroundColor
@@ -153,7 +151,7 @@ let header = {
 
 let navRow = @(children, hplace) { hplace, vplace = ALIGN_CENTER, flow = FLOW_HORIZONTAL, gap = btnMargin, children }
 let navBar = {
-  size = [flex(), navBarH]
+  size = [FLEX, navBarH]
   padding = [0, framePadding]
   children = [
     navRow([imageButton("btn_axis_restore", "btn_undo.svg", "J:LB", loc("mainmenu/btnRestoreAxis")),
@@ -180,9 +178,9 @@ let dropKbFocus = @() set_kb_focus(null)
 
 return @() {
   watch = [isOpenW, isWaitingInput]
-  size = flex()
+  size = FLEX
   children = !isOpenW.get() || isWaitingInput.get() ? null : {
-    size = [flex(), sh(100) - bottomPanelH]
+    size = [FLEX, sh(100) - bottomPanelH]
     rendObj = ROBJ_SOLID
     color = cssColors.shadeBackgroundColor
     behavior = Behaviors.Button

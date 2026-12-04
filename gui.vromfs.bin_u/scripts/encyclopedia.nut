@@ -7,12 +7,21 @@ from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient
 from "%scripts/langUtils/language.nut" import isChineseHarmonized
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value, move_mouse_on_child
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, canOpenBattleDargModal
+from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
 from "%scripts/showImage.nut" import viewFullscreenImage
+from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%sqstd/platform.nut" import platformId
 from "string" import format
+from "gameplayBinding" import isInFlight
+from "eventbus" import eventbus_subscribe, eventbus_send
+from "%scripts/onlineShop/url.nut" import openUrl
+from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
+from "%appGlobals/encyclopedia/encyclopediaState.nut" import encyclopedia
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 from "%scripts/dagui_library.nut" import *
 
+let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let encyclopediaData = []
 
 let initEncyclopediaData = function() {
@@ -47,7 +56,7 @@ let initEncyclopediaData = function() {
       articleDesc.haveHint <- blkArticle.getBool("haveHint", false)
 
       if (blkArticle?.images != null) {
-        let imgList = blkArticle.images % "image"
+        let imgList = blkArticle.images.getAllByName("image")
         if (imgList.len() > 0) {
           articleDesc.images <- imgList
           articleDesc.imgSize <- [blkArticle.getInt("image_width", defSize[0]),
@@ -67,16 +76,27 @@ let open = function() {
   if (encyclopediaData.len() == 0)
     return
 
-  loadHandler(get_gui_handler("Encyclopedia"))
+  if (isInFlight())
+    return canOpenBattleDargModal() ? eventbus_send("encyclopedia.battleOpen", {}) : null
+
+  let handlerClass = get_gui_handler("Encyclopedia")
+  if (handlersManager.getActiveBaseHandler()?.getclass() == handlerClass)
+    return
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  loadHandler(handlerClass, { backSceneParams = backToMainMenuWithoutChecks() })
 }
 
+
 let Encyclopedia = class (BaseGuiHandlerWT) {
-  wndType = handlerType.MODAL
+  wndType = handlerType.BASE
+  handlerLocId = "mainmenu/btnEncyclopedia"
+  shouldBlurSceneBgFn = needUseHangarDof
   sceneBlkName = "%gui/chapterModal.blk"
   menuConfig = null
   curChapter = null
 
   function initScreen() {
+    initEncyclopediaData()
     reqUnlockByClient("view_encyclopedia")
 
     let blockObj = this.scene.findObject("chapter_include_block")
@@ -177,6 +197,20 @@ let Encyclopedia = class (BaseGuiHandlerWT) {
   onViewImage = @(obj) viewFullscreenImage(obj)
 }
 register_gui_handler("Encyclopedia", Encyclopedia)
+
+add_event_listener("CloseBattleDargModals", @(_) eventbus_send("encyclopedia.battleClose", {}))
+
+const linkUrls = { faq = "faqURL", support = "supportURL", wiki = "wikiURL" }
+eventbus_subscribe("encyclopedia.action", function(p) {
+  if (p.action == "open") {
+    initEncyclopediaData()
+    encyclopedia.set({ chapters = encyclopediaData,
+      canShowLinks = !isChineseHarmonized() && hasFeature("AllowExternalLink") })
+    reqUnlockByClient("view_encyclopedia")
+  }
+  else if (p.action in linkUrls)
+    openUrl(getCurCircuitOverride(linkUrls[p.action], loc($"url/{p.action}")))
+})
 
 return freeze({
   open = open

@@ -164,7 +164,7 @@ function saveCountryPreset(countryId = null, shouldSaveProfile = true) {
 
     blk = array_to_blk(presetsList, "preset")
     if (slotbarPresetsSeletected[countryId] != null)
-      blk.selected <- slotbarPresetsSeletected[countryId]
+      blk.addParam("selected", slotbarPresetsSeletected[countryId])
   }
 
   if (blk == null) {
@@ -350,7 +350,7 @@ function getPresetsList(countryId) {
   let res = []
   let blk = loadLocalByAccount($"slotbar_presets/{countryId}")
   if (blk) {
-    let presetsBlk = blk % "preset"
+    let presetsBlk = blk.getAllByName("preset")
     let countryCrews = getCrewsList().findvalue(@(crews) crews.country == countryId)?.crews.map(@(c) c.id) ?? []
     foreach (idx, strPreset in presetsBlk) {
       let data = split(strPreset, "|")

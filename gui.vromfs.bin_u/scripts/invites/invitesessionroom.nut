@@ -68,7 +68,7 @@ let SessionRoom = class (BaseInvite) {
 
   function remove() {
     this.isAccepted = true
-    base.remove()
+    BaseInvite.remove.call(this)
   }
 
   function getText(locIdFormat, activeColor = null) {
@@ -130,7 +130,7 @@ let SessionRoom = class (BaseInvite) {
   function onSuccessfulAccept() {}
 
   function reject() {
-    base.reject()
+    BaseInvite.reject.call(this)
     this.onSuccessfulReject()
   }
 

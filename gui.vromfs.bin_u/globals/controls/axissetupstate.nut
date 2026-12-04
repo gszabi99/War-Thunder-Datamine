@@ -1,4 +1,5 @@
-from "%appGlobals/dargScreenModel.nut" import mkScreenModel, mkUiWatched
+from "frp" import Watched
+from "%appGlobals/dargScreenModel.nut" import mkScreenModel
 
 
 let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("axisSetup", @() {
@@ -12,7 +13,7 @@ let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("axisSetu
 })
 
 
-let axisPoints = mkUiWatched("axisPoints", @() [0.0, 0.0])
+let axisPoints = Watched([0.0, 0.0])
 
 return freeze({
   axisSetup = screen

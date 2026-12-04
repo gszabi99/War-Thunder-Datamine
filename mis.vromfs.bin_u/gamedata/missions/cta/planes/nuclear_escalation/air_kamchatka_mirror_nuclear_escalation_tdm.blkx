@@ -1,6 +1,9 @@
 {
   "selected_tag": "",
   "bin_dump_file": "",
+  "ecs_templates_rank_tables": {
+    "file": "gamedata/missions/cta/planes/nuclear_escalation/ecs_templates_rank_tables.blk"
+  },
   "mission_settings": {
     "player": {
       "army": 1,
@@ -326,15 +329,22 @@
             "fromDescriptor": "front_airfield_hp"
           }
         ],
-        "varSetBool": {
-          "value": false,
-          "var": "has_strategic_bombers",
-          "fromDescriptor": "has_strategic_bombers"
-        }
+        "varSetBool": [
+          {
+            "value": false,
+            "var": "has_strategic_bombers",
+            "fromDescriptor": "has_strategic_bombers"
+          },
+          {
+            "value": false,
+            "var": "has_helicopter_spawns",
+            "fromDescriptor": "has_helicopter_spawns"
+          }
+        ]
       },
       "else_actions": {}
     },
-    "create_spawns": {
+    "create_spawns_for_strategic_bombers": {
       "is_enabled": true,
       "comments": "",
       "props": {
@@ -352,336 +362,6 @@
           "comparasion_func": "equal"
         }
       },
-      "actions": {
-        "comment": {
-          "value": "airfields"
-        },
-        "missionMarkAsRespawnPoint": [
-          {
-            "loc_name": "missions/airfield_spawn1",
-            "radius": -1.0,
-            "target": "t1_airfield_01",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn2",
-            "radius": -1.0,
-            "target": "t1_airfield_02",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn3",
-            "radius": -1.0,
-            "target": "t1_airfield_03",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn4",
-            "radius": -1.0,
-            "target": "t1_airfield_04",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn5",
-            "radius": -1.0,
-            "target": "t1_airfield_05",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/main_base",
-            "radius": -1.0,
-            "target": "t1_airfield_main",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn1",
-            "radius": -1.0,
-            "target": "t2_airfield_01",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn2",
-            "radius": -1.0,
-            "target": "t2_airfield_02",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn3",
-            "radius": -1.0,
-            "target": "t2_airfield_03",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn4",
-            "radius": -1.0,
-            "target": "t2_airfield_04",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn5",
-            "radius": -1.0,
-            "target": "t2_airfield_05",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/main_base",
-            "radius": -1.0,
-            "target": "t2_airfield_main",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "type_longrange_bomber": false,
-              "tank": false,
-              "ship": false
-            }
-          }
-        ],
-        "triggerEnable": {
-          "target": "create_spawns_for_strategic_bombers"
-        }
-      },
-      "else_actions": {
-        "comment": {
-          "value": "airfields"
-        },
-        "missionMarkAsRespawnPoint": [
-          {
-            "loc_name": "missions/airfield_spawn1",
-            "radius": -1.0,
-            "target": "t1_airfield_01",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn2",
-            "radius": -1.0,
-            "target": "t1_airfield_02",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn3",
-            "radius": -1.0,
-            "target": "t1_airfield_03",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn4",
-            "radius": -1.0,
-            "target": "t1_airfield_04",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn5",
-            "radius": -1.0,
-            "target": "t1_airfield_05",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/main_base",
-            "radius": -1.0,
-            "target": "t1_airfield_main",
-            "team": "A",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn1",
-            "radius": -1.0,
-            "target": "t2_airfield_01",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn2",
-            "radius": -1.0,
-            "target": "t2_airfield_02",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn3",
-            "radius": -1.0,
-            "target": "t2_airfield_03",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn4",
-            "radius": -1.0,
-            "target": "t2_airfield_04",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/airfield_spawn5",
-            "radius": -1.0,
-            "target": "t2_airfield_05",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          },
-          {
-            "loc_name": "missions/main_base",
-            "radius": -1.0,
-            "target": "t2_airfield_main",
-            "team": "B",
-            "isAirfield": true,
-            "tags": {
-              "air": true,
-              "tank": false,
-              "ship": false
-            }
-          }
-        ]
-      }
-    },
-    "create_spawns_for_strategic_bombers": {
-      "is_enabled": false,
-      "comments": "",
-      "props": {
-        "actionsType": "PERFORM_ONE_BY_ONE",
-        "conditionsType": "ALL",
-        "enableAfterComplete": false
-      },
-      "events": {
-        "initMission": {}
-      },
-      "conditions": {},
       "actions": {
         "comment": {
           "value": "nuclear strategic bomber spawns"
@@ -804,52 +484,6 @@
         ]
       },
       "else_actions": {}
-    },
-    "set_up_airfields": {
-      "is_enabled": true,
-      "comments": "",
-      "props": {
-        "actionsType": "PERFORM_ONE_BY_ONE",
-        "conditionsType": "ALL",
-        "enableAfterComplete": false
-      },
-      "events": {
-        "initMission": {}
-      },
-      "conditions": {},
-      "actions": {
-        "airfieldSetProperties": [
-          {
-            "object": [
-              "t1_airfield_main",
-              "t2_airfield_main"
-            ],
-            "enemySurrenderOnLanding": true,
-            "bombing_zone": {
-              "hp_var": "main_airfield_hp"
-            }
-          },
-          {
-            "object": [
-              "t1_airfield_01",
-              "t1_airfield_02",
-              "t1_airfield_03",
-              "t1_airfield_04",
-              "t1_airfield_05",
-              "t2_airfield_01",
-              "t2_airfield_02",
-              "t2_airfield_03",
-              "t2_airfield_04",
-              "t2_airfield_05"
-            ],
-            "enemySurrenderOnLanding": true,
-            "bombing_zone": {
-              "hp_var": "front_airfield_hp"
-            }
-          }
-        ]
-      },
-      "else_actions": {}
     }
   },
   "mission_objectives": {
@@ -911,12 +545,12 @@
   "units": {
     "objectGroups": [
       {
-        "name": "t1_airfield_main",
+        "name": "t1_airfield_01",
         "tm": [
           [
-            0.45552,
+            0.853452,
             0.0,
-            0.890225
+            0.521171
           ],
           [
             0.0,
@@ -924,17 +558,17 @@
             0.0
           ],
           [
-            -0.890225,
+            -0.521171,
             0.0,
-            0.45552
+            0.853452
           ],
           [
-            52282.2,
-            193.586,
-            52625.8
+            1430.68,
+            1.39551,
+            35979.9
           ]
         ],
-        "unit_class": "dynaf_archipelago_b",
+        "unit_class": "dynaf_pg_1line_2000_universal",
         "objLayer": 2,
         "props": {
           "army": 1,
@@ -942,80 +576,20 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn1",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_airfield_main",
-        "tm": [
-          [
-            -0.805388,
-            0.0,
-            -0.592748
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.592748,
-            0.0,
-            -0.805388
-          ],
-          [
-            -40420.0,
-            532.6,
-            -58975.8
-          ]
-        ],
-        "unit_class": "dynaf_archipelago_a",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
         }
@@ -1052,190 +626,20 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn2",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_airfield_02",
-        "tm": [
-          [
-            -0.634789,
-            0.0,
-            -0.772686
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.772686,
-            0.0,
-            -0.634789
-          ],
-          [
-            -14855.6,
-            6.0752,
-            -34409.0
-          ]
-        ],
-        "unit_class": "dynaf_pg_1line_2000_universal",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_airfield_01",
-        "tm": [
-          [
-            0.853452,
-            0.0,
-            0.521171
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.521171,
-            0.0,
-            0.853452
-          ],
-          [
-            1430.68,
-            1.39551,
-            35979.9
-          ]
-        ],
-        "unit_class": "dynaf_pg_1line_2000_universal",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_airfield_01",
-        "tm": [
-          [
-            0.178713,
-            0.0,
-            -0.983901
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.983901,
-            0.0,
-            0.178713
-          ],
-          [
-            -18855.0,
-            17.3193,
-            -14012.7
-          ]
-        ],
-        "unit_class": "dynaf_pg_1line_2000_universal",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
         }
@@ -1272,3239 +676,21 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn3",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
+          },
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_airfield_03",
-        "tm": [
-          [
-            -0.791748,
-            0.0,
-            -0.610848
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.610848,
-            0.0,
-            -0.791748
-          ],
-          [
-            5330.42,
-            211.287,
-            -36407.1
-          ]
-        ],
-        "unit_class": "dynaf_pg_1line_2000_universal",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_fuel_storage_large_01",
-        "tm": [
-          [
-            -0.150356,
-            0.0,
-            -0.988632
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.988632,
-            0.0,
-            -0.150356
-          ],
-          [
-            -2851.41,
-            7.78027,
-            36625.1
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_fuel_storage_large_02",
-        "tm": [
-          [
-            -0.776363,
-            0.0,
-            -0.630287
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.630287,
-            0.0,
-            -0.776363
-          ],
-          [
-            4389.01,
-            210.666,
-            14321.5
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_fuel_storage_large_03",
-        "tm": [
-          [
-            0.996178,
-            0.0,
-            -0.0873422
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.0873422,
-            0.0,
-            0.996178
-          ],
-          [
-            33792.6,
-            839.161,
-            -12636.6
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_fuel_storage_large_01",
-        "tm": [
-          [
-            -0.857594,
-            0.0,
-            0.514327
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.514327,
-            0.0,
-            -0.857594
-          ],
-          [
-            -17872.9,
-            0.892639,
-            11415.2
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_fuel_storage_large_02",
-        "tm": [
-          [
-            -0.743994,
-            0.0,
-            0.668185
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.668185,
-            0.0,
-            -0.743994
-          ],
-          [
-            -12907.1,
-            6.37305,
-            -5665.32
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_fuel_storage_large_03",
-        "tm": [
-          [
-            0.295072,
-            0.0,
-            0.955475
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.955475,
-            0.0,
-            0.295072
-          ],
-          [
-            2834.69,
-            69.8788,
-            -31128.4
-          ]
-        ],
-        "unit_class": "nt_fuel_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+fuel_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+fuel_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_fuel_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_ammo_storage_large_01",
-        "tm": [
-          [
-            -0.873715,
-            0.0,
-            0.486439
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.486439,
-            0.0,
-            -0.873715
-          ],
-          [
-            12962.0,
-            1297.94,
-            6012.01
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_ammo_storage_large_02",
-        "tm": [
-          [
-            0.78734,
-            0.0,
-            0.616518
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.616518,
-            0.0,
-            0.78734
-          ],
-          [
-            1773.34,
-            26.6592,
-            33048.8
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_ammo_storage_large_03",
-        "tm": [
-          [
-            -0.622484,
-            0.0,
-            -0.782633
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.782633,
-            0.0,
-            -0.622484
-          ],
-          [
-            38934.1,
-            699.533,
-            -12603.9
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_ammo_storage_large_01",
-        "tm": [
-          [
-            -0.386745,
-            0.0,
-            -0.922187
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.922187,
-            0.0,
-            -0.386745
-          ],
-          [
-            -14709.4,
-            0.892578,
-            9787.96
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_ammo_storage_large_02",
-        "tm": [
-          [
-            0.998104,
-            0.0,
-            -0.06155
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.06155,
-            0.0,
-            0.998104
-          ],
-          [
-            -9510.24,
-            52.8594,
-            -10352.5
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_ammo_storage_large_03",
-        "tm": [
-          [
-            0.82903,
-            0.0,
-            -0.559205
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.559205,
-            0.0,
-            0.82903
-          ],
-          [
-            11173.6,
-            128.459,
-            -31300.8
-          ]
-        ],
-        "unit_class": "nt_ammo_factory_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "fortification+ammo_factory_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "fortification+ammo_factory_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "unit__className": "nt_ammo_factory",
-            "unit__ownsUnitId": true,
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_01",
-        "tm": [
-          [
-            -0.329331,
-            0.0,
-            -0.944215
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.944215,
-            0.0,
-            -0.329331
-          ],
-          [
-            -8683.55,
-            86.6572,
-            32143.8
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_02",
-        "tm": [
-          [
-            -0.615206,
-            0.0,
-            -0.788366
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.788366,
-            0.0,
-            -0.615206
-          ],
-          [
-            -2492.06,
-            13.6533,
-            26455.8
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_03",
-        "tm": [
-          [
-            0.80278,
-            0.0,
-            -0.596274
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.596274,
-            0.0,
-            0.80278
-          ],
-          [
-            1339.97,
-            76.4102,
-            11438.6
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_04",
-        "tm": [
-          [
-            -0.486892,
-            0.0,
-            -0.873462
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.873462,
-            0.0,
-            -0.486892
-          ],
-          [
-            15363.2,
-            1010.78,
-            -11878.5
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_05",
-        "tm": [
-          [
-            0.0599885,
-            0.0,
-            -0.9982
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.9982,
-            0.0,
-            0.0599885
-          ],
-          [
-            5241.01,
-            122.963,
-            7159.92
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_06",
-        "tm": [
-          [
-            -0.592666,
-            0.0,
-            0.805448
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.805448,
-            0.0,
-            -0.592666
-          ],
-          [
-            30491.1,
-            826.739,
-            -15346.5
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_base_07",
-        "tm": [
-          [
-            0.980179,
-            0.0,
-            0.198115
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.198115,
-            0.0,
-            0.980179
-          ],
-          [
-            34281.7,
-            618.298,
-            -19095.3
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_01",
-        "tm": [
-          [
-            0.470549,
-            0.0,
-            0.882374
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.882374,
-            0.0,
-            0.470549
-          ],
-          [
-            -16468.4,
-            1.34375,
-            16894.4
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_02",
-        "tm": [
-          [
-            -0.79546,
-            0.0,
-            -0.606006
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.606006,
-            0.0,
-            -0.79546
-          ],
-          [
-            -13066.3,
-            -21.8242,
-            14074.6
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_03",
-        "tm": [
-          [
-            0.843044,
-            0.0,
-            -0.537845
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.537845,
-            0.0,
-            0.843044
-          ],
-          [
-            -8737.25,
-            37.7754,
-            -1028.42
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_04",
-        "tm": [
-          [
-            0.461014,
-            0.0,
-            0.887394
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.887394,
-            0.0,
-            0.461014
-          ],
-          [
-            -4778.07,
-            186.456,
-            -4724.57
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_05",
-        "tm": [
-          [
-            -0.527,
-            0.0,
-            0.849865
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.849865,
-            0.0,
-            -0.527
-          ],
-          [
-            7655.42,
-            505.014,
-            -27150.2
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_06",
-        "tm": [
-          [
-            -0.999659,
-            0.0,
-            0.0260924
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0260924,
-            0.0,
-            -0.999659
-          ],
-          [
-            19425.7,
-            312.738,
-            -27848.7
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t2_base_07",
-        "tm": [
-          [
-            -0.753258,
-            0.0,
-            0.657725
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.657725,
-            0.0,
-            -0.753258
-          ],
-          [
-            22840.6,
-            563.355,
-            -34255.2
-          ]
-        ],
-        "unit_class": "nt_assembly_area_foundation",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "assembly_area_1970_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1970_late": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2010": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "assembly_area_2018": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          }
-        }
-      },
-      {
-        "name": "t1_short_sam_site_01",
-        "tm": [
-          [
-            0.995441,
-            0.0,
-            0.0953832
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0953832,
-            0.0,
-            0.995441
-          ],
-          [
-            34605.0,
-            825.039,
-            -8969.83
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m1": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t1_short_sam_site_02",
-        "tm": [
-          [
-            0.997277,
-            0.0,
-            0.0737501
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0737501,
-            0.0,
-            0.997277
-          ],
-          [
-            13946.1,
-            1435.36,
-            9572.45
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m1": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t1_short_sam_site_03",
-        "tm": [
-          [
-            -0.503359,
-            0.0,
-            -0.864078
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.864078,
-            0.0,
-            -0.503359
-          ],
-          [
-            8298.99,
-            1002.2,
-            29336.8
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m1": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t1_short_sam_site_04",
-        "tm": [
-          [
-            0.984259,
-            0.0,
-            -0.176734
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.176734,
-            0.0,
-            0.984259
-          ],
-          [
-            41086.6,
-            695.857,
-            -13720.4
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m1": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t1_long_sam_site_01",
-        "tm": [
-          [
-            0.999702,
-            0.0,
-            0.0244042
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0244042,
-            0.0,
-            0.999702
-          ],
-          [
-            8792.47,
-            54.0879,
-            52449.9
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              31,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m3": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t2_short_sam_site_01",
-        "tm": [
-          [
-            0.995622,
-            0.0,
-            0.0934749
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0934749,
-            0.0,
-            0.995622
-          ],
-          [
-            -10826.6,
-            21.0527,
-            -21105.8
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t2_short_sam_site_02",
-        "tm": [
-          [
-            0.968755,
-            0.0,
-            0.24802
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.24802,
-            0.0,
-            0.968755
-          ],
-          [
-            9550.62,
-            190.799,
-            -37822.7
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t2_short_sam_site_03",
-        "tm": [
-          [
-            0.971936,
-            0.0,
-            0.235244
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.235244,
-            0.0,
-            0.971936
-          ],
-          [
-            -25008.5,
-            144.487,
-            -3056.12
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t2_short_sam_site_04",
-        "tm": [
-          [
-            0.970085,
-            0.0,
-            0.242765
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.242765,
-            0.0,
-            0.970085
-          ],
-          [
-            2530.14,
-            240.738,
-            -33214.0
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t2_long_sam_site_01",
-        "tm": [
-          [
-            0.935328,
-            0.0,
-            0.353782
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.353782,
-            0.0,
-            0.935328
-          ],
-          [
-            -24775.5,
-            105.098,
-            -26307.8
-          ]
-        ],
-        "unit_class": "dyn_sam_site_wide_arragement",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_patriot": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_chusam": {
-            "rankRange": [
-              40,
-              50
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_03",
-        "tm": [
-          [
-            0.72425,
-            0.0,
-            -0.689537
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.689537,
-            0.0,
-            0.72425
-          ],
-          [
-            603.911,
-            3.73242,
-            7543.34
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_04",
-        "tm": [
-          [
-            0.781351,
-            0.0,
-            -0.624092
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.624092,
-            0.0,
-            0.781351
-          ],
-          [
-            4416.3,
-            262.323,
-            3558.03
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_05",
-        "tm": [
-          [
-            0.607908,
-            0.0,
-            -0.794008
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.794008,
-            0.0,
-            0.607908
-          ],
-          [
-            29540.7,
-            795.585,
-            -19951.6
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_06",
-        "tm": [
-          [
-            0.238119,
-            0.0,
-            -0.971236
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.971236,
-            0.0,
-            0.238119
-          ],
-          [
-            13580.5,
-            779.377,
-            -15168.7
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_07",
-        "tm": [
-          [
-            0.999184,
-            0.0,
-            0.0404013
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0404013,
-            0.0,
-            0.999184
-          ],
-          [
-            26101.1,
-            726.042,
-            -17320.4
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t1_strongpoint_08",
-        "tm": [
-          [
-            0.885772,
-            0.0,
-            -0.464122
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            0.464122,
-            0.0,
-            0.885772
-          ],
-          [
-            33353.1,
-            642.818,
-            -23583.5
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 1,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_03",
-        "tm": [
-          [
-            -0.512981,
-            0.0,
-            0.8584
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.8584,
-            0.0,
-            -0.512981
-          ],
-          [
-            -15169.7,
-            115.91,
-            21421.8
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_04",
-        "tm": [
-          [
-            -0.313459,
-            0.0,
-            0.949602
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.949602,
-            0.0,
-            -0.313459
-          ],
-          [
-            -4757.8,
-            20.7065,
-            811.007
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_05",
-        "tm": [
-          [
-            -0.381719,
-            0.0,
-            0.924279
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.924279,
-            0.0,
-            -0.381719
-          ],
-          [
-            8108.68,
-            719.492,
-            -22123.7
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_06",
-        "tm": [
-          [
-            -0.580002,
-            0.0,
-            0.814615
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.814615,
-            0.0,
-            -0.580002
-          ],
-          [
-            19659.6,
-            444.446,
-            -22094.5
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_07",
-        "tm": [
-          [
-            -0.996322,
-            0.0,
-            0.0856898
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.0856898,
-            0.0,
-            -0.996322
-          ],
-          [
-            24813.7,
-            517.823,
-            -25939.1
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
-        }
-      },
-      {
-        "name": "t2_strongpoint_08",
-        "tm": [
-          [
-            -0.987334,
-            0.0,
-            0.158658
-          ],
-          [
-            0.0,
-            1.0,
-            0.0
-          ],
-          [
-            -0.158658,
-            0.0,
-            -0.987334
-          ],
-          [
-            27898.1,
-            810.849,
-            -29890.4
-          ]
-        ],
-        "unit_class": "nt_stronghold",
-        "objLayer": 2,
-        "props": {
-          "army": 2,
-          "active": true
-        },
-        "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
           }
         }
       },
@@ -4540,25 +726,20 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn4",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
         }
@@ -4595,25 +776,220 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn5",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          }
+        }
+      },
+      {
+        "name": "t1_airfield_main",
+        "tm": [
+          [
+            0.45552,
+            0.0,
+            0.890225
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.890225,
+            0.0,
+            0.45552
+          ],
+          [
+            52282.2,
+            193.586,
+            52625.8
+          ]
+        ],
+        "unit_class": "dynaf_archipelago_b",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_airfield": {},
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/main_base",
+            "airfield_respawn_point__hpVar": "main_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          }
+        }
+      },
+      {
+        "name": "t2_airfield_01",
+        "tm": [
+          [
+            0.178713,
+            0.0,
+            -0.983901
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.983901,
+            0.0,
+            0.178713
+          ],
+          [
+            -18855.0,
+            17.3193,
+            -14012.7
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_2000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_airfield": {},
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn1",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
+          },
+          "nuclear_escalation_airfield_aa": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          }
+        }
+      },
+      {
+        "name": "t2_airfield_02",
+        "tm": [
+          [
+            -0.634789,
+            0.0,
+            -0.772686
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.772686,
+            0.0,
+            -0.634789
+          ],
+          [
+            -14855.6,
+            6.0752,
+            -34409.0
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_2000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_airfield": {},
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn2",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
+          },
+          "nuclear_escalation_airfield_aa": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          }
+        }
+      },
+      {
+        "name": "t2_airfield_03",
+        "tm": [
+          [
+            -0.791748,
+            0.0,
+            -0.610848
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.610848,
+            0.0,
+            -0.791748
+          ],
+          [
+            5330.42,
+            211.287,
+            -36407.1
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_2000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_airfield": {},
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn3",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
+          },
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
         }
@@ -4650,25 +1026,20 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn4",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
         }
@@ -4705,27 +1076,1836 @@
         },
         "additionalEcsTemplates": {
           "nuclear_escalation_airfield": {},
-          "airfield_aa_1970": {
-            "rankRange": [
-              0,
-              30
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/airfield_spawn5",
+            "airfield_respawn_point__hpVar": "front_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
           },
-          "airfield_aa_1980": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "nuclear_escalation_target__tag": "mlrs_tbm_target"
-          },
-          "airfield_aa_2018": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_airfield_aa": {
             "nuclear_escalation_target__tag": "mlrs_tbm_target"
           }
+        }
+      },
+      {
+        "name": "t2_airfield_main",
+        "tm": [
+          [
+            -0.805388,
+            0.0,
+            -0.592748
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.592748,
+            0.0,
+            -0.805388
+          ],
+          [
+            -40420.0,
+            532.6,
+            -58975.8
+          ]
+        ],
+        "unit_class": "dynaf_archipelago_a",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_airfield": {},
+          "airfield_respawn_point": {
+            "airfield_respawn_point__locName": "missions/main_base",
+            "airfield_respawn_point__hpVar": "main_airfield_hp",
+            "airfield_respawn_point__enemySurrenderOnLanding": true,
+            "airfield_respawn_point__tags:object": {
+              "air": true,
+              "type_attack_helicopter": false,
+              "type_utility_helicopter": false,
+              "tank": false,
+              "ship": false,
+              "type_longrange_bomber": "!@has_strategic_bombers"
+            }
+          },
+          "nuclear_escalation_airfield_aa": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          }
+        }
+      },
+      {
+        "name": "t1_fuel_storage_large_01",
+        "tm": [
+          [
+            -0.150356,
+            0.0,
+            -0.988632
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.988632,
+            0.0,
+            -0.150356
+          ],
+          [
+            -2851.41,
+            7.78027,
+            36625.1
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_fuel_storage_large_02",
+        "tm": [
+          [
+            -0.776363,
+            0.0,
+            -0.630287
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.630287,
+            0.0,
+            -0.776363
+          ],
+          [
+            4389.01,
+            210.666,
+            14321.5
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_fuel_storage_large_03",
+        "tm": [
+          [
+            0.996178,
+            0.0,
+            -0.0873422
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0873422,
+            0.0,
+            0.996178
+          ],
+          [
+            33792.6,
+            839.161,
+            -12636.6
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_fuel_storage_large_01",
+        "tm": [
+          [
+            -0.857594,
+            0.0,
+            0.514327
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.514327,
+            0.0,
+            -0.857594
+          ],
+          [
+            -17872.9,
+            0.892639,
+            11415.2
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_fuel_storage_large_02",
+        "tm": [
+          [
+            -0.743994,
+            0.0,
+            0.668185
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.668185,
+            0.0,
+            -0.743994
+          ],
+          [
+            -12907.1,
+            6.37305,
+            -5665.32
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_fuel_storage_large_03",
+        "tm": [
+          [
+            0.295072,
+            0.0,
+            0.955475
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.955475,
+            0.0,
+            0.295072
+          ],
+          [
+            2834.69,
+            69.8788,
+            -31128.4
+          ]
+        ],
+        "unit_class": "nt_fuel_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_fuel_factory": {
+            "unit__className": "nt_fuel_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_ammo_storage_large_01",
+        "tm": [
+          [
+            -0.873715,
+            0.0,
+            0.486439
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.486439,
+            0.0,
+            -0.873715
+          ],
+          [
+            12962.0,
+            1297.94,
+            6012.01
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_ammo_storage_large_02",
+        "tm": [
+          [
+            0.78734,
+            0.0,
+            0.616518
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.616518,
+            0.0,
+            0.78734
+          ],
+          [
+            1773.34,
+            26.6592,
+            33048.8
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_ammo_storage_large_03",
+        "tm": [
+          [
+            -0.622484,
+            0.0,
+            -0.782633
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.782633,
+            0.0,
+            -0.622484
+          ],
+          [
+            38934.1,
+            699.533,
+            -12603.9
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_ammo_storage_large_01",
+        "tm": [
+          [
+            -0.386745,
+            0.0,
+            -0.922187
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.922187,
+            0.0,
+            -0.386745
+          ],
+          [
+            -14709.4,
+            0.892578,
+            9787.96
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_ammo_storage_large_02",
+        "tm": [
+          [
+            0.998104,
+            0.0,
+            -0.06155
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.06155,
+            0.0,
+            0.998104
+          ],
+          [
+            -9510.24,
+            52.8594,
+            -10352.5
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_ammo_storage_large_03",
+        "tm": [
+          [
+            0.82903,
+            0.0,
+            -0.559205
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.559205,
+            0.0,
+            0.82903
+          ],
+          [
+            11173.6,
+            128.459,
+            -31300.8
+          ]
+        ],
+        "unit_class": "nt_ammo_factory_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_ammo_factory": {
+            "unit__className": "nt_ammo_factory",
+            "unit__ownsUnitId": true,
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_01",
+        "tm": [
+          [
+            -0.329331,
+            0.0,
+            -0.944215
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.944215,
+            0.0,
+            -0.329331
+          ],
+          [
+            -8683.55,
+            86.6572,
+            32143.8
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_02",
+        "tm": [
+          [
+            -0.615206,
+            0.0,
+            -0.788366
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.788366,
+            0.0,
+            -0.615206
+          ],
+          [
+            -2492.06,
+            13.6533,
+            26455.8
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_03",
+        "tm": [
+          [
+            0.80278,
+            0.0,
+            -0.596274
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.596274,
+            0.0,
+            0.80278
+          ],
+          [
+            1339.97,
+            76.4102,
+            11438.6
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_04",
+        "tm": [
+          [
+            -0.486892,
+            0.0,
+            -0.873462
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.873462,
+            0.0,
+            -0.486892
+          ],
+          [
+            15363.2,
+            1010.78,
+            -11878.5
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_05",
+        "tm": [
+          [
+            0.0599885,
+            0.0,
+            -0.9982
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.9982,
+            0.0,
+            0.0599885
+          ],
+          [
+            5241.01,
+            122.963,
+            7159.92
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_06",
+        "tm": [
+          [
+            -0.592666,
+            0.0,
+            0.805448
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.805448,
+            0.0,
+            -0.592666
+          ],
+          [
+            30491.1,
+            826.739,
+            -15346.5
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_base_07",
+        "tm": [
+          [
+            0.980179,
+            0.0,
+            0.198115
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.198115,
+            0.0,
+            0.980179
+          ],
+          [
+            34281.7,
+            618.298,
+            -19095.3
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_01",
+        "tm": [
+          [
+            0.470549,
+            0.0,
+            0.882374
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.882374,
+            0.0,
+            0.470549
+          ],
+          [
+            -16468.4,
+            1.34375,
+            16894.4
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_02",
+        "tm": [
+          [
+            -0.79546,
+            0.0,
+            -0.606006
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.606006,
+            0.0,
+            -0.79546
+          ],
+          [
+            -13066.3,
+            -21.8242,
+            14074.6
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_03",
+        "tm": [
+          [
+            0.843044,
+            0.0,
+            -0.537845
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.537845,
+            0.0,
+            0.843044
+          ],
+          [
+            -8737.25,
+            37.7754,
+            -1028.42
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_04",
+        "tm": [
+          [
+            0.461014,
+            0.0,
+            0.887394
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.887394,
+            0.0,
+            0.461014
+          ],
+          [
+            -4778.07,
+            186.456,
+            -4724.57
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_05",
+        "tm": [
+          [
+            -0.527,
+            0.0,
+            0.849865
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.849865,
+            0.0,
+            -0.527
+          ],
+          [
+            7655.42,
+            505.014,
+            -27150.2
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_06",
+        "tm": [
+          [
+            -0.999659,
+            0.0,
+            0.0260924
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0260924,
+            0.0,
+            -0.999659
+          ],
+          [
+            19425.7,
+            312.738,
+            -27848.7
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t2_base_07",
+        "tm": [
+          [
+            -0.753258,
+            0.0,
+            0.657725
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.657725,
+            0.0,
+            -0.753258
+          ],
+          [
+            22840.6,
+            563.355,
+            -34255.2
+          ]
+        ],
+        "unit_class": "nt_assembly_area_foundation",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_assembly_area": {
+            "nuclear_escalation_target__tag": "mlrs_tbm_target"
+          },
+          "helicopter_factory_respawn_point": {}
+        }
+      },
+      {
+        "name": "t1_short_sam_site_01",
+        "tm": [
+          [
+            0.995441,
+            0.0,
+            0.0953832
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0953832,
+            0.0,
+            0.995441
+          ],
+          [
+            34605.0,
+            825.039,
+            -8969.83
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t1": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t1_short_sam_site_02",
+        "tm": [
+          [
+            0.997277,
+            0.0,
+            0.0737501
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0737501,
+            0.0,
+            0.997277
+          ],
+          [
+            13946.1,
+            1435.36,
+            9572.45
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t1": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t1_short_sam_site_03",
+        "tm": [
+          [
+            -0.503359,
+            0.0,
+            -0.864078
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.864078,
+            0.0,
+            -0.503359
+          ],
+          [
+            8298.99,
+            1002.2,
+            29336.8
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t1": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t1_short_sam_site_04",
+        "tm": [
+          [
+            0.984259,
+            0.0,
+            -0.176734
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.176734,
+            0.0,
+            0.984259
+          ],
+          [
+            41086.6,
+            695.857,
+            -13720.4
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t1": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t1_long_sam_site_01",
+        "tm": [
+          [
+            0.999702,
+            0.0,
+            0.0244042
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0244042,
+            0.0,
+            0.999702
+          ],
+          [
+            8792.47,
+            54.0879,
+            52449.9
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_long_t1": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t2_short_sam_site_01",
+        "tm": [
+          [
+            0.995622,
+            0.0,
+            0.0934749
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0934749,
+            0.0,
+            0.995622
+          ],
+          [
+            -10826.6,
+            21.0527,
+            -21105.8
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t2": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t2_short_sam_site_02",
+        "tm": [
+          [
+            0.968755,
+            0.0,
+            0.24802
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.24802,
+            0.0,
+            0.968755
+          ],
+          [
+            9550.62,
+            190.799,
+            -37822.7
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t2": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t2_short_sam_site_03",
+        "tm": [
+          [
+            0.971936,
+            0.0,
+            0.235244
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.235244,
+            0.0,
+            0.971936
+          ],
+          [
+            -25008.5,
+            144.487,
+            -3056.12
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t2": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t2_short_sam_site_04",
+        "tm": [
+          [
+            0.970085,
+            0.0,
+            0.242765
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.242765,
+            0.0,
+            0.970085
+          ],
+          [
+            2530.14,
+            240.738,
+            -33214.0
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_short_t2": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t2_long_sam_site_01",
+        "tm": [
+          [
+            0.935328,
+            0.0,
+            0.353782
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.353782,
+            0.0,
+            0.935328
+          ],
+          [
+            -24775.5,
+            105.098,
+            -26307.8
+          ]
+        ],
+        "unit_class": "dyn_sam_site_wide_arragement",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_sam_site_long_t2": {
+            "sam_site__attackers_group_idx": 1,
+            "sam_site__max_attackers_per_target": 2
+          }
+        }
+      },
+      {
+        "name": "t1_strongpoint_03",
+        "tm": [
+          [
+            0.72425,
+            0.0,
+            -0.689537
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.689537,
+            0.0,
+            0.72425
+          ],
+          [
+            603.911,
+            3.73242,
+            7543.34
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t1_strongpoint_04",
+        "tm": [
+          [
+            0.781351,
+            0.0,
+            -0.624092
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.624092,
+            0.0,
+            0.781351
+          ],
+          [
+            4416.3,
+            262.323,
+            3558.03
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t1_strongpoint_05",
+        "tm": [
+          [
+            0.607908,
+            0.0,
+            -0.794008
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.794008,
+            0.0,
+            0.607908
+          ],
+          [
+            29540.7,
+            795.585,
+            -19951.6
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t1_strongpoint_06",
+        "tm": [
+          [
+            0.238119,
+            0.0,
+            -0.971236
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.971236,
+            0.0,
+            0.238119
+          ],
+          [
+            13580.5,
+            779.377,
+            -15168.7
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t1_strongpoint_07",
+        "tm": [
+          [
+            0.999184,
+            0.0,
+            0.0404013
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0404013,
+            0.0,
+            0.999184
+          ],
+          [
+            26101.1,
+            726.042,
+            -17320.4
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t1_strongpoint_08",
+        "tm": [
+          [
+            0.885772,
+            0.0,
+            -0.464122
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.464122,
+            0.0,
+            0.885772
+          ],
+          [
+            33353.1,
+            642.818,
+            -23583.5
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_03",
+        "tm": [
+          [
+            -0.512981,
+            0.0,
+            0.8584
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.8584,
+            0.0,
+            -0.512981
+          ],
+          [
+            -15169.7,
+            115.91,
+            21421.8
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_04",
+        "tm": [
+          [
+            -0.313459,
+            0.0,
+            0.949602
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.949602,
+            0.0,
+            -0.313459
+          ],
+          [
+            -4757.8,
+            20.7065,
+            811.007
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_05",
+        "tm": [
+          [
+            -0.381719,
+            0.0,
+            0.924279
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.924279,
+            0.0,
+            -0.381719
+          ],
+          [
+            8108.68,
+            719.492,
+            -22123.7
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_06",
+        "tm": [
+          [
+            -0.580002,
+            0.0,
+            0.814615
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.814615,
+            0.0,
+            -0.580002
+          ],
+          [
+            19659.6,
+            444.446,
+            -22094.5
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_07",
+        "tm": [
+          [
+            -0.996322,
+            0.0,
+            0.0856898
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.0856898,
+            0.0,
+            -0.996322
+          ],
+          [
+            24813.7,
+            517.823,
+            -25939.1
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
+        }
+      },
+      {
+        "name": "t2_strongpoint_08",
+        "tm": [
+          [
+            -0.987334,
+            0.0,
+            0.158658
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.158658,
+            0.0,
+            -0.987334
+          ],
+          [
+            27898.1,
+            810.849,
+            -29890.4
+          ]
+        ],
+        "unit_class": "nt_stronghold",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        },
+        "additionalEcsTemplates": {
+          "nuclear_escalation_strongpoint": {}
         }
       },
       {
@@ -4759,43 +2939,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_patriot": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_chusam": {
-            "rankRange": [
-              40,
-              50
-            ],
+          "nuclear_escalation_sam_site_long_t2": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -4832,43 +2976,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_patriot": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_chusam": {
-            "rankRange": [
-              40,
-              50
-            ],
+          "nuclear_escalation_sam_site_long_t2": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -4905,35 +3013,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              31,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m3": {
-            "rankRange": [
-              40,
-              50
-            ],
+          "nuclear_escalation_sam_site_long_t1": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -4970,35 +3050,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              31,
-              39
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m3": {
-            "rankRange": [
-              40,
-              50
-            ],
+          "nuclear_escalation_sam_site_long_t1": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -5221,24 +3273,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5272,24 +3307,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5323,24 +3341,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5374,24 +3375,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5425,24 +3409,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5476,24 +3443,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5527,24 +3477,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -5578,36 +3511,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5641,36 +3545,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5704,36 +3579,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5767,36 +3613,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5830,36 +3647,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5893,36 +3681,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -5956,36 +3715,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -6019,30 +3749,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6076,30 +3783,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6133,30 +3817,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6190,30 +3851,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6247,30 +3885,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6304,30 +3919,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6361,30 +3953,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -6418,24 +3987,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6469,24 +4021,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6520,24 +4055,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6571,24 +4089,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6622,24 +4123,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6673,24 +4157,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6724,24 +4191,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       },
       {
@@ -6775,24 +4225,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_strongpoint": {}
         }
       },
       {
@@ -6826,24 +4259,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_strongpoint": {}
         }
       },
       {
@@ -6877,24 +4293,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_strongpoint": {}
         }
       },
       {
@@ -6928,24 +4327,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "strongpoint_1970": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "strongpoint_1980": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "strongpoint_2018": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_strongpoint": {}
         }
       },
       {
@@ -6979,35 +4361,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_s75": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_buk_m1": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_s300": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_sam_site_short_t1": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -7044,24 +4398,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_ussr_zsu_23_4m4": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t1": {}
         }
       },
       {
@@ -7095,36 +4432,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_ussr_zsu_23_4": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_ussr_9a33bm3_4_missiles": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_ussr_9a33bm3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_ussr_zprk_2s6": {
-            "rankRange": [
-              37,
-              39
-            ]
-          },
-          "aa_cover_ussr_pantsyr_s1": {
-            "rankRange": [
-              40,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t1": {}
         }
       },
       {
@@ -7158,35 +4466,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "sam_site_hawk_early": {
-            "rankRange": [
-              0,
-              26
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk_1970": {
-            "rankRange": [
-              27,
-              30
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_hawk": {
-            "rankRange": [
-              31,
-              36
-            ],
-            "sam_site__attackers_group_idx": 1,
-            "sam_site__max_attackers_per_target": 2
-          },
-          "sam_site_sampt": {
-            "rankRange": [
-              37,
-              50
-            ],
+          "nuclear_escalation_sam_site_short_t2": {
             "sam_site__attackers_group_idx": 1,
             "sam_site__max_attackers_per_target": 2
           }
@@ -7223,30 +4503,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              26
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_1": {
-            "rankRange": [
-              27,
-              30
-            ]
-          },
-          "aa_cover_germ_flarakpz_1_roland_3": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_sam_cover_t2": {}
         }
       },
       {
@@ -7280,24 +4537,7 @@
           "active": true
         },
         "additionalEcsTemplates": {
-          "aa_cover_us_m163_vulcan": {
-            "rankRange": [
-              0,
-              30
-            ]
-          },
-          "aa_cover_germ_flakpz_1a2_Gepard": {
-            "rankRange": [
-              31,
-              36
-            ]
-          },
-          "aa_cover_sw_crotale_ng": {
-            "rankRange": [
-              37,
-              50
-            ]
-          }
+          "nuclear_escalation_spaa_cover_t2": {}
         }
       }
     ],

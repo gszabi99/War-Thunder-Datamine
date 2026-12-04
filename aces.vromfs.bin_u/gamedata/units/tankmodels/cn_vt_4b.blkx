@@ -318,7 +318,7 @@
         "createSecondaryShatters": false
       },
       "superstructure_side_dm": {
-        "armorThickness": 5.0,
+        "armorThickness": 10.0,
         "createSecondaryShatters": false
       },
       "turret_04_bottom_dm": {
@@ -337,7 +337,7 @@
         "createSecondaryShatters": false
       },
       "turret_07_top_dm": {
-        "armorThickness": 5.0,
+        "armorThickness": 10.0,
         "createSecondaryShatters": false
       },
       "gun_trunnion_dm": {
@@ -728,6 +728,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2550,11 +2555,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "linkedAnimPart": {
             "horNode": "bone_roll_01",
@@ -4110,11 +4117,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "linkedAnimPart": {
                   "horNode": "bone_roll_01",
@@ -4575,6 +4584,7 @@
       "tier": 3,
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               800,
@@ -4688,7 +4698,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.575,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,
@@ -4820,7 +4830,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.575,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,
@@ -5131,6 +5141,9 @@
           "shatterDamage": {
             "breachConeAngle": 45.0
           }
+        },
+        "shatterDamage": {
+          "breachConeAngle": 45.0
         }
       }
     },
@@ -5283,6 +5296,9 @@
           "shatterDamage": {
             "breachConeAngle": 45.0
           }
+        },
+        "shatterDamage": {
+          "breachConeAngle": 45.0
         }
       }
     }

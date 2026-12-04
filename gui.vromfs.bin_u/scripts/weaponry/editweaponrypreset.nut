@@ -63,7 +63,7 @@ function saveBranchState(unitName, branchName, isBranchOpened) {
   let closedBranches = getClosedBranchesCache(unitName)
   if (isBranchOpened) {
     if (closedBranches?[branchName] != null)
-      closedBranches.rawdelete(branchName)
+      closedBranches.$rawdelete(branchName)
   } else
     closedBranches[branchName] <- true
 
@@ -148,7 +148,7 @@ class EditWeaponryPresetsModal (BaseGuiHandlerWT) {
       foreach (weapon in triggers)
         foreach (id, inst in weapon.weaponBlocks)
           res.append(inst.__merge({ id = id, tType = inst?.editPresetChapter ?? weapon.trigger }))
-    res.sortby(@(a) a.id)
+    res.sortby("id")
     return res
   }
 
@@ -351,7 +351,7 @@ class EditWeaponryPresetsModal (BaseGuiHandlerWT) {
 
   function onPresetSave() {
     this.savePreset()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function updatePreset() {
@@ -361,11 +361,11 @@ class EditWeaponryPresetsModal (BaseGuiHandlerWT) {
 
   function goBack() {
     if (!isPresetChanged(this.originalPreset, this.preset))
-      return base.goBack()
+      return BaseGuiHandlerWT.goBack.call(this)
 
     this.msgBox("question_save_preset", loc("msgbox/genericRequestDisard", { item = this.preset.customNameText }),
       [
-        ["yes", base.goBack],
+        ["yes", BaseGuiHandlerWT.goBack],
         ["cancel", function () {}]
       ], "cancel")
   }

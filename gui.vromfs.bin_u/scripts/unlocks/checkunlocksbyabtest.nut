@@ -22,7 +22,7 @@ function checkUnlocksByAbTestList() {
   if (!abTestUnlocksListByUsersGroups)
     return
 
-  foreach (abTestBlk in (abTestUnlocksListByUsersGroups % "abTest"))
+  foreach (abTestBlk in abTestUnlocksListByUsersGroups.getAllByName("abTest"))
     giveUnlocksAbTestOnce(abTestBlk)
 }
 

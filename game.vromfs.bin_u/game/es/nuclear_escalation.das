@@ -427,7 +427,7 @@ def units_column_update_es(act : UpdateStageInfoAct;
       for unitEid in units_column__units
         query(unitEid) <| $ [es] (var unit__ref aka driving_unit__ref : UnitRef&)
           if !driving_unit__ref.unit.isDelayed && driving_unit__ref.unit.isAlive
-            var gm = driving_unit__ref.unit |> as_gm()
+            let gm = driving_unit__ref.unit |> as_gm()
             let isHaltedNotImmobilized = get_move_sys_state(driving_unit__ref.unit) == int(MoveSysState.ST_HALT) && !gm.moveSys.inactive
             let distToDriveTarget = length(driving_unit__ref.unit.pos - (*driveTargetTm)[3])
             let isNotAtTarget = distToDriveTarget > arrivedDist
@@ -839,7 +839,9 @@ def init_assembly_area_es(evt : Event;
                           team : int;
                           units_spawn_on_init__positions : TMatrixList;
                           units_spawn_on_init__positionNames : StringList;
-                          nuclear_escalation_target__tag : string)
+                          nuclear_escalation_target__tag : string;
+                          spawnedOnAirfieldId : int;
+                          helicopter_factory_respawn_point : Tag const?)
   var fuelStorageEid = INVALID_ENTITY_ID
   var ammoStorageEid = INVALID_ENTITY_ID
   if !assembly_area__fuelStorageTempl.empty() && !assembly_area__fuelStorageUnitName.empty()
@@ -875,12 +877,16 @@ def init_assembly_area_es(evt : Event;
       init |> set("unit__ownsUnitId", true)
       init |> set("setting__toGround", true)
       init |> set("team", team)
+      init |> set("spawnedOnAirfieldId", spawnedOnAirfieldId)
       init |> set("tank_factory__fuelStorage", fuelStorageEid)
       init |> set("tank_factory__ammoStorage", ammoStorageEid)
       init |> set("units_spawn_on_init__positions", units_spawn_on_init__positions)
       init |> set("units_spawn_on_init__positionNames", units_spawn_on_init__positionNames)
       init |> set("nuclear_escalation_target__tag", nuclear_escalation_target__tag)
-  destroyEntity(eid)
+  
+  
+  if helicopter_factory_respawn_point == null
+    destroyEntity(eid)
 
 [unused_argument(strongpoint__radius), es(on_appear)]
 def strongpoint_snap_to_ground_all_peers_es(evt : Event;
@@ -1021,7 +1027,7 @@ def spg_units_column_update_es(act : UpdateStageInfoAct;
   for unitEid in units_column__units
     query(unitEid) <| $ [es(REQUIRE=unit_tag__ground_vehicle)] (unit__ref : UnitRef)
       if !unit__ref.unit.isDelayed && unit__ref.unit.isAlive
-        var gm = unit__ref.unit |> as_gm()
+        let gm = unit__ref.unit |> as_gm()
         if gm.isShooting || gm.hasMissilesInFlight
           isColumnFiring = true
   for unitEid, i in units_column__units, range(units_column__units |> length())
@@ -1085,7 +1091,7 @@ def on_unit_attack_nuclear_escalation_target_es(evt : Event;
                                                 var unit__ref aka hunter_unit__ref : UnitRef&;
                                                 nuclear_escalation_target_hunter__hash : uint64)
   var nearestSq = FLT_MAX
-  var targetUnit = null
+  var targetUnit : Unit const? = null
   if nuclear_escalation_target_hunter__hash == uint64(0)
     return
   query() <| $ [es(REQUIRE=unit_tag__gm)] (unit__ref aka target_unit__ref : UnitRef; nuclear_escalation_target__hash : uint64)

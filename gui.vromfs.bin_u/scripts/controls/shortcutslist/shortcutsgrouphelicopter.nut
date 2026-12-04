@@ -4,6 +4,7 @@ from "%scripts/options/optionsExtNames.nut" import USEROPT_MOUSE_USAGE, USEROPT_
   , USEROPT_INVERTY_HELICOPTER_GUNNER, USEROPT_INSTRUCTOR_GROUND_AVOIDANCE, USEROPT_INSTRUCTOR_GEAR_CONTROL, USEROPT_INSTRUCTOR_ENGINE_CONTROL, USEROPT_INSTRUCTOR_SIMPLE_JOY
 from "%scripts/controls/shortcutsUtils.nut" import hasMappedSecondaryWeaponSelector
 from "%scripts/controls/controlsManager.nut" import commitControls
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "globalEnv" import ControlHelpersMode
 from "gameparams" import get_game_params
 from "gameOptions" import get_option_multiplier, set_option_multiplier, get_option_int, set_option_int, OPTION_HELICOPTER_CYCLIC_ROLL_MULTIPLIER, OPTION_HELICOPTER_CYCLIC_PITCH_MULTIPLIER, OPTION_HELICOPTER_PEDALS_MULTIPLIER
@@ -470,6 +471,12 @@ return [
     id = "ID_TOGGLE_VIEW_HELICOPTER"
     checkAssign = false
     needShowInHelp = true
+  }
+  {
+    id = "ID_HELICOPTER_CAMERA_CYCLE_SETTINGS"
+    type = CONTROL_TYPE.BUTTON
+    onClick = @() broadcastEvent("OpenCameraCycleSettings", { isHelicopter = true })
+    showFunc = @() hasFeature("CameraCycleOrder")
   }
   {
     id = "ID_LOCK_TARGETING_AT_POINT_HELICOPTER"

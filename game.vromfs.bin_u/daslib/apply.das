@@ -47,6 +47,10 @@ def private field_rtti_annotations(fld : FieldDeclaration) : ExpressionPtr {
             value.data = RttiValue(tString = string(ann.sValue))
         } elif (ann.basicType == Type.tInt) {
             value.data = RttiValue(tInt = ann.iValue)
+        } elif (ann.basicType == Type.tInt64) {
+            value.data = RttiValue(tInt64 = ann.lValue)
+        } elif (ann.basicType == Type.tUInt64) {
+            value.data = RttiValue(tUInt64 = ann.ulValue)
         } elif (ann.basicType == Type.tFloat) {
             value.data = RttiValue(tFloat = ann.fValue)
         } elif (ann.basicType == Type.tBool) {
@@ -157,6 +161,10 @@ def generateApplyVisitTuple(stype : TypeDeclPtr; frange : range; fnname : string
     for (fldi in frange) {
         {
             assume flda = stype.argTypes[fldi]
+            if (flda.baseType == Type.tVoid) {
+                names |> push("")
+                continue
+            }
             let fldname = length(stype.argNames) == length(stype.argTypes) ? string(stype.argNames[fldi]) : "_{fldi}"
             names |> push(fldname)
             blkList |> push(qmacro(invoke($i("__arg_{fldname}"), _`_self.$f(fldname))))
@@ -203,6 +211,10 @@ def generateApplyVisitVariant(stype : TypeDeclPtr; frange : range; fnname : stri
     for (fldi in frange) {
         {
             assume flda = stype.argTypes[fldi]
+            if (flda.baseType == Type.tVoid) {
+                names |> push("")
+                continue
+            }
             let fldname = length(stype.argNames) == length(stype.argTypes) ? string(stype.argNames[fldi]) : "_{fldi}"
             names |> push(fldname)
             var vexpr = qmacro_block() {
@@ -269,9 +281,7 @@ class FindEscapingReturn : AstVisitor {
     def override preVisitExprReturn(expr : ExprReturn?) : void {
         found = true
     }
-    def override canVisitMakeBlockBody(expr : ExprMakeBlock?) : bool {
-        return false
-    }
+    def override canVisitMakeBlockBody(expr : ExprMakeBlock?) : bool => false
 }
 
 [macro_function]
@@ -292,6 +302,15 @@ def private apply_block_inline_safe(blk : ExpressionPtr) : bool {
 
 [call_macro(name = "apply")]
 class ApplyMacro : AstCallMacro {
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
         macro_verify(expr.arguments |> length == 2, prog, expr.at, "expecting apply(value, block)")
@@ -377,6 +396,7 @@ def private inline_apply(var expr : ExprCallMacro?; argT : TypeDeclPtr; hasExtra
         var chain : ExpressionPtr
         for (ri in range(nfields)) {
             let fldi = nfields - 1 - ri
+            continue if (vt.argTypes[fldi].baseType == Type.tVoid)
             let fname = length(vt.argNames) == length(vt.argTypes) ? string(vt.argNames[fldi]) : "_{fldi}"
             var access = qmacro($i(selfName) as $f(fname))
             let isConst = selfIsConst || vt.argTypes[fldi].flags.constant
@@ -415,6 +435,7 @@ def private invoke_apply(var expr : ExprCallMacro?; argT : TypeDeclPtr; hasExtra
         var call = new ExprCall(name := "_::{callName}`{frange.x}`{frange.y}", at = expr.at)
         emplace_new(call.arguments, clone_expression(expr.arguments[0]))
         for (idx in frange) {
+            continue if (empty(names[idx]))
             emplace_new(call.arguments, clone_block_with_name(names[idx], expr.arguments[1], hasExtraArg))
         }
         calls |> emplace(call)
@@ -458,7 +479,7 @@ class ApplyImmMacro : AstCallMacro {
         if (expr.arguments[0]._type == null) {
             return null
         }
-        var argT = clone_type(expr.arguments[0]._type)
+        let argT = clone_type(expr.arguments[0]._type)
         macro_verify(argT.baseType == Type.tStructure, prog, expr.at, "apply_imm supports struct only")
         macro_verify(expr.arguments[1] is ExprMakeBlock, prog, expr.at, "expecting make block, i.e. $(..)")
         macro_verify(apply_block_inline_safe(expr.arguments[1]), prog, expr.at,

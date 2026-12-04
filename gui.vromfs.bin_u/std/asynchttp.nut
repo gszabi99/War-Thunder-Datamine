@@ -1,24 +1,14 @@
-from "dagor.http" import httpRequest, HTTP_FAILED, HTTP_ABORTED, HTTP_SUCCESS
+from "dagor.http" import httpRequest
+from "httpResponse.nut" import httpResponseBody, httpSucceeded, statusText
 from "types" import String, Table, Array, Function
 from "functools.nut" import *
 let { Task } = require("monads.nut")
 
-let statusText = freeze({
-  [HTTP_SUCCESS] = "SUCCESS",
-  [HTTP_FAILED] = "FAILED",
-  [HTTP_ABORTED] = "ABORTED",
-})
 function mkHttpCallback(resolveFn, rejectFn, url){
   return tryCatch(
     function(response){
-      let {status, http_code, body=null} = response
-
-      let sttxt = statusText?[status]
-      println($"http status for '{url}' = {sttxt}")
-      if (status != HTTP_SUCCESS || !(http_code==0 || (http_code>=200 && http_code<300))) {
-        throw({error=$"http error status = {sttxt}, http_code = {http_code}", http_code, status, body})
-      }
-      resolveFn(body)
+      println($"http status for '{url}' = {statusText?[response.status]}")
+      resolveFn(httpResponseBody(response))
     },
     rejectFn
   )
@@ -54,6 +44,17 @@ function httpJson(url, json, resolveFn, rejectFn=null){
 }
 
 
+function getTaskResponseBody(url, response) {
+  let { status, http_code, body = null } = response
+  let sttxt = statusText?[status]
+  println($"http status for '{url}' = {sttxt}")
+  if (!httpSucceeded(status, http_code)) {
+    let message = $"http error status = {sttxt}, http_code = {http_code}"
+    throw(body == null ? message : $"{message}: {body.as_string()}")
+  }
+  return body
+}
+
 function TaskHttpGet(url) {
   return Task(function(rejectFn, resolveFn) {
     println($"http 'get' requested for '{url}'")
@@ -61,16 +62,7 @@ function TaskHttpGet(url) {
       url
       method = "GET"
       callback = tryCatch(
-        function(response){
-          let {status, http_code} = response
-
-          let sttxt = statusText?[status]
-          println($"http status for '{url}' = {sttxt}")
-          if (status != HTTP_SUCCESS || !(http_code==0 || (http_code>=200 && http_code<300))) {
-            throw($"http error status = {sttxt}")
-          }
-          resolveFn(response.body)
-        },
+        @(response) resolveFn(getTaskResponseBody(url, response)),
         rejectFn
       )
     })
@@ -110,13 +102,7 @@ function TaskHttpMultiGet(urls, rejectOne=@(x) x, resolveOne=@(x) x) {
         method = "GET"
         callback = tryCatch(
           function(response){
-            let status = response.status
-            let sttxt = statusText?[status]
-            println($"http status for '{url}' = {sttxt}")
-            if (status != HTTP_SUCCESS) {
-              throw($"http error status = {sttxt}")
-            }
-            res[id] = resolveOne(response.body)
+            res[id] = resolveOne(getTaskResponseBody(url, response))
             statuses[id] = RESOLVED
             checkStatus()
           },

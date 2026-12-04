@@ -3316,6 +3316,10 @@
         "blk": "gamedata/flightModels/weaponPresets/mig_29_9_12_sniper_r27t1_r60mk.blk"
       },
       {
+        "name": "mig_29_9_12_sniper_r73",
+        "blk": "gamedata/flightModels/weaponPresets/mig_29_9_12_sniper_r73.blk"
+      },
+      {
         "name": "mig_29_9_12_sniper_s24_r60mk",
         "blk": "gamedata/flightModels/weaponPresets/mig_29_9_12_sniper_s24_r60mk.blk"
       },
@@ -3449,21 +3453,39 @@
         "index": 1,
         "tier": 9,
         "order": 1,
-        "WeaponPreset": {
-          "iconType": "missile_type_b_air_to_air",
-          "name": "default_r60mk",
-          "ShowNodes": {
-            "node": "apu_60_001"
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_b_air_to_air",
+            "name": "default_r60mk",
+            "ShowNodes": {
+              "node": "apu_60_001"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_60mk_default.blk",
+              "emitter": "r_60_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/su_r_60mk_default.blk",
-            "emitter": "r_60_001",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_001"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       },
       {
         "index": 2,
@@ -3481,6 +3503,22 @@
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/su_r_60mk.blk",
               "emitter": "r_60_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_002"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_002",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -3775,6 +3813,22 @@
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/su_r_60mk.blk",
               "emitter": "r_60_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_003"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_003",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -4218,6 +4272,22 @@
             }
           },
           {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_004"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_air_to_air_midrange_special",
             "name": "r27r1",
             "ShowNodes": {
@@ -4629,6 +4699,22 @@
             }
           },
           {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_005"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "nar_ap_large",
             "name": "b8m1_s_8ko",
             "reqModification": "yak_38_b8m1",
@@ -4905,21 +4991,39 @@
         "index": 7,
         "tier": 3,
         "order": 2,
-        "WeaponPreset": {
-          "iconType": "missile_type_b_air_to_air",
-          "name": "default_r60mk",
-          "ShowNodes": {
-            "node": "apu_60_006"
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_b_air_to_air",
+            "name": "default_r60mk",
+            "ShowNodes": {
+              "node": "apu_60_006"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_60mk_default.blk",
+              "emitter": "r_60_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/su_r_60mk_default.blk",
-            "emitter": "r_60_006",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "r73",
+            "reqModification": "mig_29_r_73",
+            "ShowNodes": {
+              "node": "apu_73_006"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "r_73_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       }
     ]
   },
@@ -5412,17 +5516,24 @@
     },
     "mig_23mf_r_60mk": {
       "modClass": "weapon",
-      "tier": 2
+      "tier": 1
     },
     "mig_29_r_27er1": {
       "prevModification": "mig_23mf_r_60mk",
       "modClass": "weapon",
-      "tier": 3
+      "tier": 2,
+      "addMrank": 1
     },
     "mig_29_r_27t1": {
       "reqModification": "mig_29_r_27er1",
       "modClass": "weapon",
-      "tier": 4
+      "tier": 3
+    },
+    "mig_29_r_73": {
+      "reqModification": "mig_29_r_27t1",
+      "modClass": "weapon",
+      "tier": 4,
+      "addMrank": 2
     },
     "GSh_301_universal": {},
     "GSh_301_ground_targets": {},

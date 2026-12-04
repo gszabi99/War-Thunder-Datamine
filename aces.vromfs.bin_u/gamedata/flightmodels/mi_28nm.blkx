@@ -1906,11 +1906,11 @@
         0.0,
         60.0
       ],
-      "compass": [
+      "clock_sec1": [
         0.0,
-        360.0
+        60.0
       ],
-      "compass1": [
+      "compass": [
         0.0,
         360.0
       ],
@@ -1930,9 +1930,9 @@
         0.0,
         1000.0
       ],
-      "altitude_min1": [
+      "radio_altitude": [
         0.0,
-        800.0
+        300.0
       ],
       "altitude_koef": 1.0,
       "head_temperature": [
@@ -1979,6 +1979,10 @@
         0.0,
         15400.0
       ],
+      "prop_rpm": [
+        0.0,
+        275.0
+      ],
       "gears_lamp": [
         0.0,
         0.0
@@ -1989,9 +1993,9 @@
         {
           "textureArea": [
             0.0,
+            0.0,
             0.5,
-            0.5,
-            1.0
+            0.5
           ],
           "page": [
             {
@@ -2126,8 +2130,38 @@
         {
           "textureArea": [
             0.5,
-            0.5,
+            0.0,
             1.0,
+            0.5
+          ],
+          "monoDisplayColor": [
+            0.75,
+            0.9,
+            0.8
+          ],
+          "page": [
+            {
+              "type": "rwr"
+            },
+            {
+              "type": "thermal",
+              "turretIdx": 0
+            },
+            {
+              "type": "target_tracking",
+              "turretIdx": 0
+            },
+            {
+              "type": "custom",
+              "pageName": "mfdKa52Instruments"
+            }
+          ]
+        },
+        {
+          "textureArea": [
+            0.0,
+            0.5,
+            0.5,
             1.0
           ],
           "monoDisplayColor": [

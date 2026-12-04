@@ -18,8 +18,10 @@ function fillBlock(id, block, data, arrayKey = "array") {
       fillBlock(key, newBl, val)
   }
   else {
-    if (id == arrayKey)
-      block[id] <- data
+    if (id == arrayKey && isDataBlock(data))
+      block.addNewBlock(id).setFrom(data)
+    else if (id == arrayKey && data != null)
+      block.addParam(id, data)
     else
       block[id] = data
   }

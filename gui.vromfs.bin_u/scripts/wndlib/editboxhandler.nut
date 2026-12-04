@@ -116,7 +116,7 @@ let EditBoxHandler = class (BaseGuiHandler) {
 
   function goBack() {
     if (this.value || this.canCancel)
-      base.goBack()
+      BaseGuiHandler.goBack.call(this)
     else if (this.cancelFunc)
         call_for_handler(this.owner, this.cancelFunc)
   }

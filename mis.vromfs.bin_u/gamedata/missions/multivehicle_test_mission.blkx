@@ -509,11 +509,8 @@
             "control": "ID_TOGGLE_VIEW_SHIP"
           }
         ],
-        "comment": {
-          "value": "all phases done: quit. A run that never gets here does not exit and is killed and failed by the step timeout of the launch command in _tests/tests.py"
-        },
         "systemCommand": {
-          "value": "app.quit"
+          "value": "darg.exec require(\"console\").command(require(\"dagor.system\").dgs_get_settings()?.debug.onMultivehicleTestEnd ?? \"app.quit\")"
         }
       },
       "else_actions": {}

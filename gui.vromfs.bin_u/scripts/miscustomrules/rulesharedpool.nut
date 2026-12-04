@@ -28,7 +28,7 @@ let SharedPool = class (RuleBase) {
   }
 
   function getRespawnInfoTextForUnit(unit) {
-    let res = base.getRespawnInfoTextForUnit(unit)
+    let res = RuleBase.getRespawnInfoTextForUnit.call(this, unit)
     if (!unit)
       return res
 
@@ -115,7 +115,7 @@ let SharedPool = class (RuleBase) {
   }
 
   function calcFullUnitLimitsData(_isTeamMine = true) {
-    let res = base.calcFullUnitLimitsData()
+    let res = RuleBase.calcFullUnitLimitsData.call(this)
 
     let myTeamDataBlk = this.getMyTeamDataBlk()
     res.defaultUnitRespawnsLeft = "unlimitedUnits" in myTeamDataBlk ? 0 : RESPAWNS_UNLIMITED

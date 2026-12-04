@@ -1,12 +1,11 @@
 import "io" as io
 from "json" import parse_json, object_to_json_string
 from "dagor.fs" import read_text_from_file
-from "types" import String
+from "types" import String, Function
 
 let defLogger = @(...) print(" ".join(vargv))
-let callableTypes = {"function":1,"table":1,"instance":1}
 function isCallable(v): bool {
-  return type(v) in callableTypes && (v.getfuncinfos() != null)
+  return v instanceof Function || (type(v) == "instance" && v.getfuncinfos() != null)
 }
 
 function defSaveJsonFile(file_path, data): bool {

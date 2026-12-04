@@ -24,8 +24,6 @@ from "%scripts/controls/controlsCompatibility.nut" import joystickGetCurSettings
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission
 from "%scripts/controls/controlsState.nut" import getCurControlsPreset
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
@@ -33,7 +31,7 @@ from "string" import format
 from "%sqstd/string.nut" import startsWith
 from "controls" import isXInputDevice, hasXInputDevice
 from "guiOptions" import get_gui_option, get_unit_option
-from "eventbus" import eventbus_subscribe
+from "eventbus" import eventbus_send, eventbus_subscribe
 from "gameplayBinding" import isInFlight
 from "%sqstd/datablock.nut" import blkOptFromPath, blkFromPath
 from "guiMission" import get_meta_missions_info_by_chapters, get_mission_difficulty_int, get_mission_difficulty
@@ -161,7 +159,7 @@ local isKeyboardOrMouseConnectedBefore = false
 function gui_modal_controlsWizard() {
   if (!hasFeature("ControlsPresets"))
     return
-  loadHandler(get_gui_handler("controlsWizardModalHandler"))
+  eventbus_send("controlsWizard.open")
 }
 
 function onControllerEvent() {
@@ -291,7 +289,7 @@ function getRequiredControlsForUnit(unit, helpersMode) {
 
   local hasControllableRadar = false
   if (unitBlk?.sensors)
-    foreach (sensor in (unitBlk.sensors % "sensor"))
+    foreach (sensor in unitBlk.sensors.getAllByName("sensor"))
       hasControllableRadar = hasControllableRadar || blkOptFromPath(sensor?.blk)?.type == "radar"
 
   let isMouseAimMode = helpersMode == ControlHelpersMode.EM_MOUSE_AIM
@@ -638,11 +636,11 @@ function getUnmappedControlsForTutorial(missionId, helpersMode) {
     let condition = (trigger?.props.conditionsType != "ANY") ? "ALL" : "ANY"
     let shortcuts = []
     if (trigger?.conditions) {
-      let shortcutsBounded = trigger.conditions % "playerShortcutBounded"
+      let shortcutsBounded = trigger.conditions.getAllByName("playerShortcutBounded")
       let shortcutsBoundedCount = shortcutsBounded?.len() ?? 0
       if (shortcutsBoundedCount > 0) {
         let hasAlternatePath = trigger?.else_action
-          || (condition == "ANY" && shortcutsBoundedCount < (trigger % "conditions").len())
+          || (condition == "ANY" && shortcutsBoundedCount < trigger.getAllByName("conditions").len())
 
         if (hasAlternatePath)
           foreach (playerShortcutBounded in shortcutsBounded)
@@ -656,7 +654,7 @@ function getUnmappedControlsForTutorial(missionId, helpersMode) {
             }
       }
 
-      foreach (playerShortcutPressed in trigger.conditions % "playerShortcutPressed")
+      foreach (playerShortcutPressed in trigger.conditions.getAllByName("playerShortcutPressed"))
         if (playerShortcutPressed?.control && isAllowedCondition(playerShortcutPressed)) {
           let id = playerShortcutPressed.control
           if (tutorialSkipControl?[id]() ?? false)
@@ -666,19 +664,19 @@ function getUnmappedControlsForTutorial(missionId, helpersMode) {
             shortcuts.append(alias)
         }
 
-      foreach (playerWhenOptions in trigger.conditions % "playerWhenOptions")
+      foreach (playerWhenOptions in trigger.conditions.getAllByName("playerWhenOptions"))
         if (playerWhenOptions?.currentView)
           conditionsList.append({ condition = "ONE", shortcuts = [ "ID_TOGGLE_VIEW" ] })
 
-      foreach (unitWhenInArea in trigger.conditions % "unitWhenInArea")
+      foreach (unitWhenInArea in trigger.conditions.getAllByName("unitWhenInArea"))
         if (unitWhenInArea?.target == "gears_area")
           conditionsList.append({ condition = "ONE", shortcuts = [ "ID_GEAR" ] })
 
-      foreach (unitWhenStatus in trigger.conditions % "unitWhenStatus")
+      foreach (unitWhenStatus in trigger.conditions.getAllByName("unitWhenStatus"))
         if (unitWhenStatus?.object_type == "isTargetedByPlayer")
           conditionsList.append({ condition = "ONE", shortcuts = [ "ID_LOCK_TARGET" ] })
 
-      foreach (playerWhenCameraState in trigger.conditions % "playerWhenCameraState")
+      foreach (playerWhenCameraState in trigger.conditions.getAllByName("playerWhenCameraState"))
         if (playerWhenCameraState?.state == "fov")
           conditionsList.append({ condition = "ONE", shortcuts = [ "ID_ZOOM_TOGGLE" ] })
     }

@@ -2,6 +2,7 @@ module human_voice_effect_common shared
 
 require ecs
 require ecs.safe
+require strings
 require soundEvent
 require sound_utils.modules.sound_player_common
 
@@ -36,6 +37,40 @@ def raise_human_voice_effect(name : string; var active_effects : Object&)
 
 def clear_human_voice_effect(name : string; var active_effects : Object&)
   set_human_voice_effect(name, false, active_effects)
+
+
+def get_voice_priority(desc : Object const?) : int
+  return desc?.priority ?? 0
+
+
+def private is_voice_listed(desc : Object const?; list : string; id : string; group : string) : bool
+  if desc == null || empty(id)
+    return false
+  let ids = (*desc)[list] ?as Object
+  return ids != null && (has(*ids, id) || (!empty(group) && has(*ids, group)))
+
+
+def voice_wins(desc : Object const?; id : string; other : Object const?; other_id : string; other_is_state : bool) : bool
+  let otherGroup = other_is_state ? "anyState" : "anyOneshot"
+  let descGroup = other_is_state ? "anyOneshot" : ""
+  if is_voice_listed(desc, "losesTo", other_id, otherGroup) || is_voice_listed(other, "winsOver", id, descGroup)
+    return false
+  if is_voice_listed(desc, "winsOver", other_id, otherGroup) || is_voice_listed(other, "losesTo", id, descGroup)
+    return true
+  return get_voice_priority(desc) > get_voice_priority(other)
+
+
+def can_start_oneshot_voice(phrase : string;
+                            desc : Object const?;
+                            descs : Object;
+                            state_id : string;
+                            cur_oneshot_id : string) : bool
+  if !empty(cur_oneshot_id)
+    if phrase == cur_oneshot_id
+      return false
+    if !voice_wins(desc, phrase, get_desc(descs, cur_oneshot_id), cur_oneshot_id, false)
+      return false
+  return empty(state_id) || voice_wins(desc, phrase, get_desc(descs, state_id), state_id, true)
 
 
 def get_voice_loc_path(human_voice_sound__path : Object&; locale : string) : Object const?

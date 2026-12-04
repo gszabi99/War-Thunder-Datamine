@@ -179,7 +179,7 @@
         "inertialNavigation": true,
         "afterLaunchSpeedUp": 200.0,
         "breakLockMaxTime": 10.0,
-        "guidanceAutopilot": {
+        "selfHomingAutopilot": {
           "loftEnabled": true,
           "loftElevation": 15.0,
           "loftTargetElevation": -7.5,
@@ -201,6 +201,7 @@
         },
         "radarSeeker": {
           "band": 8,
+          "semiActive": true,
           "groundClutter": false,
           "sideLobesAttenuation": -20.0,
           "multipathEffect": [
@@ -550,6 +551,9 @@
           "radius": 0.25,
           "offset": 0.9
         }
+      },
+      "shatterDamage": {
+        "breachConeAngle": 45.0
       },
       "armorpower": {
         "ArmorPower0m": [
@@ -1195,7 +1199,7 @@
           "inertialNavigation": true,
           "afterLaunchSpeedUp": 200.0,
           "breakLockMaxTime": 10.0,
-          "guidanceAutopilot": {
+          "selfHomingAutopilot": {
             "loftEnabled": true,
             "loftElevation": 15.0,
             "loftTargetElevation": -7.5,
@@ -1217,6 +1221,7 @@
           },
           "radarSeeker": {
             "band": 8,
+            "semiActive": true,
             "groundClutter": false,
             "sideLobesAttenuation": -20.0,
             "multipathEffect": [
@@ -1566,6 +1571,9 @@
             "radius": 0.25,
             "offset": 0.9
           }
+        },
+        "shatterDamage": {
+          "breachConeAngle": 45.0
         },
         "armorpower": {
           "ArmorPower0m": [

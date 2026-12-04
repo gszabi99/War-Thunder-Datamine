@@ -117,7 +117,7 @@ function mkPresetLine(text, fractionalSlot) {
 }
 
 let selectionFrame = {
-  size = const [flex(), lineHeight]
+  size = const [FLEX, lineHeight]
   rendObj = ROBJ_BOX
   borderWidth = hdpxi(1)
   borderColor = infantryHudActiveColor

@@ -1,12 +1,17 @@
 import "%rGui/style/teamColors.nut" as teamColors
 import "console" as console
+import "%appGlobals/style/cssColors.nut" as cssColors
+from "%sqstd/string.nut" import utf8ToUpper
 from "%rGui/hud/scoreboard/missionModeState.nut" import TOTAL_DOMINATION_START_ANIM_ID, TOTAL_DOMINATION_MULT_ANIM_ID
 from "%rGui/missionState.nut" import totalDomTeam, totalDomMult, totalDomEnabled
 from "dagor.workcycle" import deferOnce
 from "dagor.time" import get_time_msec
-from "math" import pow
+from "math" import fabs, pow
 from "%rGui/hud/scoreboard/capZonePulse.nut" import mkCapZonePulse, mkCapZoneWave
+from "%rGui/hud/capZones/capZonesState.nut" import scoreCountByTeam
 from "%rGui/globals/ui_library.nut" import *
+from "%globalScripts/mpTeamConsts.nut" import MP_TEAM_A, MP_TEAM_B
+
 
 let { ticketHudBlurPanel } = require("%rGui/components/blurPanel.nut")
 
@@ -15,11 +20,16 @@ const darkColor = 0X98000000
 
 const pointBaseSize = hdpxi(22)
 const pointInZoneSize = hdpxi(40)
+const cpSectorSize = hdpxi(40)
+const zoneOffset = hdpxi(7)
 const superiorityIconSize = hdpxi(10)
-let progressLineSize = [hdpxi(200), hdpxi(10)]
 const progressGap = hdpxi(5)
+
 let zoneSymbols = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"]
 let totalDomMultIconSize = [hdpxi(16), hdpxi(10)]
+let progressLineSize = [hdpxi(200), hdpxi(10)]
+let strongholdSize = [hdpxi(90), hdpxi(40)]
+
 
 const TOTAL_DOM_MULT_FADE_DUR = 0.4
 const TOTAL_DOM_MULT_CYCLES = 2
@@ -40,19 +50,27 @@ let mkSuperiorityIcon = @(color) {
 }
 
 
-let inZoneFrame = {
-  size = FLEX
+let mkInZoneElem = @(command, hplace, vplace) {
+  size = const [zoneOffset, zoneOffset]
   rendObj = ROBJ_VECTOR_CANVAS
-  commands = [
-    [VECTOR_POLY,  5,  5, 20,  5,  5, 20],
-    [VECTOR_POLY, 95,  5, 80,  5, 95, 20],
-    [VECTOR_POLY,  5, 95, 20, 95,  5, 80],
-    [VECTOR_POLY, 95, 95, 80, 95, 95, 80],
-  ]
   lineWidth = hdpx(1)
   color = neutralColor
   fillColor = neutralColor
+  hplace
+  vplace
+  commands = [command]
 }
+
+let inZoneFrame = {
+  size = FLEX
+  children = [
+    mkInZoneElem([VECTOR_POLY,  20,  20, 80,  20,  20, 80], ALIGN_LEFT, ALIGN_TOP)
+    mkInZoneElem([VECTOR_POLY,  80,  20, 80,  80,  20, 20], ALIGN_RIGHT, ALIGN_TOP)
+    mkInZoneElem([VECTOR_POLY,  20,  80, 80,  80,  20, 20], ALIGN_LEFT, ALIGN_BOTTOM)
+    mkInZoneElem([VECTOR_POLY,  80,  80, 80,  20,  20, 80], ALIGN_RIGHT, ALIGN_BOTTOM)
+  ]
+}
+
 
 let mkProgressDecor = @(isAlly) {
   size = FLEX
@@ -423,6 +441,189 @@ function mkTeamProgress(isAlly, ticketsW, maxTicketsW, reflectionAnimTrigger) {
   }
 }
 
+
+function mkCapZoneSectorProg(capZone, tColors) {
+  let { teamScoreBlueColor, teamScoreRedColor } = tColors
+  let { captureProgress, isMyTeamCapture } = capZone
+  return {
+    size = cpSectorSize
+    hplace = ALIGN_CENTER
+    vplace = ALIGN_CENTER
+    rendObj = ROBJ_PROGRESS_CIRCULAR
+    image = Picture($"ui/gameuiskin#gnd_wheeled_radar_target.svg:{cpSectorSize}:{cpSectorSize}:P")
+    fValue = captureProgress
+    fgColor = isMyTeamCapture ? teamScoreBlueColor : teamScoreRedColor
+    bgColor = neutralColor
+  }
+}
+
+
+function mkStrongholdProg(capZone, tColors) {
+  let { teamScoreBlueColor, teamScoreRedColor } = tColors
+  let { captureProgress, isMyTeamCapture } = capZone
+  return {
+    size = strongholdSize
+    children = {
+      size = FLEX
+      margin = zoneOffset
+      children = [
+        {
+          size = FLEX
+          rendObj = ROBJ_BOX
+          fillColor = neutralColor
+          borderRadius = hdpx(2)
+        }
+        {
+          size = [pw(fabs(captureProgress) * 100), FLEX]
+          rendObj = ROBJ_BOX
+          fillColor = isMyTeamCapture ? teamScoreBlueColor : teamScoreRedColor
+          borderRadius = hdpx(2)
+        }
+      ]
+    }
+  }
+}
+
+
+let mkMarkerText = @(text) {
+  rendObj = ROBJ_TEXT
+  hplace = ALIGN_CENTER
+  font = Fonts.tiny_text_hud
+  color = cssColors.black
+  text
+  fontFxColor = cssColors.mainTitleTextColor
+  fontFxFactor = const min(64, hdpx(64))
+  fontFx = FFT_GLOW
+}
+
+
+function mkCapZoneSectorText(capZone) {
+  let { iconIdx = -1, zoneName } = capZone
+  let zSymbol = utf8ToUpper(zoneSymbols?[iconIdx] ?? zoneSymbols[zoneSymbols.len() - 1])
+  return mkMarkerText($"{zSymbol}{zoneName}")
+}
+
+
+let mkStrongholdText = @(capZone) mkMarkerText(capZone.strongpointName)
+
+
+let CAPZONE_CAPTURE_PULSE_TRIGGER = "capzone_capture_pulse"
+
+
+let capZonePulseAnim = [
+  { prop = AnimProp.scale, from = [1.0, 1.0], to = [1.2, 1.2], duration = 0.2,
+    play = false, easing = CosineFull, trigger = CAPZONE_CAPTURE_PULSE_TRIGGER }
+  { prop = AnimProp.scale, from = [1.2, 1.2], to = [1.0, 1.0], duration = 0.2,
+    play = false, easing = CosineFull, trigger = CAPZONE_CAPTURE_PULSE_TRIGGER, delay = 0.2 }
+]
+
+
+const CAPZONE_SCORE_PULSE_TRIGGER = "capzone_score_pulse"
+
+let mkScorePulseTrigger = @(team) $"{CAPZONE_SCORE_PULSE_TRIGGER}_{team}"
+
+let mkCapZoneScorePulseAnim = @(team) [
+  { prop = AnimProp.scale, from = [1.0, 1.0], to = [1.2, 1.2], duration = 0.2,
+    play = false, easing = CosineFull, trigger = mkScorePulseTrigger(team) }
+  { prop = AnimProp.scale, from = [1.2, 1.2], to = [1.0, 1.0], duration = 0.2,
+    play = false, easing = CosineFull, trigger = mkScorePulseTrigger(team), delay = 0.2 }
+]
+
+let scorePulseAnims = {
+  [MP_TEAM_A] = mkCapZoneScorePulseAnim(MP_TEAM_A),
+  [MP_TEAM_B] = mkCapZoneScorePulseAnim(MP_TEAM_B)
+}
+
+
+let mkConfrontationCapPoint = @(captureZoneW, localTeamW)
+  function() {
+    let capZone = captureZoneW.get()
+    if (capZone == null)
+      return { watch = captureZoneW }
+
+    let { strongpointIdx = -1 } = capZone
+    let teamColorsVal = teamColors.get()
+    let isStronghold = strongpointIdx >= 0
+
+    let czProgressElem = isStronghold
+      ? mkStrongholdProg(capZone, teamColorsVal)
+      : mkCapZoneSectorProg(capZone, teamColorsVal)
+
+    let czTextElem = isStronghold
+      ? mkStrongholdText(capZone)
+      : mkCapZoneSectorText(capZone)
+
+    return {
+      watch = [captureZoneW, localTeamW, teamColors]
+      flow = FLOW_VERTICAL
+      hplace = ALIGN_CENTER
+      gap = hdpxi(2)
+      children = [
+        {
+          size = isStronghold ? strongholdSize : cpSectorSize
+          halign = ALIGN_CENTER
+          valign = ALIGN_CENTER
+          transform = {}
+          animations = capZonePulseAnim
+          children = [
+            czProgressElem
+            czTextElem
+            inZoneFrame
+          ]
+        }
+        mkCapZoneSuperiority(capZone, localTeamW.get(), teamColorsVal)
+      ]
+    }
+  }
+
+
+
+
+
+
+local lastPulseScores = scoreCountByTeam.get()
+scoreCountByTeam.subscribe(function(scoreByTeamVal) {
+  let isScoreChanged = @(team) (lastPulseScores?[team] ?? scoreByTeamVal[team]) != scoreByTeamVal[team]
+  let changedTeams = [MP_TEAM_A, MP_TEAM_B].filter(isScoreChanged)
+  lastPulseScores = scoreByTeamVal
+  if (changedTeams.len() > 0)
+    deferOnce(@() changedTeams.each(@(team) anim_start(mkScorePulseTrigger(team))))
+})
+
+let mkTeamScoreRhombus = @(team, score, color) {
+  key = team
+  size = cpSectorSize
+  valign = ALIGN_CENTER
+  rendObj = ROBJ_IMAGE
+  image = Picture($"ui/gameuiskin#basezone_small_rhombus.svg:{cpSectorSize}:{cpSectorSize}:P")
+  color
+  transform = {}
+  animations = scorePulseAnims[team]
+  children = mkMarkerText(score)
+}
+
+let mkConfrontationScore = @(scoreByTeam, localTeamW)
+  function() {
+    let localTeamVal = localTeamW.get()
+    let allyTeam = localTeamVal == MP_TEAM_B ? MP_TEAM_B : MP_TEAM_A
+    let enemyTeam = allyTeam == MP_TEAM_A ? MP_TEAM_B : MP_TEAM_A
+    let scoreByTeamVal = scoreByTeam.get()
+    let { teamScoreBlueColor, teamScoreRedColor } = teamColors.get()
+
+    return {
+      watch = [scoreByTeam, localTeamW, teamColors]
+      flow = FLOW_HORIZONTAL
+      gap = progressGap
+      vplace = ALIGN_BOTTOM
+      children = [
+        mkTeamScoreRhombus(allyTeam, scoreByTeamVal[allyTeam], teamScoreBlueColor)
+        mkTeamScoreRhombus(enemyTeam, scoreByTeamVal[enemyTeam], teamScoreRedColor)
+      ]
+    }
+  }
+
+
+
 local totalDomSaved = null
 console.register_command(function(mult = 7, team = 2, enable = 1) {
   if (enable == 0) {
@@ -445,7 +646,11 @@ console.register_command(function(mult = 7, team = 2, enable = 1) {
   totalDomMult.set(clamp(mult, 1, 10))
 }, "debug.total_dom.show_arrows")
 
+
 return freeze({
   mkTeamCapPoint
   mkTeamProgress
+  mkConfrontationCapPoint
+  mkConfrontationScore
+  CAPZONE_CAPTURE_PULSE_TRIGGER
 })

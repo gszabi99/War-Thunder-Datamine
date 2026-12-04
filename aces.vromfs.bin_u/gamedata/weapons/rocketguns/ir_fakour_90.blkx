@@ -95,7 +95,7 @@
       },
       "radarSeeker": {
         "band": 8,
-        "active": true,
+        "semiActive": false,
         "angleGateRate": 30.0,
         "prolongationTimeMax": 1.0,
         "multipathEffect": [
@@ -144,7 +144,7 @@
           "signalWidthMin": 5.0
         }
       },
-      "guidanceAutopilot": {
+      "selfHomingAutopilot": {
         "loftEnabled": true,
         "loftElevation": 15.0,
         "loftTargetElevation": -7.5,
@@ -380,6 +380,9 @@
         "radius": 0.25,
         "offset": 0.9
       }
+    },
+    "shatterDamage": {
+      "breachConeAngle": 45.0
     },
     "armorpower": {
       "ArmorPower0m": [

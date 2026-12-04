@@ -25,7 +25,7 @@ function fieldEditText(desc) {
   function frame() {
     let frameColor = (stateFlags.get() & S_KB_FOCUS) ? colors.FrameActive : colors.FrameDefault
     return {
-      rendObj = ROBJ_FRAME group=group size = [flex(), gridHeight] color = frameColor watch = stateFlags
+      rendObj = ROBJ_FRAME group=group size = [FLEX, gridHeight] color = frameColor watch = stateFlags
       onElemState = @(sf) stateFlags.set(sf)
     }
   }

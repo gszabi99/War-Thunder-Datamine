@@ -57,6 +57,10 @@ def load
   ok = load_optional_folder("%appGame/infantry/es/sound_net") && ok
   ok = load_optional_folder("%appGame/infantry/ai") && ok
 
+  
+  if ecs_has_tag("dedicated") || is_in_aot()
+    ok = load_folder("%dedScripts/es") && ok
+
   if (typeinfo builtin_module_exists(DagorImgui) && typeinfo builtin_module_exists(DagorEditor)) || is_in_aot()
     ok = load_optional_folder("%gameDev/game/es/imgui/daEditor") && ok
 

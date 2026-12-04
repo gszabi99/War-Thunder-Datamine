@@ -31,7 +31,7 @@ def writeStandaloneContextMethods(var prog : ProgramPtr; var logs : StringBuilde
             write(logs, "    ");
         }
         write(logs, "auto {prefix}{c_ident(standalone_function_name(fn))} ( ");
-        var vars : array<string>
+        var inscope vars : array<string>
         vars |> reserve(length(fn.arguments))
         for (variable in fn.arguments) {
             let type_str = build_string() $(var wr) {
@@ -53,7 +53,8 @@ def writeStandaloneContextMethods(var prog : ProgramPtr; var logs : StringBuilde
                                         |> map(@(v : VariablePtr) { return coll.getVarName(v); })
                                         |> join(", "))
             let maybe_comma = !empty(args_str) ? ", " : "";
-            write(logs, " \{\n    return {aotFuncName(fn)}(this{maybe_comma}{args_str});\n\}\n\n");
+            let aot_name = aotFuncName(prog, fn)
+            write(logs, " \{\n    return {aot_name}(this{maybe_comma}{args_str});\n\}\n\n");
         }
     }
 }
@@ -77,7 +78,7 @@ def collectInitFunctionAotNames(program : ProgramPtr; var context : Context) : a
             if (pfun.flags.noAot) {
                 macro_error(program, pfun.at, "standalone AOT cannot run [init] function: {pfun.name} is [no_aot]")
             } else {
-                mnhToAotName[pfun.getMangledNameHash] = aotFuncName(pfun)
+                mnhToAotName[pfun.getMangledNameHash] = aotFuncName(program, pfun)
             }
         });
     });
@@ -113,16 +114,47 @@ def private usedGlobals(var program : ProgramPtr) : array<Variable?> {
 }
 
 
-def private standaloneCollects(program : ProgramPtr) : bool {
-    return program._options |> find_arg("gc") ?as tBool ?? false
+def private standaloneCollects(program : ProgramPtr) : bool =>
+    program._options |> find_arg("gc") ?as tBool ?? false
+
+
+
+
+def private writeShutdownFunctions(usedFunctions : array<Function?>;
+                                   var tw : StringBuilderWriter) {
+    var ids <- [for (i, fn in count(), usedFunctions); i;
+        where fn.flags.shutdown && !fn.moreFlags.lateShutdown]
+    ids |> push_from([for (i, fn in count(), usedFunctions); i;
+        where fn.flags.shutdown && fn.moreFlags.lateShutdown])
+    return if (empty(ids))
+    let n = length(ids)
+    let list = join([for (i in ids); "{i}"], ", ")
+    write(tw, "    static const int __shutdown_functions[] = \{{list}\};\n")
+    write(tw, "    context.totalShutdownFunctions = {n};\n")
+    write(tw, "    context.shutdownFunctions = (SimFunction **) "
+        + "context.code->allocate(uint32_t({n} * sizeof(SimFunction *)));\n")
+    write(tw, "    for ( int i=0; i!={n}; ++i ) "
+        + "context.shutdownFunctions[i] = &context.functions[__shutdown_functions[i]];\n")
 }
 
+def private persistentHeap(program : ProgramPtr) : bool =>
+    program._options |> find_arg("persistent_heap") ?as tBool ?? program.policies.persistent_heap
 
 
 
-def private makeGlobalVarInfos(program : ProgramPtr; var helper : AotDebugInfoHelper?; globals : array<Variable?>) : array<tuple<index : int; info : VarInfo?>> {
-    return <- [for (pvar in globals); (index = variable_index(program, pvar), info = helper.helper |> make_variable_debug_info(pvar))]
-}
+def private keepGlobalRtti(program : ProgramPtr; pvar : Variable?; fullRtti : bool) : bool =>
+    fullRtti || (persistentHeap(program) && pvar._type.gcFlags != 0)
+
+
+
+
+def private makeGlobalVarInfos(program : ProgramPtr; var helper : AotDebugInfoHelper?;
+                               globals : array<Variable?>; fullRtti : bool
+                               ) : array<tuple<index : int; info : VarInfo?>> =>
+    <- [for (pvar in globals);
+        (index = variable_index(program, pvar),
+         info = helper.helper |> make_variable_debug_info(pvar));
+        where keepGlobalRtti(program, pvar, fullRtti)]
 
 def private writeGlobalVarInfos(var helper : AotDebugInfoHelper?; infos : array<tuple<index : int; info : VarInfo?>>; var tw : StringBuilderWriter) {
     for (entry in infos) {
@@ -206,11 +238,12 @@ def writeStandaloneCtor(cfg : StandaloneContextCfg; initFunctions : string; var 
     let stack_size = stack_base + int(program.globalInitStackSize)
     let usedFunctions <- collectProgramUsedFunctions(program, true, false)
     let usedFunctionCount = length(usedFunctions)
+    let fullRtti = need_rtti(get_ptr(program))
     write(tw, "{cfg.class_name}::{cfg.class_name}() : Context({stack_size}/*stack*/) \{\n");
     write(tw, "    auto & context = *this;\n");
     write(tw, "    CodeOfPolicies policies;");
     write(tw, "    policies.debugger = {program.policies.debugger} /*policies.debugger*/;\n");
-    write(tw, "    policies.persistent_heap = {program._options |> find_arg("persistent_heap") ?as tBool ?? program.policies.persistent_heap};\n");
+    write(tw, "    policies.persistent_heap = {persistentHeap(program)};\n");
     let heap_hint = uint(program._options |> find_arg("heap_size_hint") ?as tInt ?? int(program.policies.heap_size_hint))
     let string_heap_hint = uint(program._options |> find_arg("string_heap_size_hint") ?as tInt ?? int(program.policies.string_heap_size_hint))
     write(tw, "    policies.heap_size_hint = {heap_hint:d};\n");
@@ -227,7 +260,9 @@ def writeStandaloneCtor(cfg : StandaloneContextCfg; initFunctions : string; var 
         let vindex = variable_index(program, pvar)
         write(tw, "    InitGlobalVar(context, &context.globalVariables[{vindex}/*pvar->index*/], GlobalVarInfo(\"")
         write(tw, "{pvar.name}\", \"{pvar |> get_mangled_name()}\", {pvar._type.sizeOf}, {pvar.flags.global_shared}));\n");
-        write(tw, "    context.globalVariables[{vindex}].debugInfo = &__gvar_info_{vindex};\n");
+        if (keepGlobalRtti(program, pvar, fullRtti)) {
+            write(tw, "    context.globalVariables[{vindex}].debugInfo = &__gvar_info_{vindex};\n");
+        }
     }
     write(tw, "     // end totalVariables\n\n");
     write(tw, "    context.allocateGlobalsAndShared();\n");
@@ -260,6 +295,7 @@ def writeStandaloneCtor(cfg : StandaloneContextCfg; initFunctions : string; var 
         write(tw, "        id_to_funcs.emplace_back(func_info.aotHash, &context.functions[index]);\n");
         write(tw, "        anyPInvoke |= func_info.pinvoke;\n");
         write(tw, "    \}\n");
+        writeShutdownFunctions(usedFunctions, tw)
     }
 
     writeVariableLookup(program, tw, lookupVariableTable)
@@ -303,15 +339,15 @@ class StandaloneContextGen : CppAot {
         emittedForeignHashes <- {for (fn in foreign); fn.getMangledNameHash}
         prologue = program._options |> find_arg("aot_prologue") ?as tBool ?? false;
         solidContext = program.policies.solid_context || (program._options |> find_arg("solid_context") ?as tBool ?? false);
+        fixedGlobalOffsets = solidContext;
         helper.cross_platform = cp;
     }
 
     used_functions : table<string>;
     emittedForeignHashes : table<uint64>;
 
-    def override emitsForeignBody(func : Function?) : bool {
-        return emittedForeignHashes |> key_exists(func.getMangledNameHash);
-    }
+    def override emitsForeignBody(func : Function?) : bool =>
+        emittedForeignHashes |> key_exists(func.getMangledNameHash)
 
     def override preVisitGlobalLet(prog : ProgramPtr) {
         CppAot`preVisitGlobalLet(self, prog);
@@ -342,9 +378,9 @@ class StandaloneContextGen : CppAot {
         var inline_fns : array<string>
         inline_fns |> reserve(length(fnn))
         for (pfun in fnn) {
-            let name = aotFuncName(pfun)
+            let name = aotFuncName(prog, pfun)
             if (used_functions |> key_exists(name)) continue
-            inline_fns.push(describeCppFunc(pfun, collector, cross_platform, true, true));
+            inline_fns.push(describeCppFunc(prog, pfun, collector, cross_platform, true, true));
             used_functions.insert(name);
         }
         let sep = ";\n";
@@ -391,12 +427,12 @@ def writeRegistration(var source : StringBuilderWriter;
     write(source, "\} // namespace {cfg.context_name}\n");
 }
 
-def GetFunctionInfo(pfun : Function?; index : int; info : string) {
+def GetFunctionInfo(program : ProgramPtr; pfun : Function?; index : int; info : string) {
     return build_string() $(tw) {
         let args = ["\"{pfun.name}\"",
                     "\"{pfun |> get_mangled_name()}\"",
                     "0x{pfun.getMangledNameHash:x}",
-                    "0x{pfun.aotHash:x}",
+                    "0x{get_function_aot_hash(program, pfun):x}",
                     "{pfun.totalStackSize:d}",
                     "{pfun.flags.unsafeOperation}",
                     "{pfun.flags.fastCall}",
@@ -404,15 +440,16 @@ def GetFunctionInfo(pfun : Function?; index : int; info : string) {
                     "{pfun._module.moduleFlags.promoted}",
                     "{pfun.result.isRefType && !pfun.result.flags.ref}",
                     "{pfun.moreFlags.pinvoke}"]
-        write(tw, "        \{{index}, FunctionInfo({args|>join(", ")}), &{info}\},\n");
+        write(tw, "        \{{index}, FunctionInfo({args|>join(", ")}), {info}\},\n");
     }
 }
 
-def addFunctionInfo(fnn : array<Function?>; var helper : AotDebugInfoHelper?) {
+def addFunctionInfo(program : ProgramPtr; fnn : array<Function?>;
+                    var helper : AotDebugInfoHelper?; fullRtti : bool) {
     var lookupFunctionTable : array<tuple<Function?, FuncInfo?>>
     lookupFunctionTable |> reserve(length(fnn))
     for (pfun in fnn) {
-        let info = helper.helper |> make_function_debug_info(pfun);
+        let info = fullRtti ? helper.helper |> make_function_debug_info(pfun) : null
         lookupFunctionTable.push((pfun, info));
     }
 
@@ -421,7 +458,8 @@ def addFunctionInfo(fnn : array<Function?>; var helper : AotDebugInfoHelper?) {
     return build_string() $(tw) {
         var index = 0
         for ((fun_info, info) in lookupFunctionTable) {
-            write(tw, GetFunctionInfo(fun_info, index, funcInfoName(info)));
+            let info_ref = info != null ? "&{funcInfoName(info)}" : "nullptr"
+            write(tw, GetFunctionInfo(program, fun_info, index, info_ref));
             index++
         }
     }
@@ -453,18 +491,20 @@ def genStandaloneSrc(var program : ProgramPtr;
                 
                 var emitted : table<string>
                 for (pfun in collectProgramUsedFunctions(program, false, false)) {
-                    emitted |> insert(aotFuncName(pfun))
+                    emitted |> insert(aotFuncName(program, pfun))
                 }
                 for (fn in foreign) {
-                    let name = aotFuncName(fn)
+                    let name = aotFuncName(program, fn)
                     if (emitted |> key_exists(name)) continue
                     emitted |> insert(name)
                     visit(fn, adapter)
                 }
             }
 
-            initFunctions = addFunctionInfo(collectProgramUsedFunctions(program, true, false), gen.helper);
-            let globalInfos <- makeGlobalVarInfos(program, gen.helper, globals)
+            let used = collectProgramUsedFunctions(program, true, false)
+            let fullRtti = need_rtti(get_ptr(program))
+            initFunctions = addFunctionInfo(program, used, gen.helper, fullRtti);
+            let globalInfos <- makeGlobalVarInfos(program, gen.helper, globals, fullRtti)
             type_defs += gen.declarations;
             gen.declarations = "";
             write(tw, gen.str());
@@ -549,7 +589,7 @@ def private checkAllUsedFunctionsCanAot(program : ProgramPtr) {
     });
 }
 
-def private prepareProgramForEmission(var program : ProgramPtr; context : Context) : BlockVariableCollector? {
+def private prepareProgramForEmission(var program : ProgramPtr) : BlockVariableCollector? {
     var noAotMarker = new NoAotMarker();
     var unmarked <- foreignUsedFunctions(program, true)
     make_visitor(*noAotMarker) $(adapter_no_aot) {
@@ -569,8 +609,6 @@ def private prepareProgramForEmission(var program : ProgramPtr; context : Contex
             visit(fn, adapter_p)
         }
     }
-
-    setAotHashes(program, context);
 
     var flags = new SetPrinterFlags();
     make_visitor(*flags) $(flags_adapter) {
@@ -619,7 +657,7 @@ def private writeCApiBodies(var writer : StringBuilderWriter; var exports : arra
     for (e in exports) {
         var fn = e.fn
         write(writer, "{c_declaration(e, names)} \{\n")
-        var args : array<string>
+        var inscope args : array<string>
         args |> reserve(length(e.params) + 1)
         for (p, variable in e.params, fn.arguments) {
             let cpp = describeCppType(variable._type, DescribeConfig(skip_ref = true, cross_platform = cfg.cross_platform))
@@ -712,7 +750,7 @@ def public runStandaloneVisitor(var program : ProgramPtr, modules : array<string
         return writeStandaloneSkipStub(program, cfg, no_aot)
     }
 
-    var coll = prepareProgramForEmission(program, context)
+    var coll = prepareProgramForEmission(program)
     let globals <- usedGlobals(program)
 
     let mod = program.getThisModule;
@@ -792,9 +830,8 @@ def public standalone_aot(input, output_dir, bindings_path, bindings_library : s
 }
 
 [export, unused_argument(paranoid_validation)]
-def public standalone_aot(input : string; output_dir : string; cross_platform : bool, paranoid_validation : bool; cop : CodeOfPolicies; before_emit : block<(var program : ProgramPtr) : void>) {
-    return standalone_aot(input, output_dir, "", "", cross_platform, paranoid_validation, cop, before_emit)
-}
+def public standalone_aot(input : string; output_dir : string; cross_platform : bool, paranoid_validation : bool; cop : CodeOfPolicies; before_emit : block<(var program : ProgramPtr) : void>) =>
+    standalone_aot(input, output_dir, "", "", cross_platform, paranoid_validation, cop, before_emit)
 
 
 [export, unused_argument(paranoid_validation)]

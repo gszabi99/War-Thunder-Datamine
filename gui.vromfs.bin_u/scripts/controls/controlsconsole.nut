@@ -1,120 +1,76 @@
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/genericOptions.nut" import GenericOptionsModal
-from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
+from "%scripts/options/dargOptionsModal.nut" import DargOptionsModal
+from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/options/optionsExt.nut" import set_option, create_options_container, get_option
-from "%scripts/options/optionsExtNames.nut" import USEROPT_INVERTY, USEROPT_INVERTY_TANK, USEROPT_INVERTY_HUMAN, USEROPT_INVERTCAMERAY, USEROPT_MOUSE_AIM_SENSE, USEROPT_ZOOM_SENSE, USEROPT_GUNNER_INVERTY
-  , USEROPT_GUNNER_VIEW_SENSE, USEROPT_HEADTRACK_ENABLE, USEROPT_HEADTRACK_SCALE_X, USEROPT_HEADTRACK_SCALE_Y
-from "%scripts/controls/startControls.nut" import switchControlsMode
-from "%scripts/help/helpWnd.nut" import gui_modal_help
 from "%scripts/controls/controlsUtils.nut" import gui_modal_controlsWizard
-from "%sqstd/platform.nut" import is_xbox
-from "mission" import get_game_mode
-from "%scripts/dagui_natives.nut" import ps4_headtrack_get_enable, ps4_headtrack_calibrate, ps4_headtrack_is_attached, ps4_headtrack_is_active
-from "%globalScripts/gameModeNativeConsts.nut" import *
+from "dagor.workcycle" import setInterval, clearTimer
+from "%scripts/dagui_natives.nut" import ps4_headtrack_is_active
+from "%appGlobals/controls/controlsConsoleState.nut" import controlsConsoleScreenModel, setControlsConsoleField,
+  resetControlsConsoleScreen
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/controls/controlsConsoleLogic.nut" import getControlsConsoleOptions, openControlsConsoleHelp,
+  checkHeadtrackRows, changeHeadtrackEnable, switchToAdvancedControls, updateControlsConsoleButtons,
+  checkHeadtrackActive, calibrateHeadtrack
 from "%scripts/dagui_library.nut" import *
-from "%scripts/controls/controlsConsts.nut" import HELP_CONTENT_SET
 
-register_gui_handler("ControlsConsole", class (GenericOptionsModal) {
+const HEADTRACK_CHECK_SEC = 1.0
+let buttonCalls = freeze({
+  btn_back = @(h) h.goBack()
+  btn_apply = @(h) h.onApply(null)
+  btn_switchMode = @(h) h.onSwitchModeButton()
+  btn_controlsHelp = @(h) h.onControlsHelp()
+  btn_calibrate = @(h) h.onCalibrate()
+  btn_controlsWizard = @(_) gui_modal_controlsWizard()
+})
+
+
+let ControlsConsole = class (DargOptionsModal) {
   wndType = handlerType.BASE
-  sceneBlkName = "%gui/controlsConsole.blk"
+  sceneBlkName = "%gui/options/optionsDargShell.blk"
   sceneNavBlkName = null
+  screenModel = controlsConsoleScreenModel
+  
+  needVoiceChat = false
 
   changeControlsMode = false
   options = null
   lastHeadtrackActive = false
+  checkHeadtrack = null
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "controlsConsole" }]
 
   function initScreen() {
     setBreadcrumbGoBackParams(this)
-    this.options = [
-      [USEROPT_INVERTY, "spinner"],
-      [USEROPT_INVERTY_TANK, "spinner"],
-      [USEROPT_INVERTY_HUMAN, "spinner"],
-      [USEROPT_INVERTCAMERAY, "spinner"],
-      [USEROPT_MOUSE_AIM_SENSE, "slider"],
-      [USEROPT_ZOOM_SENSE, "slider"],
-      [USEROPT_GUNNER_INVERTY, "spinner"],
-      [USEROPT_GUNNER_VIEW_SENSE, "slider"],
-      [USEROPT_HEADTRACK_ENABLE, "spinner", ps4_headtrack_is_attached()],
-      [USEROPT_HEADTRACK_SCALE_X, "slider", ps4_headtrack_is_attached()],
-      [USEROPT_HEADTRACK_SCALE_Y, "slider", ps4_headtrack_is_attached()]
-    ]
+    resetControlsConsoleScreen()
+    setControlsConsoleField("backSceneName", getBackSceneName())
+    this.options = getControlsConsoleOptions()
+    this.publishOptions(this.options)
 
-    let guiScene = get_gui_scene()
-    let container = create_options_container("controls", this.options, true)
-    guiScene.replaceContentFromText(this.scene.findObject("optionslist"), container.tbl, container.tbl.len(), this)
-    this.optionsContainers = [container.descr]
-
-    this.checkHeadtrackRows()
+    checkHeadtrackRows(this)
     this.updateButtons()
 
     this.lastHeadtrackActive = ps4_headtrack_is_active()
-    this.scene.findObject("controls_update").setUserData(this)
+    this.checkHeadtrack = this.onUpdate.bindenv(this)
+    setInterval(HEADTRACK_CHECK_SEC, this.checkHeadtrack)
   }
 
-  function onControlsWizard() {
-    gui_modal_controlsWizard()
+  function onDestroy() {
+    clearTimer(this.checkHeadtrack)
   }
 
-  function onControlsHelp() {
-    this.applyFunc = function(optionsHandler) {
-      gui_modal_help(false, HELP_CONTENT_SET.CONTROLS)
-      optionsHandler.applyFunc = null
-    }
-    this.applyOptions()
-  }
+  onControlsHelp = @() openControlsConsoleHelp(this)
+  onHeadtrackEnableChange = @(obj) changeHeadtrackEnable(this, obj)
+  onSwitchModeButton = @() switchToAdvancedControls(this)
+  updateButtons = @() updateControlsConsoleButtons(this)
+  onUpdate = @() checkHeadtrackActive(this)
+  onCalibrate = @() calibrateHeadtrack(this)
+}
+register_gui_handler("ControlsConsole", ControlsConsole)
 
-  function onHeadtrackEnableChange(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
-      return
+let controlsConsoleActions = {
+  changeValue = @(h, p) h.setControlValue(p.id, p.value)
+  button = @(h, p) buttonCalls?[p.id](h)
+}.map(whenNoModals)
+subscribeScreenActions("controlsConsole.action", ControlsConsole, controlsConsoleActions)
 
-    set_option(option.type, obj.getValue(), option)
-    this.checkHeadtrackRows()
-  }
-
-  function checkHeadtrackRows() {
-    let show = ps4_headtrack_is_attached() && ps4_headtrack_get_enable()
-    foreach (o in [USEROPT_HEADTRACK_SCALE_X, USEROPT_HEADTRACK_SCALE_Y])
-      this.showOptionRow(get_option(o), show)
-    showObjById("btn_calibrate", show, this.scene)
-  }
-
-  function onSwitchModeButton() {
-    this.changeControlsMode = true
-    this.backSceneParams = { eventbusName = "gui_start_advanced_controls" }
-    switchControlsMode(false)
-    this.goBack()
-  }
-
-  function updateButtons() {
-    showObjById("btn_switchMode", true, this.scene)
-    showObjById("btn_controlsWizard", hasFeature("ControlsPresets") && get_game_mode() != GM_TRAINING && !is_xbox, this.scene)
-    showObjById("btn_controlsHelp", hasFeature("ControlsHelp"), this.scene)
-    let btnObj = this.scene.findObject("btn_calibrate")
-    if (checkObj(btnObj))
-      btnObj.inactiveColor = ps4_headtrack_is_active() ? "no" : "yes"
-  }
-
-  function onUpdate(_obj, _dt) {
-    if (this.lastHeadtrackActive == ps4_headtrack_is_active())
-      return
-
-    this.lastHeadtrackActive = ps4_headtrack_is_active()
-    this.updateButtons()
-  }
-
-  function onCalibrate() {
-    if (!ps4_headtrack_is_attached())
-      return
-
-    if (!ps4_headtrack_is_active()) {
-      this.msgBox("not_available", loc("options/headtrack_camera_not_work"), [["ok", function() {} ]], "ok", { cancel_fn = function() {} })
-      return
-    }
-
-    this.msgBox("calibrate", loc("msg/headtrack_calibrate"),
-      [["ok", function() { ps4_headtrack_calibrate() } ]],
-      "ok", { cancel_fn = function() {} })
-  }
-})
+return freeze({ controlsConsoleActions })

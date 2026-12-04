@@ -27,7 +27,7 @@ from "%sqstd/platform.nut" import is_win64, is_windows, is_linux, isPC, platform
 from "%sqstd/globalState.nut" import hardPersistWatched
 from "gameplayBinding" import isInFlight, isInHangar
 from "%scripts/dagui_library.nut" import *
-from "%scripts/dagui_natives.nut" import is_hdr_available, is_perf_metrics_available, is_low_latency_available, has_ray_query
+from "%scripts/dagui_natives.nut" import is_hdr_available, is_perf_metrics_available, is_low_latency_available, has_ray_query, is_direct_decals_available
 from "app" import is_dev_version, get_config_name
 from "%scripts/utils_sa.nut" import findNearest
 from "%globalScripts/unitTypeConsts.nut" import *
@@ -197,6 +197,7 @@ local mUiStruct = [
       "localTone"
       "lensDistortions"
       "crashDeformEnabled"
+      "cameraInCamera"
     ]
   }
   {
@@ -437,6 +438,9 @@ function validateGuiValue(id, value) {
       logError("sysopt.validateGuiValue()", $"Can't set '{id}'='{value}', value is out of range.")
       return (value < desc.min) ? desc.min : desc.max
     }
+    let maxAvailable = desc?.getMaxAvailable()
+    if (maxAvailable != null && value > maxAvailable)
+      return maxAvailable
   }
   else if ( widgetType == "list") {
     if (desc.values.indexof(value) == null && (value not in desc?.hidden_values)) {
@@ -590,7 +594,7 @@ let isSavePending = @() checkChanges(mCfgInitial, getCommonViewCurrent()).needSa
   || !areDiffsEqual(mCfgDiffsInitial, getEffectiveDiffs())
 
 let canUseGraphicsOptions = @() isPC
-let canShowGpuBenchmark = @() canUseGraphicsOptions()
+let canShowGpuBenchmark = @() canUseGraphicsOptions() && !isInFlight()
 
 local aaUseGui = false;
 
@@ -1573,12 +1577,14 @@ mShared = {
 
 
 
+
+
 mSettings = {
   gfx_api = { widgetType = "list" def = "auto" blk = "video/driver" restart = true
     getValueFromConfig = function(blk, desc) {
       let configValue = getBlkValueByPath(blk, desc.blk, desc.def)
-      if (configValue == "auto")
-        return "auto"
+      if (configValue == "auto" || ("values" in desc && desc.values.contains(configValue)))
+        return configValue
       return get_active_gfx_api()
     }
     init = function(blk, desc) {
@@ -1676,8 +1682,9 @@ mSettings = {
   }
   menuFpsLimiter = {
     widgetType = "list" def = fpsMenuUnlimTxt blk = "video/menuFpsLimit" restart = false
-    init = function(_blk, desc) {
-      desc.values <- getMenuFpsLimiterValues(getGuiValue("fpsLimiter"))
+    init = function(blk, desc) {
+      let fpsLimit = blk == null ? getGuiValue("fpsLimiter") : readGuiValueFromBlk("fpsLimiter", blk)
+      desc.values <- getMenuFpsLimiterValues(fpsLimit)
         .map(@(v) v != fpsUnlimitedVal ? v.tostring() : fpsMenuUnlimTxt)
     }
     getValueFromConfig = @(blk, desc) getBlkValueByPath(blk, desc.blk, fpsUnlimitedVal)
@@ -2066,10 +2073,11 @@ mSettings = {
       return findNearest(val, this.blkValues)
     }
   }
-  landquality = { widgetType = "slider" def = 0 min = 0 max = 4 blk = "graphics/landquality" restart = false
+  landquality = { widgetType = "slider" def = 0 min = 0 max = 5 blk = "graphics/landquality" restart = false
+    getMaxAvailable = @() is_direct_decals_available() ? 5 : 4
     hasValueHints = true
     infoImgPattern = "#ui/images/settings/terrainQuality/%s"
-    availableInfoImgVals = [0, 1, 2, 3, 4]
+    availableInfoImgVals = [0, 1, 2, 3, 4, 5]
   }
   rendinstDistMul = { widgetType = "slider" def = 100 min = 50 max = riDistMulCapPct step = 10 blk = "graphics/rendinstDistMul" restart = false
     getValueFromConfig = function(blk, desc) { return getBlkValueByPath(blk, desc.blk, desc.def / 100.0) }
@@ -2169,6 +2177,10 @@ mSettings = {
     infoImgPattern = "#ui/images/settings/bloomQuality/%s"
     availableInfoImgVals = [0, 1, 2, 3]
   }
+  cameraInCamera = { widgetType = "checkbox" def = false blk = "graphics/cameraInCamera" restart = false
+    enabled = @() !getGuiValue("compatibilityMode") && is_dev_version()
+    isVisible = @() is_dev_version()
+  }
   lastClipSize = { widgetType = "checkbox" def = false blk = "graphics/lastClipSize" restart = false
     getValueFromConfig = function(blk, desc) { return getBlkValueByPath(blk, desc.blk, 4096) }
     setGuiValueToConfig = function(blk, desc, val) { setBlkValueByPath(blk, desc.blk, (val ? 8192 : 4096)) }
@@ -2186,7 +2198,7 @@ mSettings = {
     enabled = @() is_dev_version()
     isVisible = @() is_dev_version()
   }
-  crashDeformEnabled = { widgetType = "checkbox" def = false blk = "graphics/crashDeformEnabled" restart = false
+  crashDeformEnabled = { widgetType = "checkbox" def = is_dev_version() blk = "graphics/crashDeformOn" restart = false
     enabled = @() is_dev_version() || hasFeature("crashDeformation")
     isVisible = @() is_dev_version() || hasFeature("crashDeformation")
   }

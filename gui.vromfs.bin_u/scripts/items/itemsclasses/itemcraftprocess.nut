@@ -77,7 +77,7 @@ let CraftProcess = class (ItemExternal) {
     }
   }
 
-  getLocIdsListImpl = @() base.getLocIdsListImpl().__update({
+  getLocIdsListImpl = @() ItemExternal.getLocIdsListImpl.call(this).__update({
     msgBoxCantUse = "".concat("msgBox/cancelCraftProcess/cant",
       (this.isDisassemble() ? "/disassemble" : ""))
     msgBoxConfirm = "".concat("msgBox/cancelCraftProcess/confirm",

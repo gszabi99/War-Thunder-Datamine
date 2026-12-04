@@ -69,7 +69,7 @@ function getUnitsStatsFiltersView() {
       let referenceArr = fillFunction()
       filterTypes[name] <- { referenceArr, selectedArr }
 
-      let view = { checkbox = [] }
+      let view = { typeName = name, checkbox = [] }
       foreach (key, inst in referenceArr)
         view.checkbox.append({
           id = inst.id
@@ -80,7 +80,7 @@ function getUnitsStatsFiltersView() {
           value = selectedArr.indexof(key) != null
         })
 
-      view.checkbox.sortby(@(a) a.idx)
+      view.checkbox.sortby("idx")
       return view
     })
 }

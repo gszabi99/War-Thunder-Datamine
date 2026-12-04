@@ -157,7 +157,7 @@
       "turret_01_top_dm": {
         "armorThickness": 45.0
       },
-      "ex_armor_01_dm": {
+      "turret_02_front_dm": {
         "armorThickness": 20.0,
         "hidableInViewer": true
       },
@@ -540,6 +540,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2279,6 +2284,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -2530,6 +2536,9 @@
         "ex_armor_turret_03",
         "ex_armor_turret_05"
       ]
+    },
+    "animatedBones": {
+      "node": "bone_roll_04"
     }
   },
   "weapon_presets": {
@@ -3565,6 +3574,7 @@
       "tier": 3,
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3866,6 +3876,9 @@
               "ex_armor_turret_03",
               "ex_armor_turret_05"
             ]
+          },
+          "animatedBones": {
+            "node": "bone_roll_04"
           }
         }
       }
@@ -4062,7 +4075,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.43,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,
@@ -4212,7 +4225,7 @@
           }
         },
         {
-          "reloadTimeMult": 4.0,
+          "reloadTimeMult": 3.43,
           "fireEvent": "ammo_fire",
           "explosionEvent": "ammo_explosion",
           "wreckedPartId": 0,

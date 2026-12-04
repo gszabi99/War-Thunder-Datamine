@@ -413,13 +413,8 @@ Button_text.buyPremAward {
 [show_console_buttons=yes] Button_text.buyPremAward {
   padding-left:@mIco;
 }
-Button_text.buyPremAward > textarea {
-  font:@fontNormal;
-}
 Button_text.buyPremAward > ButtonImg {
   height:1@mIco;
-  background-svg-size: 1@mIco, 1@mIco;
-  top:ph/2-h/2;
 }
 
 Button_text[visualStyle=common] {
@@ -1848,21 +1843,6 @@ ingameCurrencyShopItem:hover Button_text[showOn=hoverOrPcSelect],
   display:show;
 }
 
-gameModeBlock > buttonsPlace[showOn=hoverOrSelect] {
-  display:hide;
-}
-gameModeBlock[current_mode=yes] > buttonsPlace[showOn=hoverOrSelect],
-gameModeBlock:hover > buttonsPlace[showOn=hoverOrSelect] {
-  display:show;
-}
-[show_console_buttons=yes] gameModeBlock > buttonsPlace[showOn=hoverOrSelect] {
-  display:hide;
-}
-[show_console_buttons=yes] gameModeBlock[selected=yes] > buttonsPlace[showOn=hoverOrSelect],
-[show_console_buttons=yes] gameModeBlock:hover > buttonsPlace[showOn=hoverOrSelect] {
-  display:show;
-}
-
 ButtonImg[showOn=selectedAndEnabled] {
   display:hide;
 }
@@ -2404,12 +2384,6 @@ frame navMiddle > Button_text {
   pos:0, 50%ph-50%h;
 }
 
-authorizationBlock > Button_text {
-  margin:0, 1@buttonMargin;
-  left:50%pw-50%w;
-  position:relative;
-}
-
 Button_text[scaleble=yes] {
   pare-text:yes;
   min-width:0.3@buttonWidth;
@@ -2909,4 +2883,3 @@ secondGameModeBtn.usual:hover > img{
 secondGameModeBtn.usual:pushed > img{
   background-color:@buttonFontColorPushed;
 }
-

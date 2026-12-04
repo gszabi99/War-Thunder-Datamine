@@ -198,12 +198,12 @@ let UnitTypeChoiceHandler = class (BaseGuiHandlerWT) {
 
     foreach (country in shopCountriesList) {
       unlockCountry(country, true, false)
-      blk.unlock <- country
+      blk.addParam("unlock", country)
     }
 
     if (getFirstChosenUnitType() == ES_UNIT_TYPE_INVALID)
       if (selUnitType.firstChosenTypeUnlockName)
-        blk.unlock <- selUnitType.firstChosenTypeUnlockName
+        blk.addParam("unlock", selUnitType.firstChosenTypeUnlockName)
 
     let taskCallback = Callback(onComplete, this)
     let taskId = char_send_blk("cln_set_starting_info", blk)

@@ -319,7 +319,7 @@ function getFeatureIcons(featureId) {
   if (!features)
     return []
 
-  let icons = (features % featureId).map(@(path) stripFeatureIconPath(path))
+  let icons = features.getAllByName(featureId).map(@(path) stripFeatureIconPath(path))
   featureIconsById[featureId] <- icons
   return icons
 }
@@ -425,7 +425,7 @@ function makeGuiArmorpowerPenetrationData(guiArmorpower) {
   if (rows.len() == 0)
     return null
 
-  rows.sortby(@(a) a.distance)
+  rows.sortby("distance")
 
   let distances = []
   let values = []
@@ -605,7 +605,7 @@ function makeMunitionIconData(wBlk, munitionBlk) {
   if (munitionTexture != null)
     return { texture = munitionTexture }
 
-  foreach (b in wBlk % "bullet") {
+  foreach (b in wBlk.getAllByName("bullet")) {
     let icon = makeBulletIconData(readRawBullet(b))
     if (icon != null)
       return icon
@@ -714,7 +714,7 @@ function collectWeaponPathsFromUnitBlk(unitName) {
 function getBulletAnimationsFromBlock(b) {
   let paramsBlk = isDataBlock(b?.rocket) ? b.rocket : b
   let animations = []
-  foreach (anim in paramsBlk % "shellAnimation")
+  foreach (anim in paramsBlk.getAllByName("shellAnimation"))
     animations.append(anim)
   return animations
 }
@@ -925,11 +925,11 @@ function getWeaponMunitionBlock(wBlk) {
 }
 
 function weaponHasAnyBulletBlock(wBlk) {
-  if ((wBlk % "bullet").len() > 0)
+  if (wBlk.getAllByName("bullet").len() > 0)
     return true
   let n = wBlk.blockCount()
   for (local i = 0; i < n; i++)
-    if ((wBlk.getBlock(i) % "bullet").len() > 0)
+    if (wBlk.getBlock(i).getAllByName("bullet").len() > 0)
       return true
   return false
 }
@@ -972,7 +972,7 @@ function readCompactGuidance(guidanceBlk) {
 
   if (isDataBlock(guidanceBlk?.radarSeeker)) {
     let seeker = readRawFields(guidanceBlk.radarSeeker, [
-      "active", "band", "groundClutter"
+      "active", "semiActive", "band", "groundClutter"
     ])
     if (isDataBlock(guidanceBlk.radarSeeker?.receiver)) {
       let receiver = readRawFields(guidanceBlk.radarSeeker.receiver, [
@@ -1027,7 +1027,7 @@ function getWeaponClassByCaliber(caliber) {
 }
 
 function hasCountermeasureBullets(container) {
-  foreach (b in container % "bullet")
+  foreach (b in container.getAllByName("bullet"))
     if (COUNTERMEASURE_BULLET_TYPES.contains(b?.bulletType ?? ""))
       return true
   return false
@@ -1062,14 +1062,14 @@ function getMunitionRoles(munitionBlk) {
 }
 
 function hasMissileBullets(wBlk) {
-  foreach (b in wBlk % "bullet")
+  foreach (b in wBlk.getAllByName("bullet"))
     if (isMissileBulletType(getBulletParamsBlk(b)?.bulletType ?? ""))
       return true
   return false
 }
 
 function appendBulletsRoles(container, res) {
-  foreach (b in container % "bullet")
+  foreach (b in container.getAllByName("bullet"))
     foreach (role in getMunitionRoles(getBulletParamsBlk(b)))
       appendOnce(role, res)
 }
@@ -1136,7 +1136,7 @@ function calcWeaponPenetration(unitName, weaponBlkPath, munitionData, wBlk = nul
 
 function addSetToDb(db, unitName, weaponBlkPath, subName, container, availableSets,
   projectilesDb = null, effectToMod = null, errors = null, isBulletBelt = false) {
-  let bullets = container % "bullet"
+  let bullets = container.getAllByName("bullet")
   if (bullets.len() == 0)
     return
 
@@ -1262,7 +1262,7 @@ function addBarrelToDb(barrelsDb, unitName, weaponBlkPath, wBlk, isBulletBelt) {
     appendOnce(unitTypeTag, barrelsDb[key].unitTypes)
 
   applyIconOverlays(barrelsDb[key], makeIconOverlays(unitName, weaponBlkPath, "", null,
-    isBulletBelt, wBlk % "bullet"))
+    isBulletBelt, wBlk.getAllByName("bullet")))
 
   if (barrelsDb[key].munition != null) {
     let penetration = calcWeaponPenetration(unitName, weaponBlkPath, barrelsDb[key].munition, wBlk)
@@ -1308,7 +1308,7 @@ function processUnitIntoDb(db, unitName, errors, barrelsDb = null, projectilesDb
           continue
         if (name.indexof("@override:") == 0)
           continue
-        if ((sub % "bullet").len() == 0)
+        if (sub.getAllByName("bullet").len() == 0)
           continue
 
         addSetToDb(db, unitName, path, name, sub,

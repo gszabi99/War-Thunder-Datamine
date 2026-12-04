@@ -36,7 +36,7 @@ let RecipesListWnd = class (BaseGuiHandlerWT) {
     this.recipesList = clone this.recipesList
     let hasMarkers = hasFakeRecipesInList(this.recipesList)
     if (hasMarkers)
-      this.recipesList.sortby(@(a) a.idx)
+      this.recipesList.sortby("idx")
     else
       this.recipesList.sort(@(a, b) b.isUsable <=> a.isUsable
         || a.sortReqQuantityComponents <=> b.sortReqQuantityComponents

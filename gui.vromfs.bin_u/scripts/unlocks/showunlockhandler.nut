@@ -200,7 +200,7 @@ let ShowUnlockHandler = class (BaseGuiHandlerWT) {
 
   function onMsgLink(obj) {
     if (needShowGuestEmailRegistration()) {
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
       showGuestEmailRegistration()
       return
     }
@@ -263,7 +263,7 @@ let ShowUnlockHandler = class (BaseGuiHandlerWT) {
     if (this.needShowUnitTutorial)
       this.onTake()
     else
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onAction() {

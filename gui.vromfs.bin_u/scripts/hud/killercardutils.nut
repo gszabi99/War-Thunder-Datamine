@@ -103,7 +103,7 @@ function getKillerCardView(messageData, userInfo) {
       ? userInfo.background
       : "profile_header_default"
 
-    name = utf8(getPlayerName(name))
+    name = getPlayerName(name)
     clanTag
     title = (userInfo?.title ?? "") != "" ? loc($"title/{title}") : messageData?.title ?? ""
 
@@ -115,7 +115,6 @@ function getKillerCardView(messageData, userInfo) {
     rankAndbattleRatingText = " ".concat(rankText, battleRatingText)
     hasShellInfo = shellNameLoc != ""
     shellNameLoc
-    hasShellIcon = shellIconLayers.len() > 0
     shellIconLayers
     shellHeader = killedByArtillery ? "" : loc("logs/ammunition")
     hasKillerHitsInfo = needShowXrayDoll

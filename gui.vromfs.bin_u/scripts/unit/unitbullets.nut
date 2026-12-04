@@ -1,4 +1,3 @@
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/unit/unitBlkCache.nut" import blkOptFromPathCachedByUnit
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletSetNameByBulletName, getBulletsSearchName, getBulletsSetData, getModificationBulletsEffect
@@ -15,7 +14,7 @@ from "%globalScripts/unitTypeConsts.nut" import *
 let uintModificationsCache = {}
 let unitBulletsCache = {}
 
-function addOnceUnitBullet(unit, bullet, showAsSingleBullet = false, isShip = false) {
+function addOnceUnitBullet(unit, bullet, weaponBlkName, showAsSingleBullet, isShip = false) {
   if (unit.name not in unitBulletsCache)
     unitBulletsCache[unit.name] <- []
 
@@ -33,7 +32,8 @@ function addOnceUnitBullet(unit, bullet, showAsSingleBullet = false, isShip = fa
       bulletType
       getLocName = @() isShip ? loc($"{bulletType}/name/short") : loc(bulletName)
       caliber
-      tooltipId = getTooltipType("MODIFICATION").getTooltipId(unit.name, bulletSetName)
+      tooltipId = getTooltipType("MODIFICATION").getTooltipId(unit.name, bulletSetName,
+        { graphBullet = { weaponBlkName, bulletName = ammoType } })
     })
     return
   }
@@ -66,6 +66,7 @@ function addOnceUnitBullet(unit, bullet, showAsSingleBullet = false, isShip = fa
       modName = bulletSetName
       bSet
       bulletParams
+      graphBullet = { weaponBlkName, bulletName = ammoType }
     })
   })
 }
@@ -101,8 +102,8 @@ function cacheTankBullets(unit) {
       let weaponBlk = blkOptFromPathCachedByUnit(weaponBlock.blk, unit.name)
       let notUseDefaultBulletInGui = weaponBlk?.notUseDefaultBulletInGui ?? false
       if (!notUseDefaultBulletInGui) {
-        let bullets = weaponBlk % "bullet"
-        bullets.each(@(v) addOnceUnitBullet(unit, v, bullets.len() > 1))
+        let bullets = weaponBlk.getAllByName("bullet")
+        bullets.each(@(v) addOnceUnitBullet(unit, v, weaponBlock.blk, bullets.len() > 1))
       }
 
       let bulletsBlockCount = weaponBlk.blockCount()
@@ -111,8 +112,8 @@ function cacheTankBullets(unit) {
         let modName = bulletBlk.getBlockName()
         if (modName == "bullet" || (modName not in uintModificationsCache[unit.name]))
           continue
-        let bullets = bulletBlk % "bullet"
-        bullets.each(@(v) addOnceUnitBullet(unit, v, bullets.len() > 1))
+        let bullets = bulletBlk.getAllByName("bullet")
+        bullets.each(@(v) addOnceUnitBullet(unit, v, weaponBlock.blk, bullets.len() > 1))
       }
     }
   }
@@ -125,7 +126,7 @@ function cacheShipBullets(unit) {
   unitBulletsCache[unit.name] <- []
 
   let unitBlk = getFullUnitBlk(unit.name)
-  let weapons = unitBlk.commonWeapons % "Weapon"
+  let weapons = unitBlk.commonWeapons.getAllByName("Weapon")
   let neededWeaponsBlk = weapons
     .filter(@(v) ["primary", "secondary"].contains(v.triggerGroup))
     .reduce(function(res, v) {
@@ -137,8 +138,8 @@ function cacheShipBullets(unit) {
     let weaponBlk = blkOptFromPathCachedByUnit(neededWeaponsBlk[i], unit.name)
     let notUseDefaultBulletInGui = weaponBlk?.notUseDefaultBulletInGui ?? false
     if (!notUseDefaultBulletInGui) {
-      let bullets = weaponBlk % "bullet"
-      bullets.each(@(v) addOnceUnitBullet(unit, v, bullets.len() > 1, true))
+      let bullets = weaponBlk.getAllByName("bullet")
+      bullets.each(@(v) addOnceUnitBullet(unit, v, neededWeaponsBlk[i], bullets.len() > 1, true))
     }
 
     let bulletsBlockCount = weaponBlk.blockCount()
@@ -147,8 +148,8 @@ function cacheShipBullets(unit) {
       let modName = bulletBlk.getBlockName()
       if (modName == "bullet" || (modName not in uintModificationsCache[unit.name]))
         continue
-      let bullets = bulletBlk % "bullet"
-      bullets.each(@(v) addOnceUnitBullet(unit, v, bullets.len() > 1, true))
+      let bullets = bulletBlk.getAllByName("bullet")
+      bullets.each(@(v) addOnceUnitBullet(unit, v, neededWeaponsBlk[i], bullets.len() > 1, true))
     }
   }
 }
@@ -164,7 +165,7 @@ function cacheUnitBullets(unitName, unitType) {
   cacheShipBullets(unit)
 }
 
-function getUnitBulletsMarkup(unitName, unitType) {
+function getUnitBulletsView(unitName, unitType) {
   cacheUnitBullets(unitName, unitType)
 
   let bullets = unitBulletsCache[unitName]
@@ -172,10 +173,10 @@ function getUnitBulletsMarkup(unitName, unitType) {
     let caliber = floor(bullet.caliber * 1000)
     local bulletsByCaliber = acc.findvalue(@(v) v.caliber == caliber)
     if (bulletsByCaliber == null) {
-      bulletsByCaliber = { caliber, bullets = [], getCaliber = @() format(loc("caliber/mm"), caliber) }
+      bulletsByCaliber = { caliber, bullets = [], caliberText = format(loc("caliber/mm"), caliber) }
       acc.append(bulletsByCaliber)
     }
-    bulletsByCaliber.bullets.append(bullet)
+    bulletsByCaliber.bullets.append({ locName = bullet.getLocName(), tooltipId = bullet.tooltipId })
     return acc
   }, [])
 
@@ -184,9 +185,9 @@ function getUnitBulletsMarkup(unitName, unitType) {
     foreach (i, bullet in bulletByCaliber.bullets)
       bullet.isLastItem <- i == lastIdx
   }
-  return handyman.renderCached("%gui/unitInfo/unitBullets.tpl", { items, isTooltipByHold = showConsoleButtons.get() })
+  return { items, isTooltipByHold = showConsoleButtons.get() }
 }
 
 return freeze({
-  getUnitBulletsMarkup
+  getUnitBulletsView
 })

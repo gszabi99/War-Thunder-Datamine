@@ -7,7 +7,7 @@ function filterDecorators(decorsList, decorType, filterOptions) {
     return decorsList
 
   let filtered = decorsList.filter(function(v) {
-    if ((searchName != "") && utf8ToLower(v.getName()).indexof(searchName) == null)
+    if ((searchName != "") && utf8ToLower(v.decal.getLocalizedName()).indexof(searchName) == null)
       return false
     if (onlyRecieved && !decorType.isPlayerHaveDecorator(v.id))
       return false
@@ -22,7 +22,7 @@ function filterDecorIds(decorIds, decorType, filterOptions) {
     return decorIds
 
   return decorIds.filter(@(id) (!onlyRecieved || decorType.isPlayerHaveDecorator(id))
-    && (searchName == "" || utf8ToLower(getDecorator(id, decorType)?.getName() ?? "").indexof(searchName) != null))
+    && (searchName == "" || utf8ToLower(getDecorator(id, decorType)?.getLocalizedName() ?? "").indexof(searchName) != null))
 }
 
 return freeze({

@@ -4,6 +4,7 @@
   "useCameraCollisionWithGm": true,
   "weaponAimCameraHideTimeOut": 0.5,
   "tps": {
+    "cycleGroup": "tps",
     "type": "TpsFlightCamera",
     "fov": 90.0,
     "zoomFov": 30.0,
@@ -123,7 +124,131 @@
       "dist": 20.0
     }
   },
+  "vr_death": {
+    "cycleGroup": "tps",
+    "type": "TpsFlightCamera",
+    "fov": 90.0,
+    "zoomFov": 90.0,
+    "targetOffset": [
+      500.0,
+      0.0,
+      0.0
+    ],
+    "cameraOffsetNeutral": [
+      -17.0,
+      4.0,
+      0.0
+    ],
+    "cameraUpNeutral": [
+      0.0,
+      2.0,
+      0.0
+    ],
+    "cameraOffsetSmoothing": 0.04,
+    "cameraUpSmoothing": 0.0,
+    "cameraFovSmoothing": 0.005,
+    "cameraControlSmooth": 0.0,
+    "cameraControlSmoothY": 0.0,
+    "cameraControlSmoothX": 0.0,
+    "cameraOffsetElevatorUp": [
+      -14.0,
+      4.0,
+      0.0
+    ],
+    "cameraOffsetElevatorDown": [
+      -14.0,
+      4.0,
+      0.0
+    ],
+    "sensitivityElevatorDown": 1.0,
+    "sensitivityElevatorUp": 1.0,
+    "cameraOffsetRudderLeft": [
+      -14.0,
+      4.0,
+      -1.0
+    ],
+    "cameraOffsetRudderRight": [
+      -14.0,
+      4.0,
+      1.0
+    ],
+    "sensitivityRudder": 10.0,
+    "cameraUpAileronsLeft": [
+      0.0,
+      2.0,
+      0.7
+    ],
+    "cameraUpAileronsRight": [
+      0.0,
+      2.0,
+      -0.7
+    ],
+    "sensitivityAilerons": 0.3,
+    "cameraFovAccelerationPositive": 1.0,
+    "cameraFovAccelerationNegative": 2.0,
+    "sensitivityAcceleration": 10.0,
+    "cameraTpsSmoothing": 0.1,
+    "maxCameraSlowAngle": 9.0,
+    "cameraTpsAngleAccelaration": 2.0,
+    "cameraShakeMultiplier": 0.35,
+    "cameraShakeMultiplierZoom": 0.1,
+    "transitionFadeInTime": 0.12,
+    "transitionFadeOutTime": 0.2,
+    "viscosity": 0.07,
+    "viscosityCameraHoldFactor": 0.5,
+    "minimumDistanceMultiplier": 1.7,
+    "rollAngleFactor": 0.01,
+    "overturnAngle": 80.0,
+    "schraegeMusikCameraEllipsoidUpOffset": 1.0,
+    "schraegeMusikCameraScreenPart": 0.25,
+    "constViewDirection": true,
+    "up": {
+      "angle": [
+        0.0,
+        -90.0
+      ],
+      "dist": 20.0
+    },
+    "down": {
+      "angle": [
+        180.0,
+        0.0
+      ],
+      "dist": 40.0
+    },
+    "left": {
+      "angle": [
+        -110.0,
+        0.0
+      ],
+      "dist": 20.0
+    },
+    "right": {
+      "angle": [
+        110.0,
+        0.0
+      ],
+      "dist": 20.0
+    },
+    "condition": {
+      "and": {
+        "isInVr": {},
+        "isTPSViewsAllowed": {},
+        "isFlightModel": {},
+        "not": {
+          "or": {
+            "isHumanDrone": {},
+            "and": {
+              "isAlternativeTpsCamera": {},
+              "isHelicopter": {}
+            }
+          }
+        }
+      }
+    }
+  },
   "tps_alt": {
+    "cycleGroup": "tps",
     "peekTargetOffset": [
       500.0,
       0.0,
@@ -245,6 +370,131 @@
       "dist": 20.0
     }
   },
+  "vr_death_alt": {
+    "cycleGroup": "tps",
+    "peekTargetOffset": [
+      500.0,
+      0.0,
+      -15.0
+    ],
+    "peekCameraOffsetNeutral": [
+      -17.0,
+      4.0,
+      2.0
+    ],
+    "type": "TpsFlightCamera",
+    "fov": 80.0,
+    "zoomFov": 80.0,
+    "targetOffset": [
+      500.0,
+      0.0,
+      -17.0
+    ],
+    "cameraOffsetNeutral": [
+      -17.0,
+      4.0,
+      2.5
+    ],
+    "cameraUpNeutral": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "cameraOffsetSmoothing": 0.005,
+    "cameraUpSmoothing": 0.0,
+    "cameraFovSmoothing": 0.002,
+    "cameraControlSmooth": 0.0,
+    "cameraControlSmoothY": 0.0,
+    "cameraControlSmoothX": 0.0,
+    "cameraOffsetElevatorUp": [
+      -14.0,
+      5.0,
+      0.0
+    ],
+    "cameraOffsetElevatorDown": [
+      -14.0,
+      -4.0,
+      0.0
+    ],
+    "sensitivityElevatorDown": 0.4,
+    "sensitivityElevatorUp": 0.7,
+    "cameraOffsetRudderLeft": [
+      -14.0,
+      3.0,
+      -5.0
+    ],
+    "cameraOffsetRudderRight": [
+      -14.0,
+      3.0,
+      5.0
+    ],
+    "sensitivityRudder": 10.0,
+    "cameraUpAileronsLeft": [
+      0.0,
+      1.0,
+      0.7
+    ],
+    "cameraUpAileronsRight": [
+      0.0,
+      1.0,
+      -0.7
+    ],
+    "sensitivityAilerons": 0.3,
+    "cameraFovAccelerationPositive": 0.9,
+    "cameraFovAccelerationNegative": 2.0,
+    "sensitivityAcceleration": 10.0,
+    "cameraTpsSmoothing": 0.1,
+    "maxCameraSlowAngle": 9.0,
+    "cameraTpsAngleAccelaration": 2.0,
+    "cameraShakeMultiplier": 0.35,
+    "cameraShakeMultiplierZoom": 0.1,
+    "transitionFadeInTime": 0.12,
+    "transitionFadeOutTime": 0.2,
+    "viscosity": 0.07,
+    "viscosityCameraHoldFactor": 0.5,
+    "minimumDistanceMultiplier": 1.7,
+    "rollAngleFactor": 0.01,
+    "overturnAngle": 80.0,
+    "schraegeMusikCameraEllipsoidUpOffset": 1.0,
+    "schraegeMusikCameraScreenPart": 0.25,
+    "constViewDirection": true,
+    "up": {
+      "angle": [
+        0.0,
+        -90.0
+      ],
+      "dist": 20.0
+    },
+    "down": {
+      "angle": [
+        180.0,
+        0.0
+      ],
+      "dist": 40.0
+    },
+    "left": {
+      "angle": [
+        -110.0,
+        0.0
+      ],
+      "dist": 20.0
+    },
+    "right": {
+      "angle": [
+        110.0,
+        0.0
+      ],
+      "dist": 20.0
+    },
+    "condition": {
+      "and": {
+        "isInVr": {},
+        "isTPSViewsAllowed": {},
+        "isAlternativeTpsCamera": {},
+        "isHelicopter": {}
+      }
+    }
+  },
   "tps_drone": {
     "type": "TpsFlightCamera",
     "fov": 90.0,
@@ -363,6 +613,7 @@
     }
   },
   "fps": {
+    "cycleGroup": "fps",
     "type": "FpsFlightCamera",
     "fov": 90.0,
     "zoomFov": 30.0,
@@ -730,6 +981,7 @@
     }
   },
   "virtual_fps": {
+    "cycleGroup": "virtual_fps",
     "type": "VirtualCockpitCamera",
     "fov": 85.0,
     "zoomFov": 30.0,
@@ -790,6 +1042,7 @@
     }
   },
   "flight_camera_target_view": {
+    "cycleGroup": "telescope",
     "type": "FpsFlightCamera",
     "subtype": "targeting_view",
     "isAimCamera": false,
@@ -868,6 +1121,7 @@
     }
   },
   "target_turret": {
+    "cycleGroup": "gunner",
     "type": [
       "TurretCamera",
       "TurretFpsCamera",
@@ -920,6 +1174,7 @@
     }
   },
   "gunner_fps": {
+    "cycleGroup": "gunner",
     "type": "TurretFpsCamera",
     "fov": 55.0,
     "zoomFov": 25.0,
@@ -963,6 +1218,7 @@
     }
   },
   "gunner_operated_rocket_fps": {
+    "cycleGroup": "optic",
     "type": "TurretFpsCamera",
     "useExternalZoom": "sight",
     "fov": 30.0,
@@ -1106,6 +1362,7 @@
     }
   },
   "bomber_view": {
+    "cycleGroup": "bomb",
     "type": "BomberViewCamera",
     "fov": 80.0,
     "zoomFov": 40.0,
@@ -5075,7 +5332,9 @@
         "ejected",
         "human",
         "camera_ship_death",
-        "camera_ground_death"
+        "camera_ground_death",
+        "vr_death",
+        "vr_death_alt"
       ]
     },
     "killer": {

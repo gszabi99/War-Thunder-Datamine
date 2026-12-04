@@ -7,6 +7,7 @@ require math
 require math.base
 require DagorRandom
 require Unit
+require IGroundModel
 require Dacoll
 require RendInst
 require CollRes
@@ -41,7 +42,7 @@ def TargetData(eid : EntityId; team : int; target : Target; stance : int; moving
            stance = stance,
            moving = moving)
 
-def categorize_moving(move_state : HUMoveState)
+def categorize_moving(move_state)
   if move_state == HUMoveState.EMS_STAND
     return 0
   if move_state == HUMoveState.EMS_RUN
@@ -50,65 +51,178 @@ def categorize_moving(move_state : HUMoveState)
     return 3
   return 1
 
-def find_danger(agent_dangers : AgentDangers; eid : EntityId)
+def find_danger(agent_dangers; eid)
   for i in iter_range(agent_dangers.dangers)
     if agent_dangers.dangers[i].eid == eid
       return i
   return -1
+
+def ai_danger_update_agent_alertness(var agent_dangers; eid, cur_time, targets, team, isInVehicle,
+                                     agent_dangers__standShootPos, agent_dangers__standShootDir, agent_dangers__maxDangerDist,
+                                     alertness_calc__distCoef, alertness_calc__inFrustumCoef, alertness_calc__frustumCoef,
+                                     alertness_calc__frustumOffset, alertness_calc__crouchCoef, alertness_calc__crawlCoef,
+                                     alertness_calc__downedCoef, alertness_calc__inVehicleCoef, agent_dangers__targetAirplanePilots,
+                                     agent_dangers__frustumAngle, agent_dangers__frustumAngleCosMovingCoefs, agent_dangers__keepDangerEid,
+                                     agent_dangers__keepDangerToTime, agent_dangers__blindDistance)
+  var i = length(agent_dangers.dangers)
+  while --i >= 0
+    assume danger = agent_dangers.dangers[i]
+    if !(targets |> key_exists(uint(danger.eid)))
+      
+      agent_dangers.dangers |> erase(i)
+
+  let frustumMinCos = cos(deg_to_rad(agent_dangers__frustumAngle))
+
+  for target in values(targets)
+    let dangerIdx = find_danger(agent_dangers, target.eid)
+    if !target.isAlive || target.isHidden || is_teams_friendly(team, target.team) || target.eid == eid || target.team == TEAM_UNASSIGNED
+      if dangerIdx >= 0
+        
+        erase(agent_dangers.dangers, dangerIdx)
+      continue
+
+    if !agent_dangers__targetAirplanePilots
+      var isInAirplane = false
+      query(target.eid) <| $ [es] (human_anim__vehicleSelected : EntityId)
+        query(human_anim__vehicleSelected) <| $ [es(REQUIRE=unit_tag__aircraft)]
+          isInAirplane = true
+
+      if isInAirplane
+        if dangerIdx >= 0
+          
+          erase(agent_dangers.dangers, dangerIdx)
+        continue
+
+    let targetDir = target.targetPos - agent_dangers__standShootPos
+    let dist = length(targetDir)
+    if dist > agent_dangers__blindDistance
+      if target.eid == agent_dangers__keepDangerEid && cur_time < agent_dangers__keepDangerToTime
+        pass 
+      else
+        if dangerIdx >= 0
+          
+          erase(agent_dangers.dangers, dangerIdx)
+        continue
+
+    var frustumAngleCoef = 1.0
+    if target.moving > 0
+      if target.moving == 1
+        frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.x
+      if target.moving == 2
+        frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.y
+      if target.moving == 3
+        frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.z
+
+    let frustumCos = dot(normalize(targetDir), agent_dangers__standShootDir)
+    let inFrustum = frustumCos >= frustumMinCos * frustumAngleCoef
+    let inVehicleCoef = isInVehicle ? alertness_calc__inVehicleCoef : 1.
+    let alertness = calc_target_alertness(dist, inFrustum, frustumCos, target.stance, target.isDowned,
+                                          agent_dangers__maxDangerDist, alertness_calc__distCoef,
+                                          alertness_calc__inFrustumCoef, alertness_calc__frustumCoef, alertness_calc__frustumOffset,
+                                          alertness_calc__crouchCoef, alertness_calc__crawlCoef, alertness_calc__downedCoef,
+                                          inVehicleCoef)
+    if alertness <= 0.0
+      if dangerIdx >= 0
+        
+        erase(agent_dangers.dangers, dangerIdx)
+    else
+      if dangerIdx >= 0
+        assume danger = agent_dangers.dangers[dangerIdx]
+        danger.distance = dist
+        danger.alertness = alertness
+        if !inFrustum
+          danger.inFrustumTime = -1f
+        elif danger.inFrustumTime < 0f
+          danger.inFrustumTime = cur_time
+        
+      else
+        using() <| $(var newDanger : Danger#)
+          newDanger.eid = target.eid
+          newDanger.inFrustumTime = inFrustum ? cur_time : -1.
+          newDanger.distance = dist
+          newDanger.alertness = alertness
+          push_clone(agent_dangers.dangers, newDanger)
+          
+
+def ai_danger_update_add_target(var targets; eid, ai_target, team, unit_ref, human_net_phys, vehicle_seats__seatEids)
+  var stance = STANCE_STAND
+  if unit_ref != null && (*unit_ref).unit.isDelayed
+    return
+  var targetTeam = team
+  var moving = 0
+  if human_net_phys != null
+    assume currentState = human_net_phys.phys.currentState
+    stance = determinate_stance(currentState)
+    moving = categorize_moving(currentState.moveState)
+  if vehicle_seats__seatEids != null && team == TEAM_UNASSIGNED
+    for seatEid in *vehicle_seats__seatEids
+      query(seatEid) <| $ [es] (seat__ownerEid : EntityId)
+        query(seat__ownerEid) <| $ [es] (team aka passenger_team : int)
+          targetTeam = passenger_team
+  var targetData = TargetData(eid, targetTeam, ai_target, stance, moving)
+  targets.emplace(uint(eid), targetData)
+
+def ai_danger_update_gather_targets(var targets : table<uint; TargetData>&)
+  query() <| $ [es(REQUIRE_NOT=ai_target__autoGunTarget)] (eid : EntityId; ai_target : Target; team : int; unit__ref : UnitRef const?;
+                                                           human_net_phys : HumanActor const?; vehicle_seats__seatEids : EidList const?)
+    ai_danger_update_add_target(targets, eid, ai_target, team, unit__ref, human_net_phys, vehicle_seats__seatEids)
+
+def ai_danger_update_gather_scripted_targets(var targets : table<uint; TargetData>&; for_unit_ref : UnitRef const?)
+  let gm = for_unit_ref.unit |> as_gm()
+  if gm == null
+    return false
+  let fireType = int(gm.fireType)
+  if fireType == int(GroundModelFireType.FT_DONT_AIM) || fireType == int(GroundModelFireType.FT_DONT_FIRE)
+    return true
+  if fireType == int(GroundModelFireType.FT_FIRE_ANY) 
+    return false
+  if fireType == int(GroundModelFireType.FT_FIRE_LIST)
+    let numTargets = get_gm_target_list_size(gm)
+    for i in range(numTargets)
+      let targetUnit = get_gm_target_list_unit(gm, i)
+      if targetUnit != null
+        let unitEid = targetUnit.eid
+        query(unitEid) <| $ [es(REQUIRE_NOT=ai_target__autoGunTarget)] (ai_target : Target; team : int; unit__ref : UnitRef const?;
+                                                                        human_net_phys : HumanActor const?; vehicle_seats__seatEids : EidList const?)
+          ai_danger_update_add_target(targets, unitEid, ai_target, team, unit__ref, human_net_phys, vehicle_seats__seatEids)
+    return true
+  return false
 
 [es(tag=server, no_order)]
 def ai_danger_update_alertness(act : UpdateStageInfoAct)
   let RESERVE_TARGETS_NUM = 256
   var targets : table<uint; TargetData>
   targets |> reserve(RESERVE_TARGETS_NUM)
-  query() <| $ [es(REQUIRE_NOT=ai_target__autoGunTarget)] (eid : EntityId; ai_target : Target; team : int; unit__ref : UnitRef const?;
-                                                           human_net_phys : HumanActor const?; vehicle_seats__seatEids : EidList const?)
-    var stance = STANCE_STAND
-    if unit__ref != null && (*unit__ref).unit.isDelayed
-      return
-    var targetTeam = team
-    var moving = 0
-    if human_net_phys != null
-      assume currentState = human_net_phys.phys.currentState
-      stance = determinate_stance(currentState)
-      moving = categorize_moving(currentState.moveState)
-    if vehicle_seats__seatEids != null && team == TEAM_UNASSIGNED
-      for seatEid in *vehicle_seats__seatEids
-        query(seatEid) <| $ [es] (seat__ownerEid : EntityId)
-          query(seat__ownerEid) <| $ [es] (team aka passenger_team : int)
-            targetTeam = passenger_team
-    var targetData = TargetData(eid, targetTeam, ai_target, stance, moving)
-    targets.emplace(uint(eid), targetData)
+  ai_danger_update_gather_targets(targets)
 
-  query() <| $ [es] (eid : EntityId;
-                     isAlive : bool; team : int;
-                     beh_tree__enabled : bool = true;
-                     beh_tree__limitedMode : int = 0;
-                     isInVehicle : bool = false;
-                     squad_member__squad : EntityId = INVALID_ENTITY_ID;
-                     var agent_dangers : AgentDangers;
-                     agent_dangers__standShootPos : float3;
-                     agent_dangers__standShootDir : float3;
-                     agent_dangers__maxDangerDist : float;
-                     var agent_dangers__nextDangersCheckTime : float&;
-                     alertness_calc__distCoef : float2;
-                     alertness_calc__inFrustumCoef : float2;
-                     alertness_calc__frustumCoef : float3;
-                     alertness_calc__frustumOffset : float2;
-                     alertness_calc__crouchCoef : float;
-                     alertness_calc__crawlCoef : float;
-                     alertness_calc__downedCoef : float;
-                     alertness_calc__inVehicleCoef : float;
-                     agent_dangers__targetAirplanePilots : bool;
-                     agent_dangers__checkTimes = float2(0.3, 0.7);
-                     agent_dangers__checkTimeSimplified : float2 = float2(0.5, 0.7);
-                     agent_dangers__checkTimeTestPerf : float2 = float2(0.8, 1.2);
-                     agent_dangers__frustumAngle = 40.;
-                     agent_dangers__frustumAngleCosMovingCoefs = float3(0.75, 0.25, -0.1);
-                     agent_dangers__keepDangerEid : EntityId = INVALID_ENTITY_ID;
-                     agent_dangers__keepDangerToTime : float = 0.;
-                     agent_dangers__blindDistance = 200.)
-
+  query() <| $ [es(REQUIRE_NOT=scripted_bot)] (eid : EntityId; isAlive : bool;
+                                               beh_tree__enabled : bool = true;
+                                               beh_tree__limitedMode : int = 0;
+                                               squad_member__squad : EntityId = INVALID_ENTITY_ID;
+                                               agent_dangers__checkTimes = float2(0.3, 0.7);
+                                               agent_dangers__checkTimeSimplified : float2 = float2(0.5, 0.7);
+                                               agent_dangers__checkTimeTestPerf : float2 = float2(0.8, 1.2);
+                                               var agent_dangers__nextDangersCheckTime : float&;
+                                               team : int;
+                                               isInVehicle : bool = false;
+                                               var agent_dangers : AgentDangers;
+                                               agent_dangers__standShootPos : float3;
+                                               agent_dangers__standShootDir : float3;
+                                               agent_dangers__maxDangerDist : float;
+                                               alertness_calc__distCoef : float2;
+                                               alertness_calc__inFrustumCoef : float2;
+                                               alertness_calc__frustumCoef : float3;
+                                               alertness_calc__frustumOffset : float2;
+                                               alertness_calc__crouchCoef : float;
+                                               alertness_calc__crawlCoef : float;
+                                               alertness_calc__downedCoef : float;
+                                               alertness_calc__inVehicleCoef : float;
+                                               agent_dangers__targetAirplanePilots : bool;
+                                               agent_dangers__frustumAngle = 40.;
+                                               agent_dangers__frustumAngleCosMovingCoefs = float3(0.75, 0.25, -0.1);
+                                               agent_dangers__keepDangerEid : EntityId = INVALID_ENTITY_ID;
+                                               agent_dangers__keepDangerToTime : float = 0.;
+                                               agent_dangers__blindDistance = 200.)
     if !isAlive || !beh_tree__enabled
       clear(agent_dangers.dangers)
       return
@@ -127,85 +241,61 @@ def ai_danger_update_alertness(act : UpdateStageInfoAct)
           checkTime = act.curTime + rnd_float(agent_dangers__checkTimes.x, agent_dangers__checkTimes.x + agent_dangers__checkTimes.y * 0.5)
     agent_dangers__nextDangersCheckTime = checkTime
 
-    let frustumMinCos = cos(deg_to_rad(agent_dangers__frustumAngle))
+    ai_danger_update_agent_alertness(agent_dangers, eid, act.curTime, targets, team, isInVehicle,
+                                     agent_dangers__standShootPos, agent_dangers__standShootDir, agent_dangers__maxDangerDist,
+                                     alertness_calc__distCoef, alertness_calc__inFrustumCoef, alertness_calc__frustumCoef,
+                                     alertness_calc__frustumOffset, alertness_calc__crouchCoef, alertness_calc__crawlCoef,
+                                     alertness_calc__downedCoef, alertness_calc__inVehicleCoef, agent_dangers__targetAirplanePilots,
+                                     agent_dangers__frustumAngle, agent_dangers__frustumAngleCosMovingCoefs, agent_dangers__keepDangerEid,
+                                     agent_dangers__keepDangerToTime, agent_dangers__blindDistance)
 
-    var i = length(agent_dangers.dangers)
-    while --i >= 0
-      assume danger = agent_dangers.dangers[i]
-      if !(targets |> key_exists(uint(danger.eid)))
-        
-        agent_dangers.dangers |> erase(i)
+  var targets2 : table<uint; TargetData>
+  targets2 |> reserve(RESERVE_TARGETS_NUM)
 
-    for target in values(targets)
-      let dangerIdx = find_danger(agent_dangers, target.eid)
-      if !target.isAlive || target.isHidden || is_teams_friendly(team, target.team) || target.eid == eid || target.team == TEAM_UNASSIGNED
-        if dangerIdx >= 0
-          
-          erase(agent_dangers.dangers, dangerIdx)
-        continue
+  query() <| $ [es(REQUIRE=scripted_bot)] (eid : EntityId; isAlive : bool;
+                                           unit__ref : UnitRef const?;
+                                           beh_tree__enabled : bool = true;
+                                           agent_dangers__checkTimes = float2(0.3, 0.7);
+                                           var agent_dangers__nextDangersCheckTime : float&;
+                                           team : int;
+                                           isInVehicle : bool = false;
+                                           var agent_dangers : AgentDangers;
+                                           agent_dangers__standShootPos : float3;
+                                           agent_dangers__standShootDir : float3;
+                                           agent_dangers__maxDangerDist : float;
+                                           alertness_calc__distCoef : float2;
+                                           alertness_calc__inFrustumCoef : float2;
+                                           alertness_calc__frustumCoef : float3;
+                                           alertness_calc__frustumOffset : float2;
+                                           alertness_calc__crouchCoef : float;
+                                           alertness_calc__crawlCoef : float;
+                                           alertness_calc__downedCoef : float;
+                                           alertness_calc__inVehicleCoef : float;
+                                           agent_dangers__targetAirplanePilots : bool;
+                                           agent_dangers__frustumAngle = 40.;
+                                           agent_dangers__frustumAngleCosMovingCoefs = float3(0.75, 0.25, -0.1);
+                                           agent_dangers__keepDangerEid : EntityId = INVALID_ENTITY_ID;
+                                           agent_dangers__keepDangerToTime : float = 0.;
+                                           agent_dangers__blindDistance = 200.)
+    if !isAlive || !beh_tree__enabled
+      clear(agent_dangers.dangers)
+      return
+    if act.curTime < agent_dangers__nextDangersCheckTime
+      return
 
-      if !agent_dangers__targetAirplanePilots
-        var isInAirplane = false
-        query(target.eid) <| $ [es] (human_anim__vehicleSelected : EntityId)
-          query(human_anim__vehicleSelected) <| $ [es(REQUIRE=unit_tag__aircraft)]
-            isInAirplane = true
+    agent_dangers__nextDangersCheckTime = act.curTime + rnd_float(agent_dangers__checkTimes.x, agent_dangers__checkTimes.y)
 
-        if isInAirplane
-          if dangerIdx >= 0
-            
-            erase(agent_dangers.dangers, dangerIdx)
-          continue
+    targets2 |> clear()
+    let gotTargets = ai_danger_update_gather_scripted_targets(targets2, unit__ref)
+    assume useTargets = gotTargets ? targets2 : targets
 
-      let targetDir = target.targetPos - agent_dangers__standShootPos
-      let dist = length(targetDir)
-      if dist > agent_dangers__blindDistance
-        if target.eid == agent_dangers__keepDangerEid && act.curTime < agent_dangers__keepDangerToTime
-          pass 
-        else
-          if dangerIdx >= 0
-            
-            erase(agent_dangers.dangers, dangerIdx)
-          continue
-
-      var frustumAngleCoef = 1.0
-      if target.moving > 0
-        if target.moving == 1
-          frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.x
-        if target.moving == 2
-          frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.y
-        if target.moving == 3
-          frustumAngleCoef = agent_dangers__frustumAngleCosMovingCoefs.z
-
-      let frustumCos = dot(normalize(targetDir), agent_dangers__standShootDir)
-      let inFrustum = frustumCos >= frustumMinCos * frustumAngleCoef
-      let inVehicleCoef = isInVehicle ? alertness_calc__inVehicleCoef : 1.
-      let alertness = calc_target_alertness(dist, inFrustum, frustumCos, target.stance, target.isDowned,
-                                            agent_dangers__maxDangerDist, alertness_calc__distCoef,
-                                            alertness_calc__inFrustumCoef, alertness_calc__frustumCoef, alertness_calc__frustumOffset,
-                                            alertness_calc__crouchCoef, alertness_calc__crawlCoef, alertness_calc__downedCoef,
-                                            inVehicleCoef)
-      if alertness <= 0.0
-        if dangerIdx >= 0
-          
-          erase(agent_dangers.dangers, dangerIdx)
-      else
-        if dangerIdx >= 0
-          assume danger = agent_dangers.dangers[dangerIdx]
-          danger.distance = dist
-          danger.alertness = alertness
-          if !inFrustum
-            danger.inFrustumTime = -1f
-          elif danger.inFrustumTime < 0f
-            danger.inFrustumTime = act.curTime
-          
-        else
-          using() <| $(var newDanger : Danger#)
-            newDanger.eid = target.eid
-            newDanger.inFrustumTime = inFrustum ? act.curTime : -1.
-            newDanger.distance = dist
-            newDanger.alertness = alertness
-            push_clone(agent_dangers.dangers, newDanger)
-            
+    ai_danger_update_agent_alertness(agent_dangers, eid, act.curTime, useTargets, team, isInVehicle,
+                                    agent_dangers__standShootPos, agent_dangers__standShootDir, agent_dangers__maxDangerDist,
+                                    alertness_calc__distCoef, alertness_calc__inFrustumCoef, alertness_calc__frustumCoef,
+                                    alertness_calc__frustumOffset, alertness_calc__crouchCoef, alertness_calc__crawlCoef,
+                                    alertness_calc__downedCoef, alertness_calc__inVehicleCoef, agent_dangers__targetAirplanePilots,
+                                    agent_dangers__frustumAngle, agent_dangers__frustumAngleCosMovingCoefs, agent_dangers__keepDangerEid,
+                                    agent_dangers__keepDangerToTime, agent_dangers__blindDistance)
 
 [es(tag=server, on_appear)]
 def ai_danger_update_time_init(evt : Event; eid : EntityId; agent_dangers__initialDangersTraceCheckTime : float = 1.0;

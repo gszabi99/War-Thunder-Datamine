@@ -6,9 +6,8 @@ from "%scripts/login/loginState.nut" import get_disable_autorelogin_once, set_di
 from "%scripts/onlineShop/url.nut" import openUrl
 from "%scripts/viewUtils/getTitleLogo.nut" import getTitleLogo
 from "%appGlobals/login/loginScreenState.nut" import focusLoginItem, getLoginValue, setLoginItem,
-  setLoginScreenField, resetLoginScreen, loginScreen
-from "%scripts/dirtyWordsFilter.nut" import isNamePassing
-from "%sqstd/platform.nut" import platformId, is_gdk, is_pc
+  setLoginScreenField, resetLoginScreen
+from "%sqstd/platform.nut" import platformId
 from "%appGlobals/clientState/platform.nut" import isPlatformShieldTv
 from "%appGlobals/clientState/localProfile.nut" import saveLocalSharedSettings, loadLocalSharedSettings
 from "%scripts/langUtils/language.nut" import getGameLocalizationInfo, setGameLocalization, canSwitchGameLocalization, getCurLangShortName
@@ -24,34 +23,24 @@ from "app" import get_game_version_str
 from "auth_wt" import getDistr, convertExternalJwtToAuthJwt, getLoginPass, getTwoStepCodeAsync2, checkLoginPass, setLoginPass, getPlayerTagsGlobalStr
 from "dagor.system" import dgs_get_settings
 from "sysinfo" import get_user_system_info
-from "console" import register_command
 from "%sqstd/string.nut" import validateEmail
 from "eventbus" import eventbus_subscribe, eventbus_send
-from "blkGetters" import get_network_block, get_common_local_settings_blk
+from "blkGetters" import get_network_block
 from "steam" import steam_is_running
 from "webauth" import webauth_start, webauth_stop, webauth_get_url, webauth_completion_event
-from "dagor.random" import frnd
 from "%globalScripts/yuplay2Consts.nut" import *
 from "%scripts/dagui_natives.nut" import dgs_get_argv, get_cur_circuit_name, load_local_settings, is_steam_big_picture, set_network_circuit
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/autoSaveFlagConsts.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE, USE_STEAM_LOGIN_AUTO_SETTING_ID
 from "chard" import save_profile
-from "types" import Integer, String
+from "types" import String
 
 const MAX_GET_2STEP_CODE_ATTEMPTS = 10
 const GUEST_LOGIN_SAVE_ID = "guestLoginId"
 const MIGRATION_URL = "migration.warthunder.com"
-const LAST_LOGIN_TYPE_SAVE_ID = "lastLoginType"
-const LOGIN_WND_STYLE_SAVE_ID = "loginWndStyle"
 const AVAILABLE_CIRCUITS_BLOCK = "multipleAvailableCircuits"
 const CIRCUIT_PARAM = "circuit"
-
-enum LoginHelpShowState {
-  HIDED = 0,
-  WAIT_ANIM = 1,
-  SHOWED = 2
-}
 
 
 let keptOnLangChange = persist("keptOnLangChange", @() {})
@@ -70,23 +59,14 @@ let mkState = @() {
   isSteamAuth = false
   isGuestLogin = false
   initialAutologin = false
-  loginHelpState = LoginHelpShowState.HIDED
   shardItems = null
 }
 let state = mkState()
 
-local dbgGuestLoginIdPrefix = ""
-
 function getGuestLoginId() {
   let { uuid0 = "", uuid1 = "", uuid2 = "" } = get_user_system_info()
-  return $"{dbgGuestLoginIdPrefix}{uuid0}_{uuid1}_{uuid2}"
+  return $"{uuid0}_{uuid1}_{uuid2}"
 }
-
-function setDbgGuestLoginIdPrefix(prefix) {
-  dbgGuestLoginIdPrefix = $"{prefix}_"
-  console_print(getGuestLoginId())
-}
-register_command(setDbgGuestLoginIdPrefix, "debug.set_guest_login_id_prefix")
 
 let sendAction = @(action) eventbus_send("loginScreen.action", { action })
 let showMsgBox = @(box) eventbus_send("loginScreen.msgBox", box)
@@ -272,41 +252,9 @@ function showForm(form) {
   showFormItem("links_block", form.showLinks)
 }
 
-function setCompactWndStyle() {
-  setLoginScreenField("style", "compact")
-  setLoginScreenField("isExistingAccountOpened", false)
-}
-
-function fillLoginForm() {
-  let runCount = get_common_local_settings_blk()?.runCount ?? 0
-  let isFirstLogin = !(runCount instanceof Integer) || runCount <= 1
-  if (!isFirstLogin) {
-    let lastLoginIsGuest = loadLocalSharedSettings(LAST_LOGIN_TYPE_SAVE_ID, null) == "guest"
-    if (!lastLoginIsGuest)
-      return
-
-    let needCompactWndStyle = loadLocalSharedSettings(LOGIN_WND_STYLE_SAVE_ID, "usual") == "compact"
-    if (needCompactWndStyle)
-      setCompactWndStyle()
-    else
-      setLoginScreenField("style", "guestFirst")
-    return
-  }
-
-  let canShowNewDesign = is_pc && !is_gdk && !steam_is_running()
-  if (!canShowNewDesign)
-    return
-
-  let newLoginWndStyle = frnd() > 0.5
-  bqSendNoAuthWeb(newLoginWndStyle ? "login_style:new" : "login_style:old")
-
-  if (newLoginWndStyle) {
-    saveLocalSharedSettings(LOGIN_WND_STYLE_SAVE_ID, "compact")
-    setCompactWndStyle()
-  }
-}
-
 function finishLogin(no_dump_login) {
+  let isGuestLogin = state.isGuestLogin
+  state.isGuestLogin = false
   if (isShowMessageAboutProfileMoved())
     return
   keptOnLangChange.clear()
@@ -327,10 +275,10 @@ function finishLogin(no_dump_login) {
                    (autoSavePassword  ? AUTO_SAVE_FLG_PASS      : 0) |
                    (disableSSLCheck   ? AUTO_SAVE_FLG_NOSSLCERT : 0)
 
-  if (state.wasUsingStoken || state.isSteamAuth || state.isGuestLogin)
+  if (state.wasUsingStoken || state.isSteamAuth || isGuestLogin)
     autoSave = autoSave | AUTO_SAVE_FLG_DISABLE
 
-  if (state.isGuestLogin)
+  if (isGuestLogin)
     saveLocalSharedSettings(GUEST_LOGIN_SAVE_ID, getGuestLoginId())
 
   setLoginPass(no_dump_login.tostring(), getFormValue("loginbox_password", ""), autoSave)
@@ -369,35 +317,12 @@ function requestLoginWithCode(no_dump_login, code) {
                            )
 }
 
-function openExistingAccountPanel() {
-  if (!loginScreen.get().isExistingAccountOpened)
-    setLoginScreenField("isExistingAccountOpened", true)
-}
-
-function showLoginHelp() {
-  if (!loginScreen.get().isExistingAccountOpened) {
-    state.loginHelpState = LoginHelpShowState.WAIT_ANIM
-    openExistingAccountPanel()
-    return
-  }
-  saveLocalSharedSettings(LOGIN_WND_STYLE_SAVE_ID, "usual")
-  state.loginHelpState = LoginHelpShowState.SHOWED
-  setLoginScreenField("isHelpShown", true)
-}
-
-function afterOpenExistingAccBlock() {
-  if (state.loginHelpState == LoginHelpShowState.WAIT_ANIM)
-    showLoginHelp()
-}
-
 let mkTryAgainButtons = @(firstButton = null) [firstButton, { id = "exit", action = "exitGame" },
   { id = "tryAgain", action = "tryAgain" }].filter(@(b) b != null)
 
 let showConnectionErrorMessageBox = @(errorCode, firstButton = null) showMsgBox({
   errorCode, buttons = mkTryAgainButtons(firstButton), defBtn = "tryAgain", cancelBtn = "tryAgain"
 })
-
-local onGuestAuthorization = null
 
 function proceedAuthorizationResult(result, no_dump_login) {
   state.isRequestInProgress = false
@@ -406,11 +331,13 @@ function proceedAuthorizationResult(result, no_dump_login) {
 
   state.wasUsingStoken = state.stoken != ""
   state.stoken = ""
+  let isGuestLogin = state.isGuestLogin
+  if (result != YU2_OK)
+    state.isGuestLogin = false
   if (result == YU2_OK) {
     if (steam_is_running())
       saveLocalSharedSettings(USE_STEAM_LOGIN_AUTO_SETTING_ID, state.isSteamAuth)
 
-    saveLocalSharedSettings(LAST_LOGIN_TYPE_SAVE_ID, state.isGuestLogin ? "guest" : "nonguest")
     continueLogin(no_dump_login)
   }
 
@@ -451,20 +378,19 @@ function proceedAuthorizationResult(result, no_dump_login) {
   }
 
   else if (result == YU2_NOT_FOUND) {
-    if (!state.isGuestLogin) {
+    if (!isGuestLogin) {
       bqSendNoAuth("auth:not_found")
       showConnectionErrorMessageBox(result)
       return
     }
 
     bqSendNoAuth("auth:not_found:guest")
+    let needShowGuestHelp = getGuestLoginId() == loadLocalSharedSettings(GUEST_LOGIN_SAVE_ID)
     saveLocalSharedSettings(GUEST_LOGIN_SAVE_ID, null)
-    if (state.loginHelpState == LoginHelpShowState.HIDED) {
-      showLoginHelp()
-      state.isGuestLogin = false
-    }
+    if (needShowGuestHelp)
+      setLoginScreenField("isHelpShown", true)
     else
-      onGuestAuthorization()
+      showMsgBox({ uid = "can_not_create_guest_account", text = loc("msg/guest_login_disabled") })
   }
 
   else {
@@ -532,7 +458,8 @@ function requestSteamLogin(steamSpecCode, owner) {
   return checkLoginPass("", "", "steam", steamSpecCode, false, false)
 }
 
-function guestProceedAuthorization(guestLoginId, nick = "", known = false) {
+function onGuestAuthorization() {
+  bqSendNoAuth("guest")
   state.isGuestLogin = true
   state.isRequestInProgress = true
   set_disable_autorelogin_once(false)
@@ -540,28 +467,8 @@ function guestProceedAuthorization(guestLoginId, nick = "", known = false) {
   log("Guest Login: checkLoginPass")
   bqSendNoAuth("guest:login")
   addLoginState(LOGIN_STATE.LOGIN_STARTED)
-  let result = checkLoginPass(guestLoginId, nick, "guest", $"guest{known ? "-known" : ""}", false, false)
+  let result = checkLoginPass(getGuestLoginId(), "", "guest", "guest-known", false, false)
   proceedAuthorizationResult(result, "")
-}
-
-onGuestAuthorization = function() {
-  bqSendNoAuth("guest")
-
-  let guestLoginId = getGuestLoginId()
-  if (guestLoginId == loadLocalSharedSettings(GUEST_LOGIN_SAVE_ID)) {
-    guestProceedAuthorization(guestLoginId, "", true)
-    return
-  }
-  eventbus_send("loginScreen.openGuestNick", {})
-}
-
-function onGuestNick(nick) {
-  if (nick != "" && !isNamePassing(nick)) {
-    bqSendNoAuth("guest:bad_nick")
-    showMsgBox({ uid = "guest_login_invalid_nickname", text = loc("invalid_nickname") })
-    return
-  }
-  guestProceedAuthorization(getGuestLoginId(), nick)
 }
 
 function proceedGetTwoStepCode(data) {
@@ -682,9 +589,6 @@ function openLoginForm(owner) {
   }
 
   focusLoginItem(lp.login != "" ? "loginbox_password" : "loginbox_username")
-
-
-
 }
 
 function onKeyboardLayoutChanged(layout) {
@@ -702,7 +606,6 @@ let formActions = {
   steam = @(_) proceedAuthorizationResult(requestSteamLogin("steam", getOwner()), "")
   sso = @(_) onSsoAuthorization()
   guest = @(_) onGuestAuthorization()
-  guestNick = @(p) onGuestNick(p.nick)
   signUp = @(_) onSignUp()
   forgetPassword = @(_) onForgetPassword()
   faq = @(_) openUrl(getCurCircuitOverride("faqURL", loc("url/faq")), false, false, "login_page")
@@ -711,8 +614,6 @@ let formActions = {
   language = @(p) onChangeLanguage(p.langId)
   usernameEnter = @(_) onUserNameDoneEnter()
   passwordEnter = @(_) onDoneEnter()
-  existingAccount = @(_) openExistingAccountPanel()
-  existingAccountOpened = @(_) afterOpenExistingAccBlock()
   changed = @(p) onFormValueChanged(p.id)
   doLogin = @(_) doLoginWaitJob()
   startLogin = @(_) startLogin()
@@ -761,6 +662,7 @@ eventbus_subscribe(webauth_completion_event, function ProceedWebAuth(p) {
 
 return freeze({
   openLoginForm
+  showLoginDecorations = showDecorations
   closeLoginForm = @() webauth_stop()
   getFormValue
   continueLogin

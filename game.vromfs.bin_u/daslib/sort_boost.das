@@ -337,42 +337,37 @@ class QPartialSortMacro : AstCallMacro {
     
     
     
-    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
-        return <- build_dispatch_call(prog, expr, "qpartial_sort", "partial_sort", true)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr =>
+        <- build_dispatch_call(prog, expr, "qpartial_sort", "partial_sort", true)
 }
 
 [call_macro(name="qnth_element")]
 class QNthElementMacro : AstCallMacro {
     
     
-    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
-        return <- build_dispatch_call(prog, expr, "qnth_element", "nth_element", true)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr =>
+        <- build_dispatch_call(prog, expr, "qnth_element", "nth_element", true)
 }
 
 [call_macro(name="qmake_heap")]
 class QMakeHeapMacro : AstCallMacro {
     
-    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
-        return <- build_dispatch_call(prog, expr, "qmake_heap", "make_heap", false)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr =>
+        <- build_dispatch_call(prog, expr, "qmake_heap", "make_heap", false)
 }
 
 [call_macro(name="qpush_heap")]
 class QPushHeapMacro : AstCallMacro {
     
     
-    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
-        return <- build_dispatch_call(prog, expr, "qpush_heap", "push_heap", false)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr =>
+        <- build_dispatch_call(prog, expr, "qpush_heap", "push_heap", false)
 }
 
 [call_macro(name="qpop_heap")]
 class QPopHeapMacro : AstCallMacro {
     
     
-    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr {
-        return <- build_dispatch_call(prog, expr, "qpop_heap", "pop_heap", false)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var expr : ExprCallMacro?) : ExpressionPtr =>
+        <- build_dispatch_call(prog, expr, "qpop_heap", "pop_heap", false)
 }

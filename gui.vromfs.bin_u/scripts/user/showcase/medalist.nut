@@ -1,5 +1,4 @@
 import "DataBlock" as DataBlock
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/selectionWindow.nut" import openSelectionWindow
 from "%scripts/unlocks/unlocksCache.nut" import getUnlocksByTypeInBlkOrder, getUnlockById
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
@@ -90,7 +89,7 @@ function getFiltersView() {
   foreach (country in filtersData.countries)
     view.checkbox.append(country)
 
-  view.checkbox.sortby(@(a) a.idx)
+  view.checkbox.sortby("idx")
   if (view.checkbox.len() > 0)
     view.checkbox.top().isLastCheckBox <- true
   res.append(view)
@@ -167,6 +166,7 @@ let medalist = {
   hasGameMode = false
   terseName = "medalist"
   locName = "medalist/name"
+  tplName = "%gui/profile/showcase/medalist.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("medalist/name")
   onClickFunction = function(obj, terseInfo, playerStats, scene) {
@@ -192,14 +192,14 @@ let medalist = {
   }
   getSaveData = function(terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "medalist"
+    data.addParam("showcaseType", "medalist")
     if (terseInfo.showcase?.medals != null)
       foreach (medal in terseInfo.showcase.medals)
-        data.medals <- medal
+        data.addParam("medals", medal)
 
     return data
   }
-  getViewData = function(_showcase, playerStats, terseInfo, viewParams = null) {
+  getView = function(_showcase, playerStats, terseInfo, viewParams = null) {
     let { scale = 1 } = viewParams
     if (terseInfo.showcase?.medals && !isArray(terseInfo.showcase.medals))
       terseInfo.showcase.medals = [terseInfo.showcase.medals]
@@ -228,10 +228,10 @@ let medalist = {
 
     let { medalSize = DEF_MEDAL_SIZE } = medalSizeConfig.findvalue(@(v) medalsCount > v.minCount)
     let medalsStats = getMedalsStats(playerStats)
-    return handyman.renderCached("%gui/profile/showcase/medalist.tpl", { medalsView, medalSize,
+    return { medalsView, medalSize,
       scale, editableSlots, width = "112@sf/@pf", height = "112@sf/@pf",
       medalsStats = $"{medalsStats.gained}/{medalsStats.totalCount}", containerId = MEDALIST_EDIT_CONTAINER_ID
-    })
+    }
   }
 }
 

@@ -20,6 +20,7 @@ from "%scripts/clans/clanSeasonInfoModal.nut" import openClanSeasonInfoWnd
 from "%scripts/leaderboard/leaderboardCategoryType.nut" import getLbCategoryTypeById
 from "%scripts/leaderboard/leaderboardHelpers.nut" import getLbItemCell
 from "%scripts/viewUtils/paginator.nut" import generatePaginator
+from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/clans/clanRequests.nut" import cancelMembership
 from "%scripts/clans/clanInfoTable.nut" import ranked_column_prefix, getFilteredClanData
 from "%scripts/wndLib/rightClickMenu.nut" import openRightClickMenu
@@ -37,6 +38,7 @@ from "%scripts/dagui_natives.nut" import clan_get_current_season_info, ps4_is_ug
 from "%scripts/dagui_library.nut" import *
 from "%scripts/utils_sa.nut" import buildTableRow, buildTableRowNoPad
 from "%scripts/clans/clanState.nut" import is_in_clan, myClanInfo
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 from "types" import String
 
 let { g_clan_type } = require("%scripts/clans/clanType.nut")
@@ -284,8 +286,7 @@ let ClansModalHandler = class (clanPageModal) {
     }
     else {
       this.clanData = myClanInfoV
-      this.onceFillModeList(this.curPageObj, this.getCurDMode(),
-        getShowInSquadronStatistics, this.getAdditionalTabsArray())
+      this.onceFillModeList(this.curPageObj, this.getCurDMode(), getShowInSquadronStatistics)
     }
   }
 
@@ -300,39 +301,39 @@ let ClansModalHandler = class (clanPageModal) {
 
   function getClanLBPage(seasonOrdinalNumber, onSuccessCb = null, onErrorCb = null) {
     let requestBlk = DataBlock()
-    requestBlk["start"] <- this.curClanLbPage * this.clansPerPage
-    requestBlk["count"] <- this.requestingClansCount
-    requestBlk["seasonOrdinalNumber"] <- seasonOrdinalNumber
-    requestBlk["sortField"] <- this.getClansLbFieldName()
-    requestBlk["shortMode"] <- "on"
+    requestBlk.addParam("start", this.curClanLbPage * this.clansPerPage)
+    requestBlk.addParam("count", this.requestingClansCount)
+    requestBlk.addParam("seasonOrdinalNumber", seasonOrdinalNumber)
+    requestBlk.addParam("sortField", this.getClansLbFieldName())
+    requestBlk.addParam("shortMode", "on")
     if (this.curPage == "clans_search")
       foreach (idx, filter in leaderboardFilterArray)
         if ((1 << idx) & this.filterMask)
-          requestBlk[filter.id] <- "on"
+          requestBlk.addParam(filter.id, "on")
 
     return charRequestBlk("cln_clan_get_leaderboard", requestBlk, null, onSuccessCb, onErrorCb)
   }
 
   function requestClanLBPosition(fieldName, seasonOrdinalNumber, onSuccessCb = null, onErrorCb = null) {
     let requestBlk = DataBlock()
-    requestBlk["clanId"] <- clan_get_my_clan_id()
-    requestBlk["seasonOrdinalNumber"] <- seasonOrdinalNumber
-    requestBlk["sortField"] <- fieldName
-    requestBlk["shortMode"] <- "on"
+    requestBlk.addParam("clanId", clan_get_my_clan_id())
+    requestBlk.addParam("seasonOrdinalNumber", seasonOrdinalNumber)
+    requestBlk.addParam("sortField", fieldName)
+    requestBlk.addParam("shortMode", "on")
     return charRequestBlk("cln_clan_get_leaderboard", requestBlk, null, onSuccessCb, onErrorCb)
   }
 
   function findClanByPrefix(prefix, onSuccessCb = null, onErrorCb = null) {
     let requestBlk = DataBlock()
-    requestBlk["namePrefix"] <- prefix
-    requestBlk["tagPrefix"] <- prefix
-    requestBlk["start"] <- this.curClanLbPage * this.clansPerPage
-    requestBlk["count"] <- this.requestingClansCount
-    requestBlk["shortMode"] <- "on"
+    requestBlk.addParam("namePrefix", prefix)
+    requestBlk.addParam("tagPrefix", prefix)
+    requestBlk.addParam("start", this.curClanLbPage * this.clansPerPage)
+    requestBlk.addParam("count", this.requestingClansCount)
+    requestBlk.addParam("shortMode", "on")
     if (this.curPage == "clans_search")
       foreach (idx, filter in leaderboardFilterArray)
         if ((1 << idx) & this.filterMask)
-          requestBlk[filter.id] <- "on"
+          requestBlk.addParam(filter.id, "on")
 
     return charRequestBlk("cln_clan_find_by_prefix", requestBlk, null, onSuccessCb, onErrorCb)
   }
@@ -350,7 +351,7 @@ let ClansModalHandler = class (clanPageModal) {
 
                                       let myClanId = clan_get_my_clan_id()
                                       local found = false
-                                      foreach (row in myClanRowBlk % "clan")
+                                      foreach (row in myClanRowBlk.getAllByName("clan"))
                                         if (row?._id == myClanId) {
                                           this.myClanLbData = convertBlk(row)
                                           this.myClanLbData.astat <- isDataBlock(row?.astat) ? convertBlk(row.astat) : {}
@@ -442,7 +443,7 @@ let ClansModalHandler = class (clanPageModal) {
     this.clanInfoByRow.clear()
     this.curClanInfo = null
     this.isLastPage = true
-    foreach (_name, rowBlk in clanLbBlk % "clan") {
+    foreach (_name, rowBlk in clanLbBlk.getAllByName("clan")) {
       if (type(rowBlk) != "instance")
         continue
 
@@ -889,7 +890,7 @@ let ClansModalHandler = class (clanPageModal) {
       return res
     }
     else if (this.curPage == "my_clan")
-      return base.getWndHelpConfig()
+      return clanPageModal.getWndHelpConfig.call(this)
     return res
   }
 
@@ -930,4 +931,23 @@ let ClansModalHandler = class (clanPageModal) {
 }
 register_gui_handler("ClansModalHandler", ClansModalHandler)
 
-return freeze({ ClansModalHandler })
+let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
+
+let HangarClansWindow = class (ClansModalHandler) {
+  wndType = handlerType.BASE
+  handlerLocId = "mainmenu/btnClans"
+  shouldBlurSceneBgFn = needUseHangarDof
+
+  function onMyClanOpen() {
+    this.startPage = "my_clan"
+    this.tabsObj?.setValue(this.pages.indexof(this.startPage))
+  }
+}
+register_gui_handler("HangarClansWindow", HangarClansWindow)
+
+function openHangarClansWindow(params = {}) {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  handlersManager.loadHandler(HangarClansWindow, { backSceneParams = backToMainMenuWithoutChecks(), ...params })
+}
+
+return freeze({ openHangarClansWindow })

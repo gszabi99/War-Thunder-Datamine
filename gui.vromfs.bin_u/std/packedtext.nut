@@ -5,7 +5,7 @@ function readPackedText(path: string): string|null {
   if (can_read_text_from_file(path))
     return read_text_from_file(path)
   let blk = DataBlock()
-  return blk.tryLoad($"{path}.blk", true) ? "".join(blk % "text") : null
+  return blk.tryLoad($"{path}.blk", true) ? "".join(blk.getAllByName("text")) : null
 }
 
 let packedTextExists = @(path: string): bool can_read_text_from_file(path) || file_exists($"{path}.blk")

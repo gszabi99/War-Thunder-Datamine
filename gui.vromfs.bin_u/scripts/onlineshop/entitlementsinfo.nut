@@ -32,7 +32,7 @@ function shouldRequestEntitlement(entName) {
   if (chapter == "eagles" || chapter == "premium")
     return true
 
-  let aircraftGiftList = entBlk % "aircraftGift"
+  let aircraftGiftList = entBlk.getAllByName("aircraftGift")
   foreach (unitName in aircraftGiftList) {
     let unit = getAircraftByName(unitName)
     if (unit == null || !unit.isVisibleInShop() || unit.isBought())

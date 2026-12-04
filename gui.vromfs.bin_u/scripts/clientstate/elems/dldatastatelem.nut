@@ -4,6 +4,7 @@ from "dagor.workcycle" import resetTimeout
 from "dagor.system" import dgs_get_settings
 from "string" import format
 from "%scripts/dagui_library.nut" import *
+from "%appGlobals/hud/hudRootWarningsState.nut" import hudDlDataStat
 
 let elemModelType = require("%scripts/sqDagui/elemUpdater/elemModelType.nut")
 let elemViewType = require("%scripts/sqDagui/elemUpdater/elemViewType.nut")
@@ -19,42 +20,14 @@ local prevStat = null
 local curStat = null
 local perfMetricsIdxOverride = null
 
-function getSystemMsgPos() {
+function getSystemMsgIndentMul() {
   let idx = perfMetricsIdxOverride ?? dgs_get_settings()?.video.perfMetrics ?? 1
-  let muliplier = SYS_MSG_INDENT_MULT_BY_PERF_METRIC?[idx] ?? 1
-  return format("%.2f@systemMsgIndent, 0", muliplier)
+  return SYS_MSG_INDENT_MULT_BY_PERF_METRIC?[idx] ?? 1
 }
 
-add_event_listener("PerfMetricsOptionChanged", function(p) {
-  perfMetricsIdxOverride = p.idx
-  elemModelType.SYSTEM_MSG_INDENT.notify([])
-})
+let getSystemMsgPos = @() format("%.2f@systemMsgIndent, 0", getSystemMsgIndentMul())
 
 local statText = null
-
-let notifyDlDataChanged = @()  elemModelType.DL_DATA_STATE.notify([])
-
-function updateDisplayStat() {
-  prevStat = curStat
-  curStat = null
-  statText = null
-  notifyDlDataChanged()
-}
-
-function updateStat(newStat) {
-  curStat = newStat
-  statText = null
-
-  if (curStat?.filesInFlight == 0) {
-    let delayed = curStat?.filesDelayed ?? 0
-    let displayStatTimeSec = ((curStat?.filesFailed ?? 0) - (prevStat?.filesFailed ?? 0) > 0) && delayed > 0
-      ? HIDE_STAT_WITH_FAILED_TIME_SEC
-      : HIDE_STAT_TIME_SEC
-    resetTimeout(displayStatTimeSec, updateDisplayStat)
-  }
-
-  notifyDlDataChanged()
-}
 
 function getLocText() {
   if (statText)
@@ -84,6 +57,43 @@ function getLocText() {
 
   statText = "".concat(inFlightText, delayedText, failedText)
   return statText
+}
+
+function updateHudDlDataStat() {
+  hudDlDataStat.set(curStat == null ? null : { text = getLocText(), indentMul = getSystemMsgIndentMul() })
+}
+
+add_event_listener("PerfMetricsOptionChanged", function(p) {
+  perfMetricsIdxOverride = p.idx
+  elemModelType.SYSTEM_MSG_INDENT.notify([])
+  updateHudDlDataStat()
+})
+
+function notifyDlDataChanged() {
+  elemModelType.DL_DATA_STATE.notify([])
+  updateHudDlDataStat()
+}
+
+function updateDisplayStat() {
+  prevStat = curStat
+  curStat = null
+  statText = null
+  notifyDlDataChanged()
+}
+
+function updateStat(newStat) {
+  curStat = newStat
+  statText = null
+
+  if (curStat?.filesInFlight == 0) {
+    let delayed = curStat?.filesDelayed ?? 0
+    let displayStatTimeSec = ((curStat?.filesFailed ?? 0) - (prevStat?.filesFailed ?? 0) > 0) && delayed > 0
+      ? HIDE_STAT_WITH_FAILED_TIME_SEC
+      : HIDE_STAT_TIME_SEC
+    resetTimeout(displayStatTimeSec, updateDisplayStat)
+  }
+
+  notifyDlDataChanged()
 }
 
 eventbus_subscribe("on_show_dldata_stat", updateStat)

@@ -1,10 +1,21 @@
 module vehicle_events shared
 require ecs
 
+enum RequestedVehicleAccessMode
+  Locked = 0
+  Open = 1
+  OpenForSquad = 2
+
+def is_valid_requested_vehicle_access_mode(mode : int)
+  return (mode == int(RequestedVehicleAccessMode.Locked) ||
+          mode == int(RequestedVehicleAccessMode.Open) ||
+          mode == int(RequestedVehicleAccessMode.OpenForSquad))
+
 [event(unicast)]
 struct CmdAcquireVehicleSeat
   requester : ecs::EntityId
   seat_no : int
+  from_vehicle_spawn_point : bool = false
 
 [event(unicast)]
 struct CmdVehiclePlaceSeat
@@ -34,6 +45,17 @@ struct RequestKickOtherPlayersFromVehicle {}
 [event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER)]
 struct RequestLockVehicle
   lock : bool
+
+[event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER)]
+struct RequestLockPurchasedVehicle
+  mode : int = int(RequestedVehicleAccessMode.Locked)
+  cycle : bool = false
+
+[event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
+struct EventLockPurchasedVehicleResult
+  mode : int
+  applied : bool
+  purchased : bool
 
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct EventEnterVehicle

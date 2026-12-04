@@ -23,8 +23,8 @@ enum LOGIN_PROGRESS {
 }
 
 let matchingStageToLoginState = {
-  [ONLINE_BINARIES_INITED] = LOGIN_STATE.ONLINE_BINARIES_INITED, 
-  [HANGAR_ENTERED] = LOGIN_STATE.HANGAR_LOADED                   
+  [ONLINE_BINARIES_INITED] = LOGIN_STATE.ONLINE_BINARIES_INITED,
+  [HANGAR_ENTERED] = LOGIN_STATE.HANGAR_LOADED
 }
 
 eventbus_subscribe("online_init_stage_finished",  function(evt){

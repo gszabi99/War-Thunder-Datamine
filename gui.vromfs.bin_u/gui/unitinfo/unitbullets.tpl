@@ -7,7 +7,7 @@ tr {
       key {
         textareaNoTab { text:t='#xray/filter/ammo' }
         textareaNoTab { text:t='#ui/space' }
-        textareaNoTab { text:t='<<getCaliber>>' }
+        textareaNoTab { text:t='<<caliberText>>' }
         textareaNoTab { text:t='#ui/colon' }
       }
       dashedLine {}
@@ -35,7 +35,7 @@ tr {
       }
       <</isTooltipByHold>>
       textareaNoTab {
-        text:t='<<getLocName>>'
+        text:t='<<locName>>'
       }
     }
     <<^isLastItem>>

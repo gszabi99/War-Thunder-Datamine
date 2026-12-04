@@ -279,6 +279,7 @@ struct CmdNetUnitShot
   pos : float3
   vel : float3
   shellId : PropsId
+  atTime : float
 
 [cpp_event(unicast)]
 struct CmdNetShot

@@ -24,7 +24,7 @@ function buildReplayMpTable(replayPath) {
   let commentsBlk = replayInfo?.comments
   if (!commentsBlk)
     return res
-  let playersBlkList = commentsBlk % "player"
+  let playersBlkList = commentsBlk.getAllByName("player")
   if (!playersBlkList.len())
     return res
 

@@ -86,8 +86,7 @@ def draw_labels(var ctx : GuiContext&; rdata : ElemRenderData& const; data : Can
     draw_horizontal_label(ctx, pdPos + float2(0., box.width.y + 1.), cn ? "距" : "Д")
     ctx |> render_frame(pdPos.x - 3., pdPos.y - box.width.y - 13., pdPos.x + bxw + 3., pdPos.y + box.width.y + 16., data.lineWidth)
 
-    let nameId = get_radar_hud_mode_name_id()
-    let modeName = nameId >= 0 && nameId < radarModeNames |> length() ? radarModeNames[nameId] : ""
+    let modeName = Radar`getModeName()
     let ppsPos = rdata.pos + float2(5., 275.)
     if find(modeName, "HDN") >= 0
       draw_horizontal_label(ctx, ppsPos, cn ? "前" : "П")

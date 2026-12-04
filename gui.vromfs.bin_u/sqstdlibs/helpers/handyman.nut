@@ -517,13 +517,13 @@ local Writer = class {
       if (["#", "^"].contains(token[0])) {
         collector.append(token)
         sections.append(token)
-        token.resize(5, [])
+        token.resize(5)
         collector = []
         token[4] = collector
       }
       else if (token[0]=="/") {
         section = sections.pop()
-        section.resize(6, [])
+        section.resize(6)
         section[5] = token[2]
         collector = sections.len() > 0 ? sections[sections.len() - 1][4] : nestedTokens
       }

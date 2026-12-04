@@ -27,14 +27,6 @@ function register_resume_callback(callback) {
 }
 
 
-function register_important_live_error_callback(callback) {
-  app.install_important_live_error_handler()
-  eventbus_subscribe(app.important_live_error_event_name, function(err) {
-    callback?(err)
-  })
-}
-
-
 return freeze({
   launch_browser = app.launch_browser
   get_title_id = app.get_title_id
@@ -43,5 +35,4 @@ return freeze({
   register_activation_callback
   register_unconstrain_callback
   register_resume_callback
-  register_important_live_error_callback
 })

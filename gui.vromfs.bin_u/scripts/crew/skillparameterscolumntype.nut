@@ -260,6 +260,6 @@ enumsAddTypes(skillParametersColumnType, {
   }
 }, null, "id")
 
-skillParametersColumnType.types.sortby(@(a) a.sortOrder)
+skillParametersColumnType.types.sortby("sortOrder")
 
 return skillParametersColumnType

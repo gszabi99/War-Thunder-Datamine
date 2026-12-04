@@ -1,29 +1,17 @@
 import "hudState" as hudState
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
-from "%scripts/hud/hudHitCamera.nut" import getHitCameraAABB
-from "%scripts/hud/actionBarState.nut" import actionBarItems
-from "%scripts/hud/hudActionBar.nut" import getActionBarObjId
-from "%scripts/sqDagui/daguiUtil.nut" import getDaguiObjAabb
+from "%appGlobals/hud/hitCameraState.nut" import hitCameraBox
+from "%appGlobals/hud/actionBarViewState.nut" import actionBarBoxes
 from "%appGlobals/hud/hudState.nut" import mpScoreBox
 from "eventbus" import eventbus_subscribe
 from "%scripts/dagui_library.nut" import *
 
 let { g_hud_action_bar_type } = require("%scripts/hud/hudActionBarType.nut")
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-
-function getAabbObjFromHud(hudFuncName) {
-  let handler = handlersManager.findHandlerClassInScene(get_gui_handler("Hud"))
-  if (handler == null || !(hudFuncName in handler))
-    return null
-
-  return getDaguiObjAabb(handler[hudFuncName]())
-}
 
 let hardPersist = mkHardPersist("hud.hudElementsAabb")
 
 let dmPanelStatesAabb = mkHardPersistWatched("hud.hudElementsAabb")("dmPanelStatesAabb", {})
 let twsPanelStateAabb = hardPersist("twsPanelStateAabb", {})
-let helicopterHudStatesAabb = hardPersist("helicopterHudStatesAabb", {})
+let hudPartsAabb = hardPersist("hudPartsAabb", {})
 
 let prevHashAabbParams = {}
 
@@ -52,7 +40,7 @@ function updateTwsPanelState(params) {
   twsPanelStateAabb.visible <- visible
 }
 
-function updateHelicopterHudAabbState(params) {
+function updateHudPartAabbState(params) {
   let { partName = "", pos = [0, 0], size = [0, 0], visible = false } = params
 
   if (partName == "")
@@ -62,11 +50,11 @@ function updateHelicopterHudAabbState(params) {
     return
 
   prevHashAabbParams[partName] <- hashAabbParams
-  helicopterHudStatesAabb[partName] <- { pos, size, visible }
+  hudPartsAabb[partName] <- { pos, size, visible }
 }
 
-function getHelicopterHudAabb(partName) {
-  return helicopterHudStatesAabb?[partName].visible ? helicopterHudStatesAabb[partName] : null
+function getHudPartAabb(partName) {
+  return hudPartsAabb?[partName].visible ? hudPartsAabb[partName] : null
 }
 
 function getTwsRadarAabb() {
@@ -90,45 +78,30 @@ function getAircraftInstrumentsAabb() {
 }
 
 function getActionBarItemAabb(actionTypeName = null) {
-  let handler = handlersManager.findHandlerClassInScene(get_gui_handler("Hud"))
-  let actionBarObj = handler?.getHudActionBarObj()
-  if (!actionBarObj?.isValid())
-    return null
-
+  let { bar = null, items = [] } = actionBarBoxes.get()
   if (actionTypeName == null)
-    return getDaguiObjAabb(actionBarObj)
-
+    return bar
   let actionTypeCode = g_hud_action_bar_type?[actionTypeName].code ?? -1
-  if (actionTypeCode == -1)
-    return null
-
-  let actionItemIdx = actionBarItems.get().findindex(@(a) a.type == actionTypeCode) ?? -1
-  if (actionItemIdx == -1)
-    return null
-
-  let nestActionObj = actionBarObj.findObject(getActionBarObjId(actionItemIdx))
-  if (!nestActionObj?.isValid())
-    return null
-
-  return getDaguiObjAabb(nestActionObj.findObject("itemContent"))
+  return actionTypeCode == -1 ? null : items.findvalue(@(box) box.actionType == actionTypeCode)
 }
 
 let aabbList = {
-  map = @() getAabbObjFromHud("getTacticalMapObj")
+  map = @() getHudPartAabb("map")
   rwr = getTwsRadarAabb
-  hitCamera = @() getHitCameraAABB()
+  hitCamera = @() hitCameraBox.get()
   multiplayerScore = @() mpScoreBox.get()
   dmPanel = getDamagePannelAabb
   tankDebuffs = getDamagePannelAabb
   aircraftInstruments = getAircraftInstrumentsAabb
   actionBarItem = getActionBarItemAabb
-  verticalSpeed = @() getHelicopterHudAabb("verticalSpeed")
-  velocityVector = @() getHelicopterHudAabb("velocityVector")
-  altimeter = @() getHelicopterHudAabb("altimeter")
-  attitudeIndicator = @() getHelicopterHudAabb("attitudeIndicator")
-  rotorPitch0 = @() getHelicopterHudAabb("rotorPitch0")
-  rotorRpm = @() getHelicopterHudAabb("rotorRpm")
-  speed = @() getHelicopterHudAabb("speed")
+  verticalSpeed = @() getHudPartAabb("verticalSpeed")
+  velocityVector = @() getHudPartAabb("velocityVector")
+  altimeter = @() getHudPartAabb("altimeter")
+  attitudeIndicator = @() getHudPartAabb("attitudeIndicator")
+  rotorPitch0 = @() getHudPartAabb("rotorPitch0")
+  rotorRpm = @() getHudPartAabb("rotorRpm")
+  speed = @() getHudPartAabb("speed")
+  radarModeName = @() getHudPartAabb("radarModeName")
 }
 
 function getHudElementAabb(elemId) {
@@ -139,6 +112,7 @@ function getHudElementAabb(elemId) {
 }
 
 registerForNativeCall("get_ingame_map_aabb", @() aabbList.map())
+registerForNativeCall("get_hit_camera_aabb", @() aabbList.hitCamera())
 
 eventbus_subscribe("update_damage_panel_state", @(value) update_damage_panel_state(value))
 
@@ -146,7 +120,11 @@ eventbus_subscribe("update_damage_panel_state", @(value) update_damage_panel_sta
 registerForNativeCall("get_rwr_radar_aabb", @() aabbList.rwr())
 eventbus_subscribe("update_tws_panel_state", @(value) updateTwsPanelState(value))
 
-eventbus_subscribe("update_helicopter_hud_aabb_state", @(params) updateHelicopterHudAabbState(params))
+registerForNativeCall("get_radar_mode_name_aabb", @() aabbList.radarModeName())
+eventbus_subscribe("update_radar_part_aabb_state", @(params) updateHudPartAabbState(params))
+
+eventbus_subscribe("update_helicopter_hud_aabb_state", @(params) updateHudPartAabbState(params))
+eventbus_subscribe("update_hud_map_aabb_state", @(params) updateHudPartAabbState(params))
 
 return freeze({
   getHudElementAabb

@@ -221,7 +221,6 @@ function mkTooltipParams(ctorOrLocId) {
         return {
           key
           content
-          flowOffset = 0
           bgOvr = {
             fillColor = frameBackgroundColor
             borderColor = frameBorderColor

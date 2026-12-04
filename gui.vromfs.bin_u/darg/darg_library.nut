@@ -70,7 +70,7 @@ function mkKeyedList(params) {
       seen[ensure(item)] <- true
     foreach (id in cache.keys())
       if (id not in seen)
-        cache.rawdelete(id)
+        cache.$rawdelete(id)
   }
 
   sync(source.get()) 

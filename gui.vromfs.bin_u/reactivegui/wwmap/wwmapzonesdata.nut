@@ -78,7 +78,7 @@ function parseZones(zonesBlk) {
   for (local i = 0; i < cnt; i++) {
     let zoneBlk = zonesBlk.getBlock(i)
     let name = zoneBlk.getBlockName()
-    let { pos, size, coords, isOutBound, center } = processCoords(zoneBlk % "p")
+    let { pos, size, coords, isOutBound, center } = processCoords(zoneBlk.getAllByName("p"))
     let zone = {
       center
       isOutBound

@@ -1,36 +1,21 @@
-import "%scripts/time.nut" as time
 import "%scripts/viewUtils/showTitleLogo.nut" as showTitleLogo
 import "%scripts/discounts/updateDiscountNotifications.nut" as updateDiscountNotifications
 from "%scripts/gamercard/gamercardHelpers.nut" import getLastGamercardScene, addGamercardScene, updateGcInvites, updateGamercardsChatInfo, updateGcButton
+from "%scripts/gamercard/gamercardView.nut" import getGcName, getGcRankProgress, getGcGold, getGcBalance, getGcFreeExp,
+  getGcPremium, getGcUserlog, getGcButtons
 from "%scripts/user/userInfoStats.nut" import getProfileInfo, getCurExpTable
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/langUtils/textFormat.nut" import decimalFormat
 from "%scripts/clans/clanTextInfo.nut" import checkClanTagForDirtyWords
-from "%scripts/money.nut" import Balance, Cost
-from "%scripts/items/boosterEffect.nut" import haveActiveBonusesByEffectType, getCurrentBonusesText
-from "%scripts/contacts/customNicknames.nut" import getCustomNick
-from "%scripts/user/remapNick.nut" import getPlayerName
-from "%scripts/userLog/userlogUtils.nut" import check_new_user_logs
 from "%scripts/contacts/contactsInfo.nut" import getFriendsOnlineNum
-from "%scripts/user/premium.nut" import getRemainingPremiumTime, havePremium
 from "%scripts/queue/queueInfo/qiViewUtils.nut" import updateShortQueueInfo
 from "%scripts/sqDagui/guiBhv/guiBhvValueConfig.nut" import stashBhvValueConfig
-from "%scripts/clientState/clientStates.nut" import isInMenu
-from "%scripts/chat/chatStates.nut" import isChatEnabled, hasMenuChat
-from "%scripts/items/itemsManager.nut" import isItemsManagerEnabled
-from "%scripts/clans/clanCandidates.nut" import getUnseenCandidatesCount
 from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
-from "%scripts/hud/serverMessages.nut" import serverMessageUpdateScene
 from "%scripts/battlePass/unlocksRewardsState.nut" import hasBattlePass
-from "%sqStdLibs/helpers/u.nut" import isEmpty
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
-from "%sqstd/platform.nut" import is_gdk
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "string" import format
-from "%scripts/dagui_natives.nut" import entitlement_expires_in
 from "%scripts/dagui_library.nut" import *
-
-let { boosterEffectType } = require("%scripts/items/boosterEffectTypes.nut")
 
 let defaultFillGamercardObj = @(obj, val, _params) obj.setValue((val ?? "").tostring())
 
@@ -49,18 +34,13 @@ let fillGamercardObjByKey = {
   country = @(obj, val, _params) obj["background-image"] = getCountryIcon(val)
 
   function rankProgress(obj, val, params) {
-    let { cfg, isGamercard } = params
-    let value = val?.tointeger() ?? 0
-    let isProgressVisible = !isGamercard || value >= 0
-    obj.show(isProgressVisible)
-    if (!isProgressVisible)
+    let { isShown, value, tooltip } = getGcRankProgress(val, params.cfg, params.isGamercard)
+    obj.show(isShown)
+    if (!isShown)
       return
 
-    obj.setValue(value != -1 ? value : 1000)
-    let expTable = getCurExpTable(cfg)
-    obj.tooltip = expTable
-      ? nbsp.concat(decimalFormat(expTable.exp), "/", decimalFormat(expTable.rankExp))
-      : "".concat(loc("ugm/total"), loc("ui/colon"), decimalFormat(cfg.exp))
+    obj.setValue(value)
+    obj.tooltip = tooltip
   }
 
   function prestige(obj, val, params) {
@@ -96,51 +76,31 @@ let fillGamercardObjByKey = {
   }
 
   function gold(obj, val, _params) {
-    let moneyInst = Cost(0, val)
-    let valStr = moneyInst.toStringWithParams({ isGoldAlwaysShown = true })
-    let tooltipText = "\n".concat(colorize("activeTextColor", valStr), loc("mainmenu/gold"))
-    obj.getParent().tooltip = tooltipText
-    obj.setValue(moneyInst.toStringWithParams({ isGoldAlwaysShown = true, needIcon = false }))
+    let { text, tooltip } = getGcGold(val)
+    obj.getParent().tooltip = tooltip
+    obj.setValue(text)
   }
 
   function balance(obj, val, _params) {
-    let moneyInst = Cost(val)
-    let valStr = moneyInst.toStringWithParams({ isWpAlwaysShown = true })
-    let tooltipText = "\n".concat(colorize("activeTextColor", valStr),
-      loc("mainmenu/warpoints"),
-      getCurrentBonusesText(boosterEffectType.WP))
+    let { text, tooltip, hasBonusCommon, hasBonusPersonal } = getGcBalance(val)
     let buttonObj = obj.getParent()
-    buttonObj.tooltip = tooltipText
-    buttonObj.showBonusCommon = haveActiveBonusesByEffectType(boosterEffectType.WP, false) ? "yes" : "no"
-    buttonObj.showBonusPersonal = haveActiveBonusesByEffectType(boosterEffectType.WP, true) ? "yes" : "no"
-    obj.setValue(moneyInst.toStringWithParams({ isWpAlwaysShown = true, needIcon = false }))
+    buttonObj.tooltip = tooltip
+    buttonObj.showBonusCommon = hasBonusCommon ? "yes" : "no"
+    buttonObj.showBonusPersonal = hasBonusPersonal ? "yes" : "no"
+    obj.setValue(text)
   }
 
   function free_exp(obj, val, _params) {
-    let valStr = Balance(0, 0, val).toStringWithParams({ isFrpAlwaysShown = true })
-    let tooltipText = "\n".concat(colorize("activeTextColor", valStr),
-      loc("currency/freeResearchPoints/desc"),
-      getCurrentBonusesText(boosterEffectType.RP))
-    obj.tooltip = tooltipText
-    obj.showBonusCommon = haveActiveBonusesByEffectType(boosterEffectType.RP, false) ? "yes" : "no"
-    obj.showBonusPersonal = haveActiveBonusesByEffectType(boosterEffectType.RP, true) ? "yes" : "no"
+    let { tooltip, hasBonusCommon, hasBonusPersonal } = getGcFreeExp(val)
+    obj.tooltip = tooltip
+    obj.showBonusCommon = hasBonusCommon ? "yes" : "no"
+    obj.showBonusPersonal = hasBonusPersonal ? "yes" : "no"
   }
 
-  function name(obj, val, params) {
-    local valStr
-    if (isEmpty(val))
-      valStr = loc("mainmenu/pleaseSignIn")
-    else {
-      let { cfg } = params
-      let customNick = getCustomNick(cfg)
-      valStr = customNick == null ? getPlayerName(val)
-        : $"{getPlayerName(val)}{loc("ui/parentheses/space", { text = customNick })}"
-    }
-    obj.setValue(valStr)
-  }
+  name = @(obj, val, params) obj.setValue(getGcName(val, params.cfg))
 }
 
-function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = true) {
+function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = true, userlog = null) {
   if (!checkObj(scene)) {
     scene = getLastGamercardScene()
     if (!scene)
@@ -182,14 +142,10 @@ function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = tr
   if (!isGamercard)
     return
 
-  
   let objBtn = getObj($"{prefix}userlog_btn")
   if (checkObj(objBtn)) {
-    let newLogsCount = check_new_user_logs().len()
-    let haveNew = newLogsCount > 0
-    let tooltip = haveNew ?
-      format(loc("userlog/new_messages"), newLogsCount) : loc("userlog/no_new_messages")
-    updateGcButton(objBtn, haveNew, tooltip)
+    let { isNew, tooltip } = userlog ?? getGcUserlog()
+    updateGcButton(objBtn, isNew, tooltip)
   }
 
   updateGamercardsChatInfo(prefix)
@@ -203,31 +159,13 @@ function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = tr
   if (checkObj(fObj))
     fObj.setValue(friendsOnline > 0 ? friendsOnline.tostring() : "")
 
-  let totalText = []
-  foreach (name in ["PremiumAccount", "RateWeek"]) {
-    let expire = name == "PremiumAccount" ? getRemainingPremiumTime() : entitlement_expires_in(name)
-    local text = loc("mainmenu/noPremium")
-    local premPic = "#ui/gameuiskin#sub_premium_noactive.svg"
-    if (expire > 0) {
-      text = loc("ui/colon").concat(loc($"charServer/entitlement/{name}"), time.getExpireText(expire))
-      totalText.append(text)
-      premPic = "#ui/gameuiskin#sub_premiumaccount.svg"
-    }
-    let obj = getObj($"{prefix}{name}")
-    if (obj && obj.isValid()) {
-      let icoObj = obj.findObject("gc_prempic")
-      if (checkObj(icoObj))
-        icoObj["background-image"] = premPic
-      obj.tooltip = text
-    }
-  }
-  if (totalText.len() > 0) {
-    let name = $"{prefix}subscriptions"
-    let obj = getObj(name)
-    if (obj && obj.isValid()) {
-      obj.show(true)
-      obj.tooltip = "\n".join(totalText)
-    }
+  let premObj = getObj($"{prefix}PremiumAccount")
+  if (premObj?.isValid()) {
+    let { image, tooltip } = getGcPremium()
+    let icoObj = premObj.findObject("gc_prempic")
+    if (checkObj(icoObj))
+      icoObj["background-image"] = image
+    premObj.tooltip = tooltip
   }
 
   let queueTextObj = getObj("gc_queue_wait_text")
@@ -240,62 +178,16 @@ function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = tr
       updateFunc = @(obj, value) obj["background-saturate"] = value ? 1 : 0
   }]))
 
-  let canSpendGold = hasFeature("SpendGold")
-  let featureEnablePremiumPurchase = hasFeature("EnablePremiumPurchase")
-  let is_in_menu = isInMenu.get()
   let skipNavigation = getObj("gamercard_div")?["gamercardSkipNavigation"] ?? "no"
-  let showClanTag = (cfg?.clanTag ?? "") != ""
-
-  let buttonsShowTable = {
-    gc_clanTag = showClanTag
-    gc_profile = true
-    gc_contacts = true
-    gc_chat_btn = hasMenuChat.get()
-    gc_shop = is_in_menu && canSpendGold
-    gc_eagles = canSpendGold
-    gc_warpoints = true
-    gc_PremiumAccount = hasFeature("showPremiumAccount")
-      && ((canSpendGold && featureEnablePremiumPurchase) || havePremium.get())
-    gc_BattlePassProgress = true
-    gc_dropdown_premium_button = featureEnablePremiumPurchase
-    gc_dropdown_shop_eagles_button = canSpendGold
-    gc_free_exp = canSpendGold
-    gc_items_shop_button = isItemsManagerEnabled() && isInMenu.get()
-      && hasFeature("ItemsShop")
-    gc_online_shop_button = hasFeature("OnlineShopPacks")
-    gc_clanAlert = getUnseenCandidatesCount() > 0
-    gc_invites_btn = !is_gdk || hasFeature("XboxCrossConsoleInteraction")
-    gc_userlog_btn = true
-    gc_manual_unlocks_unseen = is_in_menu
-  }
-
-  foreach (id, status in buttonsShowTable) {
+  foreach (id, button in getGcButtons(cfg)) {
     let bObj = getObj(id)
-    if (checkObj(bObj)) {
-      bObj.show(status)
-      bObj.enable(status)
-      bObj.inactive = status ? "no" : "yes"
-      if (status)
-        bObj["skip-navigation"] = skipNavigation
-    }
-  }
-
-  let buttonsEnableTable = {
-    gc_clanTag = showClanTag && is_in_menu
-    gc_chat_btn = hasMenuChat.get() && isChatEnabled()
-    gc_free_exp = canSpendGold && is_in_menu
-    gc_warpoints = canSpendGold && is_in_menu
-    gc_eagles = canSpendGold && is_in_menu
-    gc_PremiumAccount = canSpendGold && featureEnablePremiumPurchase && is_in_menu
-    gc_BattlePassProgress = canSpendGold && is_in_menu
-  }
-
-  foreach (id, status in buttonsEnableTable) {
-    let pObj = getObj(id)
-    if (checkObj(pObj)) {
-      pObj.enable(status)
-      pObj.inactive = status ? "no" : "yes"
-    }
+    if (!checkObj(bObj))
+      continue
+    bObj.show(button.isShown)
+    bObj.enable(button.isActive)
+    bObj.inactive = button.isActive ? "no" : "yes"
+    if (button.isShown)
+      bObj["skip-navigation"] = skipNavigation
   }
   let squadWidgetObj = getObj("gamercard_squad_widget")
   if (squadWidgetObj?.isValid())
@@ -303,7 +195,6 @@ function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = tr
 
   updateDiscountNotifications(scene)
   setVersionText(scene)
-  serverMessageUpdateScene(scene)
   updateGcInvites(scene)
 }
 

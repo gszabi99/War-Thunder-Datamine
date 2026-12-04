@@ -80,6 +80,6 @@ register_gui_handler("XboxShop", class (IngameConsoleStore) {
       })
     )
 
-    base.goBack()
+    IngameConsoleStore.goBack.call(this)
   }
 })

@@ -73,7 +73,7 @@ function requestLimits(isBlocking = false) {
     let itemName = itemNamesQueue.pop()
     let limitData = getLimitDataByItemName(itemName)
     if (limitData.lastUpdateTime < max(curTime - ITEM_REFRESH_TIME * 1000, 0)) {
-      requestBlk["name"] <- itemName
+      requestBlk.addParam("name", itemName)
       ++requestSize
     }
   }

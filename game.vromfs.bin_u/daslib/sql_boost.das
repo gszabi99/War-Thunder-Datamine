@@ -6,6 +6,7 @@ options strict_smart_pointers
 
 
 options _comment_hygiene = true
+options no_global_variables = false
 
 module sql_boost shared public
 
@@ -65,9 +66,8 @@ def like_escape_substring(s : string) : string {
     return "%" + (s |> replace("\\", "\\\\") |> replace("%", "\\%") |> replace("_", "\\_")) + "%"
 }
 
-def private glob_escape(s : string) : string {
-    return s |> replace("[", "[[]") |> replace("*", "[*]") |> replace("?", "[?]")
-}
+def private glob_escape(s : string) : string =>
+    s |> replace("[", "[[]") |> replace("*", "[*]") |> replace("?", "[?]")
 
 def glob_escape_prefix(s : string) : string {
     
@@ -87,32 +87,20 @@ def glob_escape_substring(s : string) : string {
     return "*" + glob_escape(s) + "*"
 }
 
-def sql_bind(v : int64) : int64 {
-    return v
-}
+def sql_bind(v : int64) : int64 => v
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<int64>) : int64 {
-    return v
-}
+def sql_extract(v : int64; t : type<int64>) : int64 => v
 
-def sql_bind(v : double) : double {
-    return v
-}
+def sql_bind(v : double) : double => v
 
 [unused_argument(t)]
-def sql_extract(v : double; t : type<double>) : double {
-    return v
-}
+def sql_extract(v : double; t : type<double>) : double => v
 
-def sql_bind(s : string) : string {
-    return s
-}
+def sql_bind(s : string) : string => s
 
 [unused_argument(t)]
-def sql_extract(s : string; t : type<string>) : string {
-    return s
-}
+def sql_extract(s : string; t : type<string>) : string => s
 
 def sql_bind(b : array<uint8>) : array<uint8> {
     
@@ -121,63 +109,37 @@ def sql_bind(b : array<uint8>) : array<uint8> {
 }
 
 [unused_argument(t)]
-def sql_extract(b : array<uint8>; t : type<array<uint8>>) : array<uint8> {
-    return <- clone_to_move(b)
-}
+def sql_extract(b : array<uint8>; t : type<array<uint8>>) : array<uint8> => <- clone_to_move(b)
 
-def sql_bind(v : int) : int64 {
-    return int64(v)
-}
+def sql_bind(v : int) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<int>) : int {
-    return int(v)
-}
+def sql_extract(v : int64; t : type<int>) : int => int(v)
 
-def sql_bind(v : int8) : int64 {
-    return int64(v)
-}
+def sql_bind(v : int8) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<int8>) : int8 {
-    return int8(v)
-}
+def sql_extract(v : int64; t : type<int8>) : int8 => int8(v)
 
-def sql_bind(v : int16) : int64 {
-    return int64(v)
-}
+def sql_bind(v : int16) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<int16>) : int16 {
-    return int16(v)
-}
+def sql_extract(v : int64; t : type<int16>) : int16 => int16(v)
 
-def sql_bind(v : uint) : int64 {
-    return int64(v)
-}
+def sql_bind(v : uint) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<uint>) : uint {
-    return uint(v)
-}
+def sql_extract(v : int64; t : type<uint>) : uint => uint(v)
 
-def sql_bind(v : uint8) : int64 {
-    return int64(v)
-}
+def sql_bind(v : uint8) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<uint8>) : uint8 {
-    return uint8(v)
-}
+def sql_extract(v : int64; t : type<uint8>) : uint8 => uint8(v)
 
-def sql_bind(v : uint16) : int64 {
-    return int64(v)
-}
+def sql_bind(v : uint16) : int64 => int64(v)
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<uint16>) : uint16 {
-    return uint16(v)
-}
+def sql_extract(v : int64; t : type<uint16>) : uint16 => uint16(v)
 
 def sql_bind(v : uint64) : int64 {
     
@@ -187,27 +149,17 @@ def sql_bind(v : uint64) : int64 {
 }
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<uint64>) : uint64 {
-    return uint64(v)
-}
+def sql_extract(v : int64; t : type<uint64>) : uint64 => uint64(v)
 
-def sql_bind(v : float) : double {
-    return double(v)
-}
+def sql_bind(v : float) : double => double(v)
 
 [unused_argument(t)]
-def sql_extract(v : double; t : type<float>) : float {
-    return float(v)
-}
+def sql_extract(v : double; t : type<float>) : float => float(v)
 
-def sql_bind(v : bool) : int64 {
-    return v ? 1l : 0l
-}
+def sql_bind(v : bool) : int64 => v ? 1l : 0l
 
 [unused_argument(t)]
-def sql_extract(v : int64; t : type<bool>) : bool {
-    return v != 0l
-}
+def sql_extract(v : int64; t : type<bool>) : bool => v != 0l
 
 def sql_bind(value : auto(TT)) : int64 {
     static_if (typeinfo is_enum(value)) {
@@ -219,9 +171,7 @@ def sql_bind(value : auto(TT)) : int64 {
 }
 
 [unused_argument(value)]
-def sql_bind(value : $Option < auto(TT) >) {
-    return _::sql_bind(default<TT>)
-}
+def sql_bind(value : $Option < auto(TT) >) => _::sql_bind(default<TT>)
 
 [unused_argument(t)]
 def sql_extract(value : int64; t : type<auto(TT)>) : TT {
@@ -240,24 +190,16 @@ def sql_extract(value : int64; t : type<auto(TT)>) : TT {
 }
 
 [unused_argument(witness)]
-def sql_storage_type_witness(witness : int64) : string {
-    return "INTEGER"
-}
+def sql_storage_type_witness(witness : int64) : string => "INTEGER"
 
 [unused_argument(witness)]
-def sql_storage_type_witness(witness : double) : string {
-    return "REAL"
-}
+def sql_storage_type_witness(witness : double) : string => "REAL"
 
 [unused_argument(witness)]
-def sql_storage_type_witness(witness : string) : string {
-    return "TEXT"
-}
+def sql_storage_type_witness(witness : string) : string => "TEXT"
 
 [unused_argument(witness)]
-def sql_storage_type_witness(witness : array<uint8>) : string {
-    return "BLOB"
-}
+def sql_storage_type_witness(witness : array<uint8>) : string => "BLOB"
 
 [unused_argument(witness)]
 def sql_storage_type_witness(witness : auto(SS)) : string {
@@ -266,9 +208,8 @@ def sql_storage_type_witness(witness : auto(SS)) : string {
 }
 
 [unused_argument(t)]
-def sql_storage_type_for(t : type<auto(TT)>) : string {
-    return sql_storage_type_witness(default<typedecl(_::sql_bind(default<TT>))>)
-}
+def sql_storage_type_for(t : type<auto(TT)>) : string =>
+    sql_storage_type_witness(default<typedecl(_::sql_bind(default<TT>))>)
 
 [unused_argument(t)]
 def sql_storage_type_for(t : type<$Option<auto(TT)>>) : string {
@@ -278,24 +219,16 @@ def sql_storage_type_for(t : type<$Option<auto(TT)>>) : string {
 }
 
 [unused_argument(witness)]
-def sql_storage_enum_witness(witness : int64) : SqlType {
-    return SqlType.Integer
-}
+def sql_storage_enum_witness(witness : int64) : SqlType => SqlType.Integer
 
 [unused_argument(witness)]
-def sql_storage_enum_witness(witness : double) : SqlType {
-    return SqlType.Real
-}
+def sql_storage_enum_witness(witness : double) : SqlType => SqlType.Real
 
 [unused_argument(witness)]
-def sql_storage_enum_witness(witness : string) : SqlType {
-    return SqlType.Text
-}
+def sql_storage_enum_witness(witness : string) : SqlType => SqlType.Text
 
 [unused_argument(witness)]
-def sql_storage_enum_witness(witness : array<uint8>) : SqlType {
-    return SqlType.Blob
-}
+def sql_storage_enum_witness(witness : array<uint8>) : SqlType => SqlType.Blob
 
 [unused_argument(witness)]
 def sql_storage_enum_witness(witness : auto(SS)) : SqlType {
@@ -304,14 +237,11 @@ def sql_storage_enum_witness(witness : auto(SS)) : SqlType {
 }
 
 [unused_argument(t)]
-def sql_storage_enum_for(t : type<auto(TT)>) : SqlType {
-    return sql_storage_enum_witness(default<typedecl(_::sql_bind(default<TT>))>)
-}
+def sql_storage_enum_for(t : type<auto(TT)>) : SqlType =>
+    sql_storage_enum_witness(default<typedecl(_::sql_bind(default<TT>))>)
 
 [unused_argument(t)]
-def sql_storage_enum_for(t : type<$Option<auto(TT)>>) : SqlType {
-    return sql_storage_enum_for(type<TT>)
-}
+def sql_storage_enum_for(t : type<$Option<auto(TT)>>) : SqlType => sql_storage_enum_for(type<TT>)
 [unused_argument(t), template(t)]
 def column_info(t : type<auto(TT)>) : array<ColumnInfo> {
     
@@ -329,9 +259,8 @@ def find_annotation(args : AnnotationArgumentList; argn : string; default_value 
     return default_value
 }
 
-def private find_string_array_annotation(args : AnnotationArgumentList; argn : string) : array<string> {
-    return <- [for (a in args); string(a.sValue); where a.name == argn && a.basicType == Type.tString]
-}
+def private find_string_array_annotation(args : AnnotationArgumentList; argn : string) : array<string> =>
+    <- [for (a in args); string(a.sValue); where a.name == argn && a.basicType == Type.tString]
 
 let private SQL_DEFAULT_FN_WHITELIST = ["CURRENT_TIMESTAMP", "CURRENT_DATE", "CURRENT_TIME"]
 
@@ -401,15 +330,20 @@ def private resolve_schema_from_path(p : string) : string {
     return path_join(get_das_root(), p)
 }
 
+def private is_option_variant(td : TypeDeclPtr) : bool {
+    
+    return (td.baseType == Type.tVariant
+            && length(td.argTypes) == 2
+            && length(td.argNames) == 2
+            && td.argNames[0] == "none"
+            && td.argNames[1] == "some"
+            && td.argTypes[0].baseType == Type.tVoid)
+}
+
 def is_option_field_type(td : TypeDeclPtr) : bool {
     if (td == null) return false
     if (td.baseType == Type.typeMacro && !empty(td.typeMacroExpr) && (td.typeMacroExpr[0] is ExprConstString)) return (td.typeMacroExpr[0] as ExprConstString).value == "Option"
-    return (td.baseType == Type.tTuple
-            && length(td.argTypes) == 2
-            && length(td.argNames) == 2
-            && td.argNames[0] == "_has_value"
-            && td.argNames[1] == "_value"
-            && td.argTypes[0].baseType == Type.tBool)
+    return is_option_variant(td)
 }
 
 def unwrap_option_payload_type(var td : TypeDeclPtr) : TypeDeclPtr {
@@ -420,16 +354,11 @@ def unwrap_option_payload_type(var td : TypeDeclPtr) : TypeDeclPtr {
             || td.typeMacroExpr[1] == null || !(td.typeMacroExpr[1] is ExprTypeDecl)) return td
         return clone_type((td.typeMacroExpr[1] as ExprTypeDecl).typeexpr)
     }
-    if (td.baseType == Type.tTuple
-            && length(td.argTypes) == 2
-            && length(td.argNames) == 2
-            && td.argNames[0] == "_has_value"
-            && td.argNames[1] == "_value"
-            && td.argTypes[0].baseType == Type.tBool) return clone_type(td.argTypes[1])
+    if (is_option_variant(td)) return clone_type(td.argTypes[1])
     return td
 }
 
-def private extract_string_return(var fn : FunctionPtr) : string {
+def private extract_string_return(fn : FunctionPtr) : string {
     if (fn == null || fn.body == null || !(fn.body is ExprBlock)) return ""
     let blk = fn.body as ExprBlock
     for (stmt in blk.list) {
@@ -493,11 +422,28 @@ def private derive_index_name(table_name : string; sql_cols : array<string>) : s
     }
 }
 
+def private find_pk_fields(fields : array<FieldInfo>) : array<int> {
+    var keys <- [for (i in range(length(fields))); i; where fields[i].is_pk]
+    return <- keys
+}
+
+
+def make_pk_count_constant_fn(var st : StructurePtr; key_count : int) : FunctionPtr {
+    var fn = qmacro_function("_sql_pk_count") $(row : $t(st)) : int {
+        return $v(key_count)
+    }
+    fn.flags.generated = true
+    fn.body |> force_at(st.at)
+    return <- fn
+}
+
 def private build_field_unique_indexes_sql(table_name : string; fields : array<FieldInfo>) : string {
+    let pk_fields <- find_pk_fields(fields)
+    let single_key = length(pk_fields) == 1
     var stmt_count = 0
     return build_string() $(var w) {
         for (info in fields) {
-            if (!info.is_unique || info.is_pk) continue
+            if (!info.is_unique || (info.is_pk && single_key)) continue
             if (stmt_count > 0) {
                 w |> write("; ")
             }
@@ -577,7 +523,9 @@ class SqlIndexMacro : AstStructureAnnotation {
     }
 }
 
-def private find_parent_table_and_pk(var st : StructurePtr; parent_name : string) : tuple<tab_name : string; pk_col : string; found : bool> {
+typedef private ParentKey = tuple<tab_name : string; pk_col : string; found : bool; key_count : int>
+
+def private find_parent_table_and_pk(var st : StructurePtr; parent_name : string) : ParentKey {
     var found_st : StructurePtr
     if (st.name == parent_name) {
         found_st = st
@@ -588,12 +536,19 @@ def private find_parent_table_and_pk(var st : StructurePtr; parent_name : string
             }
         }
     }
-    if (found_st == null) return (tab_name = "", pk_col = "", found = false)
+    if (found_st == null) return (tab_name = "", pk_col = "", found = false, key_count = 0)
     var tab = string(found_st.name)
     for (ann in found_st.annotations) {
         if (ann.annotation.name == "sql_table") {
             tab = find_annotation(ann.arguments, "name", tab)
         }
+    }
+    var key_count = 0
+    for (pf in found_st.fields) {
+        if (find_annotation(pf.annotation, "sql_primary_key", false)) { key_count++ }
+    }
+    if (key_count != 1) {
+        return (tab_name = tab, pk_col = "", found = false, key_count = key_count)
     }
     for (pf in found_st.fields) {
         if (find_annotation(pf.annotation, "sql_primary_key", false)) {
@@ -602,10 +557,10 @@ def private find_parent_table_and_pk(var st : StructurePtr; parent_name : string
             if (pk_anno is tString) {
                 pk_col = pk_anno as tString
             }
-            return (tab_name = tab, pk_col = pk_col, found = true)
+            return (tab_name = tab, pk_col = pk_col, found = true, key_count = 1)
         }
     }
-    return (tab_name = tab, pk_col = "", found = false)
+    return (tab_name = tab, pk_col = "", found = false, key_count = 0)
 }
 
 [structure_macro(name=sql_table)]
@@ -758,6 +713,9 @@ class SqlTableMacro : AstStructureAnnotation {
                 if (!pk_lookup.found) {
                     if (empty(pk_lookup.tab_name)) {
                         errors := "[sql_table]: field '{fname}' @sql_references=\"{references}\" - no struct named '{references}' is visible in this module."
+                    } elif (pk_lookup.key_count > 1) {
+                        errors := ("[sql_table]: @sql_references needs a parent with one " +
+                            "primary-key column; '{references}' has a composite primary key.")
                     } else {
                         errors := "[sql_table]: field '{fname}' @sql_references=\"{references}\" - parent struct '{references}' has no @sql_primary_key field; FK target column cannot be resolved."
                     }
@@ -840,6 +798,9 @@ class SqlTableMacro : AstStructureAnnotation {
             compiling_module() |> add_function(fn_ins_nopk)
             var fn_pk_unset = make_pk_is_unset_fn(st, fields)
             compiling_module() |> add_function(fn_pk_unset)
+            let primary_fields <- find_pk_fields(fields)
+            var fn_pk_count = make_pk_count_constant_fn(st, length(primary_fields))
+            compiling_module() |> add_function(fn_pk_count)
             var fn_bind = make_bind_row_fn(st, fields)
             compiling_module() |> add_generic(fn_bind)
             var fn_upd_pk_named = make_update_by_pk_sql_named_fn(st, fields)
@@ -885,7 +846,7 @@ class SqlTableMacro : AstStructureAnnotation {
             errors := "[sql_table]: schema_from=\"{raw_path}\" - {cols_result |> unwrap_err}"
             return false
         }
-        let cols <- cols_result._value
+        let cols <- move_unwrap(cols_result)
         if (empty(cols)) {
             errors := "[sql_table]: schema_from=\"{raw_path}\" - table \"{tbl_name}\" has no columns or doesn't exist in this database."
             return false
@@ -1043,6 +1004,7 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_create_table_sql_named_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
+        let pk_fields <- find_pk_fields(fields)
         var write_exprs : array<ExpressionPtr>
         write_exprs |> reserve(3 * length(fields) + 4)
 
@@ -1058,7 +1020,7 @@ class SqlTableMacro : AstStructureAnnotation {
                 let storage = info.is_stored ? "STORED" : "VIRTUAL"
                 suffix = " GENERATED ALWAYS AS ({info.computed_sql}) {storage}"
             } else {
-                if (info.is_pk) {
+                if (info.is_pk && length(pk_fields) == 1) {
                     suffix = " PRIMARY KEY"
                 } elif (!info.is_optional) {
                     suffix = " NOT NULL"
@@ -1075,6 +1037,17 @@ class SqlTableMacro : AstStructureAnnotation {
                 write_exprs |> push(qmacro_expr(${ writer |> write(sql_storage_type_for(type<$t(st.fields[i]._type)>)); }))
             }
             write_exprs |> push(qmacro_expr(${ writer |> write($v(suffix)); }))
+        }
+        if (length(pk_fields) > 1) {
+            let clause = build_string() $(var writer) {
+                writer |> write(", PRIMARY KEY (")
+                for (index, i in pk_fields, count()) {
+                    if (i != 0) { writer |> write(", ") }
+                    writer |> write(sql_quote_id(fields[index].col_name))
+                }
+                writer |> write(")")
+            }
+            write_exprs |> push(qmacro_expr(${ writer |> write($v(clause)); }))
         }
         write_exprs |> push(qmacro_expr(${ writer |> write(")"); }))
 
@@ -1186,14 +1159,9 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_pk_is_unset_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        var pk_field_index = -1
-        for (i in range(length(fields))) {
-            if (fields[i].is_int_pk) {
-                pk_field_index = i
-                break
-            }
-        }
-        if (pk_field_index >= 0) {
+        let keys <- find_pk_fields(fields)
+        if (length(keys) == 1 && fields[keys[0]].is_int_pk) {
+            let pk_field_index = keys[0]
             let pk_name = fields[pk_field_index].name
             var fn = qmacro_function("_sql_pk_is_unset") $(row : $t(st)) : bool {
                 return row.$f(pk_name) == default<$t(st.fields[pk_field_index]._type)>
@@ -1212,8 +1180,7 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_bind_row_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        var with_pk_exprs : array<ExpressionPtr>
-        var no_pk_exprs : array<ExpressionPtr>
+        var with_pk_exprs, no_pk_exprs : array<ExpressionPtr>
         with_pk_exprs |> reserve(length(fields))
         no_pk_exprs |> reserve(length(fields))
 
@@ -1298,11 +1265,14 @@ class SqlTableMacro : AstStructureAnnotation {
         return <- fn
     }
 
-    def find_pk_field(fields : array<FieldInfo>) : int {
-        for (i in range(length(fields))) {
-            if (fields[i].is_pk) return i
+    def primary_key_predicate(fields : array<FieldInfo>; keys : array<int>) : string {
+        return build_string() $(var writer) {
+            for (key, i in keys, count()) {
+                if (i != 0) { writer |> write(" AND ") }
+                writer |> write(sql_quote_id(fields[key].col_name))
+                writer |> write(" = ?")
+            }
         }
-        return -1
     }
 
     def make_update_by_pk_sql_fn(var st : StructurePtr; table_name : string; fields : array<FieldInfo>) : FunctionPtr {
@@ -1315,19 +1285,17 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_update_by_pk_sql_named_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        let pk_idx = find_pk_field(fields)
-        if (pk_idx < 0) {
+        let pk_fields <- find_pk_fields(fields)
+        if (empty(pk_fields)) {
             let st_name = string(st.name)
             let msg = "[sql_table] {st_name}: update(row) / delete_(row) / delete_by_id are unavailable - no @sql_primary_key field. Use the macro forms `_sql_update(type<{st_name}>, where, set)` / `_sql_delete(type<{st_name}>, where)` instead."
             var fn = qmacro_function("_sql_update_by_pk_sql") $(typ : $t(st); name : string) : string {
                 panic($v(msg))
-                return ""
             }
             fn.flags.generated = true
             fn.body |> force_at(st.at)
             return <- fn
         }
-        let pk_col = fields[pk_idx].col_name
         let set_clause = build_string() $(var w) {
             var first = true
             for (info in fields) {
@@ -1346,14 +1314,13 @@ class SqlTableMacro : AstStructureAnnotation {
             let msg = "[sql_table] {st_name}: update(row) has nothing to SET - every non-PK column is missing or @sql_computed. Add at least one writable non-PK column, or use raw `exec`."
             var fn = qmacro_function("_sql_update_by_pk_sql") $(typ : $t(st); name : string) : string {
                 panic($v(msg))
-                return ""
             }
             fn.flags.generated = true
             fn.body |> force_at(st.at)
             return <- fn
         }
         let prefix = "UPDATE "
-        let suffix = " SET {set_clause} WHERE \"{pk_col}\" = ?"
+        let suffix = " SET {set_clause} WHERE {primary_key_predicate(fields, pk_fields)}"
         var fn = qmacro_function("_sql_update_by_pk_sql") $(typ : $t(st); name : string) : string {
             return $v(prefix) + sql_quote_id(name) + $v(suffix)
         }
@@ -1372,21 +1339,19 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_delete_by_pk_sql_named_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        let pk_idx = find_pk_field(fields)
-        if (pk_idx < 0) {
+        let pk_fields <- find_pk_fields(fields)
+        if (empty(pk_fields)) {
             let st_name = string(st.name)
             let msg = "[sql_table] {st_name}: delete_(row) / delete_by_id require a @sql_primary_key field. Use `_sql_delete(type<{st_name}>, where)` instead."
             var fn = qmacro_function("_sql_delete_by_pk_sql") $(typ : $t(st); name : string) : string {
                 panic($v(msg))
-                return ""
             }
             fn.flags.generated = true
             fn.body |> force_at(st.at)
             return <- fn
         }
-        let pk_col = fields[pk_idx].col_name
         let prefix = "DELETE FROM "
-        let suffix = " WHERE \"{pk_col}\" = ?"
+        let suffix = " WHERE {primary_key_predicate(fields, pk_fields)}"
         var fn = qmacro_function("_sql_delete_by_pk_sql") $(typ : $t(st); name : string) : string {
             return $v(prefix) + sql_quote_id(name) + $v(suffix)
         }
@@ -1396,8 +1361,8 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_bind_row_for_update_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        let pk_idx = find_pk_field(fields)
-        if (pk_idx < 0) {
+        let pk_fields <- find_pk_fields(fields)
+        if (empty(pk_fields)) {
             var fn = qmacro_function("_sql_bind_row_for_update") $(var stmt; row : $t(st)) : void {
                 pass
             }
@@ -1407,6 +1372,7 @@ class SqlTableMacro : AstStructureAnnotation {
         }
 
         var bind_exprs : array<ExpressionPtr>
+        bind_exprs |> reserve(length(fields))
         var bind_idx = 0
         for (field in fields) {
             if (field.is_pk || field.is_computed) continue
@@ -1417,12 +1383,14 @@ class SqlTableMacro : AstStructureAnnotation {
                 sql_bind_to_stmt(stmt, $v(bi), row.$f(field_name));
             }))
         }
-        bind_idx++
-        let pk_bind_idx = bind_idx
-        let pk_field_name = fields[pk_idx].name
-        bind_exprs |> push(qmacro_expr(${
-            sql_bind_to_stmt(stmt, $v(pk_bind_idx), row.$f(pk_field_name));
-        }))
+        for (pk_idx in pk_fields) {
+            bind_idx++
+            let pk_bind_idx = bind_idx
+            let pk_field_name = fields[pk_idx].name
+            bind_exprs |> push(qmacro_expr(${
+                sql_bind_to_stmt(stmt, $v(pk_bind_idx), row.$f(pk_field_name));
+            }))
+        }
 
         var fn = qmacro_function("_sql_bind_row_for_update") $(var stmt; row : $t(st)) : void {
             $b(bind_exprs)
@@ -1433,8 +1401,8 @@ class SqlTableMacro : AstStructureAnnotation {
     }
 
     def make_bind_row_pk_only_fn(var st : StructurePtr; fields : array<FieldInfo>) : FunctionPtr {
-        let pk_idx = find_pk_field(fields)
-        if (pk_idx < 0) {
+        let pk_fields <- find_pk_fields(fields)
+        if (empty(pk_fields)) {
             var fn = qmacro_function("_sql_bind_row_pk_only") $(var stmt; row : $t(st)) : void {
                 pass
             }
@@ -1442,9 +1410,17 @@ class SqlTableMacro : AstStructureAnnotation {
             fn.body |> force_at(st.at)
             return <- fn
         }
-        let pk_field_name = fields[pk_idx].name
+        var bind_exprs : array<ExpressionPtr>
+        bind_exprs |> reserve(length(pk_fields))
+        for (pk_idx, i in pk_fields, count()) {
+            let pk_field_name = fields[pk_idx].name
+            let bind_idx = i + 1
+            bind_exprs |> push(qmacro_expr(${
+                sql_bind_to_stmt(stmt, $v(bind_idx), row.$f(pk_field_name));
+            }))
+        }
         var fn = qmacro_function("_sql_bind_row_pk_only") $(var stmt; row : $t(st)) : void {
-            sql_bind_to_stmt(stmt, 1, row.$f(pk_field_name))
+            $b(bind_exprs)
         }
         fn.flags.generated = true
         fn.body |> force_at(st.at)
@@ -1697,6 +1673,8 @@ class private SqlViewMacro : AstStructureAnnotation {
         compiling_module() |> add_function(fn_del_pk)
         var fn_pk_unset = make_pk_is_unset_returns_false_fn(st)
         compiling_module() |> add_function(fn_pk_unset)
+        var fn_pk_count = make_pk_count_constant_fn(st, 0)
+        compiling_module() |> add_function(fn_pk_count)
         var fn_bind = make_view_bind_row_panic_stub_fn(st, "_sql_bind_row", st_name, "insert", true)
         compiling_module() |> add_generic(fn_bind)
         var fn_bind_upd = make_view_bind_row_panic_stub_fn(st, "_sql_bind_row_for_update", st_name, "update", false)
@@ -1728,7 +1706,6 @@ def make_pk_is_unset_returns_false_fn(var st : StructurePtr) : FunctionPtr {
 def make_string_panic_stub_helper_fn(var st : StructurePtr; helper_name, msg : string) : FunctionPtr {
     var fn = qmacro_function(helper_name) $(typ : $t(st)) : string {
         panic($v(msg))
-        return ""
     }
     fn.flags.generated = true
     fn.body |> force_at(st.at)
@@ -1754,9 +1731,8 @@ def make_void_panic_stub_helper_fn(var st : StructurePtr; helper_name, msg : str
     }
 }
 
-def private make_view_table_name_fn(var st : StructurePtr; view_name : string) : FunctionPtr {
-    return <- make_const_string_helper_fn(st, "_sql_table_name", view_name)
-}
+def private make_view_table_name_fn(var st : StructurePtr; view_name : string) : FunctionPtr =>
+    <- make_const_string_helper_fn(st, "_sql_table_name", view_name)
 
 def private make_view_drop_sql_fn(var st : StructurePtr; view_name : string) : FunctionPtr {
     return <- make_const_string_helper_fn(st, "_sql_drop_view_if_exists_sql",
@@ -1878,7 +1854,7 @@ def private resolve_sql_table(prog : ProgramPtr; at : LineInfo; var typeArg : Ex
 }
 
 [macro_function]
-def private resolve_field_index(var st : StructurePtr; field_name : string) : int {
+def private resolve_field_index(st : StructurePtr; field_name : string) : int {
     for (i in range(length(st.fields))) {
         if (st.fields[i].name == field_name) return i
     }
@@ -1886,7 +1862,7 @@ def private resolve_field_index(var st : StructurePtr; field_name : string) : in
 }
 
 [macro_function]
-def private field_sql_name_at(var st : StructurePtr; idx : int) : string {
+def private field_sql_name_at(st : StructurePtr; idx : int) : string {
     let ca = find_arg(st.fields[idx].annotation, "sql_column")
     if (ca is tString) return ca as tString
     return string(st.fields[idx].name)
@@ -2083,16 +2059,14 @@ def private emit_create_index(prog : ProgramPtr; var call : ExprCallMacro?; is_u
 
 [call_macro(name="create_index")]
 class private CreateIndexMacro : AstCallMacro {
-    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
-        return emit_create_index(prog, call, false)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? =>
+        emit_create_index(prog, call, false)
 }
 
 [call_macro(name="create_unique_index")]
 class private CreateUniqueIndexMacro : AstCallMacro {
-    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
-        return emit_create_index(prog, call, true)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? =>
+        emit_create_index(prog, call, true)
 }
 
 enum public SqlFnTag : uint8 {
@@ -2169,14 +2143,14 @@ def public sql_fn_tag_for_type(td : TypeDeclPtr) : tuple<tag : uint8; ok : bool>
     
     
     
-    if (td == null || td.baseType == Type.tFixedArray) return (tag = uint8(0), ok = false)
+    if (td == null || td.baseType == Type.tFixedArray) return (tag = 0u8, ok = false)
     if (td.baseType == Type.tInt) return (tag = uint8(SqlFnTag.Int), ok = true)
     if (td.baseType == Type.tInt64) return (tag = uint8(SqlFnTag.Int64), ok = true)
     if (td.baseType == Type.tFloat) return (tag = uint8(SqlFnTag.Float), ok = true)
     if (td.baseType == Type.tDouble) return (tag = uint8(SqlFnTag.Double), ok = true)
     if (td.baseType == Type.tBool) return (tag = uint8(SqlFnTag.Bool), ok = true)
     if (td.baseType == Type.tString) return (tag = uint8(SqlFnTag.String), ok = true)
-    return (tag = uint8(0), ok = false)
+    return (tag = 0u8, ok = false)
 }
 
 def private _is_valid_sql_function_name(s : string) : bool {
@@ -2226,7 +2200,7 @@ class SqlFunctionMacro : AstFunctionAnnotation {
             tags |> push(r.tag)
         }
         while (tags |> length < 4) {
-            tags |> push(uint8(0))
+            tags |> push(0u8)
         }
         let retR = sql_fn_tag_for_type(func.result)
         if (!retR.ok) {

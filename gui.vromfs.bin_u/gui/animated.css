@@ -203,40 +203,6 @@ popupWrap > textAreaNoScroll {
   size: pw-1@smallButtonCloseHeight-1@framePadding, fh;
 }
 
-awardPlace {
-  width:@debriefingUnlockIconSize;
-  padding:1*@sf/@pf_outdated;
-  position:relative;
-
-  move:yes;
-  size-scale:selfsize;
-  height-base:0;
-  height-end:100;
-  size-time:100;
-  size-func:square;
-  css-hier-invalidate:yes;
-}
-[awardsAbsolute=yes] > awardPlace {
-  position:absolute;
-}
-awardPlace[_size-timer=1] {
-  height:@debriefingUnlockIconSize;
-  move:no;
-}
-awardPlace[move=yes] {
-  behaviour:basicSize;
-}
-awardPlace[even=no] {
-  pos:-0.5w, 0;
-}
-awardPlace[even=yes] {
-  pos:-0.5w, h;
-}
-
-[show_console_buttons=yes] awardPlace:hover {
-  needFocusBorder:yes;
-}
-
 animShow {
   transp-base:0;
   transp-end:255;
@@ -318,14 +284,6 @@ massTransp {
   blend-time:0;   needAnim:yes;
 }
 
-animSizeObj[animation=show] > massTransp {
-  animation:show;
-}
-
-animSizeObj[animation=hide] > massTransp {
-  animation:hide;
-}
-
 massTransp[type=roulette] {
   transp-time:700;
 }
@@ -388,33 +346,6 @@ transpBlinkAnimation[_blink=now] {
 transpBlinkAnimation[_blink=loop] {
   behaviour:basicTransparency;
   transp-cycled:yes;
-}
-
-
-animSizeObj {
-  needAnim:no;
-  blend-time:0;   input-transparent:yes;
-  css-hier-invalidate:yes;
-}
-
-animSizeObj[animation=show] {
-  needAnim:yes;
-  size-time:150;
-}
-animSizeObj[_size-timer=1][animation=show] {
-  needAnim:no;
-}
-
-animSizeObj[animation=hide] {
-  needAnim:yes;
-  size-time:-150;
-}
-animSizeObj[_size-timer=0][animation=hide] {
-  needAnim:no;
-}
-
-animSizeObj[needAnim=yes] {
-  behaviour:basicSize;
 }
 
 animText,

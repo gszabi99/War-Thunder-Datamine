@@ -1,5 +1,4 @@
 from "dagor.workcycle" import defer
-import "%scripts/time.nut" as time
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
@@ -7,7 +6,7 @@ from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/daguiUtil.nut" import getObjValidIndex
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%scripts/chat/chatLatestThreads.nut" import getChatLatestThreadsUpdateState, getChatLatestThreadsCurListUid, getSearchLangsList, getChatThreadsTimeToRefresh, canRefreshChatThreads, refreshChatThreads, isChatThreadsListNewest
+from "%scripts/chat/chatLatestThreads.nut" import getChatLatestThreadsUpdateState, getChatLatestThreadsCurListUid, getSearchLangsList, getChatThreadsRefreshTooltip, canRefreshChatThreads, refreshChatThreads, isChatThreadsListNewest
   , getChatThreadsList, openChatThreadsChooseLangsMenu, canChooseThreadsLang
 from "%scripts/chat/chatStorage.nut" import getThreadInfo
 from "%scripts/dagui_library.nut" import *
@@ -91,11 +90,7 @@ register_gui_handler("ChatThreadsListView", class (BaseGuiHandlerWT) {
     let canRefresh = !isWaiting && canRefreshChatThreads()
     btnObj.enable(canRefresh)
 
-    let timeLeft = getChatThreadsTimeToRefresh()
-
-    btnObj.tooltip = timeLeft > 0
-      ? "".concat(loc("mainmenu/btnRefresh"), " (", time.secondsToString(0.001 * timeLeft, true, true), ")")
-      : loc("mainmenu/btnRefresh")
+    btnObj.tooltip = getChatThreadsRefreshTooltip()
     this.guiScene.updateTooltip(btnObj)
   }
 
@@ -120,14 +115,7 @@ register_gui_handler("ChatThreadsListView", class (BaseGuiHandlerWT) {
     if (!show)
       return
 
-    local text = ""
-    if (g_chat_categories.isSearchAnyCategory())
-      text = loc("chat/allCategories")
-    else {
-      let textsList = g_chat_categories.getSearchCategoriesLList().map(@(cName) g_chat_categories.getCategoryNameText(cName))
-      text = ", ".join(textsList, true)
-    }
-    catBtn.setValue(text)
+    catBtn.setValue(g_chat_categories.getSearchCategoriesText())
   }
 
   function onEventChatLatestThreadsUpdate(_p) {

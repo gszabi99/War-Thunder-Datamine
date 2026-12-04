@@ -4,6 +4,7 @@ module avionics_common shared public
 
 require %gameLibs.das.math.base
 require %game.utils.utils_common
+require daslib/constant_expression
 
 require DagorMath
 require FlightControl
@@ -32,6 +33,22 @@ def operator ==(i : int; e : CockpitSightMode | WeaponTriggerType)
 def private safediv_point2(p1 : float2; p2 : float2) : float2
   return float2(safediv(p1.x, p2.x), safediv(p1.y, p2.y))
 
+[constexpr(num_digits)]
+def get_max_value(num_digits : int) : int
+  var result = 1
+  for _ in range(num_digits)
+    result *= 10
+  return result - 1
+
+def quantize(value : float; below_and_step : auto) : int
+  let magnitude = abs(value)
+  var step = 1.0
+  for entry in below_and_step
+    step = entry._1
+    if magnitude < entry._0
+      break
+  return roundi(sign(value) * float(floori(magnitude / step)) * step)
+
 struct ScreenPos
   isScreenPosValid : bool
   screenPos      : float2
@@ -48,7 +65,8 @@ struct Visual
 
 def get_visual(at_time : double, hero : Unit const?) : Visual
   var visual : Visual
-  visual.quat = hero.calcPosVelQuatAtTime(at_time, visual.pos, visual.vel, visual.quat)
+  hero.calcPosVelQuatAtTime(at_time, visual.pos, visual.vel, visual.quat)
+  visual.quat = DagorMath::quat(hero.unitTm)
   quat_to_euler(visual.quat, visual.euler.x, visual.euler.y, visual.euler.z)
   return visual
 

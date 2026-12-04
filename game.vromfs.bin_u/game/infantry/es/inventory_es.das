@@ -6,6 +6,7 @@ require HumanPhys
 
 require %appGame.wt_events
 require %appGame.infantry.es.inventory_common
+require %appGame.infantry.es.human_common
 
 [es(tag=server, REQUIRE=human_inventory)]
 def inventory_use_item_server_es(evt : EventUseItem;
@@ -46,7 +47,7 @@ def inventory_use_item_server_es(evt : EventUseItem;
 
   let target = evt.target
   let isSelfTargeting = target == INVALID_ENTITY_ID || target == eid
-  var useTime = get_item_use_time(item, isDowned, isSelfTargeting)
+  var useTime = get_item_use_time(item, isDowned, isSelfTargeting, is_high_tier_unit(eid))
   if useTime <= 0f
     return
   human_net_phys.phys.currentState |> human_phys_state_set_stoppedSprint(true)

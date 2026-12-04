@@ -57,7 +57,7 @@ let FontChoiceWnd = class (BaseGuiHandlerWT) {
 
   function goBack() {
     this.markSeen(true)
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 register_gui_handler("FontChoiceWnd", FontChoiceWnd)

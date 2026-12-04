@@ -50,17 +50,6 @@ def attach_projectile(owner_eid : EntityId;
     result = true
   return result
 
-
-def obtain_grenade_thrower_projectile_entity(var grenade_thrower__projectileEntity : EntityId&)
-  if !doesEntityExist(grenade_thrower__projectileEntity)
-    return INVALID_ENTITY_ID
-  setOptional(grenade_thrower__projectileEntity, "gun__visible", false)
-  sendEvent(grenade_thrower__projectileEntity, CmdSlotDetach())
-  let ent = grenade_thrower__projectileEntity
-  grenade_thrower__projectileEntity = INVALID_ENTITY_ID
-  return ent
-
-
 def grenade_thrower_select_current_grenade(human_eid : EntityId;
                                            grenade_thrower_eid : EntityId)
   var result = false

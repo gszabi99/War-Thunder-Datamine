@@ -1,6 +1,5 @@
 
 #strict
-#allow-root-table
 
 import "ww_leaderboard" as ww_leaderboard
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
@@ -122,14 +121,14 @@ function bqSendNoAuth(event, start = false) {
   local save = false
 
   if ("uniqueId" not in blk || !(blk.uniqueId instanceof String) || blk.uniqueId.len() < 16) {
-    blk.uniqueId <- generate_unique_id()
+    blk.addParam("uniqueId", generate_unique_id())
     if (blk.uniqueId.len() < 16)
       logerr("BQ CLIENT bqSendNoAuth: uniqueId has small count of chars")
     save = true
   }
 
   if ("runCount" not in blk || !(blk.runCount instanceof Integer) || blk.runCount < 0) {
-    blk.runCount <- 0;
+    blk.addParam("runCount", 0);
     save = true
   }
 

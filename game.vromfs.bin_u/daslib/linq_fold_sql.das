@@ -16,10 +16,7 @@ require daslib/linq_fold_common public
 require daslib/ast_boost
 require daslib/ast
 
-
-
-
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-sql-source")]
 def sql_linq_loaded(prog : ProgramPtr) : bool {
     var found = false
     program_for_each_module(prog) $(mod) {
@@ -30,6 +27,7 @@ def sql_linq_loaded(prog : ProgramPtr) : bool {
     return found
 }
 
+[arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-sql-source")]
 def private is_sql_table_select(c : ExprCall?) : bool {
     if (c._type == null || !c._type.isGoodArrayType || c._type.firstType == null) return false
     let st = c._type.firstType.structType
@@ -41,7 +39,7 @@ def private is_sql_table_select(c : ExprCall?) : bool {
     return false
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-sql-source")]
 def extract_sql_source(var expr : Expression?) : ExprCall? {
     var e = expr
     while (e != null && e is ExprCall) {

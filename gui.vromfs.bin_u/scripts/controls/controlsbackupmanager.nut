@@ -1,8 +1,6 @@
 import "DataBlock" as DataBlock
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
-from "%scripts/fileDialog/saveDataDialog.nut" import SaveDataDialog
+from "%scripts/fileDialog/saveDataDialog.nut" import SaveDataDialog, openSaveDataDialog
 from "%sqstd/platform.nut" import isSony, isXbox
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/controls/controlsState.nut" import isPresetChanged
 from "%scripts/utils/nativeRequests.nut" import mkNativeResultReceiver
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
@@ -20,7 +18,7 @@ let ControlsBackupManager = class (SaveDataDialog) {
       return
 
     this.getSaveDataContents = @(cb) onBackupResult(request_list_controls_backup(BACKUP_RESULT_EVENT), cb)
-    base.initScreen()
+    SaveDataDialog.initScreen.call(this)
   }
 
 
@@ -84,11 +82,6 @@ let ControlsBackupManager = class (SaveDataDialog) {
     return (isSony || isXbox) && request_list_controls_backup != null
   }
 
-
-  static function open() {
-    loadHandler(get_gui_handler("ControlsBackupManager"))
-  }
 }
-register_gui_handler("ControlsBackupManager", ControlsBackupManager)
 
-return freeze({ ControlsBackupManager })
+return freeze({ ControlsBackupManager, openControlsBackups = @() openSaveDataDialog(ControlsBackupManager()) })

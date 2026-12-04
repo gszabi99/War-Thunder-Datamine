@@ -14,7 +14,9 @@ typedef FileAccessPtr = smart_ptr<FileAccess>
 
 
 [generic, deprecated]
-def structure_for_each_annotation(st : StructInfo; subexpr : block<(ann : Annotation; args : AnnotationArguments) : void>) {
+def structure_for_each_annotation(st : StructInfo implicit;
+                                  subexpr : block<(ann : Annotation;
+                                    args : AnnotationArguments) : void>) {
     rtti_builtin_structure_for_each_annotation(st, subexpr)
 }
 
@@ -31,7 +33,7 @@ def private each_annotation_range(pinfo; annotation_count : uint) {
 
 
 [generic]
-def each_annotation(info : StructInfo) {
+def each_annotation(info : StructInfo implicit) {
     unsafe {
         let pinfo = addr(info)
         return <- each_annotation_range(pinfo, info.annotation_count)
@@ -39,7 +41,7 @@ def each_annotation(info : StructInfo) {
 }
 
 [generic]
-def each_annotation(info : FuncInfo) {
+def each_annotation(info : FuncInfo implicit) {
     unsafe {
         let pinfo = addr(info)
         return <- each_annotation_range(pinfo, info.annotation_count)
@@ -47,7 +49,7 @@ def each_annotation(info : FuncInfo) {
 }
 
 [generic]
-def each_annotation(info : EnumInfo) {
+def each_annotation(info : EnumInfo implicit) {
     unsafe {
         let pinfo = addr(info)
         return <- each_annotation_range(pinfo, info.annotation_count)
@@ -76,7 +78,7 @@ def each_annotation_argument(info : AnnotationInfo) {
 
 
 [generic]
-def each_annotation_argument(info : VarInfo) {
+def each_annotation_argument(info : VarInfo implicit) {
     unsafe {
         let pinfo = addr(info)
         return <- each_annotation_argument_range(pinfo, info.annotation_argument_count)
@@ -84,7 +86,7 @@ def each_annotation_argument(info : VarInfo) {
 }
 
 [generic]
-def is_same_type(a, b : TypeInfo;
+def is_same_type(a, b : TypeInfo implicit;
                  refMatters : RefMatters = RefMatters.yes;
                  constMatters : ConstMatters = ConstMatters.yes;
                  temporaryMatters : TemporaryMatters = TemporaryMatters.yes;
@@ -95,7 +97,7 @@ def is_same_type(a, b : TypeInfo;
 }
 
 [generic]
-def is_compatible_cast(a, b : StructInfo) {
+def is_compatible_cast(a, b : StructInfo implicit) {
     unsafe {
         return is_compatible_cast(reinterpret<StructInfo const?>(a), reinterpret<StructInfo const?>(b))
     }
@@ -123,14 +125,10 @@ def private each_dim_any(info) {
 }
 
 [generic]
-def each_dim(info : TypeInfo) {
-    return <- each_dim_any(info)
-}
+def each_dim(info : TypeInfo implicit) => <- each_dim_any(info)
 
 [generic]
-def each_dim(info : VarInfo) {
-    return <- each_dim_any(info)
-}
+def each_dim(info : VarInfo implicit) => <- each_dim_any(info)
 
 def private arg_types_any(info) {
     unsafe {
@@ -149,14 +147,10 @@ def private arg_types_any(info) {
 }
 
 [generic]
-def arg_types(info : TypeInfo) {
-    return <- arg_types_any(info)
-}
+def arg_types(info : TypeInfo implicit) => <- arg_types_any(info)
 
 [generic]
-def arg_types(info : VarInfo) {
-    return <- arg_types_any(info)
-}
+def arg_types(info : VarInfo implicit) => <- arg_types_any(info)
 
 def private arg_names_any(info) {
     unsafe {
@@ -175,14 +169,10 @@ def private arg_names_any(info) {
 }
 
 [generic]
-def arg_names(info : TypeInfo) {
-    return <- arg_names_any(info)
-}
+def arg_names(info : TypeInfo implicit) => <- arg_names_any(info)
 
 [generic]
-def arg_names(info : VarInfo) {
-    return <- arg_names_any(info)
-}
+def arg_names(info : VarInfo implicit) => <- arg_names_any(info)
 
 def public class_info(cl) : StructInfo const? {
     static_if (typeinfo is_pointer(cl)) {
@@ -247,7 +237,7 @@ def type_info(vinfo : LocalVariableInfo) : TypeInfo const? {
 }
 
 [generic]
-def type_info(vinfo : VarInfo) : TypeInfo const? {
+def type_info(vinfo : VarInfo implicit) : TypeInfo const? {
     unsafe {
         return addr<TypeInfo const?>(vinfo)
     }
@@ -274,9 +264,8 @@ def public is_lint_suppressed(at : LineInfo; code : string) : bool {
 
 
 
-def public was_nolint_consumed(fname : string; line : int; code : string) : bool {
-    return key_exists(nolint_consumed, "{fname}:{line}:{code}")
-}
+def public was_nolint_consumed(fname : string; line : int; code : string) : bool =>
+    key_exists(nolint_consumed, "{fname}:{line}:{code}")
 
 
 

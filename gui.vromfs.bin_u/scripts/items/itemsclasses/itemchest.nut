@@ -51,7 +51,7 @@ let Chest = class (ItemExternal) {
   canConsume = @() this.isInventoryItem
 
   function consume(cb, params) {
-    if (base.consume(cb, params))
+    if (ItemExternal.consume.call(this, cb, params))
       return true
 
     if (!this.uids || !this.uids.len() || !this.canConsume() || !this.hasUsableRecipe())
@@ -76,7 +76,7 @@ let Chest = class (ItemExternal) {
           btnColoredName = this.getBuyText(true, isShort, "item/open", openCost)
       }
     }
-    let res = base.getMainActionData(isShort, params)
+    let res = ItemExternal.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (this.isInventoryItem && this.amount)
@@ -108,8 +108,10 @@ let Chest = class (ItemExternal) {
   getDescRecipesText    = @(params) getRequirementsText(this.getRelatedRecipes(), this, params)
   getDescRecipesMarkup  = @(params) getRequirementsMarkup(this.getRelatedRecipes(), this, params)
 
-  function getDescription() {
-    let params = { receivedPrizes = false }
+  getDescription = @() this.getCardDescription({})
+
+  function getCardDescription(params) {
+    params = params.__merge({ receivedPrizes = false })
 
     let content = this.getContent()
     local hasContent = content.len() != 0
@@ -119,8 +121,9 @@ let Chest = class (ItemExternal) {
       this.getMarketablePropDesc(),
       this.getCurExpireTimeText(),
       this.getDescRecipesText(params),
-      (hasContent ? getPrizesListText(content, this.getDescHeaderFunction()) : ""),
-      this.getHiddenItemsDesc() ?? "",
+      (params?.asText ? "\n".join(this.getContentMarkupForDescription(clone params), true)
+        : hasContent ? getPrizesListText(content, this.getDescHeaderFunction()) : ""),
+      params?.asText ? "" : this.getHiddenItemsDesc(),
       this.getLongDescription(),
     ], true)
   }
@@ -172,7 +175,7 @@ let Chest = class (ItemExternal) {
     }
     else
       res.append(getPrizesStacksView(content, this.getDescHeaderFunction(), params))
-    res.append(getPrizesListView([], { header = this.getHiddenItemsDesc() }))
+    res.append(getPrizesListView([], { header = this.getHiddenItemsDesc(), asText = params?.asText }))
     return res
   }
 
@@ -232,7 +235,7 @@ let Chest = class (ItemExternal) {
 
   getContentNoRecursion = @() this.getContent()
 
-  getLocIdsListImpl = @() base.getLocIdsListImpl().__update({
+  getLocIdsListImpl = @() ItemExternal.getLocIdsListImpl.call(this).__update({
     descReceipesListHeaderPrefix = this.descReceipesListHeaderPrefix
     msgBoxCantUse                = "msgBox/chestOpen/cant"
     msgBoxConfirm                = "msgBox/chestOpen/confirm"
@@ -282,14 +285,14 @@ let Chest = class (ItemExternal) {
     if (this.canOpenForGold() && this.isInventoryItem && this.amount > 0)
       return this.getOpenForGoldRecipe()?.getOpenCost(this) ?? Cost()
 
-    return base.getCost(ignoreCanBuy)
+    return ItemExternal.getCost.call(this, ignoreCanBuy)
   }
 
   function getDescRecipeListHeader(showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes = false, timeText = "") {
     if (this.canOpenForGold())
       return loc($"{this.getLocIdsList().descReceipesListHeaderPrefix}item")
 
-    return base.getDescRecipeListHeader(showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes, timeText)
+    return ItemExternal.getDescRecipeListHeader.call(this, showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes, timeText)
   }
 
   function validateCategoryTypeArray(paramsArray) { 

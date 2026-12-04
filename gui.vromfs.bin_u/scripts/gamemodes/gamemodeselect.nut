@@ -1,4 +1,5 @@
-from "dagor.workcycle" import defer
+from "dagor.workcycle" import defer, setInterval, clearTimer
+from "eventbus" import eventbus_send
 import "%scripts/missions/mapPreferencesModal.nut" as mapPreferencesModal
 import "%scripts/missions/mapPreferencesParams.nut" as mapPreferencesParams
 import "%scripts/clusterSelect.nut" as clustersModule
@@ -8,8 +9,6 @@ import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/events/eventsManager.nut" import events
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child, getObjValidIndex
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/user/xboxFeatures.nut" import checkAndShowMultiplayerPrivilegeWarning, checkAndShowCrossplayWarning, isMultiplayerPrivilegeAvailable
 from "%scripts/user/balanceFeatures.nut" import isShowGoldBalanceWarning
@@ -21,6 +20,8 @@ from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/myStats.nut" import isMeNewbie
 from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/events/eventsHandler.nut" import guiStartModalEvents
+from "%scripts/mainmenu/guiStartMainmenu.nut" import guiStartMainmenuWithoutChecks
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeId, setCurrentGameModeById, getCurrentGameMode, getGameModeById, getGameModesPartitions, getFeaturedGameModes, getDebugGameModes
   , getPveBattlesGameModes, getClanBattlesGameModes, markShowingGameModeAsSeen, isGameModeSeen, getFeaturedModesConfig, getRequiredUnitTypes, getGameModeItemId
   , getGameModeEvent
@@ -29,24 +30,45 @@ from "%scripts/slotbar/crewsList.nut" import getCrewsList
 from "%scripts/clientState/contentPacks.nut" import checkPackageAndAskDownload
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
 from "%globalScripts/loc_helpers.nut" import locByVendor
+from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
+from "%scripts/dargScreenBridge.nut" import locText, subscribeScreenActions, whenNoModals
+from "%appGlobals/gameModes/gameModeSelectState.nut" import gameModeSelectScreen, setGameModeSelectField,
+  setGameModeSelectItem, resetGameModeSelectScreen, moveGameModeSelectPointer
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%globalScripts/difficultyConsts.nut" import *
-from "%scripts/dagui_natives.nut" import can_receive_pve_trophy
+from "%scripts/dagui_natives.nut" import can_receive_pve_trophy, is_mouse_last_time_used
 
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
-let newIconWidget = require("%scripts/newIconWidget.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
-dagui_propid_add_name_id("modeId")
+const FULL_WIDTH = "fullWidth"
+const HALF_WIDTH = "halfWidth"
+const THIRD_WIDTH = "thirdWidth"
+
+let toText = @(v) type(v) == "function" ? (v() ?? "") : (v ?? "")
+
+const SHELL_FIELDS = ["gameMode", "modeId", "hasContent", "hasNewIcon", "crossplayTooltip", "textDescription",
+  "isCrossPlayRequired"]
+
+
+function mkScreenView(gmView) {
+  if (!gmView?.hasContent)
+    return gmView
+  let v = gmView.map(@(f, k) type(f) != "function" || k == "textDescription" ? f : f())
+  let crossplayTooltip = v.crossplayTooltip ?? ""
+  return v.filter(@(_, k) !SHELL_FIELDS.contains(k)).__update({
+    kind = "mode"
+    text = crossplayModule.getTextWithCrossplayIcon(v.isCrossPlayRequired, v.text ?? "")
+    tooltip = crossplayTooltip != "" ? $"{crossplayTooltip}\n{v.tooltip}" : v.tooltip
+  })
+}
 
 let GameModeSelect = class (BaseGuiHandlerWT) {
-  sceneTplName = "%gui/gameModeSelect/gameModeSelect.tpl"
+  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
   shouldBlurSceneBgFn = needUseHangarDof
   needAnimatedSwitchScene = false
 
-  restoreFromModal = false
-  newIconWidgetsByGameModeID = {}
   gameModesWithTimer = {}
 
   prevSelectedId = null
@@ -78,17 +100,20 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
   ]
 
   static function open() {
+    handlersManager.releaseMainMenuUnlessResearchOpen()
     loadHandler(get_gui_handler("GameModeSelect"))
   }
 
-  function getSceneTplView() {
-    return { categories = this.categories }
-  }
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "gameModeSelect" }]
 
   function initScreen() {
-    this.backSceneParams = { handlerName = "MainMenu" }
+    resetGameModeSelectScreen()
+    this.backSceneParams = backToMainMenuWithoutChecks()
     this.updateContent()
+    setInterval(1, this.onTimerUpdate.bindenv(this), this)
   }
+
+  onDestroy = @() clearTimer(this)
 
   function fillModesList() {
     this.filledGameModes.clear()
@@ -96,40 +121,30 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     foreach (cat in this.categories) {
       let modes = this[cat.modesGenFunc]()
       if (modes.len() == 0) {
-        this.filledGameModes.append({
-          isEmpty = true
-          textWhenEmpty = cat?.textWhenEmpty ?? ""
-          isMode = false
-        })
+        if ("textWhenEmpty" in cat)
+          this.filledGameModes.append({ kind = "empty", text = locText(cat.textWhenEmpty) })
         continue
       }
 
       if (cat?.separator)
-        this.filledGameModes.append({ separator = true, isMode = false })
+        this.filledGameModes.append({ kind = "separator" })
       this.filledGameModes.extend(modes)
     }
 
-    let placeObj = this.scene.findObject("general_game_modes")
-    if (!checkObj(placeObj))
-      return
-
-    let data = handyman.renderCached("%gui/gameModeSelect/gameModeBlock.tpl", { block = this.filledGameModes })
-    this.guiScene.replaceContentFromText(placeObj, data, data.len(), this)
-
-    this.setGameModesTimer()
+    foreach (gmView in this.filledGameModes)
+      if (gmView?.hasContent) {
+        setGameModeSelectItem(gmView.id, "isNew", gmView.hasNewIcon)
+        setGameModeSelectItem(gmView.id, "description", toText(gmView.textDescription))
+      }
+    setGameModeSelectField("modes", this.filledGameModes.map(mkScreenView))
   }
 
   function updateContent() {
     this.gameModesWithTimer.clear()
-    this.newIconWidgetsByGameModeID.clear()
-
     this.fillModesList()
-
-    this.registerNewIconWidgets()
     this.updateClusters()
     this.updateButtons()
     this.updateEventDescriptionConsoleButton(getCurrentGameMode())
-
     this.updateSelection()
   }
 
@@ -138,29 +153,11 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     if (curGM == null)
       return
 
-    let curGameModeObj = this.scene.findObject("general_game_modes")
-    if (!checkObj(curGameModeObj))
-      return
-
     let index = !!this.prevSelectedId ? this.prevSelectedId
-      : this.filledGameModes.findindex(@(gm) gm.isMode && gm?.hasContent && gm.modeId == curGM.id) ?? -1
-    curGameModeObj.setValue(index)
-    move_mouse_on_child(curGameModeObj, index)
-  }
-
-  function registerNewIconWidgets() {
-    foreach (gameMode in this.filledGameModes) {
-      if (!gameMode.isMode || !gameMode?.hasContent)
-        continue
-
-      let widgetObj = this.scene.findObject(this.getWidgetId(gameMode.id))
-      if (!checkObj(widgetObj))
-        continue
-
-      let widget = newIconWidget(this.guiScene, widgetObj)
-      this.newIconWidgetsByGameModeID[gameMode.id] <- widget
-      widget.setWidgetVisible(!isGameModeSeen(gameMode.id))
-    }
+      : this.filledGameModes.findindex(@(gm) gm?.hasContent && gm.modeId == curGM.id) ?? -1
+    this.onGameModeFocus(index)
+    if (!is_mouse_last_time_used())
+      moveGameModeSelectPointer()
   }
 
   function createFeaturedModesView() {
@@ -174,39 +171,32 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
 
   function getViewArray(gameModesArray) {
     let view = []
+    foreach (gameMode in gameModesArray)
+      view.append(this.createGameModeView(gameMode))
+
+    this.sortByWidthAndUnitType(view)
+
     
-    local numNonWideGameModes = 0
-    foreach (isWide in [ true, false ]) {
-      while (true) {
-        let gameMode = this.getGameModeByCondition(gameModesArray,
-          @(gameMode) gameMode.displayWide == isWide) 
-        if (gameMode == null)
-          break
-        if (!isWide)
-          ++numNonWideGameModes
-        let index = u.find_in_array(gameModesArray, gameMode)
-        gameModesArray.remove(index)
-        view.append(this.createGameModeView(gameMode))
-      }
-    }
-    this.sortByUnitType(view)
-    
+    let numNonWideGameModes = gameModesArray.filter(@(gameMode) !gameMode.displayWide).len()
     if ((numNonWideGameModes & 1) == 1)
       view.append(this.createGameModeView(null))
     return view
   }
 
-  function sortByUnitType(gameModeViews) {
-    gameModeViews.sort(function(a, b) { 
+  function sortByWidthAndUnitType(gameModeViews) {
+    gameModeViews.sort(function(a, b) {
+      let isAWide = a.widthType == FULL_WIDTH
+      let isBWide = b.widthType == FULL_WIDTH
+      if (isAWide != isBWide)
+        return isBWide <=> isAWide
       foreach (unitType in unitTypes.types) {
-        if (b.isWide != a.isWide)
-          return b.isWide <=> a.isWide
         let isAContainsType = a.gameMode.unitTypes.indexof(unitType.esUnitType) != null
         let isBContainsType = b.gameMode.unitTypes.indexof(unitType.esUnitType) != null
-        if (! isAContainsType && ! isBContainsType)
+        if (!isAContainsType && !isBContainsType)
           continue
-        return isBContainsType <=> isAContainsType
-        || b.gameMode.unitTypes.len() <=> a.gameMode.unitTypes.len()
+        if (isAContainsType != isBContainsType)
+          return isBContainsType <=> isAContainsType
+        return b.gameMode.unitTypes.len() <=> a.gameMode.unitTypes.len()
       }
       return 0
     })
@@ -222,40 +212,32 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
 
   function createFeaturedLinksView() {
     let res = []
-    foreach (_idx, mode in getFeaturedModesConfig()) {
-      if (!mode.isVisible())
-        continue
-
+    let visibleModes = getFeaturedModesConfig().filter(@(mode) mode.isVisible())
+    let lastIdx = visibleModes.len() - 1
+    let isLastWide = (visibleModes.len() & 1) == 1
+    foreach (idx, mode in visibleModes) {
+      let isWide = isLastWide && idx == lastIdx
       let id = getGameModeItemId(mode.modeId)
-      let hasNewIconWidget = mode.hasNewIconWidget && !isGameModeSeen(id)
-      let newIconWidgetContent = hasNewIconWidget ? newIconWidget.createLayout() : null
-
       res.append({
         id = id
         modeId = mode.modeId
         hasContent = true
-        isMode = true
         text  = mode.getText
         textDescription = mode.textDescription
-        hasCountries = false
-        isWide = mode.isWide
-        image = mode.image()
+        widthType = isWide ? FULL_WIDTH : HALF_WIDTH
+        image = mode.image(isWide)
         gameMode = mode
         checkBox = false
         linkIcon = true
-        isFeatured = true
-        onClick = "onGameModeSelect"
-        onHover = "markGameModeSeen"
-        newIconWidgetId = this.getWidgetId(id)
-        newIconWidgetContent = newIconWidgetContent
+        hasNewIcon = mode.hasNewIconWidget && !isGameModeSeen(id)
         inactiveColor = mode?.inactiveColor ?? @() false
         crossPlayRestricted = mode?.crossPlayRestricted ?? @() false
         crossplayTooltip = getGameModeCrossplayTooltip(mode.modeId)
         isCrossPlayRequired = mode?.isCrossPlayRequired ?? @() false
         tooltip = mode?.inactiveColor() ? getGameModeUnlockTooltipText(mode) : ""
       })
-      if (mode?.updateByTimeFunc)
-        this.gameModesWithTimer[id] <- mode.updateByTimeFunc
+      if (type(mode.textDescription) == "function")
+        this.gameModesWithTimer[id] <- mode.textDescription
     }
     return res
   }
@@ -271,28 +253,20 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     return gameModesView
   }
 
-  function createGameModeView(gameMode, _separator = false, isNarrow = false) {
-    if (gameMode == null)
-      return {
-        hasContent = false
-        isNarrow = isNarrow
-        isMode = true
-      }
+  function createGameModeView(gameMode, isNarrow = false) {
+    let widthType = gameMode?.displayWide ? FULL_WIDTH
+      : isNarrow ? THIRD_WIDTH
+      : HALF_WIDTH
 
-    let countries = this.createGameModeCountriesView(gameMode)
+    if (gameMode == null)
+      return { kind = "dummy", widthType }
+
     let isLink = gameMode.displayType.showInEventsWindow
     let event = getGameModeEvent(gameMode)
     let trophyName = getEventPVETrophyName(event)
-
     let id = getGameModeItemId(gameMode.id)
-    let hasNewIconWidget = !isGameModeSeen(id)
-    let newIconWidgetContent = hasNewIconWidget ? newIconWidget.createLayout() : null
-
     let crossPlayRestricted = isMultiplayerPrivilegeAvailable.get() && !this.isCrossPlayEventAvailable(event)
     let inactiveColor = !isMultiplayerPrivilegeAvailable.get() || crossPlayRestricted
-
-    if (gameMode?.updateByTimeFunc)
-      this.gameModesWithTimer[id] <- this.mode.updateByTimeFunc
 
     let settingsButtons = []
     if (this.isShowMapPreferences(event))
@@ -312,34 +286,24 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
       id = id
       modeId = gameMode.id
       hasContent = true
-      isMode = true
-      isConsoleBtn = showConsoleButtons.get()
       text = gameMode.getText
-      getEvent = gameMode?.getEvent
       textDescription = gameMode?.textDescription
-      tooltip = getGameModeDescrAndUnlockTooltipText(gameMode)
-      hasCountries = countries.len() != 0
-      countries = countries
+      tooltip = getGameModeDescrAndUnlockTooltipText(gameMode) ?? ""
+      countries = this.createGameModeCountriesView(gameMode)
       isCurrentGameMode = gameMode.id == getCurrentGameModeId()
-      isWide = gameMode.displayWide
-      isNarrow = isNarrow
+      widthType
       image = gameMode.image
       videoPreview = gameMode.videoPreview
       checkBox = !isLink
       linkIcon = isLink
-      newIconWidgetId = this.getWidgetId(id)
-      newIconWidgetContent = newIconWidgetContent
-      isFeatured = true
-      onClick = "onGameModeSelect"
-      onHover = "markGameModeSeen"
+      hasNewIcon = !isGameModeSeen(id)
       
       gameMode = gameMode
       inactiveColor = (gameMode?.inactiveColor ?? @() false)() || inactiveColor
       crossPlayRestricted = crossPlayRestricted
       crossplayTooltip = getGameModeCrossplayTooltip(gameMode?.modeId ?? gameMode?.id) ?? this.getRestrictionTooltipText(event)
       isCrossPlayRequired = crossplayModule.needShowCrossPlayInfo() && !isEventPlatformOnlyAllowed(event)
-      eventTrophyImage = this.getTrophyMarkUpData(trophyName)
-      isTrophyReceived = trophyName == "" ? false : !can_receive_pve_trophy(-1, trophyName)
+      trophy = this.getTrophyView(trophyName)
       settingsButtons
     }
   }
@@ -369,11 +333,7 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
            || isEventPlatformOnlyAllowed(event)
   }
 
-  function getWidgetId(gameModeId) {
-    return $"{gameModeId}_widget"
-  }
-
-  function getTrophyMarkUpData(trophyName) {
+  function getTrophyView(trophyName) {
     if (u.isEmpty(trophyName))
       return null
 
@@ -381,7 +341,12 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     if (!trophyItem)
       return null
 
-    return trophyItem.getNameMarkup(0, false)
+    return {
+      icon = trophyItem.getSmallIconName()
+      tooltipId = getTooltipType("ITEM").getTooltipId(trophyItem.id,
+        { isDisguised = trophyItem.isDisguised, withPrizes = true, noDaguiFallback = true })
+      isReceived = !can_receive_pve_trophy(-1, trophyName)
+    }
   }
 
   function createGameModeCountriesView(gameMode) {
@@ -418,9 +383,9 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     foreach (_idx, esUnitType in this.basePanelConfig) {
       let gameMode = this.chooseGameModeEsUnitType(gameModes, esUnitType, this.basePanelConfig)
       if (gameMode)
-        view.append(this.createGameModeView(gameMode, false, true))
+        view.append(this.createGameModeView(gameMode, true))
       else if (needEmptyGameModeBlocks)
-        view.append(this.createGameModeView(null, false, true))
+        view.append(this.createGameModeView(null, true))
     }
 
     return view
@@ -440,9 +405,10 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     return u.search(gameModes, conditionFunc)
   }
 
-  function onGameModeSelect(obj) {
-    this.markGameModeSeen(obj)
-    let gameModeView = u.search(this.filledGameModes, @(gm) gm.isMode && gm?.hasContent && gm.modeId == obj.modeId)
+  function onGameModeSelect(gameModeView) {
+    if (!gameModeView?.hasContent)
+      return
+    this.markGameModeSeen(gameModeView.id)
     this.trySelectGameMode(gameModeView)
   }
 
@@ -468,7 +434,7 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     defer(function() {
       if (!this?.isValid())
         return
-      this.goBack()
+      guiStartMainmenuWithoutChecks()
 
       let startFunction = getGameModeStartFunction(gameMode?.id ?? gameMode?.modeId)
       if (startFunction != null)
@@ -480,41 +446,32 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     }.bindenv(this))
   }
 
-  function markGameModeSeen(obj) {
-    if (!obj?.id || isGameModeSeen(obj.id))
+  function markGameModeSeen(id) {
+    if (id == null || isGameModeSeen(id))
       return
-
-    let widget = this.newIconWidgetsByGameModeID?[obj.id]
-    if (!widget)
-      return
-
-    markShowingGameModeAsSeen(obj.id)
-    widget.setWidgetVisible(false)
+    markShowingGameModeAsSeen(id)
+    setGameModeSelectItem(id, "isNew", false)
   }
 
-  function onGameModeGamepadSelect(obj) {
-    let val = obj.getValue()
-    if (val < 0 || val >= obj.childrenCount())
+  function onGameModeFocus(idx) {
+    let gmView = this.filledGameModes?[idx]
+    if (!gmView?.hasContent)
       return
-
-    this.prevSelectedId = val
-    let gmView = this.filledGameModes[val]
-    let modeObj = this.scene.findObject(gmView.id)
-
-    this.markGameModeSeen(modeObj)
+    this.prevSelectedId = idx
+    setGameModeSelectField("selectedIdx", idx)
+    this.markGameModeSeen(gmView.id)
     this.updateEventDescriptionConsoleButton(gmView.gameMode)
   }
 
   function backPointerToPrevHoveredItem() {
-    let curGameModeObj = this.scene.findObject("general_game_modes")
-    if (!curGameModeObj.isValid())
-      return
-    let prevSelectedValue = curGameModeObj?.getValue() ?? 0
-    move_mouse_on_child(curGameModeObj, prevSelectedValue)
+    if (!is_mouse_last_time_used())
+      moveGameModeSelectPointer()
   }
 
-  function onOpenClusterSelect(obj) {
-    openClustersMenuWnd(obj, { callbackOnClose = Callback(@() this.backPointerToPrevHoveredItem(), this) })
+  function onOpenClusterSelect(rect) {
+    let { l, t, r, b } = rect
+    openClustersMenuWnd({ pos = [l, t], size = [r - l, b - t] },
+      { callbackOnClose = Callback(@() this.backPointerToPrevHoveredItem(), this) })
   }
 
   function onEventClusterChange(_params) {
@@ -522,22 +479,9 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
   }
 
   function updateClusters() {
-    clustersModule.updateClusters(this.scene.findObject("cluster_select_button"))
-  }
-
-  function onClusterSelectActivate(obj) {
-    let value = obj.getValue()
-    let childObj = (value >= 0 && value < obj.childrenCount()) ? obj.getChild(value) : null
-    if (checkObj(childObj))
-      this.onOpenClusterSelect(childObj)
-  }
-
-  function onGameModeActivate(obj) {
-    let value = getObjValidIndex(obj)
-    if (value < 0)
-      return
-
-    this.trySelectGameMode(this.filledGameModes[value])
+    let view = clustersModule.getClusterButtonView()
+    foreach (field, value in { shown = view != null, value = view?.text, hasWarning = view?.hasWarning, tooltip = view?.tooltip })
+      setGameModeSelectItem("cluster_select_button", field, value)
   }
 
   function trySelectGameMode(gameModeView) {
@@ -548,46 +492,23 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
     checkCanChangeGameModeAndDo(@() this.performGameModeSelect(gameModeView.gameMode))
   }
 
-  function onEventDescription(obj) {
-    this.openEventDescription(getGameModeById(obj.modeId))
-  }
-
-  function onGamepadEventDescription(_obj) {
-    let gameModesObject = this.getObj("general_game_modes")
-    if (!checkObj(gameModesObject))
-      return
-
-    let value = gameModesObject.getValue()
-    if (value < 0)
-      return
-
-    this.openEventDescription(this.filledGameModes[value].gameMode)
-  }
-
   function openEventDescription(gameMode) {
     let event = getGameModeEvent(gameMode)
-    if (event != null) {
-      this.restoreFromModal = true
+    if (event != null)
       events.openEventInfo(event)
-    }
   }
 
   function updateEventDescriptionConsoleButton(gameMode) {
-    showObjById("event_description_console_button", gameMode != null
+    setGameModeSelectItem("event_description_console_button", "shown", gameMode != null
       && gameMode?.forClan
       && showConsoleButtons.get()
-      && isMultiplayerPrivilegeAvailable.get(), this.scene
-    )
+      && isMultiplayerPrivilegeAvailable.get())
 
-    let prefObj = showObjById("map_preferences_console_button",
-      this.isShowMapPreferences(gameMode?.getEvent()) && showConsoleButtons.get(),
-      this.scene)
-
-    if (!checkObj(prefObj))
-      return
-
-    prefObj.setValue(mapPreferencesParams.getPrefTitle(gameMode?.getEvent()))
-    prefObj.modeId = gameMode?.id
+    let curEvent = gameMode?.getEvent()
+    let isMapPreferencesShown = this.isShowMapPreferences(curEvent) && showConsoleButtons.get()
+    setGameModeSelectItem("map_preferences_console_button", "shown", isMapPreferencesShown)
+    setGameModeSelectItem("map_preferences_console_button", "value",
+      isMapPreferencesShown ? mapPreferencesParams.getPrefTitle(curEvent) : null)
   }
 
   function onEventCurrentGameModeIdChanged(_p) { this.updateContent() }
@@ -599,20 +520,20 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
   function onEventXboxMultiplayerPrivilegeUpdated(_p) { this.updateContent() }
 
   function updateButtons() {
-    let wikiLinkBtn = showObjById("wiki_link", hasFeature("AllowExternalLink"), this.scene)
-    wikiLinkBtn.link = getCurCircuitOverride("wikiMatchmakerURL", loc("url/wiki_matchmaker"))
+    setGameModeSelectItem("wiki_link", "shown", hasFeature("AllowExternalLink"))
   }
 
-  function setGameModesTimer() {
-    let timerObj = this.scene.findObject("game_modes_timer")
-    if (checkObj(timerObj))
-      timerObj.setUserData(this.gameModesWithTimer.len() ? this : null)
+  function onWikiLink() {
+    eventbus_send("open_url", {
+      baseUrl = getCurCircuitOverride("wikiMatchmakerURL", loc("url/wiki_matchmaker"))
+      biqQueryKey = "wiki_link"
+      forceExternal = false
+    })
   }
 
-  function onTimerUpdate(_obj, _dt) {
-    foreach (gameModeId, updateFunc in this.gameModesWithTimer) {
-      updateFunc(this.scene, gameModeId)
-    }
+  function onTimerUpdate() {
+    foreach (gameModeId, getDescription in this.gameModesWithTimer)
+      setGameModeSelectItem(gameModeId, "description", getDescription() ?? "")
   }
 
   function isShowMapPreferences(curEvent) {
@@ -622,9 +543,9 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
       && ((curEvent?.maxDislikedMissions ?? 0) > 0 || (curEvent?.maxBannedMissions ?? 0) > 0)
   }
 
-  function onMapPreferences(obj) {
-    let curEvent = obj?.modeId != null
-      ? getGameModeById(obj.modeId)?.getEvent()
+  function onMapPreferences(modeId) {
+    let curEvent = modeId != null
+      ? getGameModeById(modeId)?.getEvent()
       : getCurrentGameMode()?.getEvent()
 
     handlersManager.setLastBaseHandlerStartParams({
@@ -639,5 +560,22 @@ let GameModeSelect = class (BaseGuiHandlerWT) {
   }
 }
 register_gui_handler("GameModeSelect", GameModeSelect)
+
+
+let viewOf = @(h, id) h.filledGameModes.findvalue(@(v) v?.id == id)
+let selectedView = @(h) h.filledGameModes?[gameModeSelectScreen.get().selectedIdx]
+
+subscribeScreenActions("gameModeSelect.action", GameModeSelect, {
+  select = @(h, p) h.onGameModeSelect(viewOf(h, p.id))
+  focus = @(h, p) h.onGameModeFocus(p.idx)
+  hover = @(h, p) h.markGameModeSeen(p.id)
+  onMapPreferences = @(h, p) h.onMapPreferences(viewOf(h, p.id)?.modeId)
+  onEventDescription = @(h, p) h.openEventDescription(viewOf(h, p.id)?.gameMode)
+  map_preferences_console_button = @(h, _) h.onMapPreferences(selectedView(h)?.modeId)
+  event_description_console_button = @(h, _) h.openEventDescription(selectedView(h)?.gameMode)
+  cluster_select_button = @(h, p) h.onOpenClusterSelect(p.rect)
+  wiki_link = @(h, _) h.onWikiLink()
+  back_button = @(h, _) h.goBack()
+}.map(whenNoModals))
 
 return { GameModeSelect }

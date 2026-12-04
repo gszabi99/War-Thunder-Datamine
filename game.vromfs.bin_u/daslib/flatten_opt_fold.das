@@ -80,18 +80,18 @@ class private FoldVisitor : AstVisitor {
             if (folded |> is_expr_const()) { changed = true; return folded }
         }
         match (that.op) {
-            if ("*") {
+            "*" => $ {
                 var mul = fold_mul_identities(that, noFastMath)
                 if (mul != null) {
                     changed = true
                     return mul
                 }
             }
-            if ("+") {
+            "+" => $ {
                 if (is_zero_const_op(that.right)) { changed = true; return that.left }
                 if (is_zero_const_op(that.left)) { changed = true; return that.right }
             }
-            if ("-") {
+            "-" => $ {
                 if (is_zero_const_op(that.right)) { changed = true; return that.left }
                 if (is_zero_const_op(that.left)) { changed = true; return negate(that.right) }
                 if (describe(that.left) == describe(that.right) && !has_sideeffects(that.left) &&
@@ -100,7 +100,7 @@ class private FoldVisitor : AstVisitor {
                     if (z != null) { changed = true; return z }
                 }
             }
-            if ("/") {
+            "/" => $ {
                 if (!noFastMath && is_float_valued(that)) {
                     var rec = recip_const(that.right)
                     if (rec != null) {
@@ -121,7 +121,7 @@ class private FoldVisitor : AstVisitor {
                     return that
                 }
             }
-            if ("&&" || "||") {
+            "&&" | "||" => $ {
                 var bl = fold_bool_identities(that)
                 if (bl != null) {
                     changed = true
@@ -249,14 +249,14 @@ def private negate_bool(var e : ExpressionPtr; noFastMath : bool) : ExpressionPt
         if (o.func == null || !o.func.flags.builtIn || (ordered && noFastMath && is_float_valued(o.left))) {
             return null
         }
-        var flip = ""
-        match (o.op) {
-            if (">")  { flip = "<=" }
-            if ("<")  { flip = ">=" }
-            if (">=") { flip = "<" }
-            if ("<=") { flip = ">" }
-            if ("==") { flip = "!=" }
-            if ("!=") { flip = "==" }
+        let flip = match (o.op) {
+            ">" => "<="
+            "<" => ">="
+            ">=" => "<"
+            "<=" => ">"
+            "==" => "!="
+            "!=" => "=="
+            _ => ""
         }
         return new ExprOp2(at = e.at, op := flip, left = o.left, right = o.right)
     }
@@ -274,16 +274,12 @@ def public can_negate_bool(e : ExpressionPtr; noFastMath : bool) : bool {
     if (e is ExprConstBool || (e is ExprOp1 && (e as ExprOp1).op == "!")) return true
     if (!(e is ExprOp2)) return false
     let o = e as ExprOp2
-    match (o.op) {
-        if ("==" || "!=") { return o.func != null && o.func.flags.builtIn }
-        if (">" || "<" || ">=" || "<=") {
-            return o.func != null && o.func.flags.builtIn && !(noFastMath && is_float_valued(o.left))
-        }
-        if ("&&" || "||") {
-            return can_negate_bool(o.left, noFastMath) && can_negate_bool(o.right, noFastMath)
-        }
+    return match (o.op) {
+        "==" | "!=" => o.func != null && o.func.flags.builtIn
+        ">" | "<" | ">=" | "<=" => o.func != null && o.func.flags.builtIn && !(noFastMath && is_float_valued(o.left))
+        "&&" | "||" => can_negate_bool(o.left, noFastMath) && can_negate_bool(o.right, noFastMath)
+        _ => false
     }
-    return false
 }
 
 def private ctor_lane_kill(var ctorE : ExpressionPtr; constE : ExpressionPtr) : bool {
@@ -412,9 +408,8 @@ def private chain_has_const(e : ExpressionPtr; addOp : string) : bool {
     return is_all_const(e)
 }
 
-def private already_grouped(that : ExprOp2?; addOp : string) : bool {
-    return that.op == addOp && is_all_const(that.right) && !chain_has_const(that.left, addOp)
-}
+def private already_grouped(that : ExprOp2?; addOp : string) : bool =>
+    that.op == addOp && is_all_const(that.right) && !chain_has_const(that.left, addOp)
 
 def private vars_sorted(vars : array<ReTerm>) : bool {
     for (i in range(1, length(vars))) {
@@ -427,8 +422,7 @@ def private vars_sorted(vars : array<ReTerm>) : bool {
 }
 
 def private regroup(that : ExprOp2?; var terms : array<ReTerm>; addOp, subOp : string) : ExpressionPtr {
-    var vars : array<ReTerm>
-    var consts : array<ReTerm>
+    var vars, consts : array<ReTerm>
     for (t in terms) {
         if (is_all_const(t.e)) {
             consts |> push(t)
@@ -582,13 +576,15 @@ def private chain_successor(var ub : FlatUsesBuilder?; var blk : ExprBlock?; acc
     return j
 }
 
+[arch(at="ARCHITECTURE_SHADER.md#flatten")]
 def private build_select_chain(var ub : FlatUsesBuilder?; var blk : ExprBlock?; mutableVars : table<string>;
                                consumed : table<int>; i : int) : array<int> {
     var chain : array<int>
     let headName = select_let_name(blk.list[i])
     if (headName == "") return <- chain
     var headSel = sel3((blk.list[i] as ExprLet).variables[0].init)
-    if (reads_mutable(headSel.subexpr, mutableVars)) return <- chain
+    let leftToFold = headSel.subexpr |> is_expr_const()
+    if (leftToFold || reads_mutable(headSel.subexpr, mutableVars)) return <- chain
     let condKey = describe(headSel.subexpr)
     chain |> push(i)
     var accName = headName
@@ -619,7 +615,7 @@ def public fuse_select_chains(var blk : ExprBlock?) : bool {
     var changed = false
     for (i in range(n)) {
         if (key_exists(consumed, i)) continue
-        var chain <- build_select_chain(ub, blk, mutableVars, consumed, i)
+        var inscope chain <- build_select_chain(ub, blk, mutableVars, consumed, i)
         if (length(chain) >= 2) {
             var baseExpr = clone_expression(sel3((blk.list[chain[0]] as ExprLet).variables[0].init).right)
             for (ci in range(length(chain) - 1)) {
@@ -657,7 +653,7 @@ def public has_fusable_select_chain(var blk : ExprBlock?) : bool {
     var consumed : table<int>
     var found = false
     for (i in range(n)) {
-        var chain <- build_select_chain(ub, blk, mutableVars, consumed, i)
+        var inscope chain <- build_select_chain(ub, blk, mutableVars, consumed, i)
         let isChain = length(chain) >= 2
         delete chain
         if (isChain) {
@@ -707,7 +703,7 @@ def public fold_body(var func : FunctionPtr; no_fast_math : bool = false; expand
     var blk = func.body as ExprBlock
     var si = length(blk.list) - 1
     while (si >= 0) {
-        var s = blk.list[si]
+        let s = blk.list[si]
         if (s is ExprCopy) {
             let cp = s as ExprCopy
             if (describe(cp.left) == describe(cp.right) && !has_sideeffects(cp.left)) {

@@ -80,7 +80,7 @@ def update_ri_cache_around_ragdoll(info : ParallelUpdateFrameDelayed;
   var physSys = ragdoll_getPhysSys(ragdoll)
   if physSys == null
     return
-  var physBody = phys_system_instance_getBody(*physSys, 0)
+  let physBody = phys_system_instance_getBody(*physSys, 0)
   if physBody == null
     return
   var tm : float3x4

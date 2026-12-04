@@ -2,7 +2,6 @@ require ecs
 require ecs.safe
 require ecs.common
 
-require %appGame.wt_events
 require %appGame.infantry.es.vehicle.vehicle_events
 require %appGame.infantry.es.vehicle.vehicle_seats_common
 
@@ -74,6 +73,14 @@ def vehicle_seats_enter_exit_seat_server_es(evt : CmdAcquireVehicleSeat;
                                             vehicle_seats__restrictToTeam : int = TEAM_UNASSIGNED)
   let requester     = evt.requester
   let requestSeatNo = evt.seat_no
+  let reqSeatEid = vehicle_seats__seatEids?[requestSeatNo] ?? INVALID_ENTITY_ID
+
+  if evt.from_vehicle_spawn_point
+    if !has(eid, "vehicle_spawn_point") || !is_free_passenger_seat(reqSeatEid)
+      return
+  elif !can_enter_requested_vehicle(eid, requester, vehicle_seats__seatEids)
+    notify_vehicle_access_denied(requester)
+    return
 
   var canUseVehicle = true
   query(requester) <| $ [es] (team : int; squad_member__playerEid : EntityId = INVALID_ENTITY_ID)
@@ -86,8 +93,6 @@ def vehicle_seats_enter_exit_seat_server_es(evt : CmdAcquireVehicleSeat;
   let canTakeSeat = get_bool(requester, "human_vehicle__can_take_seat") ?? true
   if !canTakeSeat
     return
-
-  let reqSeatEid = vehicle_seats__seatEids?[requestSeatNo] ?? INVALID_ENTITY_ID
 
   query(reqSeatEid) <| $ [es] (seat__component : int;
                                seat__adjacentSeat : int = -1;

@@ -1,6 +1,9 @@
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
 from "%rGui/globals/ui_library.nut" import *
 
+
+let getProps = @(props) type(props) == "function" ? props() : props
+
 function createScriptComponent(scriptPath, props = {}) {
   return @(width, height) {
     size = [width, height]
@@ -8,7 +11,7 @@ function createScriptComponent(scriptPath, props = {}) {
     script = getDasScriptByPath(scriptPath)
     drawFunc = "render"
     setupFunc = "setup"
-  }.__update(props)
+  }.__update(getProps(props))
 }
 
 function createScriptComponentWithPos(scriptPath, props = {}) {
@@ -19,7 +22,7 @@ function createScriptComponentWithPos(scriptPath, props = {}) {
     script = getDasScriptByPath(scriptPath)
     drawFunc = "render"
     setupFunc = "setup"
-  }.__update(props)
+  }.__update(getProps(props))
 }
 
 return freeze({

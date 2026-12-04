@@ -68,7 +68,7 @@ let CreateClanModalHandler = class (ModifyClanModalHandler) {
   }
 
   function initScreen() {
-    base.initScreen()
+    ModifyClanModalHandler.initScreen.call(this)
     this.updateSubmitButtonText()
     select_editbox(this.scene.findObject("newclan_name"))
     this.resetTagDecorationObj()

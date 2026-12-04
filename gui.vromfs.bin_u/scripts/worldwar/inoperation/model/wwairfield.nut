@@ -104,7 +104,7 @@ let WwAirfield = class {
       }
 
     if ("armies" in blk)
-      this.armies = blk.armies % "item"
+      this.armies = blk.armies.getAllByName("item")
   }
 
   function _tostring() {

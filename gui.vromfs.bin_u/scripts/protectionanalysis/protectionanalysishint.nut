@@ -5,6 +5,7 @@ from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "math" import round, sqrt, atan2, PI
 from "hangarEventCommand" import set_protection_analysis_editing
+from "%appGlobals/protectionAnalysis/protectionAnalysisState.nut" import protectionAnalysisUiBoxes
 from "%scripts/dagui_library.nut" import *
 
 let results = require("%scripts/protectionAnalysis/protectionAnalysisHintResults.nut")
@@ -19,8 +20,10 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
   cursorObj = null
   hintObj   = null
   sightLineObj = null
+  dargHostObj = null
   lastHintParams = null
   cursorRadius = 0
+  isCursorHidden = false
 
   getValueByResultCfg = {
     penetratedArmor = function(params, id, resultCfg) {
@@ -43,7 +46,7 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
     }
     parts = function(params, id, resultCfg) {
       let res = {}
-      foreach (src in resultCfg.infoSrc)
+      foreach (src in resultCfg.partsSrc ?? resultCfg.infoSrc)
         foreach (partId, isShow in (params?[src]?[id] ?? {}))
           res[partId] <- isShow
       return res
@@ -97,7 +100,22 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
     this.hintObj.setUserData(this)
 
     this.sightLineObj = this.scene.findObject("torpedo_sight_line")
+    this.dargHostObj = this.scene.getParent()?.findObject("darg_host")
     this.cursorRadius = this.cursorObj.getSize()[0] / 2
+  }
+
+  function setCursorHidden(isHidden) {
+    if (this.isCursorHidden == isHidden)
+      return
+    this.isCursorHidden = isHidden
+    let cursor = isHidden ? "invisible" : "normal"
+    if (this.dargHostObj?.isValid())
+      this.dargHostObj.cursor = cursor
+    this.guiScene.setCursor(cursor, !isHidden)
+  }
+
+  function onDestroy() {
+    this.setCursorHidden(false)
   }
 
   function onEventProtectionAnalysisResult(params) {
@@ -105,7 +123,10 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
   }
 
   function getCursorIsActive() {
-    return this.isValid() && this.scene.isHovered()
+    if (!this.isValid() || !this.scene.isHovered())
+      return false
+    let [x, y] = get_dagui_mouse_cursor_pos()
+    return protectionAnalysisUiBoxes.get().findvalue(@(b) x >= b.l && x < b.r && y >= b.t && y < b.b) == null
   }
 
   function update(params) {
@@ -151,6 +172,8 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
   function onTargetingCursorTimer(obj, _dt) {
     if (!checkObj(obj))
       return
+    let isCursorActive = this.getCursorIsActive()
+    this.setCursorHidden(isCursorActive)
     let cursorPos = get_dagui_mouse_cursor_pos_RC()
     obj.left = cursorPos[0] - this.cursorRadius
     obj.top  = cursorPos[1] - this.cursorRadius
@@ -158,7 +181,7 @@ let ProtectionAnalysisHint = class (BaseGuiHandlerWT) {
     if (!checkObj(this.sightLineObj))
       return
     let p = this.lastHintParams
-    let active = this.getCursorIsActive() && p?.sightX0 != null
+    let active = isCursorActive && p?.sightX0 != null
     if (!active) {
       this.sightLineObj.show(false)
       return

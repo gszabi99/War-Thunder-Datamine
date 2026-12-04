@@ -1,42 +1,27 @@
-import "%scripts/controls/help/controlsHelpTabs.nut" as helpTabs
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/help/helpWnd.nut" import helpWndModalHandler
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
+import "%scripts/help/helpModel.nut" as HelpModel
+from "%appGlobals/controls/controlsWizardState.nut" import wizardDaguiModal
 from "%scripts/controls/controlsState.nut" import getPreviewControlsPreset
-from "%scripts/dagui_library.nut" import *
 from "%scripts/controls/controlsConsts.nut" import HELP_CONTENT_SET
+from "%appGlobals/help/helpScreenState.nut" import helpPreview
+from "eventbus" import eventbus_send, eventbus_subscribe
 
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
+local preview = null
+local lastId = 0
 
-let helpPreviewHandler = class (helpWndModalHandler) {
-  wndType = handlerType.CUSTOM
-  sceneBlkName = "%gui/help/helpPreview.blk"
-  contentSet = HELP_CONTENT_SET.CONTROLS
-  tabsCreated = false
-
-  initScreen = @() null
-
-  afterModalDestroy = @() null
-
-  function showPreview() {
-    this.preset = getPreviewControlsPreset()
-    this.visibleTabs = helpTabs.getTabs(this.contentSet)
-    if (!this.tabsCreated)
-      this.fillTabs()
-    else
-      this.fillSubTabs()
-
-    let subTabsObj = this.scene.findObject("sub_tabs_list")
-    move_mouse_on_child_by_value(subTabsObj?.isVisible()
-      ? subTabsObj
-      : this.scene.findObject("tabs_list"))
-  }
+function showHelpPreview() {
+  preview = HelpModel(HELP_CONTENT_SET.CONTROLS, null, getPreviewControlsPreset())
+  eventbus_send("controlsChanged")
+  helpPreview.set(preview.getView().__update({ id = ++lastId }))
 }
-register_gui_handler("helpPreviewHandler", helpPreviewHandler)
 
-return freeze({
-  function getHelpPreviewHandler(params) {
-    return handlersManager.loadHandler(helpPreviewHandler, params)
-  }
+function closeHelpPreview() {
+  preview = null
+  helpPreview.set(null)
+}
+
+eventbus_subscribe("helpPreview.action", function(p) {
+  if (preview != null && p.id == lastId && !wizardDaguiModal.get() && preview.select(p.action, p.idx))
+    helpPreview.set(preview.getView().__update({ id = lastId }))
 })
+
+return freeze({ showHelpPreview, closeHelpPreview })

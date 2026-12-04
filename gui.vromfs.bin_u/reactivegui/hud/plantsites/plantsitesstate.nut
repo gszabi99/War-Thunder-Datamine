@@ -6,7 +6,7 @@ let plantSites = Watched({})
 function mkSiteState(eid, comp) {
   return {
     eid
-    pos = ecs.obsolete_dbg_get_comp_val(eid, "transform", null)?.getcol(3)
+    pos = comp.transform?.getcol(3)
     iconIdx = comp.plant_site__iconIdx
     isActive = comp.active
     isPlanted = comp.bomb_site__isBombPlanted
@@ -25,6 +25,7 @@ ecs.register_es("plant_site_ui_state_es",
     comps_rq = ["plantSite"]
     comps_ro = [
       ["bomb_site__plantingTeam", ecs.TYPE_INT],
+      ["transform", ecs.TYPE_MATRIX, null],
     ]
     comps_track = [
       ["plant_site__iconIdx", ecs.TYPE_INT],
@@ -38,7 +39,7 @@ ecs.register_es("plant_site_ui_state_es",
 
 let plantSitesList = Computed(function() {
   let list = plantSites.get().values()
-  list.sortby(@(a) a.iconIdx)
+  list.sortby("iconIdx")
   return list
 })
 

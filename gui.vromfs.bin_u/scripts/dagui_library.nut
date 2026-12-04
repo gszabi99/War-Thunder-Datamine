@@ -15,7 +15,7 @@ from "eventbus" import eventbus_subscribe
 from "dagor.system" import DBGLEVEL
 from "%scripts/unit/unitsData.nut" import getAllUnits
 from "%sqstd/globalState.nut" import hardPersistWatched, hardPersist, setUniqueNestKey, setHardPersistPlainDataCheck
-setUniqueNestKey(require_optional("daRg") == null ? "dagui" : "darg")
+setUniqueNestKey("darg")
 setHardPersistPlainDataCheck(DBGLEVEL > 0)
 let log = require("%globalScripts/logs.nut")
 

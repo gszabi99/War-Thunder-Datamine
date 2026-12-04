@@ -174,7 +174,7 @@ function isTaskForGM(task, gameModeId) {
   if (!isBattleTask(task))
     return false
 
-  let modes = task % "mode"
+  let modes = task.getAllByName("mode")
   let conditions = loadConditionsFromBlk(modes.top(), task)
 
   foreach (condition in conditions) {

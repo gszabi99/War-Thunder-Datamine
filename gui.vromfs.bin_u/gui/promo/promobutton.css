@@ -254,36 +254,6 @@ promoButton:hover fillBlock[link] > textareaFade > tdiv > textareaNoTab > underl
   background-color:@linkTextHoverColor;
 }
 
-promoButton[type=autoSize] {
-  pos:pw-w, 0;
-}
-
-promoButton[type=autoSize] > collapsedContainer,
-promoButton[type=autoSize] > uncollapsedContainer > fillBlock > textareaFade {
-  width:0;
-  position: relative;
-  padding:1@blockInterval, 0;
-}
-
-promoButton[type=autoSize] > uncollapsedContainer {
-  size:1@arrowButtonWidth, 0;
-  max-height:0.75p.p.p.p.p.p.h;
-  overflow-y:auto;
-}
-
-promoButton[type=autoSize] > uncollapsedContainer > fillBlock > textareaFade,
-promoButton[type=autoSize] > uncollapsedContainer > fillBlock {
-  pos:0, 0;
-}
-
-promoButton[type=autoSize] > collapsedContainer > shortHeaderText {
-  max-width:p.p.p.w - 1@promoButtonSizeWithOffsets;
-}
-
-promoButton[type=autoSize] > uncollapsedContainer > fillBlock > textareaFade > tdiv > textareaNoTab {
-    max-width:p.p.p.p.p.w - 1@promoButtonSizeWithOffsets;
-}
-
 promoButton > uncollapsedContainer > fillBlock > textareaFade > tdiv > textareaNoTab[needAutoScroll=yes],
 promoButton > fillBlock > tdiv > textareaNoTab[needAutoScroll=yes] {
   auto-scroll:medium;
@@ -292,35 +262,6 @@ promoButton > fillBlock > tdiv > textareaNoTab[needAutoScroll=yes] {
 promoButton > uncollapsedContainer > fillBlock > textareaFade > tdiv > textareaNoTab[needAutoScroll=no],
 promoButton > fillBlock > tdiv > textareaNoTab[needAutoScroll=no] {
   left:pw-w;
-}
-
-shortHeaderText[animation]
-{
-  pos:pw-w, 50%ph-50%h;
-  position:absolute;
-
-  transp-base:0;
-  transp-end:255;
-  transp-func:square;
-  transp-time:500;
-  blend-time:0;   needAnim:yes;
-}
-
-shortHeaderText[animation=hide] {
-  transp-time:-150;
-}
-
-shortHeaderText[_transp-timer=0][animation=hide] {
-  needAnim:no;
-  display:hide;
-}
-
-shortHeaderText[_transp-timer=1][animation=show] {
-  needAnim:no;
-}
-
-shortHeaderText[needAnim=yes] {
-  behaviour:basicTransparency;
 }
 
 baseToggleButton {

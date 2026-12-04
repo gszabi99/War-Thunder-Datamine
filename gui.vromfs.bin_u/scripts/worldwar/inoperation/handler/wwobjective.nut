@@ -282,7 +282,7 @@ let wwObjective = class (BaseGuiHandler) {
       if (!this.canShowObjective(objBlock, checkType))
         continue
 
-      objBlock.id <- objBlock.getBlockName()
+      objBlock.addParam("id", objBlock.getBlockName())
 
       if (objBlock?.mainObjective && usedObjectiveSlots.x < availableObjectiveSlots.x) {
         usedObjectiveSlots.x++

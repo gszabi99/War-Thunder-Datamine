@@ -3000,14 +3000,15 @@
             0.5,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 1
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -3048,14 +3049,15 @@
             1.0,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3625,7 +3627,8 @@
         "electronic_block5_dm",
         "electronic_block6_dm",
         "electronic_block7_dm",
-        "electronic_block9_dm"
+        "electronic_block9_dm",
+        "cover2_dm"
       ]
     },
     "WeaponSlot": [
@@ -4460,7 +4463,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_002",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {
@@ -5082,7 +5086,7 @@
           "ShowDmParts": {
             "node": [
               "electronic_block6_dm",
-              "cover3_dm",
+              "cover2_dm",
               "radar1_dm"
             ]
           },
@@ -5360,7 +5364,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_003",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {

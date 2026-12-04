@@ -1,3 +1,4 @@
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/time.nut" import buildDateTimeStr
@@ -687,8 +688,7 @@ function getUnlockStagesView(cfg) {
       image = isUnlockedStage
         ? $"#ui/gameuiskin#stage_unlocked_{i + 1}"
         : $"#ui/gameuiskin#stage_locked_{i + 1}"
-      even = i % 2 == 0
-      tooltip = getTooltipType("UNLOCK_SHORT").getMarkup(cfg.id, { stage = i })
+      tooltipId = getTooltipType("UNLOCK_SHORT").getTooltipId(cfg.id, { stage = i })
     })
   }
   return stages
@@ -793,72 +793,30 @@ function fillSimplifiedUnlockInfo(unlockBlk, unlockObj, context) {
   })
 }
 
-function fillUnlockBlock(obj, config, isForTooltip = false) {
-  let {
-    iconStyle, image, ratio, iconParams, iconConfig
-  } = getUnlockIconConfig(config, isForTooltip)
+function getUnlockBlockView(config, isForTooltip = false) {
+  let { iconStyle, image, ratio, iconParams, iconConfig } = getUnlockIconConfig(config, isForTooltip)
   let hasImage = iconConfig != null || iconStyle != "" || image != ""
-  obj.findObject("award_image_sizer").show(hasImage)
-  if (hasImage) {
-    if (isForTooltip) {
-      let icoSize = config?.tooltipImageSize ?? "@profileUnlockIconSize, @profileUnlockIconSize"
-      obj.findObject("award_image_sizer").size = icoSize
-    }
-
-    let icoObj = obj.findObject("award_image")
-    if (config?.isLocked)
-      icoObj.effectType = "desaturated"
-
-    LayersIcon.replaceIcon(icoObj, iconStyle, image, ratio, null, iconParams, iconConfig)
-  }
-
-  let allowActionText = config?.allowActionText ?? ""
-  if (allowActionText != "") {
-    let aObj = obj.findObject("allow_action_text")
-    aObj.setValue(allowActionText)
-    showObjById("allow_action_text_block", true, obj)
-
-    obj["transparent"] = "yes"
-    obj["noPadding"] = "yes"
-    obj.findObject("contentBlock")["isShow"] = "yes"
-  }
-
-  if (config.type == UNLOCKABLE_PILOT || config.type == UNLOCKABLE_FRAME) {
-    let tObj = obj.findObject("award_title_text")
-    tObj.setValue("title" in config ? config.title : "")
-  }
-
-  let uObj = obj.findObject("unlock_name")
-  uObj.setValue(config?.name ?? "")
-
   let amount = config?.amount ?? 1
+  let texts = { unlock_name = config?.name ?? "" }
+  if (config.type == UNLOCKABLE_PILOT || config.type == UNLOCKABLE_FRAME)
+    texts.award_title_text <- config?.title ?? ""
 
   if ("similarAwardNamesList" in config) {
     let maxStreak = config.similarAwardNamesList?.maxStreak ?? 1
-    local repeatText = loc("streaks/rewarded_count", { count = colorize("activeTextColor", amount) })
-    if (!hasSpecialMultiStageLocId(config.id, maxStreak))
-      repeatText = "\n".concat(format(loc("streaks/max_streak_amount"), maxStreak.tostring()), repeatText)
-    obj.findObject("mult_awards_text").setValue(repeatText)
+    let repeatText = loc("streaks/rewarded_count", { count = colorize("activeTextColor", amount) })
+    texts.mult_awards_text <- hasSpecialMultiStageLocId(config.id, maxStreak) ? repeatText
+      : "\n".concat(format(loc("streaks/max_streak_amount"), maxStreak.tostring()), repeatText)
   }
 
   if (config?.isUnlockDesc ?? false) {
-    obj.findObject("desc_text").setValue(getUnlockDesc(config.unlockCfg))
-    obj.findObject("mainCond").setValue(getUnlockMainCondDescByCfg(config.unlockCfg))
-    obj.findObject("multDesc").setValue(getUnlockMultDescByCfg(config.unlockCfg))
-    obj.findObject("conds").setValue(getUnlockCondsDescByCfg(config.unlockCfg))
-    obj.findObject("obtain_info").setValue(config?.obtainInfo ?? "")
-
-    if (isForTooltip) {
-      let view = getSubunlocksView(config.unlockCfg)
-      if (view) {
-        let markup = handyman.renderCached("%gui/unlocks/subunlocks.tpl", view)
-        let nestObj = obj.findObject("subunlocks")
-        nestObj.show(true)
-        obj.getScene().replaceContentFromText(nestObj, markup, markup.len(), this)
-      }
-    }
+    let cfg = config.unlockCfg
+    texts.desc_text <- getUnlockDesc(cfg)
+    texts.mainCond <- getUnlockMainCondDescByCfg(cfg)
+    texts.multDesc <- getUnlockMultDescByCfg(cfg)
+    texts.conds <- getUnlockCondsDescByCfg(cfg)
+    texts.obtain_info <- config?.obtainInfo ?? ""
   }
-  else if (config?.type == UNLOCKABLE_STREAK) {
+  else if (config.type == UNLOCKABLE_STREAK) {
     local cond = ""
     if (config?.minVal && config.maxVal)
       cond = format(loc("streaks/min_max_limit"), config.minVal, config.maxVal)
@@ -866,42 +824,75 @@ function fillUnlockBlock(obj, config, isForTooltip = false) {
       cond = format(loc("streaks/min_limit"), config.minVal)
     else if (config.maxVal)
       cond = format(loc("streaks/max_limit"), config.maxVal)
-
-    let desc = "\n".join([config?.desc ?? "", cond, getUnlockMultDesc(config)], true)
-    obj.findObject("desc_text").setValue(desc)
+    texts.desc_text <- "\n".join([config?.desc ?? "", cond, getUnlockMultDesc(config)], true)
   }
   else
-    obj.findObject("desc_text").setValue(config?.desc ?? "")
+    texts.desc_text <- config?.desc ?? ""
 
-  if (("progressBar" in config) && config.progressBar.show) {
-    let pObj = obj.findObject("progress")
-    pObj.setValue(config.progressBar.value)
-    pObj.show(true)
-  }
-
+  local stateIcon = null
   if (config?.showAsTrophyContent) {
     let isUnlocked = isUnlockOpened(config?.id)
-    let text = !isUnlocked ? loc("mainmenu/itemCanBeReceived")
+    texts.state_text <- !isUnlocked ? loc("mainmenu/itemCanBeReceived")
       : "\n".concat(loc("mainmenu/itemReceived"), colorize("badTextColor", loc("mainmenu/receiveOnlyOnce")))
-    obj.findObject("state").show(true)
-    obj.findObject("state_text").setValue(text)
-    obj.findObject("state_icon")["background-image"] = isUnlocked ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#locked.svg"
+    stateIcon = isUnlocked ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#locked.svg"
   }
+  if (!config?.hideAward)
+    texts.award_text <- (config?.rewardText ?? "") != "" ? $"{loc("challenge/reward")} {config.rewardText}" : ""
 
-  if (config?.hideAward)
-    return
+  return {
+    texts, stateIcon
+    icon = hasImage ? LayersIcon.getIconData(iconStyle, image, ratio, null, iconParams, iconConfig) : null
+    isLocked = config?.isLocked ?? false
+    allowActionText = config?.allowActionText ?? ""
+    imageSize = isForTooltip ? (config?.tooltipImageSize ?? "@profileUnlockIconSize, @profileUnlockIconSize") : null
+    progress = config?.progressBar.show ? config.progressBar.value : null
+    multiplier = !config?.hideAward && amount > 1 ? amount : null
+    subunlocks = isForTooltip && (config?.isUnlockDesc ?? false) ? getSubunlocksView(config.unlockCfg) : null
+  }
+}
 
-  let rObj = obj.findObject("award_text")
-  rObj.setValue((config?.rewardText ?? "") != ""
-    ? $"{loc("challenge/reward")} {config.rewardText}"
-    : "")
-
-  let awMultObj = obj.findObject("award_multiplier")
-  if (checkObj(awMultObj)) {
-    let show = amount > 1
-    awMultObj.show(show)
-    if (show)
-      awMultObj.findObject("amount_text").setValue($"x{amount}")
+function fillUnlockBlock(obj, config, isForTooltip = false) {
+  let view = getUnlockBlockView(config, isForTooltip)
+  let sizer = obj.findObject("award_image_sizer")
+  sizer.show(view.icon != null)
+  if (view.icon != null) {
+    if (view.imageSize != null)
+      sizer.size = view.imageSize
+    let icoObj = obj.findObject("award_image")
+    if (view.isLocked)
+      icoObj.effectType = "desaturated"
+    LayersIcon.replaceIconByIconData(icoObj, view.icon)
+  }
+  if (view.allowActionText != "") {
+    obj.findObject("allow_action_text").setValue(view.allowActionText)
+    showObjById("allow_action_text_block", true, obj)
+    obj["transparent"] = "yes"
+    obj["noPadding"] = "yes"
+    obj.findObject("contentBlock")["isShow"] = "yes"
+  }
+  foreach (id, value in view.texts)
+    obj.findObject(id).setValue(value)
+  if (view.subunlocks != null) {
+    let markup = handyman.renderCached("%gui/unlocks/subunlocks.tpl", view.subunlocks)
+    let nestObj = obj.findObject("subunlocks")
+    nestObj.show(true)
+    obj.getScene().replaceContentFromText(nestObj, markup, markup.len(), this)
+  }
+  if (view.progress != null) {
+    let pObj = obj.findObject("progress")
+    pObj.setValue(view.progress)
+    pObj.show(true)
+  }
+  if (view.stateIcon != null) {
+    obj.findObject("state").show(true)
+    obj.findObject("state_icon")["background-image"] = view.stateIcon
+  }
+  if (view.multiplier != null) {
+    let awMultObj = obj.findObject("award_multiplier")
+    if (checkObj(awMultObj)) {
+      awMultObj.show(true)
+      awMultObj.findObject("amount_text").setValue($"x{view.multiplier}")
+    }
   }
 }
 
@@ -914,6 +905,58 @@ function buildUnlockTooltipByConfig(obj, config, handler) {
   fillUnlockBlock(obj, config, true)
 }
 
+function getShortUnlockView(unlockId, params = null) {
+  let unlock = getUnlockById(unlockId)
+  if (unlock == null)
+    return null
+  let stage = params?.stage.tointeger() ?? -1
+  let config = buildConditionsConfig(unlock, stage)
+  let conditions = getSubunlockCfg(config.conditions) ?? config
+  let mainCond = getUnlockMainCondDescByCfg(conditions, { showSingleStreakCondText = true })
+  let conds = getUnlockCondsDescByCfg(conditions)
+  let progress = conditions.getProgressBarData()
+  let isUnlocked = isUnlockOpened(unlockId)
+  let hasProgress = mainCond != "" && progress.show && !isUnlocked
+  let snapshot = hasProgress && (params?.showSnapshot ?? false)
+    ? getUnlockSnapshotText(conditions) : ""
+  return {
+    texts = {
+      header = getUnlockTitle(config, { needShortName = true })
+      chapter = (params?.showChapter ?? false) ? getUnlockChapterAndGroupText(unlock) : ""
+      desc_text = getUnlockDesc(conditions)
+      mainCond = " ".join([mainCond, snapshot], true)
+      multDesc = getUnlockMultDescByCfg(conditions)
+      conds
+      reward = getRewardText(config, stage)
+    }
+    progress = hasProgress ? progress.value : null
+    isComplete = isUnlocked && (mainCond != "" || conds != "")
+    subunlocks = getSubunlocksView(conditions)
+  }
+}
+
+function getRewardTooltipView(unlockId) {
+  let blk = getUnlockById(unlockId)
+  if (blk == null)
+    return null
+  let { id, unlockType, image, imgRatio, iconStyle = null, iconParams = null } = buildConditionsConfig(blk)
+  let decoratorType = getTypeByUnlockedItemType(unlockType)
+  if (decoratorType == decoratorTypes.DECALS || decoratorType == decoratorTypes.ATTACHABLES || unlockType == UNLOCKABLE_MEDAL) {
+    if (image != "")
+      return { image, ratio = imgRatio }
+    let icon = LayersIcon.getIconData(iconStyle, null, imgRatio, null, iconParams)
+    return icon == "" ? null : { icon }
+  }
+  if (decoratorType != decoratorTypes.SKINS)
+    return null
+  let unit = getAircraftByName(getPlaneBySkinId(id))
+  let viewType = getViewTypeByUnlockedItemType(decoratorType.unlockedItemType)
+  return { text = "\n".join([unit == null ? "" : $"{loc("reward/skin_for")} {getUnitName(unit)}",
+    viewType.getLocDesc(id)], true) }
+}
+
+addTooltipCardView("REWARD_TOOLTIP", @(id, _params, _update) { view = getRewardTooltipView(id) })
+
 addTooltipTypes({
   UNLOCK_SHORT = {
     isCustomTooltipFill = true
@@ -921,52 +964,21 @@ addTooltipTypes({
       if (!checkObj(obj))
         return false
 
-      let unlock = getUnlockById(unlockId)
-      if (unlock == null)
+      let view = getShortUnlockView(unlockId, params)
+      if (view == null)
         return false
-
-      let stage = params?.stage.tointeger() ?? -1
-      let config = buildConditionsConfig(unlock, stage)
-      let subunlockCfg = getSubunlockCfg(config.conditions)
-
       obj.getScene().replaceContent(obj, "%gui/unlocks/shortTooltip.blk", handler)
-
-      let header = getUnlockTitle(config, {needShortName = true})
-      obj.findObject("header").setValue(header)
-
-      if (params?.showChapter ?? false)
-        obj.findObject("chapter").setValue(getUnlockChapterAndGroupText(unlock))
-
-      let mainCond = getUnlockMainCondDescByCfg(subunlockCfg ?? config, { showSingleStreakCondText = true })
-      let hasMainCond = mainCond != ""
-      let progressData = subunlockCfg?.getProgressBarData() ?? config.getProgressBarData()
-      let isUnlocked = isUnlockOpened(unlockId)
-      let hasProgressBar = hasMainCond && progressData.show && !isUnlocked
-      let snapshot = hasProgressBar && (params?.showSnapshot ?? false)
-        ? getUnlockSnapshotText(subunlockCfg ?? config)
-        : ""
-      let conds = getUnlockCondsDescByCfg(subunlockCfg ?? config)
-      obj.findObject("desc_text").setValue(getUnlockDesc(subunlockCfg ?? config))
-      obj.findObject("mainCond").setValue(" ".join([mainCond, snapshot], true))
-      obj.findObject("multDesc").setValue(getUnlockMultDescByCfg(subunlockCfg ?? config))
-      obj.findObject("conds").setValue(conds)
-
-      let hasAnyCond = hasMainCond || conds != ""
-      if (hasMainCond && !isUnlocked) {
+      foreach (id, text in view.texts)
+        obj.findObject(id).setValue(text)
+      if (view.progress != null) {
         let pObj = obj.findObject("progress")
-        pObj.setValue(progressData.value)
-        pObj.show(progressData.show)
+        pObj.setValue(view.progress)
+        pObj.show(true)
       }
-      else if (hasAnyCond)
-        obj.findObject("challenge_complete").show(isUnlocked)
-
-      let reward = getRewardText(config, stage)
-      obj.findObject("reward").setValue(reward)
-
-
-      let view = getSubunlocksView(subunlockCfg ?? config)
-      if (view) {
-        let markup = handyman.renderCached("%gui/unlocks/subunlocks.tpl", view)
+      if (view.isComplete)
+        obj.findObject("challenge_complete").show(true)
+      if (view.subunlocks != null) {
+        let markup = handyman.renderCached("%gui/unlocks/subunlocks.tpl", view.subunlocks)
         let nestObj = obj.findObject("subunlocks")
         nestObj.show(true)
         obj.getScene().replaceContentFromText(nestObj, markup, markup.len(), this)
@@ -981,39 +993,21 @@ addTooltipTypes({
       if (!checkObj(obj))
         return false
 
-      let unlockBlk = unlockId && unlockId != "" && getUnlockById(unlockId)
-      if (!unlockBlk)
+      let view = getRewardTooltipView(unlockId)
+      if (view == null)
         return false
-
-      let config = buildConditionsConfig(unlockBlk)
-      let name = config.id
-      let unlockType = config.unlockType
-      let decoratorType = getTypeByUnlockedItemType(unlockType)
-      let guiScene = obj.getScene()
-      if (decoratorType == decoratorTypes.DECALS
-          || decoratorType == decoratorTypes.ATTACHABLES
-          || unlockType == UNLOCKABLE_MEDAL) {
-        let bgImage = format("background-image:t='%s';", config.image)
-        let size = format("size:t='128, 128/%f';", config.imgRatio)
-        let svgSize = format("background-svg-size:t='128, 128/%f';", config.imgRatio)
-
-        guiScene.appendWithBlk(obj, " ".concat("img{", bgImage, size, svgSize, "}"), this)
+      if ("icon" in view)
+        obj.getScene().appendWithBlk(obj, "".concat("tdiv { size:t='128, 128'; ", view.icon, " }"), this)
+      else if ("image" in view) {
+        let bgImage = format("background-image:t='%s';", view.image)
+        let size = format("size:t='128, 128/%f';", view.ratio)
+        let svgSize = format("background-svg-size:t='128, 128/%f';", view.ratio)
+        obj.getScene().appendWithBlk(obj, " ".concat("img{", bgImage, size, svgSize, "}"), this)
       }
-      else if (decoratorType == decoratorTypes.SKINS) {
-        let unit = getAircraftByName(getPlaneBySkinId(name))
-        local text = []
-        if (unit)
-          text.append($"{loc("reward/skin_for")} {getUnitName(unit)}")
-        let viewDecoratorType = getViewTypeByUnlockedItemType(decoratorType.unlockedItemType)
-        text.append(viewDecoratorType.getLocDesc(name))
-
-        text = locOrStrip("\n".join(text, true))
+      else {
         const textBlock = "textareaNoTab {smallFont:t='yes'; max-width:t='0.5@sf'; text:t='%s';}"
-        guiScene.appendWithBlk(obj, format(textBlock, text), this)
+        obj.getScene().appendWithBlk(obj, format(textBlock, locOrStrip(view.text)), this)
       }
-      else
-        return false
-
       return true
     }
   }
@@ -1057,6 +1051,8 @@ return freeze({
   getSubunlocksView
   getUnlockStagesView
   fillSimplifiedUnlockInfo
+  getUnlockBlockView
+  getShortUnlockView
   fillUnlockBlock
   buildUnlockTooltipByConfig
   canPreviewUnlockPrize

@@ -103,11 +103,12 @@ def deserialize_presets(path : string;
 
     
     presets |> resize(presetsCount - 2)
-    for i, j in urange(2, presetsCount), range(presetsCount)
+    for i in urange(2, presetsCount)
       datablock_get_block(blk, i) <| $(presetBlk)
         if (nodeCount + pointCount != int(presetBlk.blockCount))
           logerr("missmatch nodes_names and prediction_time {nodeCount}+{pointCount}!={presetBlk.blockCount} in weightPreset=[{presetBlk.getBlockName}] in {path}")
           return
+        let j = presets_tags_name |> length()
         presets_tags_name |> push(presetBlk.getBlockName)
         read_weights_from_block(presets[j].weights, presetBlk, nodeCount, pointCount)
         presets[j].animationBlendTime = presetBlk |> datablock_getReal("animationBlendTime", 0.2f)
@@ -118,31 +119,14 @@ def deserialize_presets(path : string;
         presets[j].metricaToleranceDecayTime = presetBlk |> datablock_getReal("metricaToleranceDecayTime", 0f)
         presets[j].presetBlendTime = presetBlk |> datablock_getReal("presetBlendTime", 0f)
 
+    presets |> resize(presets_tags_name |> length())
     result = true
   if presets |> length() == 0
     presets_tags_name |> resize(1)
     presets |> resize(1)
+    init_feature_weights(presets[0].weights, nodes_name |> length(), prediction_times |> length())
+    commit_feature_weights(presets[0].weights)
   return result
-
-def deserealize_root_motion_directions(blk : DataBlock;
-                                       var directionNodes : StringList;
-                                       var directionWeights : FloatList)
-  directionNodes |> resize(int(blk.blockCount))
-  directionWeights |> resize(int(blk.blockCount))
-  for i in urange(0, int(blk.blockCount))
-    datablock_get_block(blk, i) <| $(node)
-      directionNodes[i] := datablock_getStr(node, "name", "")
-      directionWeights[i] = datablock_getReal(node, "weight", 0.0)
-
-def deserealize_root_motion_center_of_mass(blk : DataBlock;
-                                           var centerOfMassNodes : StringList;
-                                           var centerOfMassParams : Point4List)
-  centerOfMassNodes |> resize(int(blk.blockCount))
-  centerOfMassParams |> resize(int(blk.blockCount))
-  for i in urange(0, int(blk.blockCount))
-    datablock_get_block(blk, i) <| $(node)
-      centerOfMassNodes[i] := datablock_getStr(node, "name", "")
-      centerOfMassParams[i] = datablock_getPoint4(node, "params", float4(0, 0, 0, 1))
 
 def deserialize_root_motions(path : string;
                              var rootNode : das_string;
@@ -165,9 +149,19 @@ def deserialize_root_motions(path : string;
     rootNode := blk |> datablock_getStr("root_node", "")
     rootMotionA2dNode := blk |> datablock_getStr("root_motion_a2d_node", "")
     datablock_get_block(blk, "direction_nodes") <| $(directionsBlk)
-      deserealize_root_motion_directions(directionsBlk, directionNodes, directionWeights)
+      directionNodes |> resize(int(directionsBlk.blockCount))
+      directionWeights |> resize(int(directionsBlk.blockCount))
+      for i in urange(0, int(directionsBlk.blockCount))
+        datablock_get_block(directionsBlk, i) <| $(node)
+          directionNodes[i] := datablock_getStr(node, "name", "")
+          directionWeights[i] = datablock_getReal(node, "weight", 0.0)
     datablock_get_block(blk, "center_of_mass") <| $(conterOfMassBlk)
-      deserealize_root_motion_center_of_mass(conterOfMassBlk, centerOfMassNodes, centerOfMassParams)
+      centerOfMassNodes |> resize(int(conterOfMassBlk.blockCount))
+      centerOfMassParams |> resize(int(conterOfMassBlk.blockCount))
+      for i in urange(0, int(conterOfMassBlk.blockCount))
+        datablock_get_block(conterOfMassBlk, i) <| $(node)
+          centerOfMassNodes[i] := datablock_getStr(node, "name", "")
+          centerOfMassParams[i] = datablock_getPoint4(node, "params", float4(0, 0, 0, 1))
     result = true
   return result
 

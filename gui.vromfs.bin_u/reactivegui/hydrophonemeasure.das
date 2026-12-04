@@ -103,33 +103,6 @@ def mk_gain_signal(var ctx : GuiContext&; var seg : array<float2>&; center : flo
     prevPoint.y = nextPoint.y
 
 
-struct MeasureLock
-  isMeasured : bool
-  isReadyToLaunch : bool
-  isOutOfRange : bool
-  isResultAlly : bool
-  gainMatch : float
-  distance : float
-  timeLeft : float
-  color : E3DCOLOR
-
-
-def get_measure_lock(hud : HydrophoneMeasureHud) : MeasureLock
-  var measureLock : MeasureLock
-  static_if typeinfo(has_field<lockRange> type<HydrophoneMeasureHud>)
-    measureLock.isMeasured = hud.isTargetMeasured
-    measureLock.isReadyToLaunch = hud.isReadyToLaunch
-    measureLock.gainMatch = hud.gainMatch
-    measureLock.distance = hud.lockRange
-    measureLock.timeLeft = hud.lockTimeLeft
-    measureLock.color = hud.lockedColor
-  static_if typeinfo(has_field<isOutOfRange> type<HydrophoneMeasureHud>)
-    measureLock.isOutOfRange = hud.isOutOfRange
-  static_if typeinfo(has_field<isResultAlly> type<HydrophoneMeasureHud>)
-    measureLock.isResultAlly = hud.isResultAlly
-  return measureLock
-
-
 def fade_color(color : E3DCOLOR; alpha : float) : E3DCOLOR
   return E3DCOLOR(Color4(float4(Color4(color)) * clamp(alpha, 0.0f, 1.0f)))
 
@@ -150,8 +123,7 @@ def draw_hydrophone_measure(var ctx : GuiContext&; rdata : ElemRenderData& const
   let gainRadius = ctx |> hdpx(data.gainRadius)
   let gainCenter : float2 = center + float2(0.0, coneRadius * 0.65)
 
-  let measureLock = get_measure_lock(hud)
-  let coneColor : E3DCOLOR = (measureLock.isMeasured && !hud.isGainMode ? measureLock.color
+  let coneColor : E3DCOLOR = (hud.isTargetMeasured && !hud.isGainMode ? hud.lockedColor
     : hud.isGainCorrect ? hud.gainCorrectColor
     : hud.isGainMode ? hud.gainCorrectColor
     : hud.bearingColor)
@@ -165,4 +137,4 @@ def draw_hydrophone_measure(var ctx : GuiContext&; rdata : ElemRenderData& const
 
   if (hud.isGainMode)
     let signalColor : E3DCOLOR = hud.isGainCorrect ? hud.gainCorrectColor : hud.confirmedColor
-    mk_gain_signal(ctx, seg, gainCenter, measureLock.gainMatch, width, signalColor)
+    mk_gain_signal(ctx, seg, gainCenter, hud.gainMatch, width, signalColor)

@@ -6801,6 +6801,31 @@
       "emitter": "emtr_fuel_dump"
     }
   },
+  "dmSkeleton": {
+    "wing_l": {
+      "node": [
+        "spar_l_dm",
+        "wing1_l_dm",
+        "spar1_l_dm",
+        "spar2_l_dm",
+        "wing2_l_dm",
+        "wingcontrol_l_dm"
+      ]
+    },
+    "wing_r": {
+      "node": [
+        "spar_r_dm",
+        "wing1_r_dm",
+        "spar1_r_dm",
+        "spar2_r_dm",
+        "wing2_r_dm",
+        "wingcontrol_r_dm"
+      ]
+    },
+    "spar_r_dm": {
+      "node": "wingcontrol_dm"
+    }
+  },
   "cutting": {
     "_emtr_break_wing0_l_from": [
       -0.340058,

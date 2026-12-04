@@ -14,13 +14,15 @@ def human_melee_impact_sound(evt : CmdStartActionSfx;
                              human_sound_occlusion__blob : SoundOcclusionBlob const?)
   if has(evt.targetEid, "humanHitSound") || has(evt.targetEid, "human")
     return
-  let smid = max(0, get_human_melee_impact_sound_material_id(evt.pmid))
+  var smid = get_human_melee_impact_sound_material_id(evt.pmid)
+  query(evt.targetEid) <| $ [es] (melee_impact_sound_material : string)
+    smid = get_human_melee_impact_sound_material_id(melee_impact_sound_material)
   var path = human_melee_impact_sound__path
   if human_weap__gunEids != null && human_weap__currentGunSlot >= 0 && human_weap__currentGunSlot < length(*human_weap__gunEids)
     let gunEid = (*human_weap__gunEids)[human_weap__currentGunSlot]
     query(gunEid) <| $ [es] (meleeImpactSoundPath : string)
       path = meleeImpactSoundPath
-  var handle = play("[mat={smid}]{path}", "", prevent_wall_sound_occlusion(evt.pos, evt.norm, get_listener_pos()))
+  var handle = play("[mat={max(0, smid)}]{path}", "", prevent_wall_sound_occlusion(evt.pos, evt.norm, get_listener_pos()))
   if human_sound_occlusion__blob != null && is_valid_handle_value(*human_sound_occlusion__blob)
     attach_to_blob(handle, *human_sound_occlusion__blob)
   abandon(handle)

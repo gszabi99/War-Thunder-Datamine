@@ -188,7 +188,7 @@ enumsAddTypes(g_difficulty, {
   }
 })
 
-g_difficulty.types.sortby(@(a) a.diffCode)
+g_difficulty.types.sortby("diffCode")
 
 
 function get_battle_type_by_ediff(ediff) {

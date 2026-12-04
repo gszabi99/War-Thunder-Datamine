@@ -143,7 +143,7 @@ function mkTab(page, idx) {
         image == null ? mkText(loc(iconText), fontNormal, textColor, centerPlace)
           : { size = tabImgSize, rendObj = ROBJ_IMAGE, image, color = textColor }.__update(centerPlace)
         !isHover && !isSelected ? null : {
-          size = [flex(), 2 * dpPx]
+          size = [FLEX, 2 * dpPx]
           vplace = ALIGN_BOTTOM
           rendObj = ROBJ_SOLID
           color = isHover ? cssColors.listboxHoverOptionLineColor : cssColors.listboxSelOptionLineColor
@@ -211,7 +211,7 @@ function resetPanel() {
 
 return @() {
   watch = isSensorView
-  size = flex()
+  size = FLEX
   onDetach = resetPanel
   children = isSensorView.get() ? mkPanel() : null 
 }

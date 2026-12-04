@@ -2882,7 +2882,6 @@
             0.5,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "devices",
@@ -2947,10 +2946,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3002,7 +3003,7 @@
               255,
               0
             ],
-            "radarModeNameLangId": "English"
+            "radarModeNamesEnglish": true
           }
         },
         {
@@ -4531,7 +4532,17 @@
               "external": true,
               "separate": true,
               "machLimit": 1.01
-            }
+            },
+            "BannedWeaponPreset": [
+              {
+                "slot": 4,
+                "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
+              }
+            ]
           },
           {
             "iconType": "bombs_middle_high_drag",
@@ -4578,7 +4589,17 @@
               "external": true,
               "separate": true,
               "machLimit": 1.01
-            }
+            },
+            "BannedWeaponPreset": [
+              {
+                "slot": 4,
+                "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
+              }
+            ]
           },
           {
             "iconType": "bombs_heavy_cluster",
@@ -4623,6 +4644,10 @@
               {
                 "slot": 4,
                 "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
               },
               {
                 "slot": 8,
@@ -4674,7 +4699,7 @@
             },
             "Weapon": {
               "trigger": "guided bombs",
-              "blk": "gamedata/weapons/containers/ter_us_gbu_16_paveway_2.blk",
+              "blk": "gamedata/weapons/bombguns/us_gbu_16_paveway_2.blk",
               "emitter": "bomb3",
               "bullets": 1,
               "external": true,
@@ -4693,6 +4718,10 @@
               {
                 "slot": 4,
                 "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
               },
               {
                 "slot": 8,
@@ -4728,6 +4757,10 @@
               {
                 "slot": 4,
                 "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
               },
               {
                 "slot": 8,
@@ -4869,10 +4902,16 @@
               "external": true,
               "separate": true
             },
-            "BannedWeaponPreset": {
-              "slot": 4,
-              "preset": "pgm_500"
-            }
+            "BannedWeaponPreset": [
+              {
+                "slot": 4,
+                "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
+              }
+            ]
           },
           {
             "iconType": "doublebarreled_box",
@@ -4917,10 +4956,16 @@
                 "dragCx": 0.001
               }
             ],
-            "BannedWeaponPreset": {
-              "slot": 4,
-              "preset": "pgm_500"
-            }
+            "BannedWeaponPreset": [
+              {
+                "slot": 4,
+                "preset": "pgm_500"
+              },
+              {
+                "slot": 4,
+                "preset": "pgm_500_laser"
+              }
+            ]
           }
         ]
       },

@@ -116,7 +116,7 @@ function showMessageboxSaveScenes(modifiedSceneIds) {
     return watchElemState(function (_sf) {
       return {
         rendObj = ROBJ_SOLID
-        size = const [flex(), SIZE_TO_CONTENT]
+        size = FLEX_H
         color = colors.GridBg[index % colors.GridBg.len()]
         children = {
           flow = FLOW_HORIZONTAL
@@ -156,7 +156,7 @@ function showMessageboxSaveScenes(modifiedSceneIds) {
           children = txt("Do you want to save scenes?")
         }
         {
-          size = flex()
+          size = FLEX
           children = makeVertScroll(function() {
             return {
               size = FLEX_H
@@ -168,7 +168,7 @@ function showMessageboxSaveScenes(modifiedSceneIds) {
         }
         {
           flow = FLOW_HORIZONTAL
-          size = const [flex(), SIZE_TO_CONTENT]
+          size = FLEX_H
           children = [
             hflow(
               Size(SIZE_TO_CONTENT, SIZE_TO_CONTENT)
@@ -190,7 +190,7 @@ function showMessageboxSaveScenes(modifiedSceneIds) {
                 { off = !isAnySceneSelected.get(), disabled = Computed(@() !isAnySceneSelected.get() )}) }
             )
             hflow(
-              Size(flex(), SIZE_TO_CONTENT)
+              Size(FLEX, SIZE_TO_CONTENT)
               HARight
               textButton("Cancel", close, {hotkeys=[["Esc"]]})
             )
@@ -245,7 +245,7 @@ function mainToolbar() {
   return {
     flow = FLOW_VERTICAL
     watch = [de4workMode, de4workModes, markedSceneText]
-    size = flex()
+    size = FLEX
     children = [
       {
         cursor = cursors.normal
@@ -328,7 +328,7 @@ function mainToolbar() {
       {
         flow = FLOW_HORIZONTAL
         margin = fsh(1.0)
-        size = flex()
+        size = FLEX
         children = [
           txt(markedSceneText.get()).__update(markedSceneStyle, markedSceneShadowStyle)
         ]

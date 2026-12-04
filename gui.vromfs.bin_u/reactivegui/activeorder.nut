@@ -188,16 +188,17 @@ function mkOrderComps() {
   }
 }
 
-function activeOrderComps() {
+function activeOrderComps(isVisibleW = isOrderVisible) {
   return {
-    watch = isOrderVisible
-    children = isOrderVisible.get() ? mkOrderComps() : null
+    watch = isVisibleW
+    children = isVisibleW.get() ? mkOrderComps() : null
 
     onAttach = function() {
       eventbus_send("active_order_enable")
-      gui_scene.setInterval(1, undateOrderState)
+      undateOrderState()
+      gui_scene.setInterval(1, undateOrderState, isVisibleW)
     }
-    onDetach = @() gui_scene.clearTimer(undateOrderState)
+    onDetach = @() gui_scene.clearTimer(isVisibleW)
   }
 }
 

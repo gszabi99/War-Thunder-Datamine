@@ -232,12 +232,15 @@ def human_optics_camera_es(info : ParallelUpdateFrameDelayed;
   let scopeZoomFactor = get_float(gunScopeEid, "gunmod__zoomFactor") ?? 0.0
   human_weap__opticsAttached = scopeZoomFactor > 0.0
 
+  let gunMagnification = get_float(human_weap__currentGunEid, "gun__magnification") ?? 1.5
+
   if !human_weap__opticsAttached
-    let gunMagnification = get_float(human_weap__currentGunEid, "gun__magnification") ?? 1.5
     camera__magnification = lerp(1.0, gunMagnification, zoomPosition)
     return
 
-  camera__magnification = lerp(1.0, scopeZoomFactor, lerp(0.0, zoomPosition, aimPosition))
+  let lensOnlyZoom = find_query() <| $ [es] (camcam__lens_only_zoom_enabled : bool)
+    return camcam__lens_only_zoom_enabled
+  camera__magnification = lerp(1.0, lensOnlyZoom ? gunMagnification : scopeZoomFactor, lerp(0.0, zoomPosition, aimPosition))
 
 [es(tag=gameClient, on_appear, REQUIRE=(deadEntity, watchedByPlr), after=camera_set_sync, before=before_camera_sync)]
 def human_reset_optics_on_die_es(evt : Event; var camera__magnification : float&)

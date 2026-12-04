@@ -82,7 +82,7 @@ let ReqPurchaseWnd = class (BaseGuiHandlerWT) {
     if (!u.isDataBlock(imgBlk))
       return
 
-    let rndImg = u.chooseRandom(imgBlk % "image")
+    let rndImg = u.chooseRandom(imgBlk.getAllByName("image"))
     if (u.isString(rndImg)) {
       let country = profileCountrySq.get()
       this.image = rndImg.subst({ country = cutPrefix(country, "country_", country) })

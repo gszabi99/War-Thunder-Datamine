@@ -8,6 +8,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/matchingRooms/mRoomPlayersListWidget.nut" import MRoomPlayersListWidget
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/user/playerContextMenu.nut" import showSessionPlayerRClickMenu
+from "%scripts/penitentiary/tribunal.nut" import REPORT_CTX_CHAT
 from "%scripts/chat/chatStates.nut" import isChatEnabled
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%scripts/penitentiary/soundMods.nut" import showMsgboxIfSoundModsNotAllowed
@@ -21,7 +22,7 @@ from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, isIn
 from "%scripts/missions/startMissionsList.nut" import guiStartMislist
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/user/antiAddictSystem.nut" import checkShowMultiplayerAasWarningMsg
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getRoomEvent, getSessionLobbyLockedCountryData, getRoomMGameMode, getRoomMaxDisbalance, canChangeTeamInLobby, canBeSpectator
   , getLobbyRandomTeam, getRoomActiveTimers, getMembersCountByTeams, isUnitAllowedForRoom, canSetReadyInLobby
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import getRoomMembersReadyStatus
@@ -395,12 +396,14 @@ register_gui_handler("MPLobby", class (BaseGuiHandlerWT) {
   }
 
   function onUserRClick(player) {
-    showSessionPlayerRClickMenu(this, player, this.getChatLog())
+    showSessionPlayerRClickMenu(this, player,
+      { chatLog = this.getChatLog(), reportContext = REPORT_CTX_CHAT })
   }
 
   function onUserOption(_obj) {
     let pos = this.playersListWidgetWeak && this.playersListWidgetWeak.getSelectedRowPos()
-    showSessionPlayerRClickMenu(this, this.getSelectedPlayer(), this.getChatLog(), pos)
+    showSessionPlayerRClickMenu(this, this.getSelectedPlayer(),
+      { chatLog = this.getChatLog(), position = pos, reportContext = REPORT_CTX_CHAT })
   }
 
   function onSessionSettings() {
@@ -421,7 +424,7 @@ register_gui_handler("MPLobby", class (BaseGuiHandlerWT) {
 
     
     
-    guiStartMislist(true, get_game_mode())
+    guiStartMislist(get_game_mode())
   }
 
   function onSpectator(_obj) {

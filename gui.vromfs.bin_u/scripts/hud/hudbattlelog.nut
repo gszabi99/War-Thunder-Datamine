@@ -1,5 +1,6 @@
 import "%scripts/time.nut" as time
 import "regexp2" as regexp2
+from "%appGlobals/debriefing/debriefLogFilters.nut" import BATTLE_LOG_FILTER, getDebriefLogFilters
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_HUD_SHOW_NAMES_IN_KILLLOG, USEROPT_HUD_SHOW_AMMO_TYPE_IN_KILLLOG, USEROPT_HUD_SHOW_SQUADRON_NAMES_IN_KILLLOG, USEROPT_HUD_SHOW_DEATH_REASON_IN_SHIP_KILLLOG, USEROPT_HUD_VISIBLE_KILLLOG
 from "%scripts/user/profileStates.nut" import userName, userIdInt64
 from "%scripts/missions/missionType.nut" import isShipBattle, isHumanMission
@@ -10,7 +11,6 @@ from "%scripts/statistics/mplayersList.nut" import buildMplayerName
 from "%scripts/weaponry/bulletsInfo.nut" import getProjectileNameLoc
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isPlayerDedicatedSpectator
 from "%scripts/missions/missionsStates.nut" import get_mission_settings
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "string" import format, split_by_chars
 from "replays" import is_replay_playing
 from "eventbus" import eventbus_send
@@ -45,17 +45,6 @@ function isCrashMsgHidden(unitName) {
       return true
 
   return false
-}
-
-enum BATTLE_LOG_FILTER {
-  HERO      = 0x0001
-  SQUADMATE = 0x0002
-  ALLY      = 0x0004
-  ENEMY     = 0x0008
-  OTHER     = 0x0010
-
-  SQUAD     = 0x0003
-  ALL       = 0x001F
 }
 
 let iconByDeathReason = {
@@ -323,14 +312,6 @@ let escapeCodeToCssColor = [
 ]
 
 let rePatternNumeric = regexp2("^\\d+$")
-
-function getFilters() {
-  return [
-    { id = BATTLE_LOG_FILTER.ALL,   title = "chat/all" },
-    { id = BATTLE_LOG_FILTER.SQUAD, title = "chat/squad" },
-    { id = BATTLE_LOG_FILTER.HERO,  title = "debriefing/battle_log/filter/local_player" },
-  ]
-}
 
 function getLength() {
   return battleLog.len()
@@ -608,7 +589,6 @@ function onHudMessage(msg) {
   if (battleLog.len() == logMaxLen)
     battleLog.remove(0)
   battleLog.append(logEntry)
-  broadcastEvent("BattleLogMessage", logEntry)
 }
 
 let HudBattleLog = {
@@ -629,7 +609,7 @@ let HudBattleLog = {
         onHudMessage(msg)
       }, this)
   }
-  getFilters
+  getFilters = getDebriefLogFilters
   getLength
   getText
   buildPlayerUnitName

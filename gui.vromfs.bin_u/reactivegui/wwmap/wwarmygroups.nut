@@ -10,7 +10,7 @@ function getArmyGroupsInfo() {
 
   let blk = DataBlock()
   wwGetArmyGroupsInfo(blk)
-  let items = blk.armyGroups % "item"
+  let items = blk.armyGroups.getAllByName("item")
   armyGroupsInfo = items.reduce(function(res, v) {
     let key = v.owner.armyGroupIdx
     res[key] <- {}

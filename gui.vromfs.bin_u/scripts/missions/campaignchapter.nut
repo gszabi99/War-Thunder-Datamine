@@ -1,23 +1,18 @@
 from "dagor.workcycle" import defer
 import "%scripts/sqDagui/framework/progressMsg.nut" as progressMsg
-import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
 import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
 from "%scripts/missions/misListType.nut" import getMislistTypeByName
 from "%scripts/squads/squadManager.nut" import g_squad_manager
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/missions/missionDescription.nut" import MissionDescription
 from "%scripts/genericOptions.nut" import GenericOptionsModal
 from "%scripts/briefing.nut" import getBriefingOptions, applyMissionOptions
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
-from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID, openPopupFilter
+from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID
 from "%scripts/missions/missionType.nut" import getMissionGroup, getMissionGroupName
-from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%scripts/tutorials/tutorialsData.nut" import saveTutorialToCheckReward
 from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/matchingRooms/matchingGameModesUtils.nut" import isGameModeCoop
@@ -26,19 +21,25 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/optionsExtNames.nut" import USEROPT_DIFFICULTY
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, isSessionLobbyCoop
-from "%scripts/missions/missionsUtils.nut" import getDynamicLayouts, getNotPurchasedCampaigns, getMissionAllowedUnittypesMask, getMaxPlayersForGamemode, canPlayGamemodeBySquad, isSquadGamemode
+from "%scripts/missions/missionsUtils.nut" import getDynamicLayouts, getNotPurchasedCampaigns, getMissionAllowedUnittypesMask, getMaxPlayersForGamemode, canPlayGamemodeBySquad, isSquadGamemode, getLevelMapBackgroundColors
+from "%scripts/missions/missionDescConfig.nut" import getMissionDescConfig
+from "%scripts/missions/mapPreview.nut" import setMapPreview
 from "%scripts/onlineShop/onlineShopModel.nut" import openBrowserForFirstFoundEntitlement
-from "%scripts/missions/startMissionsList.nut" import guiStartDynamicSummary, briefingOptionsApply, guiStartCdOptions
-from "%scripts/missions/missionsStates.nut" import isRemoteMissionVar, currentCampaignId, currentCampaignMission, get_current_campaign, get_mission_settings, set_mission_settings, is_user_mission, isUrlMission
 from "%scripts/matchingRooms/sessionLobbyManager.nut" import guiStartMpLobby
+from "%scripts/missions/startMissionsList.nut" import guiStartDynamicSummary, briefingOptionsApply, guiStartCdOptions, guiStartFlight
+from "%scripts/missions/missionsStates.nut" import isRemoteMissionVar, currentCampaignId, currentCampaignMission, get_current_campaign, get_mission_settings, set_mission_settings, is_user_mission, isUrlMission
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getMisListType
 from "%scripts/options/options.nut" import getOptionsMode
 from "%scripts/clientState/contentPacks.nut" import checkDiffPkg, checkPackageAndAskDownloadByTimes
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "%scripts/missions/missionProgress.nut" import MIS_PROGRESS
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/missions/missionsScreenState.nut" import missionsScreen, setMissionsField, setMissionsItem, resetMissionsScreen
+from "eventbus" import eventbus_send
 from "string" import format
 from "guiOptions" import get_gui_option
 from "dynamicMission" import dynamicGetVisual
+from "gameplayBinding" import isInFlight
 from "guiMission" import select_mission, select_mission_full
 from "mission" import get_game_mode, get_game_type
 from "%sqstd/string.nut" import split, utf8ToLower
@@ -56,22 +57,14 @@ let unitTypes = require("%scripts/unit/unitTypesList.nut")
 let { isFirstGeneration } = require("%scripts/missions/dynCampaingState.nut")
 
 const SAVEDATA_PROGRESS_MSG_ID = "SAVEDATA_IO_OPERATION"
-const ITEMS_LIST_EDGE = 1
-
-let overScrollSizeYId = dagui_propid_add_name_id(":fix_content_size_y")
 
 let MODIFICATION_TUTORIAL_CHAPTERS = ["tutorial_aircraft_modification", "tutorial_tank_modification"]
 
-function updateMissionObj(obj, params) {
-  let { id, itemType = "", itemText, isCollapsable = false, itemIcon = "" } = params
-  obj.id = id
-  obj.missionItemType = itemType
-  obj.findObject("mission_item_text").setValue(itemText)
-  obj.findObject("medal_icon")["background-image"] = itemIcon
-  let collapseObj = showObjById("btn_mission_item_collapse", isCollapsable, obj)
-  if (isCollapsable)
-    collapseObj.missionId = id
-}
+let lockedView = freeze({ itemType = "locked", icon = "#ui/gameuiskin#locked.svg" })
+let unlockedView = freeze({ itemType = "", icon = "" })
+let progressViews = freeze(["arcade", "realistic", "simulator"]
+  .map(@(d) { itemType = "completed", icon = $"#ui/gameuiskin#mission_complete_{d}" }).append(unlockedView))
+let getProgressView = @[pure] (progress) progressViews?[progress] ?? lockedView
 
 function showWaitAnimation(isVisible) {
   if (isVisible)
@@ -80,20 +73,23 @@ function showWaitAnimation(isVisible) {
     progressMsg.destroy(SAVEDATA_PROGRESS_MSG_ID)
 }
 
+
 let CampaignChapter = class (BaseGuiHandlerWT) {
-  wndType = handlerType.BASE
+  wndType = handlerType.MODAL
+  shouldBlurSceneBgFn = needUseHangarDof
+  sceneBlkName = "%gui/wndLib/dargModalWithGamercard.blk"
+  needVoiceChat = false
   applyAtClose = false
 
   missions = []
   visibleMissions = null
-  missionsPosY = null
   visibleMissionsIdxs = null
   curMission = null
   curMissionIdx = -1
   curVisibleMissionIdx = -1
-  missionDescWeak = null
+  scrollSeq = 0
+  mapPreviewObj = null
 
-  listIdxPID = dagui_propid_add_name_id("listIdx")
   hoveredIdx = -1
   isMouseMode = true
 
@@ -120,16 +116,28 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   needCheckDiffAfterOptions = false
   applyFilterTimer = null
 
-  isUpdateMissionDesc = false
-  cachedScrolledItemsCount = -1
-  isIntoSelectionUpdate = false
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "missions" }]
 
-  function initScreen() {
+  constructor(guiScene, params = {}) {
+    BaseGuiHandlerWT.constructor.call(this, guiScene, params)
+    if ("misListTypeName" in params)
+      this.misListType = getMislistTypeByName(params.misListTypeName)
+    this.mainGameMode = params?.returnGameMode ?? this.mainGameMode
+    this.mainOptionsMode = params?.returnOptionsMode ?? this.mainOptionsMode
+  }
+
+  function setWndGameMode() {
+    if (this.mainGameMode < 0)
+      BaseGuiHandlerWT.setWndGameMode.call(this)
+  }
+
+  function setWndOptionsMode() {
+    if (this.mainOptionsMode < 0)
+      BaseGuiHandlerWT.setWndOptionsMode.call(this)
+  }
+
+  function initChapter() {
     this.gm = get_game_mode()
-
-    let listPlace = this.scene.findObject("items_list_nest")
-    this.guiScene.replaceContent(listPlace, "%gui/campChapterList.blk", this)
-
     this.loadCollapsedChapters()
     this.initCollapsingOptions()
 
@@ -137,16 +145,15 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.updateWindowTitle()
     this.initMisListTypeSwitcher()
     this.updateFavorites()
-    this.initDescHandler()
     this.initMissionsList()
   }
 
-  function initDescHandler() {
-    let descHandler = MissionDescription.create(this.getObj("mission_desc"), this.curMission)
-    if (descHandler == null)
-      return
-    this.registerSubHandler(descHandler)
-    this.missionDescWeak = descHandler.weakref()
+  function initView() {
+    resetMissionsScreen()
+    let handler = this
+    this.mapPreviewObj = { isValid = @() handler.isValid(), isEqual = @(obj) obj == handler.mapPreviewObj,
+      getScene = @() handler.scene.getScene(), getModalCounter = @() handler.scene.getModalCounter(),
+      show = @(isShown) setMissionsField("isMapShown", isShown) }
   }
 
   function initCollapsingOptions() {
@@ -168,10 +175,6 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   }
 
   function updateWindowTitle() {
-    let obj = this.getObj("chapter_name")
-    if (obj == null)
-      return
-
     local title = ""
     if (this.gm == GM_CAMPAIGN)
       title = loc("mainmenu/btnCampaign")
@@ -195,7 +198,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     else
       title = loc($"chapters/{currentCampaignId.get()}")
 
-    obj.setValue(title)
+    setMissionsField("title", title)
   }
 
   function initMissionsList() {
@@ -214,7 +217,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.missions = new_missions
     if (this.missions.len() <= 0 && !this.canSwitchMisListType && !this.misListType.canBeEmpty) {
       showWaitAnimation(false)
-      this.msgBox("no_missions", loc("missions/no_missions_msgbox"), [["ok"]], "ok")
+      scene_msg_box("no_missions", null, loc("missions/no_missions_msgbox"), [["ok"]], "ok", { saved = true })
       this.goBack()
       return
     }
@@ -222,155 +225,28 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.fillMissionsList()
   }
 
-  function onScrollMissionsList(listObj) {
-    let oldScrolledCount = this.cachedScrolledItemsCount
-    this.updateScrolledItemsCount(listObj)
-    this.updateListItemsPos(listObj)
-    if (oldScrolledCount != this.cachedScrolledItemsCount)
-      this.updateListItemsContent(listObj)
-  }
-
-  function getListSelectedIndex(listObj) {
-    let scrolledItems = this.getScrolledItemsCount(listObj)
-    let visibleSelectedIdx = this.curVisibleMissionIdx == -1
-      ? -1
-      : this.isIdxVisibleInList(this.curVisibleMissionIdx, scrolledItems, listObj.childrenCount())
-        ? this.curVisibleMissionIdx - scrolledItems
-        : -1
-
-    return visibleSelectedIdx
-  }
-
-  function updateScrolledItemsCount(listObj) {
-    if (listObj.childrenCount() <= 0)
-      return
-    let oneItem = listObj.getChild(0)
-    let itemSize = oneItem.getSize()
-    let scrollHeight = listObj.getScrollY()
-    local count = (scrollHeight / itemSize[1]).tointeger()
-    let visibleCount = this.missionsPosY.len()
-    while (count < visibleCount && this.missionsPosY[count] > scrollHeight) {
-      count--
+  function getMissionView(mission) {
+    let res = { id = mission.id, text = mission.getNameText(), isCollapsable = false, isCollapsed = false }
+    if (mission.isHeader) {
+      let isCollapsable = this.filterText.len() == 0
+        && ((mission.isCampaign && this.canCollapseCampaigns) || this.canCollapseChapters)
+      return res.__update({ itemType = mission.isCampaign ? "campaign" : "chapterUnlocked", icon = "", isCollapsable,
+        isCollapsed = isCollapsable && isInArray(mission.id, this.collapsedCamp) })
     }
-    this.cachedScrolledItemsCount = count
+    let gm = this.gm
+    let isFavoriteView = isUrlMission(mission) || (!MODIFICATION_TUTORIAL_CHAPTERS.contains(mission.chapter)
+      && (gm == GM_DOMINATION || gm == GM_SKIRMISH))
+    return res.__update(isFavoriteView ? { itemType = "",
+        icon = this.misListType.isMissionFavorite(mission) ? "#ui/gameuiskin#favorite" : "" }
+      : MODIFICATION_TUTORIAL_CHAPTERS.contains(mission.chapter) || (mission.isUnlocked
+          && gm != GM_CAMPAIGN && gm != GM_SINGLE_MISSION && gm != GM_TRAINING) ? unlockedView
+      : gm == GM_CAMPAIGN || gm == GM_SINGLE_MISSION || gm == GM_TRAINING ? getProgressView(mission.progress)
+      : lockedView)
   }
 
-  function getScrolledItemsCount(listObj) {
-    if (this.cachedScrolledItemsCount == -1)
-      this.updateScrolledItemsCount(listObj)
-    return this.cachedScrolledItemsCount
-  }
-
-  function getItemsList() {
-    return this.getObj("items_list")
-  }
-
-  function updateListItems(listObj) {
-    this.updateListItemsPos(listObj)
-    this.updateListItemsContent(listObj)
-  }
-
-  function updateListItemsPos(listObj) {
-    let itemsCount = listObj.childrenCount()
-    if (itemsCount == 0)
-      return
-
-    let scrolledItemsCount = this.getScrolledItemsCount(listObj)
-    let posY = this.missionsPosY?[scrolledItemsCount] ?? 0
-    listObj.getChild(0).pos = $"0, {posY}"
-  }
-
-  function updateListItemsContent(listObj) {
-    let itemsCount = listObj.childrenCount()
-    if (itemsCount == 0)
-      return
-
-    let scrolledItemsCount = this.getScrolledItemsCount(listObj)
-    let listSelectedIndex = this.getListSelectedIndex(listObj)
-    let isFilteredMissions = this.filterText.len() > 0
-
-    for (local idx = scrolledItemsCount; idx < itemsCount + scrolledItemsCount; idx++) {
-      let idxInList = idx - scrolledItemsCount
-      let obj = listObj.getChild(idxInList)
-      let mission = this.visibleMissions?[idx]
-      if (mission == null) {
-        obj.enable(false)
-        obj.show(false)
-        continue
-      }
-
-      obj.show(true)
-      obj.enable(true)
-      obj.setIntProp(this.listIdxPID, idxInList)
-      obj.selected = (listSelectedIndex == idxInList) ? "yes" : null
-
-      if (mission.isHeader) {
-        updateMissionObj(obj, {
-          id = mission.id
-          itemType = mission.isCampaign ? "campaign" : "chapterUnlocked"
-          itemText = mission.getNameText()
-          isCollapsable = !isFilteredMissions &&
-            ((mission.isCampaign && this.canCollapseCampaigns) || this.canCollapseChapters)
-        })
-        let collapsed = ((mission.isHeader && this.canCollapseChapters) || (mission.isCampaign && this.canCollapseCampaigns))
-          && !isFilteredMissions && isInArray(mission.id, this.collapsedCamp)
-        obj.collapsed = collapsed ? "yes" : "no"
-        continue
-      }
-
-      if (isUrlMission(mission)) {
-        let itemIcon = this.misListType.isMissionFavorite(mission) ? "#ui/gameuiskin#favorite" : ""
-        updateMissionObj(obj, {
-          itemIcon
-          id = mission.id
-          itemText = mission.getNameText()
-        })
-        continue
-      }
-
-      local itemType = "locked"
-      local itemIcon = "#ui/gameuiskin#locked.svg"
-
-      if (MODIFICATION_TUTORIAL_CHAPTERS.contains(mission.chapter)) {
-        itemType = ""
-        itemIcon = ""
-      }
-      else if (this.gm == GM_CAMPAIGN || this.gm == GM_SINGLE_MISSION || this.gm == GM_TRAINING) {
-        let progress = mission.progress
-        if (progress == 0) {
-          itemType = "completed"
-          itemIcon = "#ui/gameuiskin#mission_complete_arcade"
-        }
-        else if (progress == 1) {
-          itemType = "completed"
-          itemIcon = "#ui/gameuiskin#mission_complete_realistic"
-        }
-        else if (progress == 2) {
-          itemType = "completed"
-          itemIcon = "#ui/gameuiskin#mission_complete_simulator"
-        }
-        else if (progress == 3) {
-          itemType = ""
-          itemIcon = ""
-        }
-      }
-      else if (this.gm == GM_DOMINATION || this.gm == GM_SKIRMISH) {
-        itemType = ""
-        itemIcon = this.misListType.isMissionFavorite(mission) ? "#ui/gameuiskin#favorite" : ""
-      }
-      else if (mission.isUnlocked) {
-        itemType = ""
-        itemIcon = ""
-      }
-
-      updateMissionObj(obj, {
-        itemType
-        itemIcon
-        id = mission.id
-        itemText = mission.getNameText()
-      })
-    }
-  }
+  updateRows = @() setMissionsField("rows", this.visibleMissions.map(this.getMissionView.bindenv(this)))
+  
+  scrollToRow = @(idx) setMissionsField("scrollTo", { idx, seq = this.scrollSeq++ })
 
   function getPreferredMission() {
     let selMisConfig = this.curMission || this.misListType.getCurMission()
@@ -405,49 +281,20 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   }
 
   function fillMissionsList() {
-    let listObj = this.getItemsList()
-    if (!listObj)
-      return
-
-    local itemsCount = listObj.childrenCount()
-    let isFirstInit = itemsCount == 0
-    if (isFirstInit) {
-      this.guiScene.createMultiElementsByObject(listObj, "%gui/missions/missionBoxItem.blk",
-        "mission_item", 1, this)
-      itemsCount = 1
-    }
-
-    let child = listObj.getChild(0)
-    let size = child.getSize()
-    let clonesCount = (listObj.getSize()[1] / size[1]).tointeger() - itemsCount + 2
-    if (clonesCount > 0)
-      child.getClone(listObj, this, clonesCount)
-
-    itemsCount = listObj.childrenCount()
-    for (local i = 0; i < itemsCount; i++) {
-      let itemObj = listObj.getChild(i)
-      itemObj.position = i == 0 ? "relative" : "static"
-    }
-
+    let isFirstInit = this.visibleMissions == null
     this.createFilterDataArray()
     this.applyMissionFilter()
 
     let preferredMission = this.getPreferredMission()
     this.updateCollapsedItems(preferredMission.selIdx)
-
-    this.updateListItems(listObj)
     showWaitAnimation(false)
 
-    let scrolledCount = this.getScrolledItemsCount(listObj)
-    let isVisibleInList = this.isIdxVisibleInList(this.curVisibleMissionIdx, scrolledCount, listObj.childrenCount())
+    if (isFirstInit && !is_mouse_last_time_used())
+      setMissionsField("cursorTo", { idx = this.curVisibleMissionIdx })
 
-    if (isFirstInit)
-      move_mouse_on_child_by_value(listObj)
-
-    if (isVisibleInList && preferredMission.hasVideoToPlay && this.gm == GM_CAMPAIGN) {
-      if (this.visibleMissions?[this.curVisibleMissionIdx] == preferredMission.mission) 
-        this.playChapterVideo(preferredMission.mission.chapter, true)
-    }
+    if (preferredMission.hasVideoToPlay && this.gm == GM_CAMPAIGN
+        && this.visibleMissions?[this.curVisibleMissionIdx] == preferredMission.mission)
+      this.playChapterVideo(preferredMission.mission.chapter, true)
   }
 
   function createFilterDataArray() {
@@ -478,86 +325,16 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     checkPackageAndAskDownloadByTimes("hc_pacific", playVideo, this, null, true)
   }
 
-  function onListWrapUp(obj) {
-    let scrolledCount = this.getScrolledItemsCount(obj)
-    if (scrolledCount > 0) {
-      this.scrollToMissionTop(scrolledCount - 1, obj)
-      return
-    }
-    set_dirpad_event_processed(false)
+  function updateDesc(config) {
+    let previewBlk = config?.previewBlk
+    setMapPreview(this.mapPreviewObj, previewBlk)
+    let level = previewBlk?.mission_settings.mission.level ?? ""
+    if (level != "")
+      setMissionsField("mapBgColor", getLevelMapBackgroundColors(level).customMapBackColorInBriefing)
+    setMissionsField("desc", config.filter(@(_, k) k != "previewBlk").__update({ hasUrlRefresh = isUrlMission(this.curMission) }))
   }
 
-  function onListWrapDown(obj) {
-    let lastMissionInList = this.getScrolledItemsCount(obj) + obj.childrenCount()
-    if (lastMissionInList < this.visibleMissions.len() - 1) {
-      let itemHeight = obj.getChild(0)?.getSize()[1] ?? 0
-      this.setListScrollY(obj, obj.getScrollY() + itemHeight)
-      return
-    }
-    set_dirpad_event_processed(false)
-  }
-
-  function isIdxVisibleInList(idx, scrolledCount, listItemsCount) {
-    return ((idx >= scrolledCount) && (idx < scrolledCount + listItemsCount))
-  }
-
-  function checkScrollEdgeItems(listObj, visibleMissionIndex) {
-    let scrolledCount = this.getScrolledItemsCount(listObj )
-    let childIndex = visibleMissionIndex - scrolledCount
-    let listItemsCount = listObj.childrenCount()
-    if (childIndex < 0 || childIndex >= listItemsCount )
-      return
-
-    let misObj = listObj.getChild(childIndex)
-    if (childIndex >= listItemsCount - ITEMS_LIST_EDGE) {
-      let mBottomEdge = misObj.getSize()[1] + misObj.getPos()[1]
-      if (mBottomEdge > listObj.getSize()[1] + listObj.getPos()[1])
-        this.scrollToMissionBottom(visibleMissionIndex, listObj)
-    } else if (childIndex < ITEMS_LIST_EDGE) {
-      let mTopEdge = misObj.getPos()[1]
-      if (mTopEdge < listObj.getPos()[1])
-        this.scrollToMissionTop(visibleMissionIndex, listObj)
-    }
-  }
-
-  function setListScrollY(listObj, val) {
-    this.cachedScrolledItemsCount = - 1
-    listObj.scrollToY(val)
-  }
-
-  function scrollToMissionTop(visibleMissionIdx, listObj) {
-    if (visibleMissionIdx < 0)
-      return
-    this.setListScrollY(listObj, this.missionsPosY?[visibleMissionIdx] ?? 0)
-  }
-
-  function scrollToMissionBottom(visibleMissionIdx, listObj) {
-    if (visibleMissionIdx < 0)
-      return
-    let itemHeight = listObj.getChild(0).getSize()[1]
-    visibleMissionIdx = visibleMissionIdx < this.missionsPosY.len()
-      ? visibleMissionIdx
-      : this.missionsPosY.len() - 1
-    this.setListScrollY(listObj,
-      this.missionsPosY[visibleMissionIdx] + itemHeight - listObj.getSize()[1])
-  }
-
-  function scrollToMission(visibleMissionIdx, listObj) {
-    if (visibleMissionIdx < 0)
-      return
-    let scrolledCount = this.getScrolledItemsCount(listObj)
-    let isVisibleInList = this.isIdxVisibleInList(visibleMissionIdx, scrolledCount, listObj.childrenCount())
-    if (isVisibleInList) {
-      this.checkScrollEdgeItems(listObj, visibleMissionIdx)
-      return
-    }
-    this.setListScrollY(listObj, this.missionsPosY?[visibleMissionIdx] ?? 0)
-  }
-
-  function selectMission(mission, listObj) {
-    let scrolledCount = this.getScrolledItemsCount(listObj)
-
-    let oldVisibleIdx = this.curVisibleMissionIdx
+  function selectMission(mission) {
     let oldMissionTextId = this.curMission?.id
     this.curVisibleMissionIdx = this.visibleMissions.indexof(mission) ?? -1
     this.curMissionIdx = this.curVisibleMissionIdx >= 0
@@ -566,63 +343,29 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.curMission = this.curVisibleMissionIdx >= 0
       ? mission
       : null
-
-    let listItemsCount = listObj.childrenCount()
-    let isVisibleInList = this.isIdxVisibleInList(this.curVisibleMissionIdx, scrolledCount, listItemsCount)
-    let isPrevSelectedInList = this.isIdxVisibleInList(oldVisibleIdx, scrolledCount, listItemsCount)
-    if (isPrevSelectedInList) {
-      let obj = listObj.getChild(oldVisibleIdx - scrolledCount)
-      obj.selected = null
-    }
-
-    if (isVisibleInList) {
-      let childIndex = this.curVisibleMissionIdx - scrolledCount
-      this.isIntoSelectionUpdate = true
-      listObj.setValue(childIndex)
-      this.isIntoSelectionUpdate = false
-    }
+    setMissionsField("selected", this.curVisibleMissionIdx)
 
     if (this.curMission?.id == oldMissionTextId)
       return
 
-    if (this.missionDescWeak) {
-      this.isUpdateMissionDesc = true
-      local previewBlk = null
-      if (this.gm == GM_DYNAMIC)
-        previewBlk = get_mission_settings().dynlist?[this.curMissionIdx]
-      this.missionDescWeak.setMission(this.curMission, previewBlk)
-      this.isUpdateMissionDesc = false
-    }
-    this.updateButtons(listObj)
+    let previewBlk = this.gm == GM_DYNAMIC ? get_mission_settings().dynlist?[this.curMissionIdx] : null
+    this.updateDesc(getMissionDescConfig(this.curMission, this.gm, previewBlk))
+    this.updateButtons()
   }
 
-  function selectMissionByListIdx(listIdx, listObj) {
-    let scrolledCount = this.getScrolledItemsCount(listObj)
-    let mission = this.visibleMissions?[scrolledCount + listIdx]
-    this.selectMission(mission, listObj)
-  }
-
-  function onItemSelect(listObj) {
-    if (this.isUpdateMissionDesc || this.isIntoSelectionUpdate)
-      return
-    this.selectMissionByListIdx(listObj.getValue(), listObj)
+  function onItemSelect(idx) {
+    this.selectMission(this.visibleMissions?[idx])
   }
 
   function onItemDblClick() {
-    if (showConsoleButtons.get()) {
-      let listObj = this.getItemsList()
-      if (listObj)
-        this.onItemSelect(listObj)
+    if (showConsoleButtons.get())
       return
-    }
     this.onStart()
   }
 
-  function onItemHover(obj) {
+  function onItemHover(idx, isHover) {
     if (!showConsoleButtons.get())
       return
-    let isHover = obj.isHovered()
-    let idx = obj.getIntProp(this.listIdxPID, -1)
     if (isHover == (this.hoveredIdx == idx))
       return
     this.hoveredIdx = isHover ? idx : -1
@@ -630,9 +373,9 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.updateButtons()
   }
 
-  function onHoveredItemSelect(_obj) {
+  function onHoveredItemSelect() {
     if (this.hoveredIdx != -1)
-      this.getItemsList()?.setValue(this.hoveredIdx)
+      this.onItemSelect(this.hoveredIdx)
   }
 
   function updateMouseMode() {
@@ -656,7 +399,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     if (params.mission != this.curMission.urlMission)
       return
     this.curMission.blk = params.mission.getMetaInfo()
-    this.missionDescWeak?.setMission(this.curMission)
+    this.updateDesc(getMissionDescConfig(this.curMission, this.gm))
   }
 
   function getFavoritesSaveId() {
@@ -670,13 +413,12 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     }
 
     this.isOnlyFavorites = loadLocalByAccount(this.getFavoritesSaveId(), false)
-    let objValid = showObjById("favorite_missions_switch", true, this.scene)
-    if (objValid)
-      objValid.setValue(this.isOnlyFavorites)
+    setMissionsItem("favorite_missions_switch", "shown", true)
+    setMissionsItem("favorite_missions_switch", "value", this.isOnlyFavorites)
   }
 
-  function onOnlyFavoritesSwitch(obj) {
-    let value = obj.getValue()
+  function onOnlyFavoritesSwitch(value) {
+    setMissionsItem("favorite_missions_switch", "value", value)
     if (value == this.isOnlyFavorites)
       return
 
@@ -690,15 +432,22 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       return
 
     this.misListType.toggleFavorite(this.curMission)
-    let listObj = this.getItemsList()
-    this.updateButtons(listObj)
-    let listSelectedIndex = this.getListSelectedIndex(listObj)
-    if (listSelectedIndex < 0 || listSelectedIndex >= listObj.childrenCount())
-      return
+    this.updateButtons()
+    this.updateRows()
+  }
 
-    let medalObj = listObj.getChild(listSelectedIndex).findObject("medal_icon")
-    if (medalObj)
-      medalObj["background-image"] = this.misListType.isMissionFavorite(this.curMission) ? "#ui/gameuiskin#favorite" : ""
+  function goForward(startFunc, needFade = true) {
+    if (this.wndType == handlerType.BASE
+        && (startFunc == guiStartFlight || startFunc == guiStartDynamicSummary || startFunc == guiStartMpLobby)) {
+      this.mainGameMode = -1
+      this.mainOptionsMode = -1
+    }
+    BaseGuiHandlerWT.goForward.call(this, startFunc, needFade)
+  }
+
+  function onDestroy() {
+    if (this.wndType == handlerType.BASE && !isInFlight() && !isInSessionRoom.get())
+      this.restoreMainOptions()
   }
 
   function goBack() {
@@ -710,13 +459,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       this.goForward(guiStartDynamicSummary)
       return
     }
-    else if (isInSessionRoom.get()) {
-      if (this.wndType != handlerType.MODAL) {
-        this.goForward(guiStartMpLobby)
-        return
-      }
-    }
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function checkStartBlkMission(showMsgbox = false) {
@@ -825,25 +568,25 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.setMission()
   }
 
-  function updateButtons(listObj = null) {
-    local hoveredMission = null
-    if (this.hoveredIdx >= 0 && !this.isMouseMode) {
-      listObj = listObj ?? this.getItemsList()
-      let scrolledItemsCount = this.getScrolledItemsCount(listObj)
-      hoveredMission = this.visibleMissions?[scrolledItemsCount + this.hoveredIdx]
-    }
+  function setNavButton(id, isShown, value = null) {
+    setMissionsItem(id, "shown", isShown)
+    if (value != null)
+      setMissionsItem(id, "value", value)
+  }
+
+  function updateButtons() {
+    let hoveredMission = this.hoveredIdx >= 0 && !this.isMouseMode ? this.visibleMissions?[this.hoveredIdx] : null
     let isCurItemInFocus = this.isMouseMode || (hoveredMission != null && hoveredMission == this.curMission)
 
-    showObjById("btn_select_console", !isCurItemInFocus && hoveredMission != null, this.scene)
+    this.setNavButton("btn_select_console", !isCurItemInFocus && hoveredMission != null)
 
     let isHeader  = this.curMission?.isHeader ?? false
     let isMission = this.curMission != null && !isHeader
 
     let isShowFavoritesBtn = isCurItemInFocus && isMission && this.misListType.canMarkFavorites()
-    let favObj = showObjById("btn_favorite", isShowFavoritesBtn, this.scene)
-    if (checkObj(favObj) && isShowFavoritesBtn)
-      favObj.setValue(this.misListType.isMissionFavorite(this.curMission) ?
-        loc("mainmenu/btnFavoriteUnmark") : loc("mainmenu/btnFavorite"))
+    this.setNavButton("btn_favorite", isShowFavoritesBtn, !isShowFavoritesBtn ? null
+      : this.misListType.isMissionFavorite(this.curMission) ? loc("mainmenu/btnFavoriteUnmark")
+      : loc("mainmenu/btnFavorite"))
 
     local startText = ""
     if (isCurItemInFocus && (isMission || isHeader)) {
@@ -856,12 +599,9 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     }
 
     let isShowStartBtn = startText != ""
-    let startBtnObj = showObjById("btn_start", isShowStartBtn, this.scene)
-    if (checkObj(startBtnObj) && isShowStartBtn) {
-      let enabled = isHeader || (isMission && this.checkStartBlkMission())
-      startBtnObj.inactiveColor = enabled ? "no" : "yes"
-      setDoubleTextToButton(this.scene, "btn_start", startText)
-    }
+    this.setNavButton("btn_start", isShowStartBtn, isShowStartBtn ? startText : null)
+    if (isShowStartBtn)
+      setMissionsItem("btn_start", "isActive", isHeader || (isMission && this.checkStartBlkMission()))
 
     local isShowSquadBtn = isCurItemInFocus && isMission &&
       isGameModeCoop(this.gm) && canPlayGamemodeBySquad(this.gm) && g_squad_manager.canInviteMember()
@@ -869,25 +609,21 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       isShowSquadBtn = isShowSquadBtn
                        && (!("blk" in this.curMission)
                           || (this.curMission.blk.getBool("gt_cooperative", false) && !is_user_mission(this.curMission.blk)))
-    showObjById("btn_inviteSquad", isShowSquadBtn, this.scene)
+    this.setNavButton("btn_inviteSquad", isShowSquadBtn)
 
-    showObjById("btn_refresh", this.misListType.canRefreshList, this.scene)
-    showObjById("btn_refresh_console", this.misListType.canRefreshList && showConsoleButtons.get(), this.scene)
-    showObjById("btn_add_mission", this.misListType.canAddToList, this.scene)
-    showObjById("btn_modify_mission", isCurItemInFocus && isMission && this.misListType.canModify(this.curMission), this.scene)
-    showObjById("btn_delete_mission", isCurItemInFocus && isMission && this.misListType.canDelete(this.curMission), this.scene)
+    this.setNavButton("btn_refresh", this.misListType.canRefreshList)
+    this.setNavButton("btn_refresh_console", this.misListType.canRefreshList && showConsoleButtons.get())
+    this.setNavButton("btn_add_mission", this.misListType.canAddToList)
+    this.setNavButton("btn_modify_mission", isCurItemInFocus && isMission && this.misListType.canModify(this.curMission))
+    this.setNavButton("btn_delete_mission", isCurItemInFocus && isMission && this.misListType.canDelete(this.curMission))
 
     let linkData = this.misListType.getInfoLinkData()
-    let linkObj = showObjById("btn_user_missions_info_link", linkData != null, this.scene)
-    if (linkObj && linkData) {
-      linkObj.link = linkData.link
-      linkObj.tooltip = linkData.tooltip
-      linkObj.setValue(linkData.text)
-      linkObj.forceExternal = linkData.forceExternal ? "yes" : "no"
-    }
+    this.setNavButton("btn_user_missions_info_link", linkData != null, linkData?.text)
+    if (linkData != null)
+      setMissionsItem("btn_user_missions_info_link", "tooltip", linkData.tooltip)
 
     if (this.gm == GM_CAMPAIGN)
-      showObjById("btn_purchase_campaigns", hasFeature("OnlineShopPacks") && getNotPurchasedCampaigns().len() > 0, this.scene)
+      this.setNavButton("btn_purchase_campaigns", hasFeature("OnlineShopPacks") && getNotPurchasedCampaigns().len() > 0)
   }
 
   function getEmptyListMsg() {
@@ -901,24 +637,13 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     local currentChapterIdx = -1
 
     this.visibleMissions = []
-    this.missionsPosY = []
     this.visibleMissionsIdxs = []
-    this.cachedScrolledItemsCount = -1
 
-    let listObj = this.getItemsList()
-    if (listObj.childrenCount() == 0)
-      return
-    let misItem = listObj.getChild(0)
-    let misHeight = misItem.getSize()[1]
     local firstVisibleMissionIdx = -1
     local visibleChapterIdx = -1
     local visibleSelIdx = -1
     local visibleMissionsCount = 0
 
-    let mainGuiScene = get_main_gui_scene()
-    let campaignTopMargin = to_pixels(mainGuiScene.getConstantValue("campaignMarginTop"))
-
-    local posY = 0
     foreach (idx, m in this.missions) {
       local isVisible = true
       if ((m.isHeader && this.canCollapseChapters) || (m.isCampaign && this.canCollapseCampaigns)) {
@@ -936,16 +661,11 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
         visibleSelIdx = visibleChapterIdx
 
       if (isVisible) {
-        this.missionsPosY.append(posY)
         this.visibleMissionsIdxs.append(idx)
         this.visibleMissions.append(m)
 
         if (firstVisibleMissionIdx < 0 && currentChapterIdx != idx)
           firstVisibleMissionIdx = visibleMissionsCount
-
-        if (m.isCampaign)
-          posY += campaignTopMargin
-        posY += misHeight
 
         if (visibleSelIdx < 0 || wasIdx == idx)
           visibleSelIdx = visibleMissionsCount
@@ -954,21 +674,14 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       }
     }
 
-    let listText = visibleMissionsCount > 0 ? "" : this.getEmptyListMsg()
-    this.scene.findObject("items_list_msg").setValue(listText)
-    this.updateListSize(listObj, posY)
+    setMissionsField("emptyText", visibleMissionsCount > 0 ? "" : this.getEmptyListMsg())
     visibleSelIdx = (visibleSelIdx >= 0 && visibleSelIdx < visibleMissionsCount)
       ? visibleSelIdx
       : firstVisibleMissionIdx
+    this.updateRows()
     if (preferredIdx >= 0 && visibleSelIdx >= 0)
-      this.scrollToMission(visibleSelIdx, listObj)
-    this.selectMission(this.visibleMissions?[visibleSelIdx], listObj)
-  }
-
-  function updateListSize(listObj, sizeY) {
-    listObj.setIntProp(overScrollSizeYId, sizeY)
-    listObj.markSceneChanged()
-    this.guiScene.applyPendingChanges(false)
+      this.scrollToRow(visibleSelIdx)
+    this.selectMission(this.visibleMissions?[visibleSelIdx])
   }
 
   function collapse(campId, forceOpen = false, shouldUpdate = true) {
@@ -986,17 +699,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       return
 
     this.updateCollapsedItems()
-    let listObj = this.getItemsList()
-    this.updateButtons(listObj)
-    this.updateListItems(listObj)
-  }
-
-  function onCollapse(obj) {
-    if (!obj)
-      return
-    let id = obj?.missionId ?? ""
-    if (id != "")
-      this.collapse(id)
+    this.updateButtons()
   }
 
   function openMissionOptions(mission) {
@@ -1085,15 +788,7 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     }
   }
 
-  function showNav(show) {
-    let obj = this.getObj("nav-help")
-    if (obj) {
-      obj.show(show)
-      obj.enable(show)
-    }
-  }
-
-  function onRefresh(_obj) {
+  function onRefresh() {
     if (this.misListType.canRefreshList)
       this.initMissionsList()
   }
@@ -1101,11 +796,6 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   function initMisListTypeSwitcher() {
     if (!this.canSwitchMisListType)
       return
-    let tabsObj = this.scene.findObject("chapter_top_list")
-    if (!checkObj(tabsObj)) {
-      this.canSwitchMisListType = false
-      return
-    }
 
     local curMisListType = g_mislist_type.BASE
     if (isInSessionRoom.get())
@@ -1132,50 +822,26 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
       return
     }
 
-    tabsObj.show(true)
-    tabsObj.enable(true)
-    this.fillHeaderTabs(tabsObj, typesList, selIdx)
-    this.scene.findObject("chapter_name").show(false)
+    setMissionsField("tabs", typesList.map(@(mlType) { id = mlType.id, tabName = mlType.getTabName() }))
+    setMissionsField("curTab", selIdx)
   }
 
-  function fillHeaderTabs(tabsObj, typesList, selIdx) {
-    let view = {
-      tabs = []
-    }
-    foreach (idx, mlType in typesList)
-      view.tabs.append({
-        id = mlType.id
-        tabName = mlType.getTabName()
-        selected = idx == selIdx
-        navImagesText = getNavigationImagesText(idx, typesList.len())
-      })
-
-    let data = handyman.renderCached("%gui/frameHeaderTabs.tpl", view)
-    this.guiScene.replaceContentFromText(tabsObj, data, data.len(), this)
-  }
-
-  function onChapterSelect(obj) {
-    if (!this.canSwitchMisListType)
+  function onChapterSelect(idx) {
+    let typeId = missionsScreen.get().tabs?[idx].id
+    if (!this.canSwitchMisListType || typeId == null)
       return
 
-    let value = obj.getValue()
-    if (value < 0 || value >= obj.childrenCount())
-      return
-
-    let typeName = obj.getChild(value).id
-    this.misListType = getMislistTypeByName(typeName)
+    setMissionsField("curTab", idx)
+    this.misListType = getMislistTypeByName(typeId)
     saveLocalByAccount("wnd/chosenMisListType", this.misListType.id)
     this.updateFavorites()
     this.initMissionsList()
   }
 
-  onFilterEditBoxActivate = @() null
-
-  function onFilterEditBoxChangeValue(_) {
+  function onFilterEditBoxChangeValue(text) {
+    setMissionsField("searchText", text)
     clearTimer(this.applyFilterTimer)
-    let filterEditBox = this.scene.findObject("filter_edit_box")
-    let filterText = utf8ToLower(filterEditBox.getValue())
-    if(filterText == "") {
+    if (utf8ToLower(text) == "") {
       this.applyFilterImpl()
       return
     }
@@ -1187,10 +853,8 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   function applyFilterImpl() {
     this.applyMissionFilter()
     this.updateCollapsedItems()
-    let listObj = this.getItemsList()
-    this.scrollToMission(this.curVisibleMissionIdx, listObj)
-    this.updateListItems(listObj)
-    this.updateButtons(listObj)
+    this.scrollToRow(this.curVisibleMissionIdx)
+    this.updateButtons()
   }
 
   function onFilterEditBoxCancel() {
@@ -1207,11 +871,10 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
   }
 
   function applyMissionFilter() {
-    let filterEditBox = this.scene.findObject("filter_edit_box")
-    if (!checkObj(filterEditBox))
+    if (!missionsScreen.get().hasSearch)
       return
 
-    this.filterText = utf8ToLower(filterEditBox.getValue())
+    this.filterText = utf8ToLower(missionsScreen.get().searchText)
 
     local showChapter = false
     local showCampaign = false
@@ -1257,54 +920,35 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     openBrowserForFirstFoundEntitlement(getNotPurchasedCampaigns())
   }
 
+  function onInfoLink() {
+    let { link = "", forceExternal = false } = this.misListType.getInfoLinkData()
+    if (link != "")
+      eventbus_send("open_url", { baseUrl = link.startswith("#") ? loc(link.slice(1)) : link,
+        biqQueryKey = "user_missions_window", forceExternal })
+  }
+
+  function onUrlMissionRefresh() {
+    if (isUrlMission(this.curMission))
+      g_url_missions.loadBlk(this.curMission)
+  }
+
   function onEventProfileUpdated(p) {
     if (p.transactionType == EATT_UPDATE_ENTITLEMENTS)
       this.initMissionsList()
   }
 }
 
-let SingleMissions = class (CampaignChapter) {
-  sceneBlkName = "%gui/chapter.blk"
-  sceneNavBlkName = "%gui/backSelectNavChapter.blk"
-  shouldBlurSceneBgFn = needUseHangarDof
-
-  function initScreen() {
-    this.scene.findObject("optionlist-container").mislist = "yes"
-    base.initScreen()
-  }
-}
-
-let SingleMissionsModal = class (SingleMissions) {
-  wndType = handlerType.MODAL
-  sceneBlkName = "%gui/chapterModal.blk"
-  sceneNavBlkName = "%gui/backSelectNavChapter.blk"
+let SingleMissionsModal = class (CampaignChapter) {
   owner = null
 
   filterMask = {}
 
   function initScreen() {
-    let navObj = this.scene.findObject("nav-help")
-    if (checkObj(navObj)) {
-      let backBtn = navObj.findObject("btn_back")
-      if (checkObj(backBtn))
-        this.guiScene.destroyElement(backBtn)
-
-      let favFilterBtn = navObj.findObject("favorite_missions_switch")
-      if (favFilterBtn?.isValid())
-        favFilterBtn["margin-left"] = "1@buttonMargin"
-      showObjById("btn_inviteSquad", true, this.scene)
-    }
-
-    let frameObj = this.scene.findObject("header_buttons")
-    if (frameObj)
-      this.guiScene.replaceContent(frameObj, "%gui/frameHeaderRefresh.blk", this)
-
-    if (this.wndGameMode == GM_SKIRMISH || this.wndGameMode == GM_SINGLE_MISSION) {
-      let listboxFilterHolder = this.scene.findObject("listbox_filter_holder")
-      this.guiScene.replaceContent(listboxFilterHolder, "%gui/chapter_include_filter.blk", this)
-    }
-
-    base.initScreen()
+    this.initView()
+    setMissionsItem("btn_inviteSquad", "shown", true)
+    if (this.wndGameMode == GM_SKIRMISH || this.wndGameMode == GM_SINGLE_MISSION)
+      setMissionsField("hasSearch", true)
+    this.initChapter()
   }
 
   function getFilterMask() {
@@ -1317,7 +961,7 @@ let SingleMissionsModal = class (SingleMissions) {
   }
 
   function checkFilterData(filterData) {
-    if (!base.checkFilterData(filterData))
+    if (!CampaignChapter.checkFilterData.call(this, filterData))
       return false
 
     if (this.wndGameMode != GM_SKIRMISH || this.misListType == g_mislist_type.URL)
@@ -1329,16 +973,16 @@ let SingleMissionsModal = class (SingleMissions) {
   }
 
   function createFilterDataArray() {
-    base.createFilterDataArray()
+    CampaignChapter.createFilterDataArray.call(this)
 
     if (this.wndGameMode != GM_SKIRMISH)
       return
 
     let isFilterVisible = this.misListType != g_mislist_type.URL && this.filterDataArray.len() != 0
-    let nestObj = showObjById("filter_nest", isFilterVisible, this.scene)
-
-    if (!isFilterVisible)
+    if (!isFilterVisible) {
+      setMissionsField("filterView", null)
       return
+    }
 
     foreach (v in this.filterDataArray) {
       if (v.isHeader)
@@ -1348,14 +992,7 @@ let SingleMissionsModal = class (SingleMissions) {
       v.allowedUnitTypesMask <- allowedMask == 0 ? -1 : allowedMask
       v.group <- getMissionGroup(v.mission)
     }
-
-    openPopupFilter({
-      scene = nestObj
-      onChangeFn = this.onFilterCbChange.bindenv(this)
-      filterTypesFn = this.getFiltersView.bindenv(this)
-      popupAlign = "bottom"
-      btnName = "RB"
-    })
+    this.updateFilterView()
   }
 
   getAvailableMissionGroups = @() this.filterDataArray
@@ -1364,7 +1001,7 @@ let SingleMissionsModal = class (SingleMissions) {
 
   getAvailableUnitTypes = @() unitTypes.types
     .filter(@(unitType) unitType.isAvailable())
-    .sortby(@(a) a.visualSortOrder)
+    .sortby("visualSortOrder")
 
   function getFiltersView() {
     let availableUnitTypes = this.getAvailableUnitTypes()
@@ -1385,10 +1022,12 @@ let SingleMissionsModal = class (SingleMissions) {
     })
 
     return [
-      { checkbox = groupColumnView }
-      { checkbox = unitColumnView }
+      { typeName = "group", checkbox = groupColumnView }
+      { typeName = "unit", checkbox = unitColumnView }
     ]
   }
+
+  updateFilterView = @() setMissionsField("filterView", this.getFiltersView())
 
   function onFilterCbChange(objId, typeName, value) {
     let mask = this.getFilterMask()
@@ -1407,6 +1046,7 @@ let SingleMissionsModal = class (SingleMissions) {
       let bit = objId.split("_")[1].tointeger()
       mask[typeName] = mask[typeName] ^ bit
     }
+    this.updateFilterView()
     this.applyFilterImpl()
   }
 
@@ -1414,9 +1054,11 @@ let SingleMissionsModal = class (SingleMissions) {
     this.restoreMainOptions()
   }
 }
+
 let RemoteMissionModalHandler = class (CampaignChapter) {
-  wndType = handlerType.MODAL
   sceneBlkName = "%gui/empty.blk"
+  needVoiceChat = true
+  getWidgetsList = @() []
 
   mission = null
 
@@ -1443,9 +1085,29 @@ let RemoteMissionModalHandler = class (CampaignChapter) {
     }
   }
 }
-register_gui_handler("CampaignChapter", CampaignChapter)
-register_gui_handler("SingleMissions", SingleMissions)
 register_gui_handler("RemoteMissionModalHandler", RemoteMissionModalHandler)
 register_gui_handler("SingleMissionsModal", SingleMissionsModal)
 
-return freeze({ CampaignChapter })
+let SingleMissionsFullscreen = class (SingleMissionsModal) {
+  wndType = handlerType.BASE
+}
+register_gui_handler("SingleMissionsFullscreen", SingleMissionsFullscreen)
+
+let buttonActions = freeze({ btn_back = @(h) h.goBack(), btn_start = @(h) h.onStart(), btn_favorite = @(h) h.onFav(),
+  btn_refresh = @(h) h.onRefresh(), btn_refresh_console = @(h) h.onRefresh(), btn_add_mission = @(h) h.onAddMission(),
+  btn_inviteSquad = @(h) h.onInviteSquad(null), btn_modify_mission = @(h) h.onModifyMission(),
+  btn_delete_mission = @(h) h.onDeleteMission(), btn_purchase_campaigns = @(h) h.onBuyCampaign(),
+  btn_select_console = @(h) h.onHoveredItemSelect(), btn_user_missions_info_link = @(h) h.onInfoLink(),
+  btn_url_mission_refresh = @(h) h.onUrlMissionRefresh() })
+
+let missionsScreenActions = freeze({ select = @(h, p) h.onItemSelect(p.idx), dblClick = @(h, _) h.onItemDblClick(),
+  collapse = @(h, p) h.collapse(p.id), tab = @(h, p) h.onChapterSelect(p.idx),
+  searchCancel = @(h, _) h.onFilterEditBoxCancel(), onlyFavorites = @(h, p) h.onOnlyFavoritesSwitch(p.value),
+  filter = @(h, p) h.onFilterCbChange(p.id, p.typeName, p.value), button = @(h, p) buttonActions?[p.id](h)
+}.map(whenNoModals).__update({ hover = @(h, p) h.onItemHover(p.idx, p.isHover),
+  search = @(h, p) h.onFilterEditBoxChangeValue(p.text) }))
+
+subscribeScreenActions("missionsScreen.action", SingleMissionsModal, missionsScreenActions)
+subscribeScreenActions("missionsScreen.action", SingleMissionsFullscreen, missionsScreenActions)
+
+return freeze({ CampaignChapter, missionsScreenActions, getProgressView })

@@ -216,8 +216,8 @@ let MissionBuilderTuner = class (BaseGuiHandlerWT) {
       }
 
       let adesc = armada.description
-      let fmTags = adesc % "needFmTag"
-      let weapTags = adesc % "weaponOrTag"
+      let fmTags = adesc.getAllByName("needFmTag")
+      let weapTags = adesc.getAllByName("weaponOrTag")
 
       let aircrafts = this.getSuitableUnits(excludeTag, fmTags, weapTags)
       

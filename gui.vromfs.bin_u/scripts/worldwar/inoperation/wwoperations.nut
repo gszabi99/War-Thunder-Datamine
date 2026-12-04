@@ -79,7 +79,7 @@ function getAllOperationUnitsBySide(side) {
   if (sideBlk == null)
     return operationUnits
 
-  foreach (unitName in sideBlk.unitsEverSeen % "item")
+  foreach (unitName in sideBlk.unitsEverSeen.getAllByName("item"))
     if (getAircraftByName(unitName))
       operationUnits[unitName] <- 0
 

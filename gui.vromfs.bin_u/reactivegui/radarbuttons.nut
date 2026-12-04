@@ -175,8 +175,8 @@ let horizontalButtonsMinized = [
     id = "ID_SENSOR_TYPE_SWITCH"
     isVisible = Computed(@() !IsEsm.get() && HasIrst.get())
     onClick = @() toggleShortcut(this.id)
-    icon = Computed(@() Irst.get() ? Picture($"ui/gameuiskin#radar_controls_irst_mode.svg:{MINI_BTN_ICON_SIZE}:P")
-      : Picture($"ui/gameuiskin#radar_controls_radar_mode.svg:{MINI_BTN_ICON_SIZE}:P"))
+    icon = Computed(@() Irst.get() ? $"ui/gameuiskin#radar_controls_irst_mode.svg:{MINI_BTN_ICON_SIZE}:P"
+      : $"ui/gameuiskin#radar_controls_radar_mode.svg:{MINI_BTN_ICON_SIZE}:P")
     getText = @() loc($"hotkeys/{this.id}")
     iconSize = MINI_BTN_ICON_SIZE
     isSelected = Watched(true)
@@ -187,7 +187,7 @@ let horizontalButtonsMinized = [
     id = "ID_SENSOR_MODES_SWITCH"
     isVisible = Computed(@() HasMultipleSensorModes.get())
     onClick = @() toggleShortcut(this.id)
-    icon = Picture($"ui/gameuiskin#radar_controls_sensors_modes.svg:{MINI_BTN_ICON_SIZE}:P")
+    icon = $"ui/gameuiskin#radar_controls_sensors_modes.svg:{MINI_BTN_ICON_SIZE}:P"
     getText = @() loc($"hotkeys/{this.id}")
     iconSize = MINI_BTN_ICON_SIZE
     isSelected = Watched(true)
@@ -465,7 +465,7 @@ function mkBaseButtonMiniChild(btnData, isFilterSelected) {
       vplace = ALIGN_CENTER
       hplace = ALIGN_CENTER
       rendObj = ROBJ_IMAGE
-      image = iconSrcW.get()
+      image = type(iconSrcW.get()) == "string" ? Picture(iconSrcW.get()) : iconSrcW.get()
       color = contentColor
     }
   }

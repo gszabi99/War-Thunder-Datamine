@@ -2840,7 +2840,6 @@
             0.5,
             0.5
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "radar",
@@ -2849,6 +2848,7 @@
             },
             {
               "type": "ils_on_camera",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -2875,10 +2875,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -2890,7 +2892,6 @@
             0.5,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "rwr",
@@ -2996,14 +2997,17 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "ils_on_camera",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3020,14 +3024,15 @@
             1.0,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3041,6 +3046,7 @@
             },
             {
               "type": "ils_on_camera",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3369,6 +3375,10 @@
       {
         "name": "f_2000a_default",
         "blk": "gamedata/flightModels/weaponPresets/f_2000a_default.blk"
+      },
+      {
+        "name": "ef_2000a_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/ef_2000a_bl755.blk"
       },
       {
         "name": "f_2000a_aim_9m",
@@ -3916,6 +3926,28 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755_slot2",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_holder"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_4_off"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "machLimit": 1.01,
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "1000lb_mk_83_001",
+              "bullets": 1
+            }
+          },
+          {
             "iconType": "guided_bomb_middle_laser",
             "name": "paveway_iv_slot2",
             "reqModification": "us_gbu_laser",
@@ -4084,6 +4116,25 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/bombguns/us_1000lb_mk_83_ldgp.blk",
+              "emitter": "1000lb_mk_83_002",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755_slot3",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "machLimit": 1.01,
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "1000lb_mk_83_002",
               "bullets": 1
             }
@@ -4341,6 +4392,24 @@
             "DependentWeaponPreset": {
               "slot": 7,
               "preset": "litening"
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_slot4_x2",
+            "ShowNodes": {
+              "node": [
+                "tsc_adapter_003",
+                "pylon_8",
+                "pylon_8_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/uk_tsc_ef_2000_bl755_x2.blk",
+              "external": true,
+              "separate": true,
+              "emitter": "tsc_adapter_003"
             }
           },
           {
@@ -4698,6 +4767,24 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_slot10_x2",
+            "ShowNodes": {
+              "node": [
+                "tsc_adapter_004",
+                "pylon_7",
+                "pylon_7_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/uk_tsc_ef_2000_bl755_x2.blk",
+              "external": true,
+              "separate": true,
+              "emitter": "tsc_adapter_004"
+            }
+          },
+          {
             "iconType": "guided_bomb_large_laser",
             "name": "gbu_48_slot10",
             "reqModification": "us_gbu_laser",
@@ -4814,6 +4901,25 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/bombguns/us_1000lb_mk_83_ldgp.blk",
+              "emitter": "1000lb_mk_83_005",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755_slot11",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "machLimit": 1.01,
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "1000lb_mk_83_005",
               "bullets": 1
             }
@@ -5177,6 +5283,28 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/bombguns/us_1000lb_mk_83_ldgp.blk",
+              "emitter": "1000lb_mk_83_006",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755_slot12",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_holder"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_3_off"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "machLimit": 1.01,
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "1000lb_mk_83_006",
               "bullets": 1
             }

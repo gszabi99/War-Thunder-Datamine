@@ -47,6 +47,8 @@ let maxShotFreq = 50.
 
 let targetsRotation = 0. * DEG_TO_RAD
 let tankBulletRotation = -90. * DEG_TO_RAD
+let tankTargetMinGap = 0.5
+let tankShellMinGap = 1.25
 
 def get_prio_by_trigger(trigger_no : int)
   if trigger_no == int(WeaponTriggerType.AGM_TRIGGER)
@@ -68,8 +70,9 @@ def get_aam_priotity(rocket_blk : DataBlock&)
     if guidanceBlk != null
       let seekerBlk = *guidanceBlk |> datablock_get_block_by_name("radarSeeker")
       if seekerBlk != null
-        let active = *seekerBlk |> datablock_getBool("active", false)
-        return active ? 3 : 2
+        let active = *seekerBlk |> datablock_getBool("active", true)
+        let semiActive = *seekerBlk |> datablock_getBool("semiActive", !(*seekerBlk |> datablock_getBool("active", false)))
+        return (active && !semiActive) ? 3 : 2
   return 1
 
 def check_same_shell(var list : array<ShellParam>&; check_name : string; bullet_name : string = "")
@@ -444,7 +447,7 @@ def on_demonstrated_shell_visible_update(evt : EventUpdateDemonstratedShellVisib
           init_demonstrated_shells_impl(blk, unit__ref)
       elif unit__ref.unit.isTank
         if datablock_load(blk, "gamedata/units/{unit__ref.unit.props.fileName}.blk")
-          init_demonstrated_tank_bullets_impl(blk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax, true)
+          init_demonstrated_tank_bullets_impl(blk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z)
 
 def check_same_bullet(var list : array<ShellParam>&; check_name : string)
   return find_index_if(list) <| $(p) : bool
@@ -574,15 +577,15 @@ def init_demonstrated_tank_bullets(evt : CmdInitComponent;
   if !guioptions_getBool("OPTIONS_MODE_GAMEPLAY", "USEROPT_SHOW_DEMONSTRATED_SHELL_TANK", true)
     return
   assume unitBlk = *evt.modelBlk
-  init_demonstrated_tank_bullets_impl(unitBlk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax, true)
+  init_demonstrated_tank_bullets_impl(unitBlk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z)
 
 
 def init_demonstrated_tank_bullets_impl(blk : DataBlock&;
                                         mod_blk : DataBlock const?;
                                         transform : float3x4;
-                                        bbox_max : float3;
-                                        is_left_handed : bool;
+                                        edge_dist : float;
                                         side_mult : float = 2.5;
+                                        side : float = 1.;
                                         unit_name : string = "")
   var bulletList : array<ShellParam>
   let isModified = mod_blk != null && *mod_blk |> datablock_block_exists("commonWeapons")
@@ -592,33 +595,36 @@ def init_demonstrated_tank_bullets_impl(blk : DataBlock&;
   sort_bullets(bulletList)
   let cnt = min(length(bulletList), maxBulletCnt)
   let offset = 1.0
+  let outward = transform[2] * side
+  let shellDist = max(edge_dist * side_mult, edge_dist + tankShellMinGap)
+  let minTargetEdgeX = edge_dist + tankTargetMinGap - shellDist
   for bullet, i in bulletList, range(0, cnt)
     bullet.unitName = clone_string(unit_name)
     var tm = transform
-    let side = is_left_handed ? 1. : -1.
-    tm[3] = tm[3] + tm[2] * bbox_max.z * side_mult * side + float(i - cnt / 2) * offset * cross(tm[2], float3(0., 1., 0.))
-    tm[0] = tm[2]
+    tm[3] = tm[3] + outward * shellDist + float(i - cnt / 2) * offset * cross(tm[2], float3(0., 1., 0.))
+    tm[0] = outward
     tm[2] = cross(tm[0], tm[1])
     spawn_shell(bullet, tm, true)
-    choose_bullet_target(bullet.penetration, bullet.caliber, bullet.bulletType, tm)
+    choose_bullet_target(bullet.penetration, bullet.caliber, bullet.bulletType, tm, minTargetEdgeX)
 
+[es(tag=noHangar, on_appear, REQUIRE=background_model__expo_anchor)]
+def init_demonstrated_tank_bullets_expo(evt : Event;
+                                        transform : float3x4;
+                                        background_model__bboxMin : float3;
+                                        background_model__bboxMax : float3;
+                                        background_model__unitName : string;
+                                        background_model__isPlane : bool;
+                                        background_model__isShip : bool;
+                                        background_model__placingType : string)
+  if background_model__isPlane || background_model__isShip || !is_shell_demonstration_enabled()
+    return
+  resolve_unit_creation_data_from_name(background_model__unitName,  true) <| $(cd : UnitCreationData)
+    let is_left = background_model__placingType != "fwd_right" && background_model__placingType != "center"
+    let side = is_left ? 1. : -1.
+    let edgeDist = is_left ? background_model__bboxMax.z : -background_model__bboxMin.z
+    init_demonstrated_tank_bullets_impl(cd.modelBlk, null, transform, edgeDist, 1.5, side, background_model__unitName)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def choose_bullet_target(penetration : float; caliber : float; bullet_type : string; transform : float3x4)
+def choose_bullet_target(penetration : float; caliber : float; bullet_type : string; transform : float3x4; min_edge_x : float)
   query() <| $ [es] (bullet_targets_params : Array)
     for i in range(length(bullet_targets_params))
       let obj = bullet_targets_params[i] as Object
@@ -643,49 +649,54 @@ def choose_bullet_target(penetration : float; caliber : float; bullet_type : str
                 createEntity(targetTemplate) <| $(var init : ComponentsInitializer)
                   set(init, "transform", transform)
                   set(init, "bullet_target__offset", offset)
+                  set(init, "bullet_target__minEdgeX", min_edge_x)
                 return
 
 [es(on_appear)]
 def bullet_targets_on_appear(evt : Event;
                              bullet_target__offset : float3;
+                             bullet_target__minEdgeX : float;
+                             simpleObject__bboxMin : float3;
+                             simpleObject__scale : float;
                              var transform : float3x4&)
-  transform[3] = transform * bullet_target__offset
+  var offset = bullet_target__offset
+  offset.x = max(offset.x, bullet_target__minEdgeX - simpleObject__bboxMin.x * simpleObject__scale)
+  transform[3] = transform * offset
   var rotTm = IDENT_TM
   rotyTM(targetsRotation, rotTm)
   transform = transform * rotTm
   drop_object_on_ground_normal(transform, true, 1.)
 
+[es(tag=noHangar, on_appear, REQUIRE=background_model__expo_anchor)]
+def init_demonstrated_plane_shells_expo(evt : Event;
+                                        transform : float3x4;
+                                        background_model__bboxMax : float3;
+                                        background_model__unitName : string;
+                                        background_model__isPlane : bool)
+  if !background_model__isPlane || !is_shell_demonstration_enabled()
+    return
+  resolve_unit_creation_data_from_name(background_model__unitName,  true) <| $(cd : UnitCreationData)
+    var airWeapon : array<ShellParam>
+    var groundWeapon : array<ShellParam>
+    create_list_of_demonstrated_shell(cd.modelBlk, airWeapon, groundWeapon)
+    sort_shells(airWeapon)
+    sort_shells(groundWeapon)
+    if airWeapon |> length() <= 0 && groundWeapon |> length() <= 0
+      return
 
+    let angleStep = cd.modelBlk |> datablock_getReal("shellsAngleStep", 10.8) * DEG_TO_RAD
+    let minRad = is_need_extend_radius(groundWeapon) ? 12. : 7.
+    let awCnt = length(airWeapon)
+    let gwCnt = length(groundWeapon)
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    let cnt = min(awCnt + gwCnt, maxShellCntExpo)
+    let demonstrationRad = max(minRad, background_model__bboxMax.x * 1.1) 
+    let center = cnt / 2
+    let airCnt = clamp(center, cnt - gwCnt, min(awCnt, cnt))
+    for i in range(0, cnt)
+      if i < airCnt
+        airWeapon[i].unitName = clone_string(background_model__unitName)
+        set_shell_on_pos(airWeapon[i], transform, i, cnt, demonstrationRad, angleStep, false)
+      elif i - airCnt < gwCnt
+        groundWeapon[i - airCnt].unitName = clone_string(background_model__unitName)
+        set_shell_on_pos(groundWeapon[i - airCnt], transform, i, cnt, demonstrationRad, angleStep, false)

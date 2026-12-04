@@ -17,8 +17,8 @@ let favoriteShowcase = {
   writeGameMode = @(terseInfo, mode) terseInfo.showcase.mode <- mode
   getSaveData = function(terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "favorite_mode"
-    data.favoriteMode <- terseInfo.showcase.mode
+    data.addParam("showcaseType", "favorite_mode")
+    data.addParam("favoriteMode", terseInfo.showcase.mode)
     return data
   }
 }

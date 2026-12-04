@@ -108,19 +108,19 @@ function applyBlkByLang(langBlk, curLang) {
   let langsInclude = langBlk?.langsInclude
   let langsExclude = langBlk?.langsExclude
   if (u.isDataBlock(langsInclude)
-      && !isInArray(curLang, langsInclude % "lang"))
+      && !isInArray(curLang, langsInclude.getAllByName("lang")))
     return
   if (u.isDataBlock(langsExclude)
-      && isInArray(curLang, langsExclude % "lang"))
+      && isInArray(curLang, langsExclude.getAllByName("lang")))
     return
 
   let platformInclude = langBlk?.platformInclude
   let platformExclude = langBlk?.platformExclude
   if (u.isDataBlock(platformInclude)
-      && !isInArray(platformId, platformInclude % "platform"))
+      && !isInArray(platformId, platformInclude.getAllByName("platform")))
     return
   if (u.isDataBlock(platformExclude)
-      && isInArray(platformId, platformExclude % "platform"))
+      && isInArray(platformId, platformExclude.getAllByName("platform")))
     return
 
   assert(!!(langsExclude || langsInclude || platformInclude || platformExclude),
@@ -157,7 +157,7 @@ function initOnce() {
   applyBlkToAllBgData(bgBlk)
 
   let curLang = getLanguageName()
-  foreach (langBlk in bgBlk % "language")
+  foreach (langBlk in bgBlk.getAllByName("language"))
     if (u.isDataBlock(langBlk))
       applyBlkByLang(langBlk, curLang)
 

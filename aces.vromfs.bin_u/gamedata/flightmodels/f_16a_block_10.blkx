@@ -2779,10 +2779,10 @@
             0.5,
             0.4
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -3050,6 +3050,10 @@
       {
         "name": "f_16a_block_10_mk84_air",
         "blk": "gamedata/flightModels/weaponPresets/f_16a_block_10_mk84_air.blk"
+      },
+      {
+        "name": "f_16a_block_10_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_10_bl755.blk"
       },
       {
         "name": "f_16a_block_10_blu_27",
@@ -3385,6 +3389,22 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group",
+            "name": "ter_bl755",
+            "reqModification": "us_500lb_mk82",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
+              "emitter": "ter_001",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_middle_high_drag_group",
             "name": "ter_mk82_snakeye",
             "reqModification": "us_500lb_mk82",
@@ -3612,6 +3632,26 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/bombguns/us_2000lb_mk_84_ldgp.blk",
+              "emitter": "bomb_2000lb_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "us_500lb_mk82",
+            "ShowNodes": {
+              "node": [
+                "pylon4",
+                "pylon4_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "bomb_2000lb_002",
               "bullets": 1,
               "external": true,
@@ -3903,6 +3943,26 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "us_500lb_mk82",
+            "ShowNodes": {
+              "node": [
+                "pylon5",
+                "pylon5_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "bomb_2000lb_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_large_high_drag",
             "name": "us_mk84_air",
             "reqModification": "us_2000lb_mk84",
@@ -4089,6 +4149,22 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/ter_us_500lb_mk_82.blk",
+              "emitter": "ter_004",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group",
+            "name": "ter_bl755",
+            "reqModification": "us_500lb_mk82",
+            "ShowNodes": {
+              "node": "pylon6"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
               "emitter": "ter_004",
               "external": true,
               "separate": true,

@@ -29,7 +29,6 @@ local class CrewSkillsPageHandler (BaseGuiHandlerWT) {
   sceneTplName = "%gui/crew/crewSkillRow.tpl"
   pageBonuses = null
   repeatButton = false
-  needAskBuySkills = false
   pageOnInit = false
   isHandlerVisible = true
 
@@ -168,7 +167,7 @@ local class CrewSkillsPageHandler (BaseGuiHandlerWT) {
     }.bindenv(this))
   }
 
-  function onProgressButton(obj, inc, isRepeat = false, limit = false) {
+  function onProgressButton(obj, inc, isRepeat = false) {
     if (!this.isRecrutedCurCrew())
       return
 
@@ -178,19 +177,12 @@ local class CrewSkillsPageHandler (BaseGuiHandlerWT) {
     if (this.curPage.items.len() > 0 && (!this.repeatButton || isRepeat)) {
       let item = this.curPage.items[row]
       let value = getCrewSkillValue(this.crew.id, this.unit, this.curPage.id, item.name)
-      local newValue = item.newValue
-      if (limit)
-        newValue += inc ? this.getSkillMaxAvailable(item) : item.value
-      else
-        newValue = getNextCrewSkillStepValue(item, newValue, inc)
-      newValue = clamp(newValue, value, getCrewMaxSkillValue(item))
+      let newValue = clamp(getNextCrewSkillStepValue(item, item.newValue, inc), value, getCrewMaxSkillValue(item))
       if (newValue == item.newValue)
         return
       let changeCost = getCrewSkillCost(item, newValue, item.newValue)
       if (this.getCurPoints() - changeCost < 0) {
-        if (isRepeat)
-          this.needAskBuySkills = true
-        else
+        if (!isRepeat)
           this.askBuySkills()
         return
       }
@@ -278,8 +270,6 @@ local class CrewSkillsPageHandler (BaseGuiHandlerWT) {
   }
 
   function askBuySkills() {
-    this.needAskBuySkills = false
-
     
     if (checkObj(this.guiScene["buySkillPoints"]))
       return
@@ -323,7 +313,7 @@ local class CrewSkillsPageHandler (BaseGuiHandlerWT) {
     local bonusTooltip = ""
     if (bonusData) {
       let totalSkill = bonusData.mul * item.newValue + bonusData.add
-      let bonusLevel = getSkillCrewLevel(item, totalSkill, item.newValue)
+      let bonusLevel = getSkillCrewLevel(item, totalSkill, item.newValue) 
       let addLevel   = getSkillCrewLevel(item, totalSkill, totalSkill - bonusData.add)
 
       if ((totalSkill - item.newValue).tointeger() != 0 && bonusData.add != 0)

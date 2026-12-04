@@ -49,7 +49,7 @@ let WwMyClanSquadInviteModal = class (MyClanSquadsListModal) {
   }
 
   function updateSquadButtons(obj, squad) {
-    base.updateSquadButtons(obj, squad)
+    MyClanSquadsListModal.updateSquadButtons.call(this, obj, squad)
     showObjById("btn_ww_battle_invite", this.canWwBattleInvite(squad), obj)
   }
 

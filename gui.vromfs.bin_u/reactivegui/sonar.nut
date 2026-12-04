@@ -79,7 +79,7 @@ let hpGainCenterSize = hdpxi(HP_GAIN_RADIUS)
 let hpBearingArrWidth = hdpxi(HP_BEARING_ARR_WIDTH)
 let hpBearingArrHeight = hdpxi(HP_BEARING_ARR_HEIGHT)
 
-let hydrophoneMeasureIndication = {
+let hydrophoneMeasureIndication = @() {
   size = FLEX
   rendObj = ROBJ_DAS_CANVAS
   script = getDasScriptByPath("%rGui/hydrophoneMeasure.das")

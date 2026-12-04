@@ -28,7 +28,7 @@ g_url_missions.loadOnce <- function loadOnce() {
 
   let listBlk = loadLocalByAccount(this.listSavePath)
   if (u.isDataBlock(listBlk))
-    foreach (misUrlBlk in listBlk % "mission")
+    foreach (misUrlBlk in listBlk.getAllByName("mission"))
       if (u.isDataBlock(misUrlBlk)) {
         this.list.append(UrlMission(misUrlBlk))
         if (this.list.len() >= MAX_URL_MISSIONS)
@@ -69,7 +69,7 @@ g_url_missions.save <- function save() {
 
   let saveBlk = DataBlock()
   foreach (mission in this.list)
-    saveBlk.mission <- mission.getSaveBlk()
+    saveBlk.addNewBlock("mission").setFrom(mission.getSaveBlk())
   saveLocalByAccount(this.listSavePath, saveBlk)
 }
 

@@ -22,6 +22,7 @@ require daslib/ast_boost
 require daslib/templates_boost
 require daslib/rtti
 require daslib/flatten_opt
+require daslib/try_exits
 
 
 
@@ -55,9 +56,7 @@ let private ASSIGN_BASE : table<string; string> <- {
     "&=" => "&", "|=" => "|", "^=" => "^", "<<=" => "<<", ">>=" => ">>"
 }
 
-def private twin_name(func : FunctionPtr) : string {
-    return "{func.name}_flat"
-}
+def private twin_name(func : FunctionPtr) : string => "{func.name}_flat"
 
 def private set_flatten_phase(var args : AnnotationArgumentList; ph : int) {
     for (a in args) {
@@ -327,9 +326,8 @@ def private lift_expr(var ctx : FlatCtx?; e : ExpressionPtr; structPred : Expres
     return clone_expression(e)
 }
 
-def private lower_value(var ctx : FlatCtx?; e : ExpressionPtr; structPred : ExpressionPtr; var out : array<ExpressionPtr>) : ExpressionPtr {
-    return lift_expr(ctx, e, structPred, out)
-}
+def private lower_value(var ctx : FlatCtx?; e : ExpressionPtr; structPred : ExpressionPtr; var out : array<ExpressionPtr>) : ExpressionPtr =>
+    lift_expr(ctx, e, structPred, out)
 
 def private lower_list(var ctx : FlatCtx?; blk : ExprBlock?; structPred : ExpressionPtr; var out : array<ExpressionPtr>) {
     for (s in blk.list) {
@@ -465,52 +463,6 @@ def private collect_let_names(body : ExpressionPtr) : array<string> {
     return <- result
 }
 
-class private BreakContinueScan : AstVisitor {
-    depth       : int
-    hasBreak    : bool
-    hasContinue : bool
-    def override preVisitExprFor(expr : ExprFor?) : void {
-        depth ++
-    }
-    def override visitExprFor(var expr : ExprFor?) : ExpressionPtr {
-        depth --
-        return expr
-    }
-    def override preVisitExprWhile(expr : ExprWhile?) : void {
-        depth ++
-    }
-    def override visitExprWhile(var expr : ExprWhile?) : ExpressionPtr {
-        depth --
-        return expr
-    }
-    def override preVisitExprBreak(expr : ExprBreak?) : void {
-        if (depth == 0) {
-            hasBreak = true
-        }
-    }
-    def override preVisitExprContinue(expr : ExprContinue?) : void {
-        if (depth == 0) {
-            hasContinue = true
-        }
-    }
-}
-
-def private scan_break_continue(body : ExpressionPtr; var hasBreak : bool&; var hasContinue : bool&) {
-    var v = new BreakContinueScan()
-    make_visitor(*v) $(adapter) {
-        visit(body, adapter)
-    }
-    if (v.hasBreak) {
-        hasBreak = true
-    }
-    if (v.hasContinue) {
-        hasContinue = true
-    }
-    unsafe {
-        delete v
-    }
-}
-
 def private for_source_substs(var ctx : FlatCtx?; src : Expression?; at : LineInfo) : array<ExpressionPtr> {
     var substs : array<ExpressionPtr>
     if (src is ExprConstRange) {
@@ -573,9 +525,9 @@ def private lower_for(var ctx : FlatCtx?; efor : ExprFor?; structPred : Expressi
     let savedFactor = ctx.unrollFactor
     ctx.unrollFactor = int(projected)
     let localNames <- collect_let_names(efor.body)
-    var hasBreak = false
-    var hasContinue = false
-    scan_break_continue(efor.body, hasBreak, hasContinue)
+    let exits = scan_exits(efor.body)
+    let hasBreak = exits.hasBreak
+    let hasContinue = exits.hasContinue
     var pushed = false
     if (hasBreak || hasContinue) {
         var loopName = ""
@@ -714,6 +666,20 @@ def public flatten_pack(var func : FunctionPtr; no_fast_math : bool = false) : b
 [macro_function]
 def public flatten_fuse(var func : FunctionPtr; no_fast_math : bool = false; hadd_min_width : int = 3) : bool {
     
+    
+    
+    let call_free <- { BARRIER_EVERY_CALL }
+    return true if (preshade_after_fuse(func, call_free, no_fast_math))
+    return fuse_body(func, no_fast_math, hadd_min_width)
+}
+
+[macro_function]
+def public flatten_fuse(var func : FunctionPtr; barriers : table<string>; no_fast_math : bool;
+                        hadd_min_width : int) : bool {
+    
+    
+    
+    return true if (preshade_after_fuse(func, barriers, no_fast_math))
     return fuse_body(func, no_fast_math, hadd_min_width)
 }
 
@@ -723,7 +689,8 @@ def public flatten_opt_residuals(var func : FunctionPtr; no_fast_math : bool = f
     
     var res : array<string>
     ast_gc_guard() {
-        res <- opt_residuals(func, FLATTEN_BARRIERS, no_fast_math, hadd_min_width)
+        res <- opt_residuals( 
+            func, FLATTEN_BARRIERS, no_fast_math, hadd_min_width)
     }
     return <- res
 }
@@ -816,7 +783,7 @@ def public flatten_fold_residuals(var func : FunctionPtr; no_fast_math : bool = 
         make_visitor(*v) $(adapter) {
             visit(func.body, adapter)
         }
-        res <- v.found
+        res <- v.found 
         unsafe {
             delete v
         }
@@ -856,7 +823,7 @@ class FlattenAnnotation : AstFunctionAnnotation {
             return false
         }
         if (ph != PHASE_LOWERED && ph != PHASE_FOLDED && ph != PHASE_OPTIMIZED && ph != PHASE_FUSED) {
-            var ctx = flatten_function(twin, STD_WHITELIST, args |> find_arg("max_unroll") ?as tInt ?? FLATTEN_MAX_UNROLL)
+            let ctx = flatten_function(twin, STD_WHITELIST, args |> find_arg("max_unroll") ?as tInt ?? FLATTEN_MAX_UNROLL)
             if (!ctx.ok) {
                 errors := ctx.err
                 return false
@@ -881,7 +848,8 @@ class FlattenAnnotation : AstFunctionAnnotation {
         let phNow = args |> find_arg("phase") ?as tInt ?? -1
         if (phNow == PHASE_OPTIMIZED || phNow == PHASE_FUSED) {
             set_flatten_phase(args, PHASE_FUSED)
-            if (flatten_fuse(twin, flatten_no_fast_math(), flatten_hadd_pack_pairs() ? 2 : 3)) {
+            let width = flatten_hadd_pack_pairs() ? 2 : 3
+            if (flatten_fuse(twin, FLATTEN_BARRIERS, flatten_no_fast_math(), width)) {
                 astChanged = true
                 return true
             }

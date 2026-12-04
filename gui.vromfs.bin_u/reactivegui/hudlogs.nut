@@ -3,7 +3,7 @@ import "%rGui/hudKillLog.nut" as killLog
 import "%rGui/hudChat.nut" as chat
 import "%rGui/components/tabs.nut" as tabs
 from "%rGui/ctrlsState.nut" import cursorVisible
-from "%rGui/hudChatState.nut" import canWriteToChat, hudLog, lastInputTime
+from "%rGui/hudChatState.nut" import canWriteToChat, hudLog, lastInputTime, getReplaceCount
 from "%rGui/networkState.nut" import isMultiplayer
 from "%rGui/hud/hudPartVisibleState.nut" import isChatPlaceVisible, isVisualWeaponSelectorVisible
 from "%rGui/hud/actionBarState.nut" import isActionBarVisible, actionBarPos, isVisibleActionBarExpandedMenu
@@ -82,8 +82,12 @@ lastInputTime.subscribe(function(_) {
   gui_scene.resetTimeout(hideNewMessageDelay, hideNewMessage)
 })
 
-hudLog.subscribe(function(_) {
-  if (cursorVisible.get() || hudLog.get().len() == 0
+
+local lastReplaceCount = 0
+hudLog.subscribe(function(messages) {
+  let isReplace = getReplaceCount() != lastReplaceCount
+  lastReplaceCount = getReplaceCount()
+  if (isReplace || cursorVisible.get() || messages.len() == 0
       || get_option_auto_show_chat() == 0)
     return
 

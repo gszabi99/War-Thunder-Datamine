@@ -461,7 +461,7 @@ let EventsHandler = class (BaseGuiHandlerWT) {
   }
 
   function goBack() {
-    this.checkedForward(base.goBack)
+    this.checkedForward(BaseGuiHandlerWT.goBack)
   }
 
   function goBackShortcut() {

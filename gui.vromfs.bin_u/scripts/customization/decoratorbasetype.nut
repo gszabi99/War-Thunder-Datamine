@@ -82,12 +82,12 @@ let decoratorTypes = {
         return false
       if (block?.showByEntitlement && !has_entitlement(block.showByEntitlement))
         return false
-      if ((block % "hideForLang").indexof(getLanguageName()) != null)
+      if (block.getAllByName("hideForLang").indexof(getLanguageName()) != null)
         return false
-      foreach (feature in block % "reqFeature")
+      foreach (feature in block.getAllByName("reqFeature"))
         if (!hasFeature(feature))
           return false
-      foreach (feature in block % "hideFeature")
+      foreach (feature in block.getAllByName("hideFeature"))
         if (hasFeature(feature))
           return false
 

@@ -373,7 +373,7 @@ function checkOldRecordsOnInit() {
       if (days > minDay)
         continue
 
-      newBlk[id] <- lastTimeSeen
+      newBlk.addParam(id, lastTimeSeen)
     }
     saveLocalByAccount($"seen/{blockName}", newBlk)
   }
@@ -545,7 +545,7 @@ function receivePromoBlk() {
 
   let promoBlk = DataBlock()
   foreach (block in promoBlocksArr)
-    promoBlk[block.getBlockName()] <- block
+    promoBlk.addNewBlock(block.getBlockName()).setFrom(block)
   return promoBlk
 }
 

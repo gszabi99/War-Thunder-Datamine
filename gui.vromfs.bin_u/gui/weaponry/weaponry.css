@@ -8,7 +8,7 @@ weaponry_item {
   interactive:yes;
 }
 weaponry_item:hover > weaponBody > hoverHighlight{
-  pos:0, 1@modIcoSize-1@modItemHeight+1@dp;
+  size:pw, ph + 1@modIcoSize-1@modItemHeight-1@dp;
   display: show;
 }
 weaponry_item.dropDown:hover {
@@ -140,10 +140,7 @@ weaponry_item[status=research] > weaponBody > itemWinkBlock {
   background-color:@shopItemResearchFocus;
 }
 
-weaponry_item[status=complex] > weaponBody modIcon presetIcons[iconStatus=disabled] img { background-color:#323232; }
-weaponry_item[status=complex] > weaponBody modIcon presetIcons[iconStatus=enabled] img { background-color:@shopAircraftOwned; }
-
-weaponry_item[status=complex] > tooltipObj presetWeaponIcon[iconStatus=disabled] img { background-color:#323232; }
+weaponry_item[status=complex] > weaponBody modIcon presetIcons img { background-color:@shopAircraftOwned; }
 
 weaponry_item[status=locked] > weaponBody modIcon                       img { background-color:#771515; }
 weaponry_item[status=locked] > weaponBody modIcon[hoverStyle=yes]       img { background-color:@shopWeaponLocked; }
@@ -156,7 +153,6 @@ weaponry_item[status=researchable] > weaponBody modIcon[hoverStyle=yes] img{ bac
 weaponry_item[status=owned] > weaponBody modIcon                        img{ background-color:#eeeeee; }
 weaponry_item[status=owned] > weaponBody modIcon[hoverStyle=yes]        img{ background-color:@shopAircraftOwned; }
 weaponry_item[equipped=yes] > weaponBody modIcon                        img{ background-color:@shopAircraftOwned; }
-weaponry_item[equipped=yes] > weaponBody modIcon presetIcons[iconStatus=disabled] img { background-color:#323232; }
 weaponry_item[status=disabled] > weaponBody modIcon                     img{ background-color:#323232; }
 weaponry_item[status=disabled] > weaponBody modIcon                     iconLayer{ color-factor:150; background-color:@shopAircraftDark; }
 weaponry_item[status=research] > weaponBody modIcon                     img{ background-color:#eeeeee; }
@@ -418,6 +414,22 @@ weapon_item_unit, weapon_item_unit > td {
   css-hier-invalidate:yes;
 }
 
+weapon_item_unit > tdiv > rankUpList > unitCell {
+  size:@modItemWidth + 2*@slot_interval, @modItemHeight + 2*@slot_vert_pad;
+}
+
+weapon_item_unit > tdiv > rankUpList > unitCell > shopItem {
+  pos:0, 1@slotTopLineHeight - 1@slotBorderSize;
+}
+
+weapon_item_unit > tdiv > rankUpList > unitCell > shopItem > slotPlate > middleBg {
+  size:pw, ph - 1@slotTopLineHeight + 1@slotBorderSize;
+}
+
+weapon_item_unit > tdiv > rankUpList > unitCell > shopItem > slotPlate > bottomShade {
+  display:hide;
+}
+
 weaponryTier {
   background-position:1@dp;
   background-color:@frameHeaderColor;
@@ -540,6 +552,10 @@ weaponTooltipBlock tooltipDesc {
   color:@minorTextColor;
 }
 
+weaponTooltipBlock tooltipDesc[hasFreeWidth=yes] {
+  width:fw;
+}
+
 weaponTooltipBlock {
   border-color:@frameDarkMenuBorderColor;
   border:yes;
@@ -556,97 +572,6 @@ verticalLine {
   width:1@sf/@pf;
 }
 
-weaponFrameBlock {
-  background-color:@weaponCardBackgroundColor;
-  input-transparent:yes;
-}
-
-RadioButtonList.graphSubPages > RadioButton {
-  padding-right:6@weaponFrameBlockInterval;
-}
-
-bulletGraphSlot > bulletDesc {
-  background-color:@frameHeaderBackgroundColor;
-}
-
-[show_console_buttons=yes] bulletGraphSlot > bulletDesc {
-  behavior:button;
-  on_pushed:'gcb.delayedTooltipPush';
-  on_hold_start:'gcb.delayedTooltipHoldStart';
-  on_hold_stop:'gcb.delayedTooltipHoldStop';
-  on_hover:'gcb.delayedTooltipHover';
-  on_unhover:'gcb.delayedTooltipHover';
-}
-
-bulletGraphSlot[selected=yes] > bulletDesc {
-  background-color:@buttonColor;
-}
-
-bulletGraphLine {
-  size:pw, 1@bulletGraphLineThickness;
-  position:relative;
-  top:0.5ph-0.5h;
-  input-transparent:yes;
-}
-
-bulletGraphPoint {
-  size:1@bulletGraphPointSize, 1@bulletGraphPointSize;
-  position:absolute;
-  background-image:#ui/gameuiskin#controls_help_point.svg;
-  background-svg-size:1@bulletGraphPointSize, 1@bulletGraphPointSize;
-  input-transparent:yes;
-}
-
-bulletGraphLegend[graphColor=FF1E7FFF] > bulletGraphLine,
-bulletGraphLegend[graphColor=FF1E7FFF] > bulletGraphPoint {
-  background-color:#FF1E7FFF;
-}
-
-bulletGraphLegend[graphColor=FF21B34A] > bulletGraphLine,
-bulletGraphLegend[graphColor=FF21B34A] > bulletGraphPoint {
-  background-color:#FF21B34A;
-}
-
-bulletGraphLegend[graphColor=FFD03F29] > bulletGraphLine,
-bulletGraphLegend[graphColor=FFD03F29] > bulletGraphPoint {
-  background-color:#FFD03F29;
-}
-
-bulletGraphLegend[graphColor=FFDCAA54] > bulletGraphLine,
-bulletGraphLegend[graphColor=FFDCAA54] > bulletGraphPoint {
-  background-color:#FFDCAA54;
-}
-
-bulletGraphLegend[graphColor=FFD34FE2] > bulletGraphLine,
-bulletGraphLegend[graphColor=FFD34FE2] > bulletGraphPoint {
-  background-color:#FFD34FE2;
-}
-
-bulletGraphLegend[graphColor=FF39B3BC] > bulletGraphLine,
-bulletGraphLegend[graphColor=FF39B3BC] > bulletGraphPoint {
-  background-color:#FF39B3BC;
-}
-
-bulletGraphLegend[graphColor=FFDA6900] > bulletGraphLine,
-bulletGraphLegend[graphColor=FFDA6900] > bulletGraphPoint {
-  background-color:#FFDA6900;
-}
-
-bulletGraphLegend[graphColor=FF7F65FF] > bulletGraphLine,
-bulletGraphLegend[graphColor=FF7F65FF] > bulletGraphPoint {
-  background-color:#FF7F65FF;
-}
-
-bulletGraphLegend[graphColor=FFB7B7B7] > bulletGraphLine,
-bulletGraphLegend[graphColor=FFB7B7B7] > bulletGraphPoint {
-  background-color:#FFB7B7B7;
-}
-
-bulletGraphLegend[graphColor=FF94D244] > bulletGraphLine,
-bulletGraphLegend[graphColor=FF94D244] > bulletGraphPoint {
-  background-color:#FF94D244;
-}
-
 weaponry_item > weaponBody > modIcon > mrankLockIcon {
   display:hide;
 }
@@ -661,4 +586,114 @@ weaponry_item[mrankLock=yes] > weaponBody > modIcon[hoverStyle=yes] > img {
 }
 weaponry_item[mrankLock=yes] > weaponBody > wallpaper > pattern {
   type:dark_diag_lines;
+}
+
+bestShellMark {
+  size:19@sf/@pf, 19@sf/@pf;
+  margin-left:4@sf/@pf;
+  position:relative;
+  background-image:#ui/gameuiskin#icon_star.svg;
+  background-svg-size:19@sf/@pf, 19@sf/@pf;
+  background-color:@weaponPresetColor;
+}
+
+expProgress[type=ammoMarks] {
+  background-color:@transparent;
+  foreground-color:@cardProgressChangeColor;
+}
+
+ammoTrackMarks, ammoTrackTicks {
+  size:pw, 1@progressHeight;
+  pos:0, 0.5ph - 0.5h;
+  position:absolute;
+  input-transparent:yes;
+}
+ammoTrackMarks {
+  background-color:@cardProgressBGColor;
+}
+
+ammoTrackZone {
+  height:ph;
+  position:absolute;
+  input-transparent:yes;
+}
+ammoTrackZone[type=slow] {
+  background-color:#3A4049;
+}
+ammoTrackZone[type=red] {
+  border:yes;
+  border-color:#E0463A;
+}
+
+ammoTrackTick {
+  position:absolute;
+  input-transparent:yes;
+}
+ammoTrackTick[type=slow] {
+  size:1@sf/@pf, ph;
+  top:0;
+  background-color:#AAB4BD;
+}
+ammoTrackTick[type=red] {
+  size:2@sf/@pf, ph + 4@sf/@pf;
+  top:-2@sf/@pf;
+  background-color:#E0463A;
+}
+
+ammoResetButton {
+  size:0.3@modCellHeight - 8@sf/@pf, 0.3@modCellHeight - 8@sf/@pf;
+  margin-left:1@blockInterval;
+  pos:0, 0.5ph - 0.5h;
+  position:relative;
+  background-image:#ui/gameuiskin#refresh.svg;
+  background-svg-size:0.3@modCellHeight - 8@sf/@pf, 0.3@modCellHeight - 8@sf/@pf;
+  background-color:@weaponPresetColor;
+}
+ammoResetButton:hover {
+  background-color:@white;
+}
+
+changeShellHint {
+  size:pw, 0.3@modCellHeight;
+  pos:0, ph;
+  position:absolute;
+  background-color:@modBgColor;
+  border:yes;
+  border-color:@modBorderColor;
+  input-transparent:yes;
+  order-popup:yes;
+  display:hide;
+}
+weaponry_item:hover > weaponBody > changeShellHint[hasMenu=yes] {
+  display:show;
+}
+
+ammoRoleBadge {
+  padding:5@sf/@pf, 0;
+  position:relative;
+  background-color:#424C56;
+}
+ammoRoleBadge > tooltipDesc {
+  color:#E6EBF0;
+}
+ammoRoleBadge[type=special] {
+  background-color:#3D5567;
+}
+ammoRoleBadge[type=special] > tooltipDesc {
+  color:#DCEAF5;
+}
+ammoRoleBadge[type=recommended] {
+  background-color:#C89441;
+}
+ammoRoleBadge[type=recommended] > tooltipDesc {
+  color:#1B2126;
+}
+
+unseenShellMark {
+  size:19@sf/@pf, 19@sf/@pf;
+  margin-right:4@sf/@pf;
+  position:relative;
+  background-image:#ui/gameuiskin#new_icon.svg;
+  background-svg-size:19@sf/@pf, 19@sf/@pf;
+  background-color:@white;
 }

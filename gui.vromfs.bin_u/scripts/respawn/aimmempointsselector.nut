@@ -1,22 +1,20 @@
 from "%scripts/weaponry/weaponryPresetsParams.nut" import getWeaponryByPresetInfo
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/respawn/weaponSelectorUtils.nut" import updateTierStats, preparePresetData
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener, removeEventListenersByEnv, broadcastEvent
+from "%appGlobals/aimPointSelectorState.nut" import aimPointSelector, aimPointSelectorHovered
 from "weaponSelector" import get_all_weapons, get_current_weapon_preset
 from "aimingMemPoints" import get_aim_points_linked_weapons, get_secondary_cycles, get_aim_point_relative_pos, set_aim_slot_idx_for_bullet, can_use_aiming_points
 from "unit" import is_player_unit_alive
 from "eventbus" import eventbus_subscribe
-from "%sqstd/math.nut" import roundToDigits
 from "%scripts/dagui_library.nut" import *
-from "dagor.workcycle" import deferOnce
+from "dagor.workcycle" import deferOnce, setInterval, clearTimer
 
 const UPDATE_WEAPONS_DELAY = 0.5
+const PLACE_UPDATE_SEC = 0.05
+
 
 class MapAimPointWeaponSelector {
-  nestObj = null
-  guiScene = null
-
   updateWeaponsDelay = 0
   aimPointIdx = -1
   chosenPreset = null
@@ -28,21 +26,32 @@ class MapAimPointWeaponSelector {
   weaponCycles = null
   weaponsToTiers = null
   slots = null
+  slotViews = null
   slotByWeaponIdx = null
   isSlotsInited = false
   isOpened = false
-  lastRelativePos = null
+  relPos = null
+  placeTimer = null
+  isActive = null
 
-  constructor(nestObj) {
-    this.nestObj = nestObj
+  constructor(isActive) {
+    this.isActive = isActive
     this.slots = []
-    this.guiScene = nestObj.getScene()
+    this.slotViews = []
+    this.relPos = [0, 0]
+    let onPlaceTimer = Callback(@() this.onPlaceTimer(), this)
+    this.placeTimer = @() onPlaceTimer()
 
     add_event_listener("aim_point_right_click", this.onRightClickOnPoint, this)
     add_event_listener("select_aim_map_point", this.onSelectAimPoint, this)
     add_event_listener("aim_mem_point_start_drag", this.onStartDragAimPoint, this)
     add_event_listener("aim_mem_point_stop_drag", this.onStopDragAimPoint, this)
+    add_event_listener("aim_point_selector_slot_click", this.onSlotClick, this)
   }
+
+  publish = @() aimPointSelector.set({ isOpened = this.isOpened, relPos = this.relPos, slots = this.slotViews })
+  isViewValid = @() true
+  isPointerOnView = @() aimPointSelectorHovered.get()
 
   function selectUnit(unit) {
     if (this.unit?.name == unit.name)
@@ -72,36 +81,23 @@ class MapAimPointWeaponSelector {
     this.slotIdToTiersId = preparedData.slotIdToTiersId
 
     this.slots = []
-    let slotByBulletName = {}
-    let presetsMarkup = []
+    let slotIdByBulletName = {}
     foreach (tier in preset.tiersView) {
       let bullet = tier?.weaponry.name
       if (!bullet)
         continue
-      if (slotByBulletName?[bullet] == null) {
-        let data = {
-          img              = tier?.img,
-          tierTooltipId    = tier?.tierTooltipId
-          isActive         = tier?.img != null
-          slotId           = this.slots.len()
-        }
-        slotByBulletName[bullet] <- data
-        presetsMarkup.append(data)
+      if (slotIdByBulletName?[bullet] == null) {
+        slotIdByBulletName[bullet] <- this.slots.len()
         this.slots.append({
-          bulletsAvailable = 0, links = {}, cycle = -1, tiers = []
+          img = tier?.img, bulletsAvailable = 0, links = {}, cycle = -1, tiers = []
         })
       }
-      this.slots[slotByBulletName[bullet].slotId].tiers.append(tier.tierId)
+      this.slots[slotIdByBulletName[bullet]].tiers.append(tier.tierId)
     }
-
-    let data = handyman.renderCached("%gui/respawn/aimPointSelectorPreset.tpl", { slots = presetsMarkup })
-    this.guiScene.replaceContentFromText(this.nestObj, data, data.len(), this)
-
-    let updateTimer = this.nestObj.findObject("aim_mem_points_selector_timer")
-    updateTimer.setUserData(this)
 
     this.isSlotsInited = false
     this.weaponCycles = get_secondary_cycles()?.cycles
+    this.updateSlotViews()
   }
 
   function updateCurrentWeaponsData(data) {
@@ -114,25 +110,17 @@ class MapAimPointWeaponSelector {
     this.weaponsToTiers = updateData.weaponsToTiers
   }
 
-  function updateCountText() {
-    let buttons_container = this.nestObj.findObject("buttons_container")
-    let aimPointIdx = this.aimPointIdx
-    foreach (slotId, slot in this.slots) {
-      let slotObj = buttons_container.findObject($"slot_{slotId}")
-      let linkedToPointCount = slot.links.filter(@(a) a == aimPointIdx).len()
-      let linkedTotal = slot.links.filter(@(a) a != -1).len()
-      let freeBulletsCount = slot.bulletsAvailable - linkedTotal
-      slotObj.enabled = slot.links.len() > 0 ? "yes" : "no"
-      if (slot.links.len() == 0)
-        continue
-      let text = "".concat(
-        colorize("apsLinkedTextColor", linkedToPointCount.tostring()),
-        "-",
-        freeBulletsCount.tostring()
-      )
-      slotObj.findObject("label").setValue(text)
-      slotObj.findObject("total_count").setValue(slot.bulletsAvailable.tostring())
-    }
+  function updateSlotViews() {
+    let { aimPointIdx } = this
+    this.slotViews = this.slots.map(@(slot, slotId) {
+      slotId
+      img = slot.img
+      isEnabled = slot.links.len() > 0
+      linked = slot.links.filter(@(a) a == aimPointIdx).len()
+      free = slot.bulletsAvailable - slot.links.filter(@(a) a != -1).len()
+      total = slot.bulletsAvailable
+    })
+    this.publish()
   }
 
   function updateCurrentLinks(linksData) {
@@ -211,11 +199,11 @@ class MapAimPointWeaponSelector {
   }
 
   function updateDataByTimer() {
-    if (!this.nestObj?.isValid()) {
+    if (!this.isViewValid()) {
       this.destroy()
       return
     }
-    if (!this.nestObj.isVisible())
+    if (!this.isOpened)
       return
 
     let curUnit = getPlayerCurUnit()
@@ -258,14 +246,13 @@ class MapAimPointWeaponSelector {
       let slot = this.slots[slotIdx]
       slot.bulletsAvailable += stat.count
     }
-    this.updateCountText()
+    this.updateSlotViews()
   }
 
   function hide() {
     this.isOpened = false
-    if (!this.nestObj?.isValid())
-      return
-    this.nestObj.show(false)
+    clearTimer(this.placeTimer)
+    this.publish()
   }
 
   function close() {
@@ -275,7 +262,6 @@ class MapAimPointWeaponSelector {
 
   function clear() {
     this.chosenPreset = null
-    this.lastRelativePos = null
     this.unit = null
     this.lastWeaponsData = null
     this.slotIdToTiersId = null
@@ -286,14 +272,16 @@ class MapAimPointWeaponSelector {
   }
 
   function show() {
-    if (!this.nestObj.isValid())
+    if (!this.isViewValid())
       return
-    this.nestObj.show(true)
     this.isOpened = true
+    clearTimer(this.placeTimer)
+    setInterval(PLACE_UPDATE_SEC, this.placeTimer)
+    this.publish()
   }
 
   function onRightClickOnPoint(params) {
-    if (!this.nestObj?.isValid()) {
+    if (!this.isViewValid()) {
       this.destroy()
       return
     }
@@ -307,8 +295,7 @@ class MapAimPointWeaponSelector {
         this.hide()
         return
       }
-      let selector = this.nestObj.findObject("weapon_to_point_selector")
-      if (selector.isHovered())
+      if (this.isPointerOnView())
         return
     }
 
@@ -318,17 +305,14 @@ class MapAimPointWeaponSelector {
     this.setRelativePosition(params.x, params.y)
 
     if (this.isSlotsInited)
-      this.updateCountText()
+      this.updateSlotViews()
   }
 
   function onSelectAimPoint(params) {
     if (this.aimPointIdx == params.idx)
       return
-    if (this.isOpened) {
-      let presetNest = this.nestObj.findObject("weapon_to_point_selector")
-      if (presetNest != null && presetNest.isHovered())
-        return
-    }
+    if (this.isOpened && this.isPointerOnView())
+      return
     this.close()
   }
 
@@ -351,16 +335,15 @@ class MapAimPointWeaponSelector {
     removeEventListenersByEnv("select_aim_map_point", this)
     removeEventListenersByEnv("aim_mem_point_start_drag", this)
     removeEventListenersByEnv("aim_mem_point_stop_drag", this)
-    if (this.nestObj?.isValid())
-      this.guiScene.replaceContentFromText(this.nestObj, "", 0, this)
-    this.nestObj = null
+    removeEventListenersByEnv("aim_point_selector_slot_click", this)
   }
 
-  function onAimMemPointsSelectorTimer(_obj, dt) {
-    if (!this.isOpened)
+  function onPlaceTimer() {
+    if (!this.isActive()) {
+      this.hide()
       return
-
-    this.updateWeaponsDelay -= dt
+    }
+    this.updateWeaponsDelay -= PLACE_UPDATE_SEC
     if (this.aimPointIdx >= 0) {
       let newPos = get_aim_point_relative_pos(this.aimPointIdx)
       if (newPos)
@@ -377,8 +360,11 @@ class MapAimPointWeaponSelector {
     this.updateDataByTimer()
   }
 
-  function onWeaponSlotClick(obj) {
-    let slotId = to_integer_safe(obj.slotId)
+  onSlotClick = @(p) !this.isOpened || !this.isActive() ? null
+    : p.isAdd ? this.linkBullet(p.slotId)
+    : this.unlinkBullet(p.slotId)
+
+  function linkBullet(slotId) {
     let freeBullets = this.getFreeBulletsForSlot(slotId)
     if (freeBullets.len() == 0)
       return
@@ -388,8 +374,7 @@ class MapAimPointWeaponSelector {
     deferOnce(@() cb())
   }
 
-  function onWeaponRightClick(obj) {
-    let slotId = to_integer_safe(obj.slotId)
+  function unlinkBullet(slotId) {
     let linkedBullets = this.getLinkedToPointBullets(slotId, this.aimPointIdx)
     let linkedCount = linkedBullets.len()
     if (linkedCount == 0)
@@ -431,47 +416,19 @@ class MapAimPointWeaponSelector {
   }
 
   function setRelativePosition(relativeX, relativeY) {
-    let roundedX = roundToDigits(relativeX, 2)
-    let roundedY = roundToDigits(relativeY, 2)
-    if ((this.lastRelativePos?.x == relativeX) || (this.lastRelativePos?.y == relativeY))
+    if (this.relPos[0] == relativeX && this.relPos[1] == relativeY)
       return
-    this.lastRelativePos = { x = roundedX, y = roundedY }
-
-    let tacticalMapBox = this.nestObj.getParent()
-    let mapSize = tacticalMapBox.getSize()
-
-    let child = this.nestObj.getChild(0)
-    let selectorSize = child.getSize()
-    let x = relativeX * mapSize[0]
-    let y = relativeY * mapSize[1]
-
-    let shiftY = to_pixels("1@apsShiftY")
-    let pos = [x - selectorSize[0]/2, y - selectorSize[1] - shiftY]
-    if (x > 0 && x < mapSize[0]) {
-      let leftCorner = pos[0]
-      let rightCorner = x + selectorSize[0]/2
-      if (leftCorner < 0)
-        pos[0] = 0
-      else if (rightCorner > mapSize[0])
-        pos[0] = mapSize[0] - selectorSize[0]
-    }
-    if (y < selectorSize[1] + shiftY)
-      pos[1] = y + shiftY
-
-    child.pos = $"{pos[0]}, {pos[1]}"
+    this.relPos = [relativeX, relativeY]
+    this.publish()
   }
 
   function canBeShowed() {
-    if (!can_use_aiming_points())
+    if (!this.isActive() || !can_use_aiming_points())
       return false
     let unit = getPlayerCurUnit()
     if (unit == null || !is_player_unit_alive())
       return false
     return true
-  }
-
-  function isValid() {
-    return this.nestObj?.isValid()
   }
 }
 
@@ -495,6 +452,7 @@ eventbus_subscribe("aim_mem_point_right_click", onRightClickAimPoint)
 eventbus_subscribe("select_aim_map_point", onSelectAimMapPoint)
 eventbus_subscribe("aim_mem_point_stop_drag", onAimMemPointStopDrag)
 eventbus_subscribe("aim_mem_point_start_drag", onAimMemPointStartDrag)
+eventbus_subscribe("aimPointSelector.slotClick", @(p) broadcastEvent("aim_point_selector_slot_click", p))
 
 
 return freeze({

@@ -2,7 +2,6 @@ from "dagor.workcycle" import defer
 import "%scripts/penitentiary/antiCheat.nut" as antiCheat
 import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
 import "%sqStdLibs/helpers/u.nut" as u
-import "DataBlock" as DataBlock
 from "%scripts/utils_sa.nut" import getObjIdByPrefix
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
@@ -10,124 +9,35 @@ from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value, move_mouse_on_obj
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/userLog/userlogUtils.nut" import saveOnlineJob, getUserLogsList, isUserlogVisible
+from "%scripts/userLog/userlogUtils.nut" import saveOnlineJob, getUserLogsList, markUserlogPageSeen, markUserlogItemSeen
+from "%scripts/userLog/userlogPages.nut" import userlogPages, gerRecentItemsLogs, getNewMessagesByPages
 from "%scripts/userLog/userlogPlainText.nut" import get_userlog_plain_text
-from "%scripts/unlocks/battleTasks.nut" import isUserlogForBattleTasksGroup
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_SEARCH, USEROPT_USERLOG_FILTER
-from "%scripts/tasker.nut" import restoreCharCallback
+from "%scripts/tasker.nut" import restoreCharCallback, addTask
 from "%scripts/social/crossplay.nut" import isCrossPlayEnabled
 from "%scripts/unlocks/battleTasksHandler.nut" import guiStartBattleTasksWnd
 from "%scripts/popups/popups.nut" import addPopup
-from "%scripts/missions/missionsUtils.nut" import isMissionExtrByName
 from "%scripts/userLog/userlogViewData.nut" import getUserlogViewData
+from "%scripts/items/prizesDargView.nut" import getRewardsListDargView
 from "%scripts/matchingRooms/sessionLobbyActions.nut" import joinBattle
 from "%scripts/invites/invites.nut" import showLeaveSessionFirstPopup
-from "%scripts/gamercard/gamercard.nut" import updateGamercards
+from "%scripts/gamercard/gamercard.nut" import updateGamercards, getGamercardOwner
 from "%scripts/clans/clanTextInfo.nut" import checkUGCAllowed
+from "%scripts/dargScreenBridge.nut" import locText
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
+from "%scripts/userLog/getUserLogBattleRewardTooltip.nut" import getRewardViewForLog
+from "%appGlobals/userLog/userLogScreenState.nut" import userLogScreen, setUserLogField, resetUserLogScreen, battleUserLogId, battleUserLogBlocked
+from "%scripts/options/options.nut" import get_gui_option_in_mode, set_gui_option_in_mode
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/hud/serverMessages.nut" import getErrorText
+from "eventbus" import eventbus_send, eventbus_subscribe
+from "%sqstd/platform.nut" import isPC
 from "string" import format
-from "guiOptions" import set_gui_option, get_gui_option, setGuiOptionsMode, getGuiOptionsMode
-from "dagor.time" import get_local_unixtime
+from "guiOptions" import get_gui_option, setGuiOptionsMode, getGuiOptionsMode
 from "%globalScripts/unlockConsts.nut" import *
-from "%scripts/dagui_natives.nut" import get_user_logs_count, get_user_log_blk_body, copy_to_clipboard, set_char_cb, disable_user_log_entry
+from "%scripts/dagui_natives.nut" import copy_to_clipboard, set_char_cb
 from "%globalScripts/loc_helpers.nut" import locByVendor, getVendorLocId
 from "%scripts/dagui_library.nut" import *
-
-let { hiddenUserlogs } = require("%scripts/userLog/userlogConsts.nut")
-
-function isMissionExtrCheckFucn(userLog) {
-  if (userLog?.type != EULT_INVENTORY_ADD_ITEM || userLog?.roomId == null)
-    return true
-
-  return getUserLogsList({ show = [EULT_SESSION_RESULT] }).findvalue(function(battleLog) {
-    let isMissionExtrLog = isMissionExtrByName(battleLog?.mission ?? "")
-    return isMissionExtrLog && (battleLog?.roomId == userLog.roomId)
-  }) == null
-}
-
-let userlogPages = [
-  {
-    id = "all"
-    hide = hiddenUserlogs
-    checkFunc = isMissionExtrCheckFucn
-  }
-  {
-    id = "battle"
-    show = [EULT_EARLY_SESSION_LEAVE, EULT_SESSION_RESULT,
-            EULT_AWARD_FOR_PVE_MODE]
-  }
-  {
-    id = "economic"
-    show = [EULT_BUYING_AIRCRAFT, EULT_REPAIR_AIRCRAFT, EULT_REPAIR_AIRCRAFT_MULTI,
-            EULT_BUYING_WEAPON, EULT_BUYING_WEAPONS_MULTI, EULT_BUYING_WEAPON_FAIL,
-            EULT_SESSION_RESULT, EULT_BUYING_MODIFICATION, EULT_BUYING_SPARE_AIRCRAFT,
-            EULT_BUYING_UNLOCK, EULT_BUYING_RESOURCE,
-            EULT_CHARD_AWARD, EULT_ADMIN_ADD_GOLD,
-            EULT_ADMIN_REVERT_GOLD, EULT_BUYING_SCHEME, EULT_OPEN_ALL_IN_TIER,
-            EULT_BUYING_MODIFICATION_MULTI, EULT_BUYING_MODIFICATION_FAIL, EULT_BUY_ITEM,
-            EULT_BUY_BATTLE, EULT_CONVERT_EXPERIENCE, EULT_SELL_BLUEPRINT,
-            EULT_EXCHANGE_WARBONDS, EULT_CLAN_ACTION,
-            EULT_BUYENTITLEMENT, EULT_OPEN_TROPHY, EULT_CLAN_UNITS]
-    checkFunc = function(userlogBlk) {
-      let body = userlogBlk?.body
-      if (!body)
-        return true
-
-      let logType = userlogBlk?.type
-      if (logType == EULT_CLAN_ACTION
-          || logType == EULT_BUYING_UNLOCK
-          || logType == EULT_BUYING_RESOURCE)
-        return (body?.goldCost ?? 0) > 0 || (body?.wpCost ?? 0) > 0
-
-      if (logType == EULT_BUYENTITLEMENT)
-        return (body?.cost ?? 0) > 0
-
-      if (logType == EULT_OPEN_TROPHY)
-        return (body?.gold ?? 0) > 0 || (body?.warpoints ?? 0) > 0
-
-      return true
-    }
-  }
-  {
-    id = "achivements"
-    show = [EULT_NEW_RANK, EULT_NEW_UNLOCK, EULT_CHARD_AWARD]
-    checkFunc = function(userlog) { return !isUserlogForBattleTasksGroup(userlog.body) }
-  }
-  {
-    id = "battletasks"
-    reqFeature = "BattleTasks"
-    show = [EULT_PUNLOCK_ACCEPT, EULT_PUNLOCK_CANCELED, EULT_PUNLOCK_REROLL_PROPOSAL,
-            EULT_PUNLOCK_EXPIRED, EULT_PUNLOCK_NEW_PROPOSAL, EULT_NEW_UNLOCK, EULT_PUNLOCK_ACCEPT_MULTI]
-    unlocks = [UNLOCKABLE_ACHIEVEMENT, UNLOCKABLE_TROPHY, UNLOCKABLE_WARBOND, UNLOCKABLE_AWARD]
-    checkFunc = function(userlog) { return isUserlogForBattleTasksGroup(userlog.body) }
-  }
-  {
-    id = "crew"
-    show = [EULT_BUYING_SLOT, EULT_TRAINING_AIRCRAFT, EULT_UPGRADING_CREW,
-            EULT_SPECIALIZING_CREW, EULT_PURCHASINGSKILLPOINTS]
-  }
-  {
-    id = "items"
-    reqFeature = "Items"
-    show = [EULT_BUY_ITEM, EULT_OPEN_TROPHY, EULT_NEW_ITEM, EULT_NEW_UNLOCK,
-            EULT_ACTIVATE_ITEM, EULT_REMOVE_ITEM, EULT_TICKETS_REMINDER,
-            EULT_CONVERT_BLUEPRINTS, EULT_INVENTORY_ADD_ITEM, EULT_INVENTORY_FAIL_ITEM]
-    unlocks = [UNLOCKABLE_TROPHY]
-    checkFunc = isMissionExtrCheckFucn
-  }
-  {
-    id = "onlineShop"
-    show = [EULT_BUYENTITLEMENT, EULT_BUYING_UNLOCK]
-  }
-  {
-    id = "worldWar"
-    reqFeature = "WorldWar"
-    show = [EULT_WW_START_OPERATION, EULT_WW_CREATE_OPERATION, EULT_WW_END_OPERATION, EULT_WW_AWARD]
-  }
-  {
-    id = "systemNotifications"
-    show = [EULT_COMPLAINT_UPHELD]
-  }
-]
 
 let actionByLogType = {
   [EULT_PUNLOCK_ACCEPT]       = @(_log) guiStartBattleTasksWnd(),
@@ -154,16 +64,8 @@ let actionByLogType = {
   }
 }
 
-function gerRecentItemsLogs(timeDistInSeconds) {
-  let page = userlogPages.findvalue(@(p) p.id == "items")
-  if (page == null)
-    return
-  let fullLogs = getUserLogsList(page)
-  let localTime = get_local_unixtime()
-  return fullLogs.filter(@(p) (!p?.isDubTrophy && (localTime - p.time < timeDistInSeconds)))
-}
 
-register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
+let UserLogHandler = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/userlog.blk"
 
@@ -232,22 +134,7 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
     tabsObj.setValue(curIdx)
   }
 
-  function getNewMessagesByPages() {
-    let res = array(userlogPages.len(), 0)
-    let total = get_user_logs_count()
-    for (local i = 0; i < total; i++) {
-      let blk = DataBlock()
-      get_user_log_blk_body(i, blk)
-
-      if (blk?.disabled) 
-        continue
-
-      foreach (idx, page in userlogPages)
-        if (isUserlogVisible(blk, page, i))
-          res[idx]++
-    }
-    return res
-  }
+  getNewMessagesByPages = getNewMessagesByPages
 
   function initPage(page) {
     if (!page)
@@ -349,38 +236,12 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
   }
 
   function markCurrentPageSeen() {
-    local needSave = false
-    if (this.fullLogs)
-      foreach (logObj in this.fullLogs)
-        if (logObj.enabled && logObj.idx >= 0 && logObj.idx < get_user_logs_count()) {
-          if (disable_user_log_entry(logObj.idx))
-            needSave = true
-        }
-
-    if (needSave)
+    if (markUserlogPageSeen(this.fullLogs))
       this.saveOnlineJobWithUpdate()
   }
 
   function markItemSeen(index) {
-    local needSave = false
-
-    let total = get_user_logs_count()
-    local counter = 0
-    for (local i = total - 1; i >= 0; i--) {
-      let blk = DataBlock()
-      get_user_log_blk_body(i, blk)
-      if (!hiddenUserlogs.contains(blk?.type)) {
-        if (index == counter && !blk?.disabled) {
-          if (disable_user_log_entry(i)) {
-            needSave = true
-            break;
-          }
-        }
-        counter++
-      }
-    }
-
-    if (needSave)
+    if (markUserlogItemSeen(this.logs?[index]))
       this.saveOnlineJobWithUpdate()
   }
 
@@ -405,7 +266,7 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
     this.taskId = null
 
     this.restoreMainOptions()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onUserLog(_obj) {
@@ -447,7 +308,10 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
       return
 
     let idx = to_integer_safe(getObjIdByPrefix(obj.getChild(value), "page_"), -1)
-    let newPage = userlogPages?[idx]
+    this.switchPage(userlogPages?[idx], value)
+  }
+
+  function switchPage(newPage, value) {
     if (!newPage || newPage == this.curPage)
       return
 
@@ -456,7 +320,7 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
       this.updateTabNewIconWidgets()
     }
     this.initPage(newPage)
-    set_gui_option(USEROPT_USERLOG_FILTER, value)
+    set_gui_option_in_mode(USEROPT_USERLOG_FILTER, value, OPTIONS_MODE_SEARCH)
     updateGamercards()
   }
 
@@ -484,9 +348,12 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
   }
 
   function onUserLogAction(obj) {
-    let logIdx = obj?.logIdx
+    this.doLogAction(obj?.logIdx?.tointeger())
+  }
+
+  function doLogAction(logIdx) {
     let logObj = logIdx != null
-      ? u.search(this.logs, @(l) l.idx == logIdx.tointeger())
+      ? u.search(this.logs, @(l) l.idx == logIdx)
       : this.logs?[this.selectedIndex]
     if (!logObj)
       return
@@ -499,8 +366,262 @@ register_gui_handler("UserLogHandler", class (BaseGuiHandlerWT) {
       return
     copy_to_clipboard(get_userlog_plain_text(this.currentLog))
   }
+}
+
+register_gui_handler("UserLogHandler", UserLogHandler)
+
+let tabKey = @(idx) $"userlog_tab_{idx}"
+let mkLbItemView = @(i) i.__merge({ name = locText(i.name) })
+
+
+let descPartView = {
+  item = @(p) p
+  
+  image = @(p) { kind = "image", image = (p?.isAnimated ?? false) ? format(p.image, 0) : p.image, size = p.size }
+  text = @(p) p
+  itemName = @(p) p
+  link = @(p) p
+  hint = @(p) p
+  prizes = @(p) { kind = "prizes", view = getRewardsListDargView(p.view) }
+  lbStats = @(p) { kind = "lbStats", items = p.items.map(mkLbItemView) }
+}
+
+
+let mkFlatPartsView = @(parts) parts.map(@(p) descPartView?[p.kind]?(p)).filter(@(p) p != null)
+let mkDescPartsView = @(parts) parts.map(@(p) p.kind == "hflow" ? { kind = "hflow", parts = mkFlatPartsView(p.parts) }
+  : descPartView?[p.kind]?(p)).filter(@(p) p != null)
+
+let mkBattleRewardView = @(r) { name = r.name, count = $"{r?.count ?? ""}", wp = $"{r?.wp ?? ""}",
+  exp = $"{r?.exp ?? ""}", tooltipId = r?.battleRewardTooltipId }
+
+function mkUserLogRow(logObj, isUgcAllowed) {
+  let v = getUserlogViewData(logObj, isUgcAllowed)
+  let bonus = v?.logBonus
+  return {
+    idx = logObj.idx
+    name = v.name
+    time = v?.time ?? ""
+    tooltip = v?.tooltip ?? ""
+    logImg = v?.logImg
+    logImg2 = v?.logImg2
+    isCountryIcon = v?.logImg2Params != null
+    bonus = bonus == null ? null : { image = bonus["background-image"], tooltip = bonus.tooltip, bonusType = bonus.bonusType }
+    buttonName = v?.buttonName
+    isNew = logObj.enabled
+    hasDetails = (v?.descriptionBlk ?? "") != ""
+    descParts = mkDescPartsView(v.descParts)
+    battleRewards = (v?.battleRewards ?? []).map(mkBattleRewardView)
+    description = v.isMissionExtrLog ? "" : (v?.description ?? "")
+    extrItems = v?.extrItems ?? []
+    compensation = v?.compensation ?? ""
+    descriptionBottom = v?.descriptionBottom ?? ""
+    copyHint = logObj.type == EULT_SESSION_RESULT && isPC ? loc("userlog/copyToClipboard") : ""
+  }
+}
+
+local battleUserLog = null
+local lastBattleUserLogId = 0
+function closeBattleUserLog(_ = null) {
+  if (battleUserLog == null)
+    return
+  battleUserLog = null
+  battleUserLogId.set(null)
+  battleUserLogBlocked.set(true)
+  resetUserLogScreen()
+}
+
+let BattleUserLog = class (UserLogHandler) {
+  tabPages = null
+  owner = null
+  id = null
+  itemsUpdatePending = false
+
+  constructor(owner, id) {
+    this.owner = owner
+    this.id = id
+  }
+
+  isValid = @() battleUserLog == this && this.owner.isValid()
+
+  function actualInitScreen() {
+    this.tabPages = userlogPages.filter(@(p) p?.reqFeature == null || hasFeature(p.reqFeature))
+    setUserLogField("tabs", this.tabPages.map(@(p, idx) { id = tabKey(idx), tabName = locByVendor($"userlog/page/{p.id}") }))
+    this.updateTabNewIconWidgets()
+    let value = get_gui_option_in_mode(USEROPT_USERLOG_FILTER, OPTIONS_MODE_SEARCH)
+    this.selectTab(value in this.tabPages ? value : 0)
+  }
+
+  function selectTab(idx) {
+    if (this.tabPages?[idx] == null)
+      return
+    setUserLogField("curTabIdx", idx)
+    this.switchPage(this.tabPages[idx], idx)
+  }
+
+  function initPage(page) {
+    if (!page)
+      return
+    this.curPage = page
+    this.fullLogs = getUserLogsList(page)
+    this.logs = this.fullLogs.filter(@(p) !p?.isDubTrophy)
+    this.nextLogId = 0
+    setUserLogField("rows", [])
+    this.addLogsPage()
+    
+    if (this.nextLogId > 0)
+      this.selectedIndex = clamp(this.selectedIndex, 0, this.nextLogId - 1)
+    setUserLogField("selectedIdx", this.selectedIndex)
+    setUserLogField("noLogsText", this.logs.len() == 0 ? loc("userlog/noMessages") : "")
+    this.setCurrentLogForCopy()
+  }
+
+  function addLogsPage() {
+    let showTo = min(this.nextLogId + this.logsPerPage, this.logs.len())
+    let rows = []
+    for (local i = this.nextLogId; i < showTo; i++)
+      rows.append(mkUserLogRow(this.logs[i], this.ugcAllowed))
+    this.nextLogId = showTo
+    let hasMore = showTo < this.logs.len()
+    userLogScreen.mutate(@(s) s.__update({ rows = [].extend(s.rows, rows), hasMore }))
+  }
+
+  function fillLog(logObj) {
+    let row = mkUserLogRow(logObj, this.ugcAllowed)
+    userLogScreen.mutate(@(s) s.rows = s.rows.map(@(r) r.idx == row.idx ? row : r))
+  }
+
+  function selectRow(idx) {
+    if (idx == this.selectedIndex || idx < 0 || idx >= this.logs.len() || idx > this.nextLogId)
+      return
+    this.markItemSeen(this.selectedIndex)
+    let seenIdx = this.selectedIndex
+    if (userLogScreen.get().rows?[seenIdx].isNew ?? false) {
+      
+      this.logs[seenIdx].enabled = false
+      userLogScreen.mutate(@(s) s.rows = s.rows.map(@(r, i) i == seenIdx ? r.__merge({ isNew = false }) : r))
+    }
+    this.selectedIndex = idx
+    if (idx == this.nextLogId)
+      this.addLogsPage()
+    setUserLogField("selectedIdx", idx)
+    this.setCurrentLogForCopy()
+  }
+
+  function updateTabNewIconWidgets() {
+    let newTabs = {}
+    foreach (pageIdx, count in this.getNewMessagesByPages()) {
+      let tabIdx = this.tabPages.indexof(userlogPages[pageIdx])
+      if (tabIdx != null)
+        newTabs[tabKey(tabIdx)] <- count > 0
+    }
+    setUserLogField("newTabs", newTabs)
+    updateGamercards()
+  }
+
+  function saveOnlineJobWithUpdate() {
+    let taskId = saveOnlineJob()
+    this.taskId = taskId
+    let onResult = Callback(function(result = 0) {
+      if (this.taskId != taskId)
+        return
+      this.taskId = null
+      eventbus_send("request_show_banned_status_msgbox", { showBanOnly = true })
+      if (result == 0)
+        this.updateTabNewIconWidgets()
+      else
+        this.owner.msgBox("char_connecting_error", getErrorText(result), [["ok", @() null]], "ok")
+    }, this)
+    addTask(taskId, null, onResult, onResult)
+  }
+
+  function goBack() {
+    if (markUserlogPageSeen(this.fullLogs))
+      saveOnlineJob()
+    closeBattleUserLog()
+    updateGamercards()
+  }
+}
+
+function updateBattleUserLog(_ = null) {
+  let wnd = battleUserLog
+  if (wnd == null)
+    return
+  if (!wnd.owner.isValid())
+    return closeBattleUserLog()
+  let onTop = wnd.owner == getGamercardOwner()
+  battleUserLogBlocked.set(!onTop || !wnd.owner.isSceneActiveNoModals())
+  battleUserLogId.set(onTop ? wnd.id : null)
+}
+
+let canUseUserLog = @(owner) owner == getGamercardOwner() && owner.isSceneActiveNoModals()
+
+function toggleBattleUserLog(p) {
+  let owner = p.caller
+  if (!canUseUserLog(owner))
+    return
+  if (battleUserLog?.owner == owner)
+    return battleUserLog.goBack()
+  battleUserLog = BattleUserLog(owner, ++lastBattleUserLogId)
+  resetUserLogScreen()
+  updateBattleUserLog()
+  battleUserLog.initScreen()
+}
+
+addListenersWithoutEnv({
+  BattleUserLogToggle = toggleBattleUserLog
+  ActiveHandlersChanged = updateBattleUserLog
+  WaitBoxCreated = updateBattleUserLog
+  ModalWndDestroy = updateBattleUserLog
+  CloseBattleDargModals = closeBattleUserLog
+  GuiSceneCleared = closeBattleUserLog
+  ItemsShopUpdate = function(_) {
+    let wnd = battleUserLog
+    if (wnd == null || wnd.itemsUpdatePending)
+      return
+    wnd.itemsUpdatePending = true
+    wnd.owner.doWhenActive(function() {
+      if (wnd.isValid())
+        wnd.onUpdateItemsDef()
+      wnd.itemsUpdatePending = false
+    })
+  }
+})
+
+addTooltipCardView("USER_LOG_REWARD", function(_id, params, _) {
+  let view = getRewardViewForLog(battleUserLog?.logs, params)
+  return view.rows.len() == 0 ? null : { view, side = "outside" }
+})
+
+let logActions = {
+  tab = @(h, p) h.selectTab(p.idx)
+  select = @(h, p) h.selectRow(p.idx)
+  logAction = @(h, p) h.doLogAction(p?.logIdx)
+  refresh = @(h, _) h.onRefresh(null)
+}
+eventbus_subscribe("battleUserLog.action", function(p) {
+  let wnd = battleUserLog
+  if (wnd == null || p?.id != wnd.id)
+    return
+  if (p.action == "drop") {
+    closeBattleUserLog()
+    return
+  }
+  if (!wnd.isValid() || !canUseUserLog(wnd.owner))
+    return
+  if (p.action == "goBack")
+    wnd.goBack()
+  else if (wnd.logs != null) {
+    if (p.action == "copy")
+      wnd.copyToClipboard()
+    else
+      logActions?[p.action](wnd, p)
+  }
 })
 
 return freeze({
   gerRecentItemsLogs
+  mkUserLogRow
+  mkDescPartsView
+  mkBattleRewardView
+  BattleUserLog
 })

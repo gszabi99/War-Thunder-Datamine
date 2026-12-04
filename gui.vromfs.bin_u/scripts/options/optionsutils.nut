@@ -201,7 +201,7 @@ let fillDynMapOption = function(descr) {
   foreach (layout in dynLayouts) {
     if (get_game_mode() == GM_BUILDER) {
       let db = blkFromPath(layout.mis_file)
-      let tags = db.mission_settings.mission.tags % "tag"
+      let tags = db.mission_settings.mission.tags.getAllByName("tag")
       let airTags = showedUnit.get()?.tags ?? []
       local skip = false
       foreach (tag in tags) {

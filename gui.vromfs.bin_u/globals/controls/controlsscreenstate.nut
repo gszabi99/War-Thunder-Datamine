@@ -1,4 +1,5 @@
-from "%appGlobals/dargScreenModel.nut" import mkScreenModel, mkUiWatched
+from "frp" import Watched
+from "%appGlobals/dargScreenModel.nut" import mkScreenModel
 
 
 let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("controls", @() {
@@ -14,7 +15,7 @@ let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("controls
   rows = []
   selectedRowId = null
 })
-let scrollOffsY = mkUiWatched("controlsScrollOffsY", @() 0)
+let scrollOffsY = Watched(0)
 
 function resetControlsScreen() {
   reset()

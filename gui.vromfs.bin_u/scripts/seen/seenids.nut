@@ -16,6 +16,7 @@ enum SEEN {
   BATTLE_PASS_SHOP = "battle_pass_shop"
   UNLOCK_MARKERS = "unlock_markers"
   MANUAL_UNLOCKS = "manual_unlocks"
+  SPEC_EVENTS = "spec_events"
   COMMANDERS_HANDBOOK = "commanders_handbook"
   REGIONAL_PROMO = "regional_unlocks"
   DECORATORS = "decorators"

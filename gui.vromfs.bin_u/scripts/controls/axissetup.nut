@@ -156,7 +156,7 @@ function onInputTimer() {
   let now = get_time_msec()
   let dt = (now - timerMsec) * 0.001
   timerMsec = now
-  if (cur == null || !isOwnerValid() || cur.owner.scene.getModalCounter() > 0 || assignShortcutState.get() != null)
+  if (cur == null || !isOwnerValid() || cur.owner.hasModals() || assignShortcutState.get() != null)
     return
   let curDevice = joystick_get_default()
   if (!curDevice)

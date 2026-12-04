@@ -69,7 +69,7 @@ function Log(tostringfunc=null): table {
     return @(...) log("".concat(prefix, " ".join(vargv.map(@(val) tostring_r(val, {compact=true, maxdeeplevel=DEF_MAX_DEEPLEVEL tostringfunc=tostringfunc})))))
   }
   function dlog_prefix(prefix): function {
-    return @(...) dlog.acall([null, prefix].extend(vargv))  
+    return @(...) dlog.acall([null, prefix].extend(vargv))
   }
 
   function mkwlog(logger=log): function {
@@ -92,13 +92,13 @@ function Log(tostringfunc=null): table {
     }
   }
   let wlog = mkwlog()
-  let wdlog = mkwlog(dlog) 
+  let wdlog = mkwlog(dlog)
 
   return {
     vlog
     v = vlog
     log
-    dlog 
+    dlog
     d = dlog
     dlogsplit
     debugTableData

@@ -108,13 +108,7 @@ function buildMpTable(table, markupData, hdr, numRows = 1, params = {}) {
       if (!isRowEmpty && (hdr[j] in table[i]))
         item = table[i][hdr[j]]
 
-      if (hdr[j] == "hasPassword") {
-        let icon = item ? "#ui/gameuiskin#password.svg" : ""
-        tdData = "".concat("size:t='ph", widthAdd, " ,ph';",
-          "img{ pos:t='(pw-w)/2,(ph-h)/2'; position:t='relative'; size:t='@tableIcoSize,@tableIcoSize';",
-          "background-svg-size:t='@tableIcoSize,@tableIcoSize'; background-image:t='", isRowEmpty ? "" : icon, "'; }")
-      }
-      else if (hdr[j] == "team") {
+      if (hdr[j] == "team") {
         let teamText = "teamImg{ text { halign:t='center'}} "
         tdData = "".concat("size:t='ph", widthAdd, ",ph'; css-hier-invalidate:t='yes'; team:t=''; ", teamText)
       }

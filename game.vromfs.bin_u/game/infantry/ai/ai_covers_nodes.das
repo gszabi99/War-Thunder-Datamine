@@ -96,7 +96,7 @@ class IncreaseDangerLevel : BehNodeAdapter
     factorCoef = datablock_getReal(data, "factorCoef", factorCoef)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
 
     var agentIsAlive = true
     var agentIsDowned = false
@@ -286,7 +286,7 @@ class ChangeStanceForCoverAttack : BehNodeAdapter
 
   def override init() : void
     needStance = -1
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return
     let coverAttackType = owner.blackBoard |> datablock_getInt(coverAttackTypeParam)
@@ -304,7 +304,7 @@ class ChangeStanceForCoverAttack : BehNodeAdapter
   def override update(dt : float) : EBehResult
     if needStance < 0
       return EBehResult.ER_FAILED
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_FAILED
 
@@ -719,7 +719,7 @@ class CheckTooManyEnemiesWatching : BehNodeAdapter
     maxSumCosCoef = datablock_getReal(data, "maxSumCosCoef", maxSumCosCoef)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_FAILED
 
@@ -773,7 +773,7 @@ class CheckTargetTraceable : BehNodeAdapter
     targetParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "targetParam", ""), 0)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_FAILED
 
@@ -874,7 +874,7 @@ class CheckAllowedPosition : BehNodeAdapter
     posParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "posParam", ""), float3())
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     if agent == null
       return EBehResult.ER_FAILED
 

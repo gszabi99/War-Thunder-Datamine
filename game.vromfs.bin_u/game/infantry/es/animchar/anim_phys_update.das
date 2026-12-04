@@ -1,4 +1,5 @@
 require ecs
+require app
 require AnimV20
 require PhysVars
 require AnimatedPhys
@@ -14,7 +15,10 @@ def anim_phys_updater_es(info : ParallelUpdateFrameDelayed;
                          animchar__accumDt : float;
                          animchar__dtThreshold : float;
                          phys_vars__skipVisibilityCheck : Tag const?;
-                         animchar__visible : bool = false)
+                         animchar__visible : bool = false;
+                         phys__tickRate : int = 1)
+  if phys__tickRate == 0 && is_dedicated()
+    return
   if is_anim_phys_update_frame(info.dt, animchar__updatable, animchar__visible, animchar__accumDt, animchar__dtThreshold, phys_vars__skipVisibilityCheck)
     anim_phys_update(anim_phys, animchar, phys_vars)
 

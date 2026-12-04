@@ -103,6 +103,18 @@
       },
       "turret_05_side_dm": {
         "armorThickness": 10.0
+      },
+      "turret_02_back_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      },
+      "turret_03_top_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      },
+      "turret_05_front_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
       }
     },
     "body_shields": {
@@ -227,10 +239,6 @@
       },
       "turret_05_top_dm": {
         "armorThickness": 60.0
-      },
-      "ex_armor_02_dm": {
-        "armorThickness": 30.0,
-        "armorClass": "tank_structural_steel"
       }
     },
     "mask": {
@@ -420,6 +428,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -1929,7 +1942,7 @@
     }
   },
   "attachables": {
-    "ex_armor_02_dm": false
+    "turret_02_back_dm": false
   },
   "MetaParts": {
     "closed_fightning_compartment": {
@@ -2223,6 +2236,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -2263,11 +2277,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -2483,6 +2499,12 @@
     ],
     "hideNodes": {
       "node": "ex_decor_01"
+    },
+    "animatedBones": {
+      "node": [
+        "bone_roll_01",
+        "bone_roll_02"
+      ]
     }
   },
   "weapon_presets": {
@@ -2536,7 +2558,9 @@
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
-      "cls_body": "convex_hull"
+      "cls_body": "convex_hull",
+      "cls_body_01": "convex_hull",
+      "cls_body_02": "convex_hull"
     },
     "engine": {
       "horsePowers": 830.0,
@@ -3492,10 +3516,10 @@
       "disableModEffects": {
         "hideNodes": {
           "node": [
-            "ex_armor_02",
-            "body_01",
+            "turret_05_front",
+            "turret_03_top",
+            "turret_02_back",
             "body_02",
-            "roll_01",
             "roll_02",
             "roll_03",
             "roll_04"
@@ -3523,6 +3547,7 @@
       "modClass": "protection",
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3563,11 +3588,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -3833,6 +3860,12 @@
           ],
           "hideNodes": {
             "node": "ex_decor_01"
+          },
+          "animatedBones": {
+            "node": [
+              "bone_roll_01",
+              "bone_roll_02"
+            ]
           }
         }
       }
@@ -3843,6 +3876,7 @@
       "tier": 3,
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               500,
@@ -3873,6 +3907,7 @@
     }
   },
   "nightVision": {
+    "nightVisionDmPart": "fire_control_system_dm",
     "commanderViewIr": {
       "resolution": [
         800,
@@ -4175,5 +4210,23 @@
     ],
     "maxColorBrightness": 35000.0,
     "lightPatternSize": 0.4
+  },
+  "physObjClsNodeActivation": {
+    "onBulldozerBlade": {
+      "clsNode": [
+        "cls_body_01",
+        "cls_body_02"
+      ],
+      "key": [
+        0.0,
+        0.5
+      ],
+      "visible": [
+        true,
+        false,
+        false,
+        true
+      ]
+    }
   }
 }

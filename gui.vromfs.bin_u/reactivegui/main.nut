@@ -1,7 +1,8 @@
 
 #default:forbid-root-table
-from "%rGui/components/modalWindowsMngr.nut" import modalWindowsComponent
-from "%rGui/components/tooltip.nut" import tooltipComp
+from "%rGui/components/tooltip.nut" import tooltipComp, holdMarkComp
+from "%rGui/components/battlePopups.nut" import battlePopups
+import "%rGui/mfdWindow.nut" as mfdWindow
 from "%darg/helpers/inspector.nut" import inspectorRoot
 from "%rGui/globals/ui_library.nut" import *
 from "ecs" import clear_vm_entity_systems, start_es_loading, end_es_loading
@@ -15,11 +16,32 @@ start_es_loading()
 
 gui_scene.setConfigProps({ clickRumbleEnabled = false, gamepadCursorMovesMouse = true })
 
-require("%rGui/hudChatCtrlsState.nut") 
-require("%rGui/ctrlsState.nut")
-require("%rGui/antiAirComplexMenu/antiAirComplexMenuState.nut")
-require("%rGui/planeSettings.nut")
+gui_scene.setConfigProps({ dirPadRepeatDelay = 0.5, dirPadRepeatTime = 0.1 })
 
+require("%rGui/antiAirComplexMenu/antiAirComplexMenuState.nut")
+require("%rGui/clans/clanPage.nut")
+require("%rGui/components/rightClickMenu.nut")
+require("%rGui/contacts/customNickWnd.nut")
+require("%rGui/contacts/contactsWnd.nut")
+require("%rGui/userLog/userLogWnd.nut")
+require("%rGui/controls/controlTypeChoiceWnd.nut")
+require("%rGui/controls/controlsWizardWnd.nut")
+let modalLayer = require("%rGui/components/battleModalLayer.nut")
+require("%rGui/encyclopedia/encyclopediaWnd.nut")
+require("%rGui/hudChatCtrlsState.nut") 
+require("%rGui/options/briefingScreen.nut")
+require("%rGui/penitentiary/complainWnd.nut")
+require("%rGui/planeSettings.nut")
+require("%rGui/weaponry/purchaseAmount.nut")
+require("%rGui/user/userCardWnd.nut")
+require("%rGui/unlocks/battleTasksWnd.nut")
+require("%rGui/unlocks/personalTasksWnd.nut")
+require("%rGui/invites/invitesWnd.nut")
+require("%rGui/components/multiSelectMenu.nut")
+require("%rGui/chat/menuChatWnd.nut")
+require("%rGui/chat/createRoomWnd.nut")
+
+require("%rGui/chat/modifyThreadWnd.nut")
 require("%rGui/hud/actionBarExpandedMenu.nut")
 require("%rGui/consoleCmd.nut")
 require("%sqstd/regScriptProfiler.nut")("darg", dlog) 
@@ -39,8 +61,12 @@ return {
     axisSetupWnd
     assignShortcutWnd
     bulletsPenetrationGraphPanel
-    modalWindowsComponent
+    mfdWindow
+    modalLayer
+    
+    battlePopups
     tooltipComp
+    holdMarkComp
     inspectorRoot
   ]
 }

@@ -4,7 +4,12 @@
     "vehicle_seats_hide_owner:list<b>": {}
   },
   "human_vehicle_components": {
-    "human_controlled_vehicle:tag": {}
+    "human_controlled_vehicle:tag": {},
+    "_group": {
+      "_tags": "gameClient",
+      "human_vehicle_camera__viewIdx": 0,
+      "human_vehicle_camera__viewSwitchFailed": false
+    }
   },
   "vehicle_acceleration": {
     "vehicle_acceleration__tick": 0,
@@ -40,7 +45,7 @@
   "transport_self_destruct": {
     "_group": {
       "_tags": "server",
-      "transport__selfDestructDelay": 45.0,
+      "transport__selfDestructDelay": 300.0,
       "transport__homeDistThreshold": 20.0,
       "transport__abandonTimer": -1.0,
       "transport__homeTm": [
@@ -68,16 +73,23 @@
     }
   },
   "requested_vehicle": {
+    "requested_vehicle__accessMode": 0,
+    "_replicated": [
+      "requested_vehicle__purchasedByPlayer",
+      "requested_vehicle__accessMode"
+    ],
+    "requested_vehicle__purchasedByPlayer:eid": {},
     "_group": {
       "_tags": "server",
+      "requested_vehicle__purchaseTeam": -1,
       "requested_vehicle__wreckLifetime": 20.0,
       "requested_vehicle__destroyAtTime": -1.0
     }
   },
   "supply_transport": {
     "supply_transport__pointsCapacity": 100,
-    "supply_transport__loadRatePerSecond": 5,
-    "supply_transport__unloadRatePerSecond": 5,
+    "supply_transport__loadRatePerSecond": 20,
+    "supply_transport__unloadRatePerSecond": 20,
     "supply_transport__points": 0,
     "supply_transport__state": 0,
     "_tracked": [
@@ -99,6 +111,14 @@
         "supply_transport__canUnload": false
       },
       {
+        "_tags": "render",
+        "supply_area_wall__height": 0.5,
+        "supply_area_wall__step": 2.0,
+        "supply_area_wall__maxDistance": 150.0,
+        "supply_area_wall__fadeDistance": 50.0,
+        "supply_area_wall__alpha": 0.5
+      },
+      {
         "_tags": "server",
         "supply_transport__updatePeriod": 1.0,
         "supply_transport__nextUpdateAt": -1.0,
@@ -108,13 +128,13 @@
         "supply_transport__rewardCarry": 0.0,
         "supply_transport__sessionScore": 0,
         "supply_transport__deliveryStartAt": -1.0,
-        "supply_reward__unloadPerPoint": 1.0,
+        "supply_reward__unloadPerPoint": 0.4,
         "supply_reward__routeMultPerKm": 0.5,
         "supply_reward__baseLoadMult": 4.0,
         "supply_reward__stolenMult": 2.0,
-        "supply_reward__returnEmpty": 30,
+        "supply_reward__returnEmpty": 10,
         "supply_reward__destroyLoaded": 50,
-        "supply_reward__destroyPerPoint": 0.5,
+        "supply_reward__destroyPerPoint": 0.25,
         "supply_reward__escortMult": 0.5,
         "supply_transport__cargoSourceEids:list<eid>": {},
         "supply_transport__cargoSourceTeams:list<i>": {},
@@ -659,6 +679,12 @@
     "isAlive": true,
     "_replicated": "isAlive",
     "_tracked": "isAlive",
+    "human_vehicle_camera__views:shared:list<t>": {
+      "view": [
+        "fps",
+        "tps"
+      ]
+    },
     "vehicle_seats__seatTemplates:shared:object": {
       "default": "vehicle_seat_fire_ready",
       "driver": "vehicle_seat_driver",
@@ -701,15 +727,15 @@
             ],
             [
               0.0,
-              0.0,
+              -0.15,
               0.0
             ]
           ],
           "seatComponent": "isDriver",
           "seatEnum": "left_seat",
           "shouldHideOwner": false,
-          "seatAnimUpper": "drive_passenger",
-          "seatAnimLower": "drive_passenger",
+          "seatAnimUpper": "drive_ural_driver",
+          "seatAnimLower": "drive_ural_driver",
           "cameraType": "commander",
           "cameraOffset": [
             -0.6,
@@ -781,6 +807,407 @@
           "seatEnum": "right_backseat",
           "isHoldGunModeAllowed": true,
           "shouldHideOwner": false
+        }
+      ]
+    }
+  },
+  "vehicle_spawn_point": {
+    "_use": "vehicle_autodetect_team",
+    "vehicle_seats__autoDetectRestrictToTeam": false,
+    "vehicle_spawn__limit": 25,
+    "vehicle_spawn__name": "supply/transport/apc",
+    "vehicle_spawn__count": 0,
+    "_tracked": "vehicle_spawn__count",
+    "_replicated": [
+      "vehicle_spawn__count",
+      "vehicle_spawn__zoneId"
+    ],
+    "vehicle_spawn__zoneId": -1,
+    "vehicle_spawn_point:tag": {},
+    "_group": {
+      "_tags": "server",
+      "vehicle_spawn__proxyEid:eid": {}
+    }
+  },
+  "vehicle_spawn_proxy": {
+    "_use": "infantry_spawn_zone_proxy",
+    "_replicated": "vehicle_spawn_proxy__vehicleEid",
+    "dynamic_respawn__minimapScale": 1.35,
+    "dynamic_respawn__minimapSelectedScale": 1.35,
+    "dynamic_respawn__highlight": false,
+    "vehicle_spawn_proxy:tag": {},
+    "vehicle_spawn_proxy__vehicleEid:eid": {}
+  },
+  "vehicle_spawn_zone_counter": {
+    "vehicle_spawn_zone_counter__nextZoneId": 1000000
+  },
+  "closed_vehicle_seats": {
+    "_use": [
+      "base_vehicle_seats",
+      "vehicle_seats_owner_components",
+      "vehicle_acceleration",
+      "vehicle_autodetect_team"
+    ],
+    "isAlive": true,
+    "_replicated": "isAlive",
+    "_tracked": "isAlive",
+    "vehicle_seats__effectors:array": {},
+    "vehicle_seats__seats:shared:array": {
+      "seats:object": [
+        {
+          "name": "driver",
+          "locName": "vehicle_seats/driver",
+          "seatOwnsEntityControl": true,
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isDriver",
+          "seatEnum": "left_seat",
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false,
+          "seatAnimUpper": "drive_passenger",
+          "seatAnimLower": "drive_passenger"
+        },
+        {
+          "name": "passenger1",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger2",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger3",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger4",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger5",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger6",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger7",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger8",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger9",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
+        },
+        {
+          "name": "passenger10",
+          "locName": "vehicle_seats/shooter",
+          "attachNode": "root",
+          "ignoreAttachNodeRotation": true,
+          "attachTm": [
+            [
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0
+            ],
+            [
+              -2.0,
+              1.0,
+              0.0
+            ]
+          ],
+          "seatComponent": "isPassenger",
+          "canPlaceManually": true,
+          "shouldHideOwner": true,
+          "isHoldGunModeAllowed": false
         }
       ]
     }

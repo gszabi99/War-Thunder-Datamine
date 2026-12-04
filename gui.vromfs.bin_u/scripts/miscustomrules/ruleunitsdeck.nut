@@ -48,7 +48,7 @@ let UnitsDeck = class (RuleBase) {
   }
 
   function calcFullUnitLimitsData(isTeamMine = true) {
-    let res = base.calcFullUnitLimitsData()
+    let res = RuleBase.calcFullUnitLimitsData.call(this)
     res.defaultUnitRespawnsLeft = 0
 
     let myTeamDataBlk = isTeamMine ? this.getMyTeamDataBlk() : this.getEnemyTeamDataBlk()

@@ -910,7 +910,7 @@ register_gui_handler("WwOperationsMapsHandler", class (BaseGuiHandlerWT) {
       return
     }
 
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onDestroy() {

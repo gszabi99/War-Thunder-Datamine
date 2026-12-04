@@ -70,7 +70,7 @@ let ShopCheckResearch = class (ShopMenuHandler) {
       this.updateResearchVariables()
     }
 
-    base.initScreen()
+    ShopMenuHandler.initScreen.call(this)
 
     showObjById("modesRadiobuttons", false, this.scene)
 
@@ -350,10 +350,6 @@ let ShopCheckResearch = class (ShopMenuHandler) {
     }
   }
 
-  function updateGroupObjNavBar() {
-    base.updateGroupObjNavBar()
-  }
-
   function onSpendExcessExp() {
     if (this.hasSpendExpProcess)
       return
@@ -471,7 +467,7 @@ let ShopCheckResearch = class (ShopMenuHandler) {
   goBack = @() this.onTryCloseShop()
 
   function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
+    ShopMenuHandler.onEventModalWndDestroy.call(this, params)
     let closedHandler = params?.handler
     if (!closedHandler)
       return

@@ -144,7 +144,7 @@ def ammo_stowage_gather_and_update_ammo(unit : Unit?;
         continue
       let gun = weapon |> as_gun()
       if gun != null
-        loaded_ammo_cnt += int(gun.chosenBulletType) == ammo_type_remap.w || !enable_per_ammo_types ? gun.currentLoadedAmmoCount : 0
+        loaded_ammo_cnt += int(gun.loadedBulletType) == ammo_type_remap.w || !enable_per_ammo_types ? gun.currentLoadedAmmoCount : 0
         is_ready_to_shoot = gun.isReadyToShoot || is_ready_to_shoot
       else
         loaded_ammo_cnt += 1 
@@ -347,7 +347,6 @@ def move_first_stage_ammo_to_second_stage(var unit : Unit?; stowage_id : int; fr
     if !ammo_clusters_have_common_weapon_trigger(stowage_id, from_cluster_id, to_cluster_id, v)
       continue
 
-    var moved_to_cluster = false
     let to_slots_range = v.ammo_clusters__slotsRange[to_cluster_id]
     for to_slot_id in to_slots_range.x..to_slots_range.y
       if remaining == 0
@@ -359,15 +358,8 @@ def move_first_stage_ammo_to_second_stage(var unit : Unit?; stowage_id : int; fr
         return amount_before - remaining
       ammo_stowage_add_ammo_to_slot_no_check(to_slot_id, moved, ammo_type, v)
       remaining -= moved
-      moved_to_cluster = true
       dm_changed = ammo_slot_update_dm(unit, from_slot_id, v) || dm_changed
       dm_changed = ammo_slot_update_dm(unit, to_slot_id, v) || dm_changed
-
-    if moved_to_cluster
-      dm_changed = ammo_cluster_balance_slots(unit, to_cluster_id, true, v) || dm_changed
-
-  if remaining != amount_before
-    dm_changed = ammo_cluster_balance_slots(unit, from_cluster_id, true, v) || dm_changed
   return amount_before - remaining
 
 
@@ -391,7 +383,6 @@ def return_surplus_first_stage_ammo_to_second_stage(var unit : Unit?; weap : Wea
                                                       ammo_slots__ammoMaskAndType : UInt32List -const;
                                                       ammo_slots__numAmmo : IPoint2List -const
                                                       >) : bool
-  
   var changed = false
   var dm_changed = false
   let clusters_range = v.ammo_stowages__clustersRange[stowage_id]
@@ -400,7 +391,8 @@ def return_surplus_first_stage_ammo_to_second_stage(var unit : Unit?; weap : Wea
       continue
 
     let slots_range = v.ammo_clusters__slotsRange[cluster_id]
-    for slot_id in slots_range.x..slots_range.y
+    for slot_offset in 0..slots_range.y - slots_range.x
+      let slot_id = slots_range.y - 1 - slot_offset
       let ammo_count = v.ammo_slots__numAmmo[slot_id].x
       if ammo_count == 0
         continue
@@ -539,6 +531,19 @@ def find_next_slots_to_replenish(weap : WeaponController const?; stowage_id : in
           to_slot_ids[to_cluster_type] = int2(to_cluster_id, to_slot_id)
           replenished_ammo_type = slot_ammo_type
           replenished_stage = to_cluster_stage
+
+  for cluster_type in 0..int(AmmoClusterType.NUM_TYPES)
+    let from_cluster_id = from_slot_ids[cluster_type].x
+    let to_cluster_id = to_slot_ids[cluster_type].x
+    if from_cluster_id == -1 || to_cluster_id == -1
+      continue
+    let to_slots_range = v.ammo_clusters__slotsRange[to_cluster_id]
+    for to_slot_id in to_slots_range.x..to_slots_range.y
+      if (v.ammo_clusters__ammoClassConstraints[from_cluster_id] & get_ammo_slot_class_mask(to_slot_id, v)) == 0u
+        continue
+      if ammo_stowage_can_add_ammo_to_slot(to_cluster_id, to_slot_id, amount, replenished_ammo_type, v)
+        to_slot_ids[cluster_type].y = to_slot_id
+        break
   return (from_cluster_slot_id = from_slot_ids, to_cluster_slot_id = to_slot_ids, ammo_type = replenished_ammo_type)
 
 
@@ -660,12 +665,11 @@ def ammo_stowage_update_replenishment_and_state_es(info : ParallelUpdateFrameDel
         let to_cluster_slot_id = cur_replenish.to_cluster_slot_id[cluster_type]
         if from_cluster_slot_id.x == -1 || to_cluster_slot_id.x == -1
           continue
-        ammo_stowage_extract_ammo_from_slot(from_cluster_slot_id.y, bullets_cartridge, v)
+        if !ammo_stowage_extract_ammo_from_slot(from_cluster_slot_id.y, bullets_cartridge, v)
+          continue
         ammo_stowage_add_ammo_to_slot_no_check(to_cluster_slot_id.y, bullets_cartridge, cur_replenish.ammo_type, v)
         dm_changed = ammo_slot_update_dm(unit, from_cluster_slot_id.y, v) || dm_changed
         dm_changed = ammo_slot_update_dm(unit, to_cluster_slot_id.y, v) || dm_changed
-        dm_changed = ammo_cluster_balance_slots(unit, from_cluster_slot_id.x, true, v) || dm_changed
-        dm_changed = ammo_cluster_balance_slots(unit, to_cluster_slot_id.x, true, v) || dm_changed
       
       if dm_changed
         sendEvent(eid, EventAmmoStowageInvalidateRenderer())
@@ -782,7 +786,7 @@ def get_source_stowage_for_sharing_ammo(weap : WeaponController const?; stowage_
             for adjacent_bullet_set_idx in adjacent_bullet_set_range.x..adjacent_bullet_set_range.y
               assume adjacent_bullet_set = adjacent_gun.properties.bulletSets[adjacent_bullet_set_idx]
               let adjacent_bullet_name = adjacent_bullet_set.bullet[0].getName
-              let adjacent_loaded_ammo_count = int(adjacent_gun.chosenBulletType) == adjacent_bullet_set_idx ? int(adjacent_gun.currentLoadedAmmoCount) : 0
+              let adjacent_loaded_ammo_count = int(adjacent_gun.loadedBulletType) == adjacent_bullet_set_idx ? int(adjacent_gun.currentLoadedAmmoCount) : 0
               let adjacent_available_ammo_count = max(0, adjacent_bullet_set.bulletsCount - adjacent_loaded_ammo_count)
               if bullet_name == adjacent_bullet_name && adjacent_available_ammo_count >= num_ammo_request
                 adjacentSlotId = adjacent_slot_id
@@ -943,7 +947,7 @@ def ammo_stowage_reset_replenishment_es(evt : EventAmmoStowageResetReplenishment
                                         ammo_stowages__state : UInt32List;
                                         var ammo_stowages__replenishmentStartEnd : Point2List&;
                                         ammo_stowages__replenishmentTime : Point2List)
-  var unit = unit__ref.unit
+  let unit = unit__ref.unit
   if unit.isDelayed
     return
 

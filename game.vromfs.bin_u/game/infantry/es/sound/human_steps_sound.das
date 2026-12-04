@@ -11,6 +11,8 @@ require gameLibs.pufd_events.pufd_events
 require common_sounds.modules.common_sounds_events
 require human_sounds.modules.human_steps_sound_common
 require DngHuman
+require AnimV20
+require MotionMatching
 require DagorMath
 require math.base
 require strings
@@ -185,6 +187,19 @@ def use_generator(enable_for_visible, enable_for_invisible, updatable, visible :
   return (move_state == int(HUMoveState.EMS_SPRINT) || move_state == int(HUMoveState.EMS_RUN)) && enable_for_visible
 
 
+def get_foot_locker_contacts(animchar : AnimcharBaseComponent; controller : MotionMatchingController)
+  let db = controller.dataBase
+  if db == null || db.footLockerParamId < 0 || animchar.animState == null
+    return -1
+  var contacts = 0
+  var legIdx = 0
+  anim_state_holder_iterate_foot_locker_legs_const(animchar.animState, *db) <| $(leg : FootLockerIKCtrlLegData)
+    if leg.needLock || leg.isLocked
+      contacts |= 1 << legIdx
+    legIdx++
+  return contacts
+
+
 
 [es(tag=sound, after=( sound_begin_update_es), before=sound_end_update_es)]
 def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
@@ -204,6 +219,9 @@ def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
                                              animchar__animSpeed : float;
                                              animchar__updatable : bool;
                                              animchar__visible : bool;
+                                             animchar : AnimcharBaseComponent const?;
+                                             motion_matching__controller : MotionMatchingController const?;
+                                             motion_matching__enabled : bool = false;
 
                                              human_steps_sound__moveState : int;
                                              human_steps_sound__animSpeed : float;
@@ -230,6 +248,7 @@ def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
                                              human_steps_sound_generator__enableForVisible : bool;
                                              human_steps_sound_generator__enableForInvisible : bool;
                                              human_steps_sound_generator__enableAlways : bool;
+                                             var human_steps_sound_generator__legContacts : int&;
 
                                              managed_sound__isStealed : bool = false;
                                              var managed_sound__pos : float3&)
@@ -243,6 +262,7 @@ def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
       sound_biome_puddle_queries_vars__speedSq = 0.
       human_steps_sound__physStates = human_net_phys__states
       human_steps_sound__irqObjIdx = INVALID_IRQ_OBJ_IDX
+      human_steps_sound_generator__legContacts = -1
       return
 
     var standState = HUStandState.ESS_STAND
@@ -258,6 +278,10 @@ def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
     assume last_step_at = human_steps_sound_generator__lastStepAt_cooldown.x
     assume cooldown = human_steps_sound_generator__lastStepAt_cooldown.y
     let animspeed = animSpeed * human_steps_sound__animSpeedMul
+    let footContacts = (animchar__visible && animchar__updatable && motion_matching__enabled && animchar != null && motion_matching__controller != null
+                        ? get_foot_locker_contacts(*animchar, *motion_matching__controller) : -1)
+    let footLanded = footContacts > 0 && human_steps_sound_generator__legContacts >= 0 && (footContacts & ~human_steps_sound_generator__legContacts) != 0
+    human_steps_sound_generator__legContacts = footContacts
     let useGenerator = (human_steps_sound_generator__enableAlways || use_generator(human_steps_sound_generator__enableForVisible, human_steps_sound_generator__enableForInvisible, animchar__updatable, animchar__visible, moveState, standState)) && animspeed > VERY_SMALL_NUMBER
     if moveState == int(HUMoveState.EMS_STAND) || standState == HUStandState.ESS_DOWNED || !read_state(StateFlag.ST_ON_GROUND, human_net_phys__states) || human_net_phys__isClimbing
       cooldown = min(cooldown + info.dt, 1.)
@@ -273,7 +297,9 @@ def human_steps_sound_update(info : ParallelUpdateFrameDelayed)
         let interval = (moveState == int(HUMoveState.EMS_SPRINT)) ? intervals.z : (moveState == int(HUMoveState.EMS_RUN)) ? intervals.y : intervals.x
         let step = safediv(interval, animspeed)
         cooldown = min(cooldown, step * 0.5)
-        if info.curTime >= last_step_at + step
+        let stepByContact = footLanded && info.curTime >= last_step_at + step * 0.25
+        let stepByTime = info.curTime >= last_step_at + (footContacts >= 0 ? step * 2. : step)
+        if stepByContact || stepByTime
           last_step_at = info.curTime
           if cooldown <= 0.
             

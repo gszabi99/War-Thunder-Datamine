@@ -1,69 +1,42 @@
 import "%scripts/user/externalIdsService.nut" as externalIDsService
 import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
 import "DataBlock" as DataBlock
-import "sony.social" as psnSocial
-from "%scripts/social/crossplay.nut" import canInteractCrossConsole
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/leaderboard/leaderboard.nut" import LeaderboardWindow
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%sqstd/platform.nut" import isSony, isXbox
-from "%appGlobals/clientState/platform.nut" import isXBoxPlayerName, isPlayerFromPS4
-from "%scripts/onlineShop/url.nut" import openUrl
 from "%scripts/user/userInfoStats.nut" import fillProfileSummary, getPlayerStatsFromBlk, getPlayerSummary
 from "%scripts/unlocks/unlocksState.nut" import getUnlockNameText
-from "%scripts/contacts/contactsState.nut" import addContact, removeContact
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/contacts/customNicknames.nut" import openNickEditBox, getCustomNick
+from "%scripts/contacts/customNicknames.nut" import getCustomNick
+from "%scripts/user/userCard/userCardActions.nut" import getUserCardButtons, getAchievementsUrlText, userCardActions
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
 from "%scripts/clientState/clientStates.nut" import isInBattleState
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/user/usersInfoManager.nut" import forceRequestUserInfoData, getUserInfo
-from "%scripts/user/profileShowcase.nut" import getShowcaseTitleViewData, getShowcaseViewData, trySetBestShowcaseMode
+from "%scripts/user/profileShowcase.nut" import getShowcaseTitleViewData, getShowcaseViewData
+from "%scripts/user/userCard/userCardView.nut" import getShowcaseScaleParams, mkUserCardTerseInfo,
+  getCurrentWndDifficulty, setCurrentWndDifficulty
 from "%scripts/gamercard/fillGamercard.nut" import fillGamercard
 from "%scripts/gamercard/gamercardHelpers.nut" import addGamercardScene
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty
-from "%scripts/user/complaints.nut" import checkCanComplainAndProceed
 from "%scripts/clans/clanTextInfo.nut" import checkClanTagForDirtyWords, amendUGCText, checkUGCAllowed
-from "%scripts/contacts/contacts.nut" import getContact
-from "%scripts/penitentiary/banhammer.nut" import gui_modal_ban, gui_modal_complain
 from "%scripts/user/medals/medalsHandler.nut" import openMedalsPage
-from "%scripts/user/avatars.nut" import getAvatarIconIdByUserInfo
 from "%scripts/user/serviceRecords/serviceRecordsHandler.nut" import openServiceRecordsPage
 from "%scripts/user/clanName.nut" import getMyClanTag, getMyClanName
-from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
-from "app" import APP_ID
-from "url" import encode_uri_component
 from "mission" import get_local_mplayer
-from "%gdkLib/impl/user.nut" import show_profile_card
 from "dagor.workcycle" import setTimeout, defer
-from "%globalScripts/externalPlayerListConsts.nut" import *
 from "%globalScripts/unlockConsts.nut" import *
 from "%globalScripts/loc_helpers.nut" import locByVendor, getVendorLocId
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/difficultyConsts.nut" import *
 from "%globalScripts/battleMetaConsts.nut" import *
-from "%scripts/dagui_natives.nut" import get_nicks_find_result_blk, myself_can_devoice, myself_can_ban, req_player_public_statinfo, find_nicks_by_prefix, set_char_cb, get_player_public_stats, req_player_public_statinfo_by_player_id
-from "%scripts/utils_sa.nut" import is_myself_anyof_moderators
+from "%scripts/dagui_natives.nut" import get_nicks_find_result_blk, req_player_public_statinfo, find_nicks_by_prefix, set_char_cb, get_player_public_stats, req_player_public_statinfo_by_player_id
 from "%scripts/user/profileAppearance.nut" import getProfileAvatarFrameCfg
-from "%scripts/options/fonts.nut" import getCurrentFontType, fontTypes
 let { g_difficulty } = require("%scripts/difficulty.nut")
-
-function getCurrentWndDifficulty() {
-  let diffCode = loadLocalByAccount("wnd/diffMode", getCurrentShopDifficulty().diffCode)
-  local diff = g_difficulty.getDifficultyByDiffCode(diffCode)
-  if (!diff.isAvailable())
-    diff = g_difficulty.ARCADE
-  return diff.diffCode
-}
-
-function setCurrentWndDifficulty(mode = 0) {
-  saveLocalByAccount("wnd/diffMode", mode)
-}
 
 let UserCardHandler = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
@@ -96,8 +69,7 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
 
   isMyPage = false
   terseInfo = null
-  showcaseScale = 1
-  isSmallSize = false
+  scaleParams = { scale = 1, isSmallSize = false }
   currentHeaderBackgroundId = null
   currentAvatarFrameId = null
   currentAvatarId = null
@@ -107,28 +79,15 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
   ugcAllowed = false
 
   function getSceneTplView() {
-    let maxHeight  = to_pixels("sh - 1@maxAccountHeaderHeight - 1@frameFooterHeight - 1@bh - 10@sf/@pf").tofloat()
-    let defShowcaseHeight = to_pixels("1@favoriteUnitShowcaseHeight")
-    local headerAndPadHeight = to_pixels("1@profileHeaderH + 30@sf/@pf")
-
-    if (maxHeight < defShowcaseHeight + headerAndPadHeight) {
-      this.isSmallSize = getCurrentFontType() == fontTypes.LARGE
-      if (this.isSmallSize)
-        headerAndPadHeight = to_pixels("1@smallProfileHeaderH + 15@sf/@pf")
-
-      if (!this.isSmallSize || (maxHeight < defShowcaseHeight + headerAndPadHeight))
-        this.showcaseScale = maxHeight / (defShowcaseHeight + headerAndPadHeight)
-    }
-    return this.getScaleParams().__update({
+    this.scaleParams = getShowcaseScaleParams()
+    return this.scaleParams.__merge({
       profileLocId = getVendorLocId("mainmenu/btnProfile")
       friendAddLocId = getVendorLocId("contacts/friendlist/add")
       friendRemoveLocId = getVendorLocId("contacts/friendlist/remove")
     })
   }
 
-  function getScaleParams() {
-    return {scale = this.showcaseScale, isSmallSize = this.isSmallSize}
-  }
+  getScaleParams = @() this.scaleParams
 
   function initScreen() {
     let callback = Callback(function(isUgcAllowed) {
@@ -193,7 +152,7 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
     }
 
     if (this.isMyPage)
-      this.updateExternalIdsData(externalIDsService.getSelfExternalIds(), this.isMyPage)
+      this.updateExternalIdsData(externalIDsService.getSelfExternalIds())
 
     if (this.taskId < 0)
       return this.notFoundPlayerMsg()
@@ -228,10 +187,6 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
   function initStatsParams() {
     this.curMode = getCurrentWndDifficulty()
     this.statsType = loadLocalByAccount("leaderboards_type", ETTI_VALUE_INHISORY)
-  }
-
-  function goBack() {
-    base.goBack()
   }
 
   function notFoundPlayerMsg() {
@@ -386,23 +341,18 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
   }
 
   function onEventUpdateExternalsIDs(params) {
-    if (!(params?.externalIds))
+    let { uid = null, playerId = null } = params?.request ?? {}
+    let matchesPlayer = uid != null ? uid == this.player?.uid : playerId != null && playerId == this.player?.id
+    if (params?.externalIds == null || !matchesPlayer)
       return
 
-    if (this.player?.uid != params?.request.uid && this.player?.id != params?.request.playerId)
-      return
-
-    let isMe = userIdStr.get() == this.player?.uid
-    this.updateExternalIdsData(params.externalIds, isMe)
+    this.updateExternalIdsData(params.externalIds)
   }
 
-  function updateExternalIdsData(externalIdsData, isMe) {
+  function updateExternalIdsData(externalIdsData) {
     this.curPlayerExternalIds = externalIdsData
-
     this.fillAdditionalName(this.curPlayerExternalIds?.steamName ?? "", "steamName")
-
-    showObjById("btn_xbox_profile", isXbox && !isMe && (this.curPlayerExternalIds?.xboxId ?? "") != "", this.scene)
-    showObjById("btn_psn_profile", isSony && !isMe && psnSocial?.open_player_profile != null && (this.curPlayerExternalIds?.psnId ?? "") != "", this.scene)
+    this.updateButtons()
   }
 
   function fillAdditionalName(name, link) {
@@ -468,101 +418,32 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateButtons() {
-    if (!checkObj(this.scene))
+    if (!checkObj(this.scene) || this.player == null)
       return
-
-    let contact = getContact(this.player?.uid, this.player.name)
-    let isMe = contact?.isMe() ?? false
-    let canBan = isMe ? false : (myself_can_devoice() || myself_can_ban())
-    let isFriend = contact?.isInFriendGroup() ?? false
-    let isBlock = contact?.isInBlockGroup() ?? false
-
-    let isPS4Player = isPlayerFromPS4(this.player.name)
-    let isXBoxOnePlayer = isXBoxPlayerName(this.player.name)
-    let canBlock = !isXbox || !isXBoxOnePlayer
-    let canInteractCC = canInteractCrossConsole(this.player.name)
 
     let sheet = this.getCurSheet()
-    let showStatBar = this.infoReady && sheet == "Statistics"
     let showProfBar = this.infoReady && sheet == "UserCard"
-    let isVisibleAchievementsUrlBtn = !isMe && showProfBar && hasFeature("AchievementsUrl") && hasFeature("AllowExternalLink")
-
-    showObjectsByTable(this.scene, {
-      wnd_paginator_place = showStatBar
-      btn_friendAdd = showProfBar && canInteractCC && !isMe && !isFriend && !isBlock
-      btn_friendRemove = showProfBar && isFriend && (contact?.isInFriendlist() ?? false)
-      btn_blacklistAdd = showProfBar && !isMe && !isFriend && !isBlock && canBlock && !isPS4Player
-      btn_blacklistRemove = showProfBar && isBlock && canBlock && !isPS4Player
-      btn_moderatorBan = showProfBar && is_myself_anyof_moderators() && canBan
-      btn_complain = showProfBar && !isMe
-      btn_friendChangeNick = hasFeature("CustomNicks") && showProfBar && !isMe
-      btn_achievements_url = isVisibleAchievementsUrlBtn
+    
+    let buttons = getUserCardButtons(this.player, this.curPlayerExternalIds, this.isMyPage)
+      .map(@(isShown, id) isShown && (showProfBar || id == "btn_xbox_profile" || id == "btn_psn_profile"))
+    showObjectsByTable(this.scene, buttons.__update({
+      wnd_paginator_place = this.infoReady && sheet == "Statistics"
       btn_leaderboard = sheet == "Records"
-    })
-
-    if (isVisibleAchievementsUrlBtn)
-      setDoubleTextToButton(this.scene, "btn_achievements_url",
-        loc("mainmenu/compareAchievements", {
-          name = getCurCircuitOverride("operatorName", "Gaijin.Net") }))
+    }))
+    if (buttons.btn_achievements_url)
+      setDoubleTextToButton(this.scene, "btn_achievements_url", getAchievementsUrlText())
   }
 
-  function onBlacklistBan() {
-    let clanTag = (this.player?.clanTag ?? "")
-    let playerName = (this.player?.name ?? "")
-    let userId = (this.player?.uid ?? "")
-
-    gui_modal_ban({ name = playerName, uid = userId, clanTag = clanTag })
-  }
-
-  function onFriendChangeNick() {
-    openNickEditBox(this.player)
-  }
-
-  function onFriendAdd() {
-    addContact(this.player, EPL_FRIENDLIST)
-  }
-
-  function onFriendRemove() {
-    removeContact(this.player, EPL_FRIENDLIST)
-  }
-
-  function onBlacklistAdd() {
-    addContact(this.player, EPL_BLOCKLIST)
-  }
-
-  function onBlacklistRemove() {
-    removeContact(this.player, EPL_BLOCKLIST)
-  }
-
-  function onComplain() {
-    if (this.infoReady && ("uid" in this.player)) {
-      checkCanComplainAndProceed(this.player.uid, @() gui_modal_complain(this.player))
-    }
-  }
-
-  function onOpenXboxProfile() {
-    if (this.curPlayerExternalIds?.xboxId)
-      show_profile_card(this.curPlayerExternalIds?.xboxId.tointeger(), null)
-  }
-
-  function onOpenPSNProfile() {
-    let psnId = this.curPlayerExternalIds?.psnId ?? ""
-    if (psnId == "")
-      return
-
-    psnSocial?.open_player_profile(
-      psnId.tointeger(),
-      psnSocial.PlayerAction.DISPLAY,
-      "",
-      {}
-    )
-  }
-
-  function onOpenAchievementsUrl() {
-    openUrl(getCurCircuitOverride("achievementsURL", loc("url/achievements")).subst(
-        { appId = APP_ID, name = encode_uri_component(this.player.name) }),
-      false, false, "profile_page")
-  }
+  onBlacklistBan = @() userCardActions.btn_moderatorBan(this.player, null)
+  onFriendChangeNick = @() userCardActions.btn_friendChangeNick(this.player, null)
+  onFriendAdd = @() userCardActions.btn_friendAdd(this.player, null)
+  onFriendRemove = @() userCardActions.btn_friendRemove(this.player, null)
+  onBlacklistAdd = @() userCardActions.btn_blacklistAdd(this.player, null)
+  onBlacklistRemove = @() userCardActions.btn_blacklistRemove(this.player, null)
+  onComplain = @() this.infoReady ? userCardActions.btn_complain(this.player, null) : null
+  onOpenXboxProfile = @() userCardActions.btn_xbox_profile(this.player, this.curPlayerExternalIds)
+  onOpenPSNProfile = @() userCardActions.btn_psn_profile(this.player, this.curPlayerExternalIds)
+  onOpenAchievementsUrl = @() userCardActions.btn_achievements_url(this.player, null)
 
   function showMedalsSheet() {
     let holder = this.showSheetDiv("medals")
@@ -633,17 +514,7 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
     if (infos == null)
       return
 
-    let pilotIcon = getAvatarIconIdByUserInfo(infos)
-    this.terseInfo = {}
-    this.terseInfo.uid <- stats?.uid
-    this.terseInfo.schType <- infos.shcType
-    this.terseInfo.background <- infos.background
-    this.terseInfo.frame <- infos.frame
-    this.terseInfo.pilotIcon <- pilotIcon
-    this.terseInfo.showcase <- infos?.showcase
-      ? clone infos.showcase
-      : {}
-    trySetBestShowcaseMode(stats, this.terseInfo)
+    this.terseInfo = mkUserCardTerseInfo(infos, stats)
     this.fillShowcase(this.terseInfo, stats)
 
     this.currentHeaderBackgroundId = this.terseInfo.background != "" ? this.terseInfo.background : "profile_header_default"

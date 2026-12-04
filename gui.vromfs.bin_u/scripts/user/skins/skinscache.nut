@@ -61,8 +61,8 @@ function updateSkinsCache() {
 
     let isUnlocked = decoratorTypes.SKINS.isPlayerHaveDecorator(skinId)
     let { marketplaceItemdefId = null, unlock = "", hideUntilUnlocked = false } = skinBlk
-    let hideForLang = skinBlk % "hideForLang"
-    let reqFeature = skinBlk % "reqFeature"
+    let hideForLang = skinBlk.getAllByName("hideForLang")
+    let reqFeature = skinBlk.getAllByName("reqFeature")
     let skinData = {
       skinId
       country = getUnitCountry(unit)

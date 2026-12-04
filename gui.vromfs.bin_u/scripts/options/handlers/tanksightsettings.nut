@@ -1,17 +1,18 @@
 import "%scripts/global/updateExtWatched.nut" as updateExtWatched
-import "%scripts/wndLib/editBoxHandler.nut" as openEditBoxDialog
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
+from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/options/tankSightOptions.nut" import getSightOptionValueIdx, initTankSightOptions, updateTankSightCrosshairOpts
-from "%scripts/options/optionsCtors.nut" import create_option_combobox
 from "%scripts/unit/unitInfo.nut" import getUnitName
-from "%scripts/modalInfo/modalInfo.nut" import destroyModalInfo
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "tankSightSettings" import set_tank_sight_setting, set_tank_sight_highlight_obj, load_tank_sight_settings, get_tank_sight_settings, save_tank_sight_settings, get_tank_sight_presets, apply_tank_sight_preset
   , switch_tank_sight_settings_mode, TSM_SIMPLE, TSM_LIGHT, TSM_NIGHT_VISION, TSM_THERMAL, TSI_CROSSHAIR, on_exit_from_tank_sight_settings
   , reset_tank_sight_settings, save_user_tank_sight_preset, get_tank_alt_crosshair, delete_user_tank_sight_preset
 from "dagor.localize" import doesLocTextExist
 from "eventbus" import eventbus_subscribe
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals, mkComboItems, locText
+from "%appGlobals/options/tankSightSettingsState.nut" import tankSightSettingsScreen, tankSightSettingsItems,
+  setTankSightSettingsField, setTankSightSettingsItem, resetTankSightSettingsScreen
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -20,12 +21,7 @@ let unitOptions = require("%scripts/options/tankSightUnitOptions.nut")
 
 const SELECT_PRESET_COMBOBOX_ID = "select_preset_combobox"
 
-let createSelectControl = @(settingId, options, idx = 0)
-  create_option_combobox(settingId, options, idx, "onChangeSightOption", false)
-
-let getOptionsSectionObjId = @(tankSightObjType) $"tso_options_{tankSightObjType}"
 let getOptionControlObjId = @(sightOptionType) $"sight_option_{sightOptionType}"
-let getTankSightObjType = @(sectionId) sectionId.split("_").top().tointeger()
 
 let modeToBgImageModePostfix = {
   [TSM_SIMPLE] = "day",
@@ -53,45 +49,74 @@ let getPresetsOptions = @() [customPresetOption]
         || p1.sortId <=> p2.sortId)
   )
 
-local class TankSightSettings (BaseGuiHandlerWT) {
-  sceneTplName = "%gui/options/tankSightSettings.tpl"
-  widgetsList = [ { widgetId = DargWidgets.TANK_SIGHT_SETTINGS } ]
+let publishSightOption = @(optType, idx) setTankSightSettingsItem(getOptionControlObjId(optType), "value", idx)
+let publishSightOptionItems = @(optType)
+  setTankSightSettingsItem(getOptionControlObjId(optType), "items", mkComboItems(tankSightOptionsMap[optType].options))
 
-  isSightPreviewMode = false
-  isSettingsApplying = false
+let buttonCalls = freeze({
+  btn_save = @(h) h.onSave()
+  btn_reset = @(h) h.onReset()
+  btn_save_preset = @(h) h.openPresetNameWnd()
+  btn_delete_preset = @(h) h.onDeleteUserPreset()
+  btn_toggle_preview = @(h) h.onToggleSightPreviewMode()
+  btn_toggle_lighting = @(h) h.toggleSightMode(TSM_LIGHT)
+  btn_toggle_nv = @(h) h.toggleSightMode(TSM_NIGHT_VISION)
+  btn_toggle_thermal = @(h) h.toggleSightMode(TSM_THERMAL)
+  btn_back = @(h) h.goBack()
+})
+
+
+let TankSightPresetNameWnd = class (BaseGuiHandlerWT) {
+  wndType = handlerType.MODAL
+  sceneBlkName = "%gui/empty.blk"
+  onSave = null
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "tankSightPresetName" }]
+
+  function onPresetName(name) {
+    this.goBack()
+    this.onSave(name)
+  }
+}
+register_gui_handler("TankSightPresetNameWnd", TankSightPresetNameWnd)
+
+subscribeScreenActions("tankSightPresetName.action", TankSightPresetNameWnd, {
+  save = @(h, p) h.onPresetName(p.name)
+  close = @(h, _) h.goBack()
+}.map(whenNoModals))
+
+
+local class TankSightSettings (BaseGuiHandlerWT) {
+  sceneBlkName = "%gui/options/tankSightSettingsShell.blk"
+
   sightMode = mkHardPersist("options.handlers.tankSightSettings")("tankSightSettingsMode", { value = TSM_SIMPLE })
   tankSightPresets = []
+  isDargListOpen = false
 
-  getSceneTplView = @() {
-    presetSettings = tankSightOptionsSections.map(@(section, idx) {
-      title = section.title
-      id = getOptionsSectionObjId(section.id)
-      initiallyExpand = idx == 0
-      controls = section.options.map(@(opt) {
-        markup = createSelectControl(
-          getOptionControlObjId(opt), tankSightOptionsMap[opt].options, tankSightOptionsMap[opt].idx)
-      })
-    })
+  getWidgetsList = @() [{ widgetId = DargWidgets.TANK_SIGHT_SETTINGS },
+    { widgetId = DargWidgets.SCREEN, screen = "tankSightSettings" }]
 
-    unitSettings = unitOptions.types.map(@(t) {
-      id = t.id
-      markup = t.getControlMarkup()
-    })
+  
+  onShellBack = @(_) this.isDargListOpen ? null : this.goBack()
 
-    presetsComboboxMarkup = this.getPresetsComboboxMarkup()
-  }
-
-  resetCurPresetOption = @() !this.isSettingsApplying
-    ? this.scene.findObject(SELECT_PRESET_COMBOBOX_ID).setValue(0)
-    : null
-
-  getPresetsComboboxMarkup = @(idx = 0) create_option_combobox(SELECT_PRESET_COMBOBOX_ID, this.tankSightPresets, idx, "onChangePreset", false)
-
-  updateIsPreviewExtWatched = @() updateExtWatched({ tankSightIsPreviewMode = this.isSightPreviewMode })
+  updateIsPreviewExtWatched = @()
+    updateExtWatched({ tankSightIsPreviewMode = tankSightSettingsScreen.get().isPreviewMode })
 
   function initScreen() {
-    unitOptions.init(this, this.scene)
-    set_tank_sight_highlight_obj(tankSightOptionsSections[0].id)
+    resetTankSightSettingsScreen()
+    setTankSightSettingsField("unitPickers", unitOptions.types.map(@(t) t.id))
+    setTankSightSettingsField("sections", tankSightOptionsSections.map(@(section) {
+      id = section.id
+      title = locText(section.title)
+      options = section.options.map(getOptionControlObjId)
+    }))
+    foreach (section in tankSightOptionsSections)
+      foreach (optType in section.options) {
+        publishSightOptionItems(optType)
+        publishSightOption(optType, tankSightOptionsMap[optType].idx)
+      }
+    this.expandSection(tankSightOptionsSections[0].id)
+    unitOptions.init()
     this.updateSightMode()
     this.updateCrosshairOptions()
     this.updatePresetsOptions()
@@ -103,62 +128,50 @@ local class TankSightSettings (BaseGuiHandlerWT) {
     on_exit_from_tank_sight_settings()
   }
 
-  function onChangeUnitOption(obj) {
-    if (!obj?.isValid())
-      return
-    unitOptions[obj.id].onChange(this, this.scene, obj)
-    this.updateCrosshairOptions()
-    this.applySettingsForSelectedUnit()
-    this.resetCurPresetOption()
+  function openPresetNameWnd() {
+    setTankSightSettingsField("presetName", "")
+    handlersManager.loadHandler(TankSightPresetNameWnd,
+      { onSave = Callback(@(name) this.onSaveCustomPreset(name), this) })
   }
 
-  function onChangePreset(obj) {
-    let { value, isPredefinedPreset } = this.tankSightPresets[obj.getValue()]
-    this.scene.findObject("delete_user_preset_btn").show(!isPredefinedPreset)
+  function onChangeUnitOption(id, idx) {
+    unitOptions?[id].onChange(idx)
+    this.updateCrosshairOptions()
+    this.applySettingsForSelectedUnit()
+    this.selectPreset(0)
+  }
 
-    if ( value == "" || this.isSettingsApplying)
+  function selectPreset(idx) {
+    setTankSightSettingsItem(SELECT_PRESET_COMBOBOX_ID, "value", idx)
+    setTankSightSettingsField("canDeletePreset", !(this.tankSightPresets?[idx].isPredefinedPreset ?? true))
+  }
+
+  function onChangePreset(idx) {
+    this.selectPreset(idx)
+    let { value = "" } = this.tankSightPresets?[idx]
+    if (value == "")
       return
 
     apply_tank_sight_preset(value)
-    let curSettings = get_tank_sight_settings()
-    this.updateTankSightsOptions(curSettings)
+    this.updateTankSightsOptions(get_tank_sight_settings())
   }
 
-  function onSaveCustomPreset() {
-    let presetNames = this.tankSightPresets.map(@(p) p.value)
-    openEditBoxDialog({
-      title = loc("tankSight/savePreset")
-      label = loc("tankSight/enterPresetName")
-      editboxWarningTooltip = loc("tankSight/presetAlreadyExists")
-      okFunc = function(presetName) {
-        save_user_tank_sight_preset(presetName)
-        this.updatePresetsOptions(presetName)
-      }
-      checkWarningFunc = @(presetName) !presetNames.contains(presetName)
-      checkButtonFunc = @(presetName) !presetNames.contains(presetName)
-      performChecksOnChange = true
-      charMask = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890_"
-      maxLen = 50
-      owner = this
-    })
+  function onSaveCustomPreset(presetName) {
+    save_user_tank_sight_preset(presetName)
+    this.updatePresetsOptions(presetName)
   }
 
   function updatePresetsOptions(presetToSet = customPresetOption.value) {
     this.tankSightPresets = getPresetsOptions()
-    let idx = this.tankSightPresets.findindex(@(p) p.value == presetToSet) ?? 0
-    let { isPredefinedPreset } = this.tankSightPresets[idx]
-    let markup = this.getPresetsComboboxMarkup(idx)
-    this.guiScene.replaceContentFromText(this.scene.findObject(SELECT_PRESET_COMBOBOX_ID), markup, markup.len(), this)
-    this.scene.findObject("delete_user_preset_btn").show(!isPredefinedPreset)
+    setTankSightSettingsField("presetNames", this.tankSightPresets.map(@(p) p.value))
+    setTankSightSettingsItem(SELECT_PRESET_COMBOBOX_ID, "items", mkComboItems(this.tankSightPresets))
+    this.selectPreset(this.tankSightPresets.findindex(@(p) p.value == presetToSet) ?? 0)
   }
 
   function updateCrosshairOptions() {
     updateTankSightCrosshairOpts()
-    let opts = tankSightOptionsMap[TSI_CROSSHAIR]
-    let id = getOptionControlObjId(TSI_CROSSHAIR)
-    let control = this.scene.findObject(id)
-    let markup = createSelectControl(id, opts.options, opts.idx)
-    this.guiScene.replaceContentFromText(control, markup, markup.len(), this)
+    publishSightOptionItems(TSI_CROSSHAIR)
+    publishSightOption(TSI_CROSSHAIR, tankSightOptionsMap[TSI_CROSSHAIR].idx)
   }
 
   function applySettingsForSelectedUnit() {
@@ -168,40 +181,25 @@ local class TankSightSettings (BaseGuiHandlerWT) {
   }
 
   function updateTankSightsOptions(settings) {
-    this.isSettingsApplying = true
-    this.guiScene.setUpdatesEnabled(false, false)
     foreach (optType, optValue in settings) {
-      let controlObj = this.scene.findObject(getOptionControlObjId(optType))
+      if (optType not in tankSightOptionsMap)
+        continue
       let valueIdx = getSightOptionValueIdx(optType, optValue)
-
-      if (!controlObj?.isValid())
-        continue
-
-      if (valueIdx == null) {
-        this.trySetUnknownSightOption(controlObj, optType, optValue)
-        continue
-      }
-
-      controlObj.setValue(valueIdx)
+      if (valueIdx == null)
+        this.trySetUnknownSightOption(optType, optValue)
+      else
+        publishSightOption(optType, valueIdx)
     }
-
-    this.guiScene.setUpdatesEnabled(true, true)
-    this.isSettingsApplying = false
   }
 
-  function trySetUnknownSightOption(controlObj, optType, optValue) {
+  function trySetUnknownSightOption(optType, optValue) {
     let { handleUnknownValue = null } = tankSightOptionsMap[optType]
     if (!handleUnknownValue)
       return
     let { shouldUpdateView = false, newIdx } = handleUnknownValue(optValue)
-    if (!shouldUpdateView) {
-      controlObj.setValue(newIdx)
-      return
-    }
-
-    let { options } = tankSightOptionsMap[optType]
-    let controlMarkup = createSelectControl(controlObj.id, options, newIdx)
-    this.guiScene.replaceContentFromText(controlObj, controlMarkup, controlMarkup.len(), this)
+    if (shouldUpdateView)
+      publishSightOptionItems(optType)
+    publishSightOption(optType, newIdx)
   }
 
   function onSave() {
@@ -225,72 +223,44 @@ local class TankSightSettings (BaseGuiHandlerWT) {
 
   function onReset() {
     reset_tank_sight_settings()
-    this.resetCurPresetOption()
+    this.selectPreset(0)
     this.updateTankSightsOptions(get_tank_sight_settings())
   }
 
-  function onOptionsTitleClick(obj) {
-    let parentObj = obj?.getParent()
-    if (!parentObj?.isValid())
-      return
-    let val =  parentObj.expanded == "yes" ? "no" : "yes"
-    parentObj.expanded = val
-    if (val == "yes") {
-      let sightObjType = getTankSightObjType(parentObj.id)
-      set_tank_sight_highlight_obj(sightObjType)
-
-      let { scene } = this
-      tankSightOptionsSections
-        .map(@(section) getOptionsSectionObjId(section.id))
-        .filter(@(id) id != parentObj.id)
-        .each(@(id) scene.findObject(id).expanded = "no")
-    }
+  function expandSection(sectionId) {
+    setTankSightSettingsField("expandedSection", sectionId)
+    set_tank_sight_highlight_obj(sectionId)
   }
 
-  function onChangeSightOption(obj) {
-    let param = getTankSightObjType(obj.id)
-    let { value = null } = tankSightOptionsMap?[param].options[obj.getValue()]
+  function onSectionClick(sectionId) {
+    if (tankSightSettingsScreen.get().expandedSection == sectionId)
+      setTankSightSettingsField("expandedSection", null)
+    else
+      this.expandSection(sectionId)
+  }
+
+  function onChangeSightOption(optType, idx) {
+    let { value = null } = tankSightOptionsMap?[optType].options[idx]
     if (value == null)
       return
-    set_tank_sight_setting({param, value})
-    this.resetCurPresetOption()
+    publishSightOption(optType, idx)
+    set_tank_sight_setting({ param = optType, value })
+    this.selectPreset(0)
   }
 
   function onToggleSightPreviewMode() {
-    this.isSightPreviewMode = !this.isSightPreviewMode
-
-    let toggleBtnText = this.isSightPreviewMode ? loc("tankSight/showSettings") : loc("mainmenu/btnPreview")
-    let toggleBtnObj = this.scene.findObject("btn_toggle_preview")
-
-    toggleBtnObj.setValue(toggleBtnText)
-    this.updateObjectsVisibilities()
+    setTankSightSettingsField("isPreviewMode", !tankSightSettingsScreen.get().isPreviewMode)
     this.updateIsPreviewExtWatched()
   }
 
-  function onToggleNightVisionMode() {
-    this.sightMode.value = this.sightMode.value == TSM_NIGHT_VISION
-      ? TSM_SIMPLE
-      : TSM_NIGHT_VISION
-    this.updateSightMode()
-  }
-
-  function onToggleLightingMode() {
-    this.sightMode.value = this.sightMode.value == TSM_LIGHT
-      ? TSM_SIMPLE
-      : TSM_LIGHT
-    this.updateSightMode()
-  }
-
-  function onToggleThermalMode() {
-    this.sightMode.value = this.sightMode.value == TSM_THERMAL
-      ? TSM_SIMPLE
-      : TSM_THERMAL
+  function toggleSightMode(mode) {
+    this.sightMode.value = this.sightMode.value == mode ? TSM_SIMPLE : mode
     this.updateSightMode()
   }
 
   function onDeleteUserPreset() {
-    let curPresetIdx = this.scene.findObject(SELECT_PRESET_COMBOBOX_ID).getValue()
-    let curPresetName = this.tankSightPresets[curPresetIdx].value
+    let curPresetIdx = tankSightSettingsItems.get()?[SELECT_PRESET_COMBOBOX_ID].value ?? 0
+    let curPresetName = this.tankSightPresets?[curPresetIdx].value ?? ""
     let okCb = Callback(function() {
       delete_user_tank_sight_preset(curPresetName)
       this.updatePresetsOptions()
@@ -304,52 +274,33 @@ local class TankSightSettings (BaseGuiHandlerWT) {
   }
 
   function updateSightMode() {
-    let isNv = this.sightMode.value == TSM_NIGHT_VISION
-    let isThermal = this.sightMode.value == TSM_THERMAL
-    let nvBtnToggleText = isNv
-      ? loc("tankSight/dayVisionPreview")
-      : loc("hotkeys/ID_TANK_NIGHT_VISION")
-    let lightBtnToggleText = this.sightMode.value == TSM_LIGHT
-      ? loc("tankSight/dayVisionPreview")
-      : loc("hotkeys/ID_TOGGLE_GM_CROSSHAIR_LIGHTING")
-    let thermalBtnToggleText = isThermal
-      ? loc("tankSight/dayVisionPreview")
-      : loc("hotkeys/thermalVersionPreview")
-
-    switch_tank_sight_settings_mode(this.sightMode.value)
-    updateExtWatched({ tankSightBgImageModePostfix = modeToBgImageModePostfix[this.sightMode.value] })
-    this.scene.findObject("btn_toggle_lighting").setValue(lightBtnToggleText)
-    this.scene.findObject("btn_toggle_nv").setValue(nvBtnToggleText)
-    this.scene.findObject("btn_toggle_thermal").setValue(thermalBtnToggleText)
-  }
-
-  function updateObjectsVisibilities() {
-    showObjectsByTable(this.scene, {
-      settings_pane = !this.isSightPreviewMode
-      select_unit_pane = !this.isSightPreviewMode
+    let mode = this.sightMode.value
+    let dayText = loc("tankSight/dayVisionPreview")
+    switch_tank_sight_settings_mode(mode)
+    updateExtWatched({ tankSightBgImageModePostfix = modeToBgImageModePostfix[mode] })
+    setTankSightSettingsField("toggleTexts", {
+      btn_toggle_lighting = mode == TSM_LIGHT ? dayText : loc("hotkeys/ID_TOGGLE_GM_CROSSHAIR_LIGHTING")
+      btn_toggle_nv = mode == TSM_NIGHT_VISION ? dayText : loc("hotkeys/ID_TANK_NIGHT_VISION")
+      btn_toggle_thermal = mode == TSM_THERMAL ? dayText : loc("hotkeys/thermalVersionPreview")
     })
   }
 
-  function onEventTankSightObjectClick(tso) {
-    set_tank_sight_highlight_obj(tso)
-
-    let { scene } = this
-    tankSightOptionsSections
-      .filter(@(section) section.id != tso)
-      .map(@(section) getOptionsSectionObjId(section.id))
-      .each(@(id) scene.findObject(id).expanded = "no")
-
-    let sectionObjToExpand = scene.findObject((getOptionsSectionObjId(tso)))
-    if (sectionObjToExpand?.isValid())
-      sectionObjToExpand.expanded = "yes"
-  }
-
-  onBeforeSelectComboboxValue = @() destroyModalInfo()
+  onEventTankSightObjectClick = @(tso) this.expandSection(tso)
 }
 
 eventbus_subscribe("TankSightObjectClick", @(tso) broadcastEvent("TankSightObjectClick", tso))
 
 register_gui_handler("TankSightSettings", TankSightSettings)
+
+subscribeScreenActions("tankSightSettings.action", TankSightSettings, {
+  unitOption = @(h, p) h.onChangeUnitOption(p.id, p.idx)
+  preset = @(h, p) h.onChangePreset(p.idx)
+  sightOption = @(h, p) h.onChangeSightOption(p.id.split("_").top().tointeger(), p.idx)
+  section = @(h, p) h.onSectionClick(p.id)
+  button = @(h, p) buttonCalls?[p.id](h)
+}.map(whenNoModals).__update({
+  listOpen = function(h, p) { h.isDargListOpen = p.isOpen }
+}))
 
 return function() {
   initTankSightOptions()

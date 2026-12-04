@@ -33,7 +33,7 @@ def private update_holster_equip_times_impl(human_weap__gunEids : EidList&;
     weaponParams[i].holsterTime = weaponHolsterTime > 0.0 ? weaponHolsterTime : human_weap__defHolsterTime[i]
     weaponParams[i].equipTime = weaponEquipTime > 0.0 ? weaponEquipTime : human_weap__defEquipTime[i]
 
-[es(track=human_weap__gunEids, before=update_weapon_equip_state)]
+[es(on_appear, track=human_weap__gunEids, after=init_default_holster_equip_times_es, before=update_weapon_equip_state)]
 def update_holster_equip_time_on_gun_eids_change_es(evt : Event;
                                                     human_weap__defHolsterTime : FloatList&;
                                                     human_weap__defEquipTime : FloatList&;

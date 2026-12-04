@@ -104,27 +104,27 @@ function debug_export_unit_weapons_descriptions() {
       let blk = DataBlock()
       foreach (weapon in unit.getWeapons())
         if (!isWeaponAux(weapon)) {
-          blk[$"{weapon.name}_short"] <- getWeaponNameText(unit, false, weapon.name, ", ")
+          blk.addParam($"{weapon.name}_short", getWeaponNameText(unit, false, weapon.name, ", "))
           let weaponInfoParams = { isPrimary = false, weaponPreset = weapon.name }
           let weaponInfoData = makeWeaponInfoData(unit, weaponInfoParams)
           local rowsList = split_by_chars(getWeaponInfoText(unit, weaponInfoData), "\n")
           foreach (row in rowsList)
-            blk[weapon.name] <- row
+            blk.addParam(weapon.name, row)
 
           let weaponInfoParamsExtended = { isPrimary = false, weaponPreset = weapon.name, detail = INFO_DETAIL.EXTENDED }
           let weaponInfoDataExtended = makeWeaponInfoData(unit, weaponInfoParamsExtended)
           rowsList = split_by_chars(getWeaponInfoText(unit, weaponInfoDataExtended), "\n")
           foreach (row in rowsList)
-            blk[$"{weapon.name}_extended"] <- row
+            blk.addParam($"{weapon.name}_extended", row)
 
           let weaponInfoParamsFull = { weaponPreset = weapon.name, detail = INFO_DETAIL.FULL }
           let weaponInfoDataFull = makeWeaponInfoData(unit, weaponInfoParamsFull)
           rowsList = split_by_chars(getWeaponInfoText(unit, weaponInfoDataFull), "\n")
 
           foreach (row in rowsList)
-            blk[$"{weapon.name}_full"] <- row
-          blk[$"{weapon.name}_massPerSec"] <- getUnitMassPerSecValue(unit, true, weapon.name)
-          blk[$"{weapon.name}_bombsNbr"] <- weapon.bombsNbr
+            blk.addParam($"{weapon.name}_full", row)
+          blk.addParam($"{weapon.name}_massPerSec", getUnitMassPerSecValue(unit, true, weapon.name))
+          blk.addParam($"{weapon.name}_bombsNbr", weapon.bombsNbr)
         }
       return { key = unit.name, value = blk }
     }
@@ -134,28 +134,28 @@ function debug_export_unit_weapons_descriptions() {
 function dbg_loading_brief(gm = GM_SINGLE_MISSION, missionName = "east_china_s01", slidesAmount = 0) {
   let missionBlk = get_meta_mission_info_by_gm_and_name(gm, missionName)
   if (!isDataBlock(missionBlk))
-    return dlog($"Not found mission {missionName}") 
+    return dlog($"Not found mission {missionName}")
 
   let filePath = missionBlk?.mis_file
   if (filePath == null)
-    return dlog("No mission blk filepath") 
+    return dlog("No mission blk filepath")
   let fullBlk = blkFromPath(filePath)
 
   let briefing = fullBlk?.mission_settings.briefing
   if (!isDataBlock(briefing) || !briefing.blockCount())
-    return dlog("Mission does not have briefing") 
+    return dlog("Mission does not have briefing")
 
   let briefingClone = DataBlock()
   if (slidesAmount <= 0)
     briefingClone.setFrom(briefing)
   else {
     local slidesLeft = slidesAmount
-    let parts = briefing % "part"
+    let parts = briefing.getAllByName("part")
     let partsClone = []
     for (local i = parts.len() - 1; i >= 0; i--) {
       let part = parts[i]
       let partClone = DataBlock()
-      let slides = part % "slide"
+      let slides = part.getAllByName("slide")
       if (slides.len() <= slidesLeft) {
         partClone.setFrom(part)
         slidesLeft -= slides.len()
@@ -165,7 +165,7 @@ function dbg_loading_brief(gm = GM_SINGLE_MISSION, missionName = "east_china_s01
           let slide = slides[j]
           let slideClone = DataBlock()
           slideClone.setFrom(slide)
-          partClone["slide"] <- slideClone
+          partClone.addNewBlock("slide").setFrom(slideClone)
           slidesLeft--
         }
 
@@ -175,7 +175,7 @@ function dbg_loading_brief(gm = GM_SINGLE_MISSION, missionName = "east_china_s01
     }
 
     foreach (part in partsClone)
-      briefingClone["part"] <- part
+      briefingClone.addNewBlock("part").setFrom(part)
   }
 
   handlersManager.loadHandler(LoadingBrief, { briefing = briefingClone })
@@ -184,7 +184,7 @@ function dbg_loading_brief(gm = GM_SINGLE_MISSION, missionName = "east_china_s01
 
 function debug_show_units_by_loc_name(unitLocName, needIncludeNotInShop = false) {
   let units = shopSearchCore.findUnitsByLocName(unitLocName, true, needIncludeNotInShop)
-  units.sortby(@(a) a.name)
+  units.sortby("name")
 
   let res = units.map(function(unit) {
     let locName = getUnitName(unit)

@@ -1,13 +1,3 @@
-textareaNoTab {
-  id:t='server_message';
-  position:t='absolute';
-  pos:t='50%pw-50%w, 2@topBarHeight';
-  text:t='';
-  overlayTextColor:t='warning'
-  max-width:t='0.4sw';
-  input-transparent:t='yes'
-}
-
 tdiv{
   position:t='absolute';
   pos:t='0, 13*@sf/@pf_outdated';

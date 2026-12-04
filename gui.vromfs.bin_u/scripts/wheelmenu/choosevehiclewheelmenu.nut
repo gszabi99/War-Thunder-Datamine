@@ -1,98 +1,57 @@
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/wheelmenu/wheelmenu.nut" import wheelMenuHandler
 from "%scripts/controls/controlsCompatibility.nut" import joystickGetCurSettings, getShortcuts
 from "%scripts/controls/controlsVisual.nut" import getShortcutText
 from "%globalScripts/controls/shortcutActions.nut" import toggleShortcut
+from "%appGlobals/hud/wheelMenuState.nut" import chooseVehicleView, mfmView, setWheelMenuView, closeCurWheelmenu
+from "%scripts/wheelmenu/voiceMessages.nut" import quitVoiceMenu
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/clientState/clientStates.nut" import isInBattleState
 from "%sqstd/platform.nut" import isPC
 from "controls" import isXInputDevice
-from "eventbus" import eventbus_subscribe
+from "eventbus" import eventbus_subscribe, eventbus_send
 from "%scripts/dagui_library.nut" import *
 
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
+let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
+local menuCfg = []
 
-
-let chooseVehicleMenuHandler = class (wheelMenuHandler) {
-  wndControlsAllowMaskWhenActive = CtrlsInGui.CTRL_IN_UNLIM_CTRL_MENU
-                                 | CtrlsInGui.CTRL_ALLOW_WHEEL_MENU
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_JOY
-                                 | CtrlsInGui.CTRL_ALLOW_MP_STATISTICS
-
-  wndControlsAllowMaskWhenInactive = CtrlsInGui.CTRL_ALLOW_FULL
-
-  function initScreen() {
-    this.callbackFunc = this.doApplyChoose
-    base.initScreen()
-    this.updateCaption()
-  }
-
-  function updateCaption() {
-    let objCaption = this.scene.findObject("wheel_menu_category")
-    objCaption.setValue(colorize("hudGreenTextColor", loc("HUD/CHOICE_OF_VEHICLE")))
-  }
-
-  function quit() {
-    if (this.isActive)
-      this.showScene(false)
-  }
-
-  function doApplyChoose(idx) {
-    if (idx < 0 || (idx not in this.menu)) {
-      this.quit()
-      return
-    }
-
-    toggleShortcut(this.menu[idx].shortcutId)
-  }
-}
-register_gui_handler("chooseVehicleMenuHandler", chooseVehicleMenuHandler)
-
-let getMenuHandler = @() handlersManager.findHandlerClassInScene(chooseVehicleMenuHandler)
-
-function makeMenuView(cfg) {
-  let menu = cfg.map(function(item) {
-    let { name, isEnabled, shortcutId } = item
-    local color = isEnabled ? "hudGreenTextColor" : ""
-    local shortcutText = ""
-    if (isPC)
-      shortcutText = getShortcutText({
-        shortcuts = getShortcuts([ shortcutId ])
-        shortcutId = 0
-        cantBeEmpty = false
-        strip_tags = true
-        colored = isEnabled
-      })
-
-    return {
-      shortcutId
-      name = colorize(color, loc(name))
-      shortcutText
-      wheelmenuEnabled = isEnabled
-    }
-  })
-  return menu
-}
-
+let getItemShortcutText = @(shortcutId) !isPC ? ""
+  : getShortcutText({
+      shortcuts = getShortcuts([ shortcutId ])
+      shortcutId = 0
+      cantBeEmpty = false
+      strip_tags = true
+      colored = false
+    })
 
 function openMenu(cfg) {
-  let joyParams = joystickGetCurSettings()
-  let params = {
-    menu = makeMenuView(cfg)
-    mouseEnabled = joyParams.useMouseForVoiceMessage || joyParams.useJoystickMouseForVoiceMessage
-    axisEnabled  = true
-    shouldShadeBackground = isXInputDevice()
-  }
-
-  let handler = getMenuHandler()
-  if (handler)
-    handler.reinitScreen(params)
-  else
-    handlersManager.loadHandler(chooseVehicleMenuHandler, params)
+  closeCurWheelmenu()
+  
+  if (mfmView.get() != null)
+    eventbus_send("on_multifunc_menu_request", { show = false })
+  quitVoiceMenu()
+  menuCfg = cfg
+  let { useMouseForVoiceMessage, useJoystickMouseForVoiceMessage } = joystickGetCurSettings()
+  setWheelMenuView(chooseVehicleView, {
+    sectionId = "chooseVehicle"
+    title = loc("HUD/CHOICE_OF_VEHICLE")
+    items = cfg.map(@(item) {
+      name = loc(item.name)
+      shortcutText = getItemShortcutText(item.shortcutId)
+      isEnabled = item.isEnabled
+    })
+    isMouseEnabled = useMouseForVoiceMessage || useJoystickMouseForVoiceMessage
+    isShaded = isXInputDevice()
+  })
 }
 
+let quit = @() chooseVehicleView.get() == null ? null : setWheelMenuView(chooseVehicleView, null)
 
+function apply(index) {
+  let shortcutId = menuCfg?[index].shortcutId
+  if (shortcutId == null)
+    return quit()
+  toggleShortcut(shortcutId)
+}
 
 
 
@@ -109,10 +68,14 @@ function openMenu(cfg) {
 
 
 eventbus_subscribe("showChooseVehicleMenu", function(params) {
-  if (params.isShow) {
-    if ((params?.cfg ?? []).len() > 0)
-      openMenu(params.cfg)
-    return
-  }
-  getMenuHandler()?.quit()
+  if (!params.isShow)
+    return quit()
+  if ((params?.cfg ?? []).len() > 0)
+    openMenu(params.cfg)
 })
+eventbus_subscribe("chooseVehicleApply", @(evt) chooseVehicleView.get() == null ? null : apply(evt.index))
+addListenersWithoutEnv({
+  HudEventManagerReset = @(_) g_hud_event_manager.subscribe("LocalPlayerDead", @(_) quit())
+  HudTypeSwitched = @(_) quit()
+})
+isInBattleState.subscribe(@(v) v ? null : quit())

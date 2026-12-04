@@ -635,6 +635,11 @@
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
       }
     },
     "tracks": {
@@ -2724,11 +2729,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "linkedAnimPart": {
             "verNode": "bone_camera_gunner",
@@ -2828,10 +2835,7 @@
         "blk": "gamedata/weapons/groundModels_weapons/7_62mm_FN_MAG60_40_user_machinegun.blk",
         "emitter": "bone_mg_twin",
         "flash": "emtr_mg_flame",
-        "barrelDP": [
-          "gun_barrel_03_dm",
-          "gun_barrel_01_dm"
-        ],
+        "barrelDP": "gun_barrel_02_dm",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
         "speedYaw": 5.5,
@@ -2858,11 +2862,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -4055,11 +4061,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "linkedAnimPart": {
                   "verNode": "bone_camera_gunner",
@@ -4159,10 +4167,7 @@
               "blk": "gamedata/weapons/groundModels_weapons/7_62mm_FN_MAG60_40_user_machinegun.blk",
               "emitter": "bone_mg_twin",
               "flash": "emtr_mg_flame",
-              "barrelDP": [
-                "gun_barrel_03_dm",
-                "gun_barrel_01_dm"
-              ],
+              "barrelDP": "gun_barrel_02_dm",
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
               "speedYaw": 5.5,
@@ -4189,11 +4194,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -4384,6 +4391,7 @@
       "tier": 3,
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               800,

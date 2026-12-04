@@ -7,7 +7,6 @@ from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, isWeaponEnabled,
 from "%scripts/weaponry/modificationInfo.nut" import canBuyMod, canResearchMod, isModUpgradeable, isReqModificationsUnlocked, getModificationByName, isModificationEnabled
 from "%scripts/weaponry/savedWeaponry.nut" import getSavedBullets
 from "%scripts/weaponry/weaponryTypes.nut" import getUpgradeTypeByItem
-from "%scripts/weaponry/weaponryPresets.nut" import EMPTY_PRESET_NAME
 from "%scripts/dagui_natives.nut" import wp_get_modification_cost, get_modification_level, shop_get_module_exp, wp_get_modification_max_count, shop_get_module_research_status
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/shopItemConsts.nut" import *
@@ -75,21 +74,14 @@ function getItemStatusTbl(unit, item, isModeEnabledFn = null) {
     res.showPrice = false
   }
   if (item.type == weaponsItem.weapon) {
-    if (item.name == EMPTY_PRESET_NAME) {
-      res.maxAmount = 1
-      res.amount = 1
-      res.unlocked = true
-    }
-    else {
-      res.maxAmount = getAmmoMaxAmount(unit, item.name, AMMO.WEAPON)
-      res.amount = getAmmoAmount(unit, item.name, AMMO.WEAPON)
-      res.showMaxAmount = res.maxAmount > 1
-      res.amountWarningValue = getAmmoWarningMinimum(AMMO.WEAPON, unit, res.maxAmount)
-      res.canBuyMore = res.amount < res.maxAmount
-      res.equipped = res.amount && getLastWeapon(unit.name) == item.name
-      res.unlocked = isWeaponEnabled(unit, item) || (isOwn && isWeaponUnlocked(unit, item))
-      res.discountType = "weapons"
-    }
+    res.maxAmount = getAmmoMaxAmount(unit, item.name, AMMO.WEAPON)
+    res.amount = getAmmoAmount(unit, item.name, AMMO.WEAPON)
+    res.showMaxAmount = res.maxAmount > 1
+    res.amountWarningValue = getAmmoWarningMinimum(AMMO.WEAPON, unit, res.maxAmount)
+    res.canBuyMore = res.amount < res.maxAmount
+    res.equipped = res.amount && getLastWeapon(unit.name) == item.name
+    res.unlocked = isWeaponEnabled(unit, item) || (isOwn && isWeaponUnlocked(unit, item))
+    res.discountType = "weapons"
   }
   else if (item.type == weaponsItem.primaryWeapon) {
     res.equipped = getLastPrimaryWeapon(unit) == item.name

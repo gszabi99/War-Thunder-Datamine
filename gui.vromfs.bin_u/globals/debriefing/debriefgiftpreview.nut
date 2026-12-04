@@ -1,0 +1,3 @@
+const DEBRIEF_GIFT_PREVIEW_LIMIT = 4
+
+return freeze({ DEBRIEF_GIFT_PREVIEW_LIMIT })

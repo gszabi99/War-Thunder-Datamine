@@ -3,6 +3,7 @@ require math.base
 require PhysVars
 require DngHuman
 require %game.events
+require %appGame.infantry.es.grenade_thrower_common
 require DagorMath
 require GuiOptions
 
@@ -10,17 +11,29 @@ require GuiOptions
 [es(on_appear, before=anim_phys_init_es)]
 def grenade_anim_init(evt : Event;
                       var grenade__throwProgressVarId : int&;
+                      var grenade__cookVarId : int&;
                       var phys_vars : PhysVars)
   grenade__throwProgressVarId = phys_vars |> registerVar("throw_progress", 0.0)
+  grenade__cookVarId = phys_vars |> registerVar("grenade_cook", 0.0)
 
 
 [es(no_order)]
 def grenade_thrower_anim_update(info : ParallelUpdateFrameDelayed;
+                                gun__owner : EntityId;
                                 grenade_thrower__projectileEntity : EntityId;
                                 grenade_thrower__throwProgress : float)
-  query(grenade_thrower__projectileEntity) <| $ [es] (grenade__throwProgressVarId : int; var phys_vars : PhysVars)
+  
+  let isGrenadeThrowerInHands = is_grenade_thrower_in_hands(gun__owner)
+  let throwProgress = isGrenadeThrowerInHands ? grenade_thrower__throwProgress : 0.0
+  query(grenade_thrower__projectileEntity) <| $ [es] (grenade__throwProgressVarId : int;
+                                                      grenade__cookVarId : int;
+                                                      var phys_vars : PhysVars;
+                                                      shell__explTime : float = 0.0)
     if grenade__throwProgressVarId >= 0
-      phys_vars |> setVar(grenade__throwProgressVarId, grenade_thrower__throwProgress)
+      phys_vars |> setVar(grenade__throwProgressVarId, throwProgress)
+    if grenade__cookVarId >= 0
+      let isCooked = isGrenadeThrowerInHands && shell__explTime > 0.0
+      phys_vars |> setVar(grenade__cookVarId, isCooked ? 1.0 : 0.0)
 
 
 [es(tag=gameClient, before=anim_phys_init_es, on_appear)]

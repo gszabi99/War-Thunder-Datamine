@@ -57,7 +57,7 @@ let Order = class (BaseItem) {
   typeParams = null
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     this.isActivateBeforeExpired = blk?.isActivateBeforeExpired ?? true
     this.initMissionOrderParams(blk?.missionOrderParams)
   }
@@ -78,7 +78,7 @@ let Order = class (BaseItem) {
   }
 
   function getMainActionData(isShort = false, params = {}) {
-    let res = base.getMainActionData(isShort, params)
+    let res = BaseItem.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (!this.isInventoryItem || !this.amount)
@@ -99,7 +99,7 @@ let Order = class (BaseItem) {
   getActivateInfo    = @() getOrderActivateInfoText()
 
   function doMainAction(cb, handler, params = null) {
-    let baseResult = base.doMainAction(cb, handler, params)
+    let baseResult = BaseItem.doMainAction.call(this, cb, handler, params)
     if (baseResult || !this.isInventoryItem)
       return true
     if (this.isActive() || !orderCanBeActivated())
@@ -132,7 +132,7 @@ let Order = class (BaseItem) {
     this.awardGoldByDifficulty = this.parseP3byDifficulty(blk?.awardGold)
     this.disabledDifficulties = []
     if (blk != null) {
-      foreach (diffName in blk % "disabledDifficulty") {
+      foreach (diffName in blk.getAllByName("disabledDifficulty")) {
         let difficulty = g_difficulty.getDifficultyByName(diffName)
         if (difficulty != g_difficulty.UNKNOWN)
           this.disabledDifficulties.append(difficulty)

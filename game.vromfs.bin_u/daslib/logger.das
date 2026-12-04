@@ -110,9 +110,7 @@ def private resolve_level(category : string) : int {
     return found ? level : log_min_level
 }
 
-def private should_log(level : int; category : string) : bool {
-    return level >= resolve_level(category)
-}
+def private should_log(level : int; category : string) : bool => level >= resolve_level(category)
 
 def private ensure_dir(path : string) {
     let dir = dir_name(path)
@@ -149,23 +147,28 @@ def private write_record(var w : StringBuilderWriter; ts, lvl, cat, msg : string
     }
 }
 
-def private emit(level : int; category, message : string; fields : JsonValue?) {
-    return if (!should_log(level, category))
+def private emit(level : int; category, message : string; fields : JsonValue?) : bool {
+    if (!should_log(level, category)) return false
     ensure_open()
     let line = build_string() $(var w) {
         write_record(w, iso8601_now(), level_name(level), category, message, fields)
     }
     if (log_file != null) {
-        fwrite(log_file, line)
-        fflush(log_file)
+        var written = false
+        peek_data(line) $(bytes) {
+            written = fwrite(log_file, bytes) == length(bytes)
+        }
+        let flushed = try_fflush(log_file)
+        if (!written || !flushed) return false
         if (log_echo_stderr) {
             fwrite(fstderr(), "[{level_name(level)}] {strip_right(message)}\n")   
         }
-        return
+        return true
     }
     if (log_fallback_to_stderr) {
         fwrite(fstderr(), line)
     }
+    return false
 }
 
 def logger_set_name(name : string) {
@@ -240,6 +243,13 @@ def logger_set_stderr_fallback(enabled : bool) {
 def logger_log(level : int; category, message : string; fields : JsonValue? = null) {
     
     emit(level, category, message, fields)
+}
+
+def logger_try_log(level : int; category, message : string; fields : JsonValue? = null) : bool {
+    
+    
+    
+    return emit(level, category, message, fields)
 }
 
 def logger_trace(category, message : string; fields : JsonValue? = null) {

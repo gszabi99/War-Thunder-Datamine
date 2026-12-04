@@ -123,7 +123,7 @@ let warBondAwardType = {
       return "".concat(this.getUserlogBuyTextBase(blk), priceText)
     }
     getUserlogBuyTextBase = function(blk) {
-      return format("".concat(loc("userlog/buy_resource/", this.userlogResourceTypeText)), this.getNameText(blk))
+      return format(loc($"userlog/buy_resource/{this.userlogResourceTypeText}"), this.getNameText(blk))
     }
   }
 

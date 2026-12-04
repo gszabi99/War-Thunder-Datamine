@@ -40,8 +40,8 @@ let initOptionsSteps = [
 
     initBulletIcons(blk)
 
-    set_bullets_locId_by_caliber(blk?["bullets_locId_by_caliber"] ? (blk["bullets_locId_by_caliber"] % "ending") : [])
-    set_modifications_locId_by_caliber(blk?["modifications_locId_by_caliber"] ? (blk["modifications_locId_by_caliber"] % "ending") : [])
+    set_bullets_locId_by_caliber(blk?["bullets_locId_by_caliber"] ? blk["bullets_locId_by_caliber"].getAllByName("ending") : [])
+    set_modifications_locId_by_caliber(blk?["modifications_locId_by_caliber"] ? blk["modifications_locId_by_caliber"].getAllByName("ending") : [])
 
     if (blk?.unlocks_punctuation_without_space instanceof String)
       setUnlocksPunctuationWithoutSpace(blk.unlocks_punctuation_without_space)
@@ -53,12 +53,12 @@ let initOptionsSteps = [
     let blk = DataBlock()
     blk.load("config/hud.blk")
     if (blk?.crosshair) {
-      let crosshairs = blk.crosshair % "pictureTpsView"
+      let crosshairs = blk.crosshair.getAllByName("pictureTpsView")
       let new_crosshairs = []
       foreach (crosshair in crosshairs)
         new_crosshairs.append(crosshair)
       set_crosshair_icons(new_crosshairs)
-      let colors = blk.crosshair % "crosshairColor"
+      let colors = blk.crosshair.getAllByName("crosshairColor")
       foreach (colorBlk in colors)
         crosshair_colors.append({
           name = colorBlk.name
@@ -66,7 +66,7 @@ let initOptionsSteps = [
         })
     }
     if (blk?.thermovision) {
-      let clrs = blk.thermovision % "color"
+      let clrs = blk.thermovision.getAllByName("color")
       let new_thermovision_colors = []
       foreach (colorBlk in clrs) {
         new_thermovision_colors.append({ menu_rgb = colorBlk.menu_rgb })

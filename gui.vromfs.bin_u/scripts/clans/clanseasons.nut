@@ -100,7 +100,7 @@ function getClanSeasonRegaliaPrizes(regalia) {
   if (!pBlk)
     return prizes
   foreach (prizeType in [ "clanTag", "decal" ]) {
-    let list = pBlk % prizeType
+    let list = pBlk.getAllByName(prizeType)
     if (list.len())
       prizes.append({
         type = prizeType
@@ -281,7 +281,7 @@ function getClanSeasonRewardsList(difficulty) {
     }
   }
 
-  let rewardForRating = blk.reward % "rewardForRating"
+  let rewardForRating = blk.reward.getAllByName("rewardForRating")
   foreach (rewardBlock in rewardForRating) {
     let regalia = getBlkValueByPath(rewardBlock,$"{difficulty.egdLowercaseName}/era5")
     if (!regalia)

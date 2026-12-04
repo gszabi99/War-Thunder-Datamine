@@ -1,9 +1,7 @@
 from "dagor.workcycle" import defer
-import "%scripts/time.nut" as time
 import "%scripts/user/playerContextMenu.nut" as playerContextMenu
 import "%scripts/unit/vehiclesModal.nut" as vehiclesModal
 import "%scripts/clans/clanMembershipAcceptance.nut" as clanMembershipAcceptance
-import "%scripts/rewards/clanRewardsModal.nut" as clanRewardsModal
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
@@ -14,15 +12,12 @@ from "%scripts/clans/clanAverageActivityModal.nut" import clanAverageActivityMod
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%sqstd/platform.nut" import isSony, isXbox
-from "%appGlobals/clientState/platform.nut" import isPlayerFromPS4, isPlayerFromXboxOne
 from "%scripts/social/crossplay.nut" import getSeparateLeaderboardPlatformValue
 from "%scripts/leaderboard/requestLeaderboardData.nut" import convertLeaderboardData
 from "%scripts/options/optionsCtors.nut" import create_option_switchbox
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
-from "%scripts/user/profileStates.nut" import userName, userIdStr
+from "%scripts/user/profileStates.nut" import userName
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/clans/clanBlacklistModal.nut" import openClanBlacklistWnd
 from "%scripts/clans/clanLogModal.nut" import openClanLogWnd
@@ -30,82 +25,44 @@ from "%scripts/clans/clanCandidates.nut" import openClanRequestsWnd
 from "%scripts/clans/modify/editClanModalhandler.nut" import openEditClanWnd
 from "%scripts/clans/modify/upgradeClanModalHandler.nut" import openUpgradeClanWnd
 from "%scripts/globalWorldWarScripts.nut" import isWorldWarEnabled, isWWSeasonActive
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
-from "%scripts/clans/clanTextInfo.nut" import getLeadersCount, getClanRequirementsText, getClanMembersCountText, checkUGCAllowed
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
+from "%scripts/clans/clanTextInfo.nut" import getClanRequirementsText, checkUGCAllowed
 from "%scripts/clans/clanModalHelpers.nut" import openComplainWnd, showClanRewardLog
 from "%scripts/clans/clanRequests.nut" import requestMembership
 from "%scripts/clans/clanInfoTable.nut" import ranked_column_prefix, get_clan_info_table, getFilteredClanData
 from "%scripts/clans/clanSeasons.nut" import getShowInSquadronStatistics
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
-from "%scripts/chat/chatUtils.nut" import filterMessageText
-from "%scripts/clans/clanInfo.nut" import getClanPlaceRewardLogData
 from "%scripts/clans/clanActions.nut" import getMyClanMemberPresence, requestMyClanData
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "string" import format
 from "%sqstd/string.nut" import cutPrefix
-from "blkGetters" import get_warpoints_blk
-from "%globalScripts/chardConsts.nut" import *
-from "%scripts/dagui_natives.nut" import clan_get_role_rank, clan_get_my_clan_tag, gchat_is_connected, ps4_is_ugc_enabled, is_myself_clan_moderator, clan_request_info, clan_request_leave
-  , clan_get_my_role, sync_handler_simulate_signal, clan_get_requested_clan_id, clan_get_role_rights, clan_get_my_clan_name, clan_set_admin_editor_mode, set_char_cb
+from "%scripts/dagui_natives.nut" import clan_get_my_clan_tag, gchat_is_connected, is_myself_clan_moderator, clan_request_info, clan_request_leave
+  , sync_handler_simulate_signal, clan_get_my_clan_name, clan_set_admin_editor_mode, set_char_cb
   , clan_get_researching_unit, clan_get_my_clan_id, clan_get_admin_editor_mode
 from "%scripts/dagui_library.nut" import *
-from "%globalScripts/clanNativeConsts.nut" import *
 from "%scripts/utils_sa.nut" import buildTableRowNoPad
 from "%scripts/clans/clanState.nut" import is_in_clan, myClanInfo
 from "%globalScripts/loc_helpers.nut" import locByVendor
-from "types" import Array
+from "%scripts/clans/clanPageView.nut" import getClanMemberFieldName, getClanInfoView, getWwRequestKey,
+  getClanManagementView, getClanEloView, getClanActivityView, getClanStatsView, getClanMembersView
 
-let { g_clan_type } = require("%scripts/clans/clanType.nut")
 let { g_difficulty } = require("%scripts/difficulty.nut")
 let wwLeaderboardData = require("%scripts/worldWar/operations/model/wwLeaderboardData.nut")
-let lbDataType = require("%scripts/leaderboard/leaderboardDataType.nut")
 let { lbCategoryTypes } = require("%scripts/leaderboard/leaderboardCategoryType.nut")
 let { contactPresence } = require("%scripts/contacts/contactPresence.nut")
 let { leaderboardModel } = require("%scripts/leaderboard/leaderboardHelpers.nut")
 let { wwLeaderboardsList } = require("%scripts/worldWar/handler/wwLeaderboard.nut")
 
-let clan_member_list = [
-  { id = "onlineStatus", lbDataType = lbDataType.TEXT, myClanOnly = true, iconStyle = true, needHeader = false }
-  { id = "nick", lbDataType = lbDataType.NICK, align = "left", textType = "textareaNoTab" }
-  { id = ranked_column_prefix, lbDataType = lbDataType.NUM, loc = "rating", byDifficulty = true
-    tooltip = "#clan/personal/dr_era/desc" }
-  {
-    id = "activity"
-    lbDataType = lbDataType.NUM
-    field = @() hasFeature("ClanVehicles") ? "totalPeriodActivity" : "totalActivity"
-    getCellTooltipText = function(_data) { return loc($"clan/personal/{this.id}/cell/desc") }
-    getTooltipText  = @(depth) loc("clan/personal/activity/desc",
-      { historyDepth = depth })
-  }
-  {
-    id = "role",
-    lbDataType = lbDataType.ROLE,
-    sortId = "roleRank"
-    sortPrepare = function(member) { member[this.sortId] <- clan_get_role_rank(member.role) }
-    getCellTooltipText = function(data) { return this.lbDataType.getPrimaryTooltipText(data?[this.id]) }
-  }
-  { id = "date", lbDataType = lbDataType.DATE }
-]
-
-let clan_data_list = [
-  { id = "air_kills", lbDataType = lbDataType.NUM, field = "akills" }
-  { id = "ground_kills", lbDataType = lbDataType.NUM, field = "gkills" }
-  { id = "deaths", lbDataType = lbDataType.NUM, field = "deaths" }
-  { id = "time_pvp_played", lbDataType = lbDataType.TIME_MIN, field = "ftime" }
-]
-
-let default_clan_member_list = {
-  onlyMyClan = false
-  iconStyle = false
-  byDifficulty = false
-}
-foreach (idx, item in clan_member_list) {
-  foreach (param, value in default_clan_member_list)
-    if (!(param in item))
-      clan_member_list[idx][param] <- value
-
-  if (!("tooltip" in item))
-    item.tooltip <- $"#clan/personal/{item.id}/desc"
+function mkMemberCell(cell, nick) {
+  let res = { text = cell.text, tdalign = cell.align }
+  if (cell.textType != null)
+    res.textType <- cell.textType
+  if (cell.tooltip != null)
+    res.tooltip <- cell.tooltip
+  if (cell.isIcon)
+    res.__update({ id = $"icon_{nick}", needText = false, imageType = "contactStatusImg", image = "",
+      tooltip = cell.tooltip ?? "", width = "0.01@sf" })
+  return res
 }
 
 let clanPageModal = class (BaseGuiHandlerWT) {
@@ -129,6 +86,7 @@ let clanPageModal = class (BaseGuiHandlerWT) {
   isWorldWarMode = false
   curWwCategory = null
   curWwMembers = null
+  wwRequestKey = null
 
   playerByRow      = null
   playerByRowLb    = null
@@ -242,8 +200,6 @@ let clanPageModal = class (BaseGuiHandlerWT) {
     if (!checkObj(obj))
       return
 
-    text = filterMessageText(text, false)
-
     obj.setValue(text)
   }
 
@@ -252,55 +208,35 @@ let clanPageModal = class (BaseGuiHandlerWT) {
       return
 
     this.clanData = getFilteredClanData(this.clanData, this.ugcAllowed)
+    let view = getClanInfoView(this.clanData)
 
     this.isMyClan = clan_get_my_clan_id() == this.clanData.id;
     this.scene.findObject("clan_loading").show(false)
 
     showObjById("clan-icon", true, this.scene)
-    this.fillClanInfoRow("clan-region",
-      this.clanData.region != "" ? $"{loc("clan/clan_region")}{loc("ui/colon")}{this.clanData.region}" : "")
-    this.fillClanInfoRow("clan-about",
-      this.clanData.desc != "" || this.clanData.announcement != ""
-        ? "\n".join([this.clanData.desc, this.clanData.announcement], true)
-        : "")
-    this.fillClanInfoRow("clan-motto",
-      this.clanData.slogan != "" ? $"{loc("clan/clan_slogan")}{loc("ui/colon")}{this.clanData.slogan}" : "")
+    this.fillClanInfoRow("clan-region", view.regionText)
+    this.fillClanInfoRow("clan-about", view.aboutText)
+    this.fillClanInfoRow("clan-motto", view.mottoText)
+    this.fillClanInfoRow("clan-prevChanges", view.lastChangesText)
 
-    this.fillCreatorData()
+    this.scene.findObject("nest_lock_clan_req").clan_locked = view.isLocked ? "yes" : "no"
 
-    this.scene.findObject("nest_lock_clan_req").clan_locked = !clanMembershipAcceptance.getValue(this.clanData) ? "yes" : "no"
-
-        
-    let clanName = $"{this.clanData.tag} {this.clanData.name}"
     let headerTextObj = this.scene.findObject("clan_page_header_text")
     let clanTitleObj = this.scene.findObject("clan-title")
     if (checkObj(headerTextObj)) {
-      let locId = $"clan/clanInfo/{this.clanData.clanType.getTypeName()}"
-      let text = colorize(this.clanData.clanType.color, loc(locId, { clanName = clanName }))
-      headerTextObj.setValue(text)
+      headerTextObj.setValue(view.headerText)
       clanTitleObj.setValue("")
     }
     else
-      clanTitleObj.setValue(colorize(this.clanData.clanType.color, clanName))
+      clanTitleObj.setValue(view.titleText)
 
-    let clanDate = this.clanData.getCreationDateText()
-    let dateText = $"{loc("clan/creationDate")} {colorize("activeTextColor", clanDate)}"
-
-    let membersCountText = getClanMembersCountText(this.clanData)
-    let countText = "".concat(loc("clan/memberListTitle"),
-      loc("ui/parentheses/space", { text = colorize("activeTextColor", membersCountText) }))
-    this.scene.findObject("clan-memberCount-date").setValue(" ".join([countText, dateText], true))
-
-    this.fillClanRequirements()
-
-    local updStatsText = time.buildTimeStr(time.getUtcMidnight(), false, false)
-
-    updStatsText = loc("ui/parentheses/space",
-      { text = format(loc("clan/updateStatsTime"), updStatsText) })
-    this.scene.findObject("update_stats_info_text").setValue(
-      "<b>{0}</b> {1}".subst(colorize("commonTextColor", loc("clan/stats")), updStatsText))
+    this.scene.findObject("clan-memberCount-date").setValue(view.membersText)
+    this.scene.findObject("clan-membershipReq").setValue(view.requirementsText)
+    this.scene.findObject("update_stats_info_text").setValue(view.statsUpdateText)
     this.onceFillModeList(this.scene.findObject("clan_container"), this.getCurDMode(),
-      getShowInSquadronStatistics, this.getAdditionalTabsArray())
+      getShowInSquadronStatistics)
+    if (this.wwRequestKey != null && this.wwRequestKey != getWwRequestKey(this.clanData))
+      this.requestWwMembersList()
     this.fillClanManagment()
 
     showObjById("clan_main_stats", true, this.scene)
@@ -308,35 +244,11 @@ let clanPageModal = class (BaseGuiHandlerWT) {
     this.fillClanMemberList(this.clanData.members)
   }
 
-  function onceFillModeList(scene, mode, statistics, additionalTabsArray) {
+  
+  function onceFillModeList(scene, mode, statistics) {
     if(this.needFillModeListBox)
-      this.fillModeListBox(scene, mode, statistics, additionalTabsArray)
+      this.fillModeListBox(scene, mode, statistics, this.getAdditionalTabsArray())
     this.needFillModeListBox = false
-  }
-
-  function fillCreatorData() {
-    let obj = this.scene.findObject("clan-prevChanges")
-    if (!checkObj(obj))
-      return
-
-    let isVisible = hasFeature("ClanChangedInfoData")
-                      && this.clanData.changedByUid != ""
-                      && this.clanData.changedByNick != ""
-                      && this.clanData.changedTime
-
-    local text = ""
-    if (isVisible) {
-      let color = userIdStr.get() == this.clanData.changedByUid ? "mainPlayerColor" : "activeTextColor"
-      text = "".concat(loc("clan/lastChanges"), loc("ui/colon"),
-      loc("ui/comma").join(
-        [
-          colorize(color, getPlayerName(this.clanData.changedByNick))
-          this.clanData.getInfoChangeDateText()
-        ],
-        true
-      ))
-    }
-    obj.setValue(text)
   }
 
   function fillClanRequirements() {
@@ -352,69 +264,23 @@ let clanPageModal = class (BaseGuiHandlerWT) {
     if (!this.clanData)
       return
 
-    let adminMode = clan_get_admin_editor_mode()
-    let myClanId = clan_get_my_clan_id();
-    local showMembershipsButton = false
-    this.isMyClan = myClanId == this.clanData.id;
-
-    if (!this.isMyClan && myClanId == "-1" && clan_get_requested_clan_id() != this.clanData.id &&
-      clanMembershipAcceptance.getValue(this.clanData))
-        showMembershipsButton = true
-
-    if (this.isMyClan || adminMode)
-      this.myRights = clan_get_role_rights(adminMode ? ECMR_CLANADMIN : clan_get_my_role())
-    else
-      this.myRights = []
-
-    let showBtnLock = clanMembershipAcceptance.canChange(this.clanData)
-    let hasLeaderRight = isInArray("LEADER", this.myRights)
-    let showMembershipsReqEditorButton = (this.isMyClan && isInArray("CHANGE_INFO", this.myRights)) || clan_get_admin_editor_mode()
-    let showClanSeasonRewards = hasFeature("ClanSeasonRewardsLog") && (this.clanData.rewardLog.len() > 0)
-
-    let buttonsList = {
-      btn_showRequests = ((this.isMyClan && (isInArray("MEMBER_ADDING", this.myRights) || isInArray("MEMBER_REJECT", this.myRights))) || adminMode) && this.clanData.candidates.len() > 0
-      btn_leaveClan = this.isMyClan && (!hasLeaderRight || getLeadersCount(this.clanData) > 1)
-      btn_edit_clan_info = ps4_is_ugc_enabled() && ((this.isMyClan && isInArray("CHANGE_INFO", this.myRights)) || adminMode)
-      btn_upgrade_clan = this.clanData.clanType.getNextType() != g_clan_type.UNKNOWN && (adminMode || (this.isMyClan && hasLeaderRight))
-      btn_showBlacklist = ((this.isMyClan && isInArray("MEMBER_BLACKLIST", this.myRights)) || adminMode) && this.clanData.blacklist.len()
-      btn_lock_clan_req = showBtnLock
-      img_lock_clan_req = !showBtnLock && !clanMembershipAcceptance.getValue(this.clanData)
-      btn_complain = !this.isMyClan
-      btn_membership_req = showMembershipsButton
-      btn_log = true
-      btn_season_reward_log = showClanSeasonRewards
-      clan_awards_container = showClanSeasonRewards
-      btn_clan_membership_req_edit = showMembershipsReqEditorButton
-      btn_clanSquads = this.isMyClan
-      btn_clanActivity = hasFeature("ClanVehicles") && this.isMyClan
-      btn_clanVehicles = hasFeature("ClanVehicles") && this.isMyClan
-    }
-    showObjectsByTable(this.scene, buttonsList)
-
-    showObjById("clan_actions", buttonsList.btn_showRequests
-      || buttonsList.btn_clanSquads
-      || buttonsList.btn_log, this.scene)
+    let { isMyClan, myRights, visible, requestsText, medals } = getClanManagementView(this.clanData)
+    this.isMyClan = isMyClan
+    this.myRights = myRights
+    showObjectsByTable(this.scene, visible)
 
     let showRequestsBtn = this.scene.findObject("btn_showRequests")
     if (checkObj(showRequestsBtn)) {
-      showRequestsBtn.setValue($"{loc("clan/btnShowRequests")} ({this.clanData.candidates.len()})")
-      showRequestsBtn.wink = buttonsList.btn_showRequests ? "yes" : "no"
+      showRequestsBtn.setValue(requestsText)
+      showRequestsBtn.wink = visible.btn_showRequests ? "yes" : "no"
     }
 
-    if (showClanSeasonRewards) {
+    if (visible.clan_awards_container) {
       let containerObj = this.scene.findObject("clan_awards_container")
       if (containerObj?.isValid() ?? false) {
-        let medals = getClanPlaceRewardLogData(this.clanData)
-        local markup = ""
-        local rest = min(medals.len(), get_warpoints_blk()?.maxClanBestRewards ?? 6)
-        foreach (m in medals)
-          if (clanRewardsModal.isRewardVisible(m, this.clanData))
-            if (rest-- > 0)
-              markup = "".concat(markup,
-                "layeredIconContainer { size:t='@clanMedalSizeMin,",
-                "@clanMedalSizeMin'; overflow:t='hidden' ",
-                LayersIcon.getIconData(m.iconStyle, null, null, null, m.iconParams, m.iconConfig),
-                "}")
+        let markup = "".join(medals.map(@(m) "".concat("layeredIconContainer { size:t='@clanMedalSizeMin,",
+          "@clanMedalSizeMin'; overflow:t='hidden' ",
+          LayersIcon.getIconData(m.iconStyle, null, null, null, m.iconParams, m.iconConfig), "}")))
         this.guiScene.replaceContentFromText(containerObj, markup, markup.len(), this)
       }
     }
@@ -438,16 +304,11 @@ let clanPageModal = class (BaseGuiHandlerWT) {
   }
 
   function fillClanElo() {
-    let difficulty = g_difficulty.getDifficultyByDiffCode(this.curMode)
+    let { image, text } = getClanEloView(this.clanData.astat, this.curMode)
     let lbImageObj = this.scene.findObject("clan_elo_icon")
     if (checkObj(lbImageObj))
-      lbImageObj["background-image"] = difficulty.clanRatingImage
-
-    let eloTextObj = this.scene.findObject("clan_elo_value")
-    if (checkObj(eloTextObj)) {
-      let clanElo = this.clanData.astat?[$"{ranked_column_prefix}{difficulty.clanDataEnding}"] ?? 0
-      eloTextObj.setValue(clanElo.tostring())
-    }
+      lbImageObj["background-image"] = image
+    this.fillClanInfoRow("clan_elo_value", text)
   }
 
   function fillClanActivity() {
@@ -456,9 +317,9 @@ let clanPageModal = class (BaseGuiHandlerWT) {
     if (!checkObj(activityTextObj) || !checkObj(activityIconObj))
       return
 
-    let clanActivity = this.clanData.astat?.clan_activity_by_periods ?? this.clanData.astat?.activity ?? 0
-    activityTextObj.setValue(clanActivity.tostring())
-    activityIconObj["background-image"] = "#ui/gameuiskin#lb_activity.svg"
+    let { image, text } = getClanActivityView(this.clanData.astat)
+    activityTextObj.setValue(text)
+    activityIconObj["background-image"] = image
     activityTextObj.show(true)
     activityIconObj.show(true)
   }
@@ -590,14 +451,12 @@ let clanPageModal = class (BaseGuiHandlerWT) {
       set_char_cb(this, this.slotOpCb)
       this.showTaskProgressBox()
       sync_handler_simulate_signal("clan_info_reload")
-      this.afterSlotOp = defer(function() {
-          updateGamercards()
-          if (this == null)
-              return
-
+      this.afterSlotOp = function() {
+        updateGamercards()
+        if (this.isValid())
           this.msgBox("left_clan", loc("clan/leftClan"),
             [["ok", function() { if (this.isValid()) this.afterClanLeave() } ]], "ok")
-        }.bindenv(this))
+      }
     }
   }
 
@@ -607,49 +466,15 @@ let clanPageModal = class (BaseGuiHandlerWT) {
 
   function fillClanStats(data) {
     let clanTableObj = this.scene.findObject("clan_stats_table");
-    local rowIdx = 0
-    local rowBlock = ""
-    let rowHeader = [{ width = "0.25pw" }]
-    
-    foreach (item in clan_data_list) {
-      rowHeader.append({
-                       image = $"#ui/gameuiskin#lb_{item.id}.svg"
-                       imageRawParams = "input-transparent:t='yes';"
-                       tooltip = $"#multiplayer/{item.id}"
-                       tdalign = "center"
-                       active = false
-                    })
-    }
-    rowBlock = "".concat(rowBlock, buildTableRowNoPad($"row_{rowIdx}", rowHeader, null,
-      "class:t='smallIconsStyle'; background-color:t='@separatorBlockColor'"))
-    rowIdx++
-
-    
-    foreach (diff in g_difficulty.types) {
-      if (!diff.isAvailable() || !getShowInSquadronStatistics(diff))
-        continue
-
-      let rowParams = []
-      rowParams.append({
-                         text = diff.getLocName(),
-                         active = false,
-                         tdalign = "left"
-                      })
-
-      foreach (item in clan_data_list) {
-        let dataId = $"{item.field}{diff.clanDataEnding}"
-        let value = dataId in data ? data[dataId] : "0"
-        let textCell = item.lbDataType.getShortTextByValue(value)
-
-        rowParams.append({
-                          text = textCell,
-                          active = false,
-                          tdalign = "center"
-                        })
-      }
-      rowBlock = "".concat(rowBlock, buildTableRowNoPad($"row_{rowIdx}", rowParams, null, ""))
-      rowIdx++
-    }
+    let { header, rows } = getClanStatsView(data)
+    let rowHeader = [{ width = "0.25pw" }].extend(header.map(@(h) { image = h.image,
+      imageRawParams = "input-transparent:t='yes';", tooltip = h.tooltip, tdalign = "center", active = false }))
+    let markup = [buildTableRowNoPad("row_0", rowHeader, null,
+      "class:t='smallIconsStyle'; background-color:t='@separatorBlockColor'")]
+    foreach (idx, row in rows)
+      markup.append(buildTableRowNoPad($"row_{idx + 1}", [{ text = row.name, active = false, tdalign = "left" }]
+        .extend(row.cells.map(@(text) { text, active = false, tdalign = "center" })), null, ""))
+    let rowBlock = "".join(markup)
     this.guiScene.replaceContentFromText(clanTableObj, rowBlock, rowBlock.len(), this)
   }
 
@@ -682,169 +507,33 @@ let clanPageModal = class (BaseGuiHandlerWT) {
   }
 
   function fillClanMemberList(membersData) {
-    this.sortMembers(membersData)
-
-    let headerRow = [{ text = "#clan/number", width = "0.1@sf" }]
-    foreach (column in clan_member_list) {
-      if (!this.needShowColumn(column))
-        continue
-
-      let rowData = {
-        id       = column.id,
-        text     = (column?.needHeader ?? true) ? $"#clan/{column?.loc ?? column.id}" : "",
-        tdalign  = column?.align ?? "center",
-        callback = "onStatsCategory",
-        active   = this.isSortByColumn(column.id)
-        tooltip  = column?.getTooltipText(this.clanData?.historyDepth.tostring()) ?? column.tooltip
-      }
+    let { header, rows } = getClanMembersView(membersData, { isMyClan = this.isMyClan, diffCode = this.curMode,
+      sortBy = this.statsSortBy, isSortReverse = this.statsSortReverse, historyDepth = this.clanData?.historyDepth })
+    let headerRow = [{ text = "#clan/number", width = "0.1@sf" }].extend(header.map(function(h) {
+      let cell = { id = h.id, text = h.text, tdalign = h.align, callback = "onStatsCategory", active = h.active,
+        tooltip = h.tooltip }
       
-      
-      
-      if (column?.iconStyle ?? false)
-        rowData.width <- "0.01@sf"
-      headerRow.append(rowData)
-    }
+      if (h.isIcon)
+        cell.width <- "0.01@sf"
+      return cell
+    }))
 
-    this.playerByRow = []
+    this.playerByRow = rows.map(@(row) row.nick)
     this.curPlayer = null
-    local markup = []
-    let isConsoleOnlyPlayers = getSeparateLeaderboardPlatformValue()
-    let consoleConst = isSony
-      ? [TP_PS4, TP_PS5]
-      : isXbox
-        ? [TP_XBOXONE, TP_XBOX_SCARLETT]
-        : [TP_UNKNOWN]
-
-    foreach (member in membersData) {
-      if (isConsoleOnlyPlayers) {
-        if (member?.platform != null) {
-          if (!isInArray(member.platform, consoleConst))
-            continue
-        }
-        else {
-          if ((isSony && !isPlayerFromPS4(member.nick))
-            || (isXbox && !isPlayerFromXboxOne(member.nick)))
-            continue
-        }
-      }
-
-      let rowIdx = this.playerByRow.len()
-      let rowData = [{ text = (rowIdx + 1).tostring() }]
-      let isMe = member.nick == userName.get()
-      foreach (column in clan_member_list) {
-        if (!this.needShowColumn(column))
-          continue
-        rowData.append(this.getClanMembersCell(member, column))
-      }
-
-      markup.append(buildTableRowNoPad($"row_{rowIdx}", rowData, rowIdx % 2 != 0, isMe ? "mainPlayer:t='yes';" : ""))
-      this.playerByRow.append(member.nick)
-    }
-
-    markup.insert(0, buildTableRowNoPad("row_header", headerRow, null, "isShortLeaderBoardHeader:t='yes'"))
-    markup = "".join(markup)
+    let markup = [buildTableRowNoPad("row_header", headerRow, null, "isShortLeaderBoardHeader:t='yes'")]
+    foreach (idx, row in rows)
+      markup.append(buildTableRowNoPad($"row_{idx}",
+        [{ text = row.posText }].extend(row.cells.map(@(cell) mkMemberCell(cell, row.nick))),
+        idx % 2 != 0, row.isMainPlayer ? "mainPlayer:t='yes';" : ""))
+    let data = "".join(markup)
 
     this.guiScene.setUpdatesEnabled(false, false)
     let tblObj = this.scene.findObject("clan_members_list")
-    this.guiScene.replaceContentFromText(tblObj, markup, markup.len(), this)
+    this.guiScene.replaceContentFromText(tblObj, data, data.len(), this)
     this.guiScene.setUpdatesEnabled(true, true)
 
     this.onSelectUser()
     this.updateMembersStatus()
-  }
-
-  function needShowColumn(column) {
-    if ((column?.myClanOnly ?? false) && !this.isMyClan)
-      return false
-
-    return true
-  }
-
-  function getFieldNameByColumn(columnId) {
-    local fieldName = columnId
-    if (columnId == ranked_column_prefix)
-      fieldName = $"{ranked_column_prefix}{g_difficulty.getDifficultyByDiffCode(this.curMode).clanDataEnding}"
-    else {
-      let category = u.search(clan_member_list,  function(category) { return category.id == columnId })
-      let field = category?.field ?? columnId
-      fieldName = u.isFunction(field) ? field() : field
-    }
-    return fieldName
-  }
-
-  function isSortByColumn(columnId) {
-    return this.getFieldNameByColumn(columnId) == this.statsSortBy
-  }
-
-  function getClanMembersCell(member, column) {
-    let id = this.getFieldId(column)
-    let res = {
-      text = column.lbDataType.getShortTextByValue(member[id])
-      tdalign = column?.align ?? "center"
-    }
-
-    if ("textType" in column)
-      res.textType <- column.textType
-    if ("getCellTooltipText" in column)
-      res.tooltip <- column.getCellTooltipText(member)
-
-    if (column?.iconStyle ?? false) {
-      res.id       <- $"icon_{member.nick}"
-      res.needText <- false
-      res.imageType <- "contactStatusImg"
-      res.image    <- ""
-      if (!("tooltip" in res))
-        res.tooltip <- ""
-      res.width    <- "0.01@sf"
-    }
-
-    return res
-  }
-
-  function getFieldId(column) {
-    if (!("field" in column) && !column.byDifficulty)
-      return column.id
-
-    let field = column?.field ?? column.id
-    local fieldId = u.isFunction(field) ? field() : field
-    if (column.byDifficulty)
-      fieldId = $"{fieldId}{g_difficulty.getDifficultyByDiffCode(this.curMode).clanDataEnding}"
-    return fieldId
-  }
-
-  function sortMembers(members) {
-    if (!(members instanceof Array))
-      return
-
-    let columnData = this.getColumnDataById(this.statsSortBy)
-    let sortId = columnData?.sortId ?? this.statsSortBy
-    if ("sortPrepare" in columnData)
-      foreach (m in members)
-        columnData.sortPrepare(m)
-
-    let isReversSort = this.statsSortReverse
-    members.sort(function(left, right) {
-      local res = 0
-      if (sortId != "" && sortId != "nick") {
-        local leftSort = left[sortId]
-        local rightSort = right[sortId]
-        if (sortId == "onlineStatus") {
-          leftSort = leftSort.sortOrder
-          rightSort = rightSort.sortOrder
-        }
-        res = rightSort <=> leftSort
-      }
-
-      if (!res) {
-        let nickLeft  = left.nick.tolower()
-        let nickRight = right.nick.tolower()
-        if (nickLeft < nickRight)
-          res = 1
-        else if (nickLeft > nickRight)
-          res = -1
-      }
-      return isReversSort ? -res : res
-    })
   }
 
   function onEventClanRoomMembersChanged(params = {}) {
@@ -904,22 +593,17 @@ let clanPageModal = class (BaseGuiHandlerWT) {
     imgObj["tooltip"] = loc(presence.getTooltip())
   }
 
-  function getColumnDataById(id) {
-    return u.search(clan_member_list,  function(c) { return c.id == id })
-  }
-
   function onStatsCategory(obj) {
     if (!obj)
       return
     let value = obj.id
-    let sortBy = this.getFieldNameByColumn(value)
+    let sortBy = getClanMemberFieldName(value, this.curMode)
 
     if (this.statsSortBy == sortBy)
       this.statsSortReverse = !this.statsSortReverse
     else {
       this.statsSortBy = sortBy
-      local columnData = this.getColumnDataById(value)
-      this.statsSortReverse = columnData?.inverse ?? false
+      this.statsSortReverse = false
     }
     defer(function() {
       if (this == null)
@@ -1061,7 +745,7 @@ let clanPageModal = class (BaseGuiHandlerWT) {
   function goBack() {
     if (clan_get_admin_editor_mode())
       clan_set_admin_editor_mode(false)
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onUserOption() {
@@ -1127,7 +811,11 @@ let clanPageModal = class (BaseGuiHandlerWT) {
   }
 
   function requestWwMembersList() {
+    this.wwRequestKey = getWwRequestKey(this.clanData)
     let cb = Callback(function(membersData) {
+        
+        if (membersData?.error != null)
+          this.wwRequestKey = ""
         this.updateCurWwMembers(membersData)
         this.updateWwMembersList()
       }, this)

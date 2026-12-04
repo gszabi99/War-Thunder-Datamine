@@ -30,7 +30,7 @@ def dm_parts_es(evt : Event;
       dotMult = get_float(*part, "dotMult") ?? 0.0f
       armor = get_float(*part, "armor") ?? armor
       type_str = get_string(*part, "type", "")
-      var collNodeId =  (*part)["collNodeId"] ?as int
+      let collNodeId =  (*part)["collNodeId"] ?as int
       assert(collNodeId == null || *collNodeId == nodeId)
       set(*part, "collNodeId", nodeId)
       bulletTransparent = get_bool(*part, "bulletTransparent") ?? false

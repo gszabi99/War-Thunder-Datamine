@@ -10,14 +10,31 @@
   "forceFastPhysForAI": true,
   "useDestrPhysObj": true,
   "destrPhysObjReplacesUnit": true,
+  "decorCutProps": "structure",
   "substRI": false,
   "damageCollisionMultiplier": 0.1,
   "explosionImpulse": 100.0,
   "explosionFx": "dust_building_ferris_wheel",
-  "timeForBodiesDestr": 600.0,
-  "timeToKinematicDestr": 12.0,
-  "timeToLiveDestr": 600.0,
   "timeToFire": 4.0,
+  "destrObjProps": {
+    "isPersistent": true,
+    "timeToLive": -1.0,
+    "playerCollisionTime": -1.0
+  },
+  "animParamsBySyncTime": {
+    "param": [
+      {
+        "name": "prop_rotate_01",
+        "rate": 4.8,
+        "mod": 360.0
+      },
+      {
+        "name": "cabin_rotate_01",
+        "rate": 4.8,
+        "mod": 360.0
+      }
+    ]
+  },
   "DamageParts": {
     "formatVersion": 2,
     "steel": {

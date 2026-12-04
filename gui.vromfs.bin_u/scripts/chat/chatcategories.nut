@@ -3,8 +3,7 @@ import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/wndLib/multiSelectMenu.nut" import MultiSelectMenu
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/wndLib/multiSelectMenu.nut" import openMultiSelectMenu
 from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, broadcastEvent
 from "%sqstd/datablock.nut" import convertBlk
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
@@ -81,7 +80,7 @@ g_chat_categories.saveSearchCategories <- function saveSearchCategories() {
   if (!this.isSearchAnyCategory()) {
     blk = DataBlock()
     foreach (catName in searchChatCategories)
-      blk[catName] <- true
+      blk.addParam(catName, true)
   }
   saveLocalAccountSettings(SEARCH_CATEGORIES_SAVE_ID, blk)
 }
@@ -96,6 +95,11 @@ g_chat_categories.isSearchAnyCategory <- function isSearchAnyCategory() {
 
 g_chat_categories.getCategoryNameText <- function getCategoryNameText(categoryName) {
   return loc($"chat/category/{categoryName}")
+}
+
+g_chat_categories.getSearchCategoriesText <- function getSearchCategoriesText() {
+  return this.isSearchAnyCategory() ? loc("chat/allCategories")
+    : ", ".join(searchChatCategories.map(@(cName) g_chat_categories.getCategoryNameText(cName)), true)
 }
 
 g_chat_categories.fillCategoriesListObj <- function fillCategoriesListObj(listObj, selCategoryName, handler) {
@@ -148,7 +152,7 @@ g_chat_categories.openChooseCategoriesMenu <- function openChooseCategoriesMenu(
       selected = isInArray(cat.id, curCategories)
     })
 
-  loadHandler(MultiSelectMenu, {
+  openMultiSelectMenu({
     list = optionsList
     onFinalApplyCb = function(values) { g_chat_categories._setSearchCategories(values) }
     align = align

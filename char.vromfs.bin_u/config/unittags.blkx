@@ -735,7 +735,9 @@
       "mediterranean": true,
       "western_front": true,
       "eastern_front": true,
-      "air": true
+      "not_in_dynamic_campaign": true,
+      "air": true,
+      "hideBrForVehicle": true
     },
     "Shop": {
       "maxAltitude": 6000.0,
@@ -806,7 +808,9 @@
       "country_france": true,
       "type_fighter": true,
       "western_front": true,
-      "air": true
+      "not_in_dynamic_campaign": true,
+      "air": true,
+      "hideBrForVehicle": true
     },
     "Shop": {
       "maxAltitude": 6800.0,
@@ -840,7 +844,9 @@
       "country_france": true,
       "type_fighter": true,
       "western_front": true,
-      "air": true
+      "not_in_dynamic_campaign": true,
+      "air": true,
+      "hideBrForVehicle": true
     },
     "Shop": {
       "maxAltitude": 6800.0,
@@ -4707,6 +4713,81 @@
       "rollRate": 105.0
     }
   },
+  "f_4f_kws_lv_wtd61": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_germany_modern",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "mtu_aero_engines",
+        "model": "j79_mtu_17a",
+        "mass": 1724.0
+      },
+      "engine2_dm": {
+        "manufacturer": "mtu_aero_engines",
+        "model": "j79_mtu_17a",
+        "mass": 1724.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank7_dm": {
+          "protected": true
+        },
+        "tank8_dm": {
+          "protected": true
+        },
+        "tank9_dm": {
+          "protected": false
+        }
+      }
+    },
+    "tags": {
+      "axis": true,
+      "country_germany": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "berlin": true,
+      "western_front": true,
+      "air": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 594.44,
+      "turnTime": 26.0,
+      "airfieldLen": 850.0,
+      "climbTime": 145.0,
+      "maxSpeedAlt": 12192.0,
+      "climbAlt": 9144.0,
+      "climbSpeed": 192.0,
+      "wingLoading": 303.0,
+      "thrustToWeightRatio": 0.83,
+      "rollRate": 105.0
+    }
+  },
   "f_14a_early": {
     "type": "aircraft",
     "hangar_place": "aircraft",
@@ -8221,6 +8302,79 @@
       "air": true
     }
   },
+  "f_16bm_indonesia": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_indonesia",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f100_pw_220",
+        "mass": 1470.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": false
+        },
+        "tank9_dm": {
+          "protected": false
+        },
+        "tank10_dm": {
+          "protected": false
+        }
+      }
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 596.0,
+      "turnTime": 19.8,
+      "airfieldLen": 850.0,
+      "climbTime": 66.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 295.0,
+      "wingLoading": 303.0,
+      "thrustToWeightRatio": 0.82,
+      "rollRate": 220.0
+    },
+    "tags": {
+      "ally": true,
+      "country_indonesia": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true
+    }
+  },
   "f_16d_block_40_barak_2": {
     "type": "aircraft",
     "hangar_place": "aircraft",
@@ -9611,6 +9765,662 @@
       "climbSpeed": 295.0,
       "wingLoading": 303.0,
       "thrustToWeightRatio": 0.82,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_usa_modern",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "country_usa": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_germany": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_germany_modern",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_germany": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_raaf": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_australia",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_australia": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_japan": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_japan",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_japan": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_italy": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_italy",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_italy": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_finland": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_finland",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_finland": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35i_adir": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_israel",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_israel": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
+      "rollRate": 220.0
+    }
+  },
+  "f_35a_netherlands": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_netherlands",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "f135_pw_100",
+        "mass": 2910.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank9_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank10_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank11_dm": {
+          "protected": true
+        },
+        "tank12_dm": {
+          "protected": true
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "pacific": true,
+      "air": true,
+      "country_netherlands": true
+    },
+    "Shop": {
+      "maxAltitude": 15240.0,
+      "maxSpeed": 503.0,
+      "turnTime": 25.0,
+      "airfieldLen": 850.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 10973.0,
+      "climbAlt": 10668.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 450.0,
+      "thrustToWeightRatio": 0.89,
       "rollRate": 220.0
     }
   },
@@ -14933,12 +15743,12 @@
     "info": {
       "engine1_dm": {
         "manufacturer": "general_electric",
-        "model": "T700-GE-701",
+        "model": "t700_ihi_701c",
         "mass": 198.0
       },
       "engine2_dm": {
         "manufacturer": "general_electric",
-        "model": "T700-GE-701",
+        "model": "t700_ihi_701c",
         "mass": 198.0
       },
       "tanks_params": {
@@ -25856,7 +26666,7 @@
       "engine1_dm": {
         "manufacturer": "p&w",
         "model": "r2800-73",
-        "mass": 1082.0
+        "mass": 1050.0
       },
       "tanks_params": {
         "protected": true
@@ -25881,17 +26691,17 @@
       }
     },
     "Shop": {
-      "maxAltitude": 10720.0,
-      "maxSpeed": 204.2168,
-      "turnTime": 28.0,
-      "airfieldLen": 480.0,
-      "climbTime": 88.0,
-      "maxSpeedAlt": 7315.0,
-      "climbAlt": 1000.0,
-      "climbSpeed": 11.3,
-      "wingLoading": 175.0,
-      "powerToWeightRatio": 0.31,
-      "rollRate": 127.0
+      "maxAltitude": 12940.0,
+      "maxSpeed": 208.24,
+      "turnTime": 25.0,
+      "airfieldLen": 700.0,
+      "climbTime": 623.0,
+      "maxSpeedAlt": 9754.0,
+      "climbAlt": 6096.0,
+      "climbSpeed": 9.79,
+      "wingLoading": 254.0,
+      "powerToWeightRatio": 0.35,
+      "rollRate": 100.0
     }
   },
   "p-47d_22_re": {
@@ -25959,12 +26769,12 @@
       "maxSpeed": 193.104,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 462.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.0,
-      "wingLoading": 232.0,
-      "powerToWeightRatio": 0.35,
+      "climbSpeed": 13.19,
+      "wingLoading": 219.0,
+      "powerToWeightRatio": 0.37,
       "rollRate": 109.0
     }
   },
@@ -26011,12 +26821,12 @@
       "maxSpeed": 193.104,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 462.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.0,
-      "wingLoading": 232.0,
-      "powerToWeightRatio": 0.35,
+      "climbSpeed": 13.19,
+      "wingLoading": 219.0,
+      "powerToWeightRatio": 0.37,
       "rollRate": 109.0
     }
   },
@@ -26057,10 +26867,10 @@
       "maxSpeed": 198.468,
       "turnTime": 23.0,
       "airfieldLen": 700.0,
-      "climbTime": 433.0,
+      "climbTime": 391.0,
       "maxSpeedAlt": 7071.36,
       "climbAlt": 6096.0,
-      "climbSpeed": 14.07,
+      "climbSpeed": 15.59,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -26128,15 +26938,15 @@
     },
     "Shop": {
       "maxAltitude": 12200.0,
-      "maxSpeed": 187.74,
+      "maxSpeed": 193.104,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 528.0,
-      "maxSpeedAlt": 7924.8,
+      "climbTime": 462.0,
+      "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 11.5,
-      "wingLoading": 220.0,
-      "powerToWeightRatio": 0.375,
+      "climbSpeed": 13.19,
+      "wingLoading": 219.0,
+      "powerToWeightRatio": 0.37,
       "rollRate": 109.0
     }
   },
@@ -26204,10 +27014,10 @@
       "maxSpeed": 194.46,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 499.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.6,
+      "climbSpeed": 12.21,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -36486,12 +37296,12 @@
       "maxSpeed": 192.21,
       "turnTime": 25.0,
       "airfieldLen": 400.0,
-      "climbTime": 571.0,
+      "climbTime": 478.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 9.7,
-      "wingLoading": 232.0,
-      "powerToWeightRatio": 0.35,
+      "climbSpeed": 12.76,
+      "wingLoading": 219.0,
+      "powerToWeightRatio": 0.37,
       "rollRate": 109.0
     }
   },
@@ -36561,10 +37371,10 @@
       "maxSpeed": 194.46,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 499.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.6,
+      "climbSpeed": 12.21,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -42047,17 +42857,17 @@
       }
     },
     "Shop": {
-      "maxAltitude": 9700.0,
-      "maxSpeed": 157.344,
+      "maxAltitude": 11000.0,
+      "maxSpeed": 159.167,
       "turnTime": 19.0,
-      "airfieldLen": 342.9,
-      "climbTime": 335.0,
-      "maxSpeedAlt": 7600.0,
+      "airfieldLen": 320.0,
+      "climbTime": 366.0,
+      "maxSpeedAlt": 6096.0,
       "climbAlt": 4572.0,
-      "climbSpeed": 13.65,
-      "wingLoading": 165.0,
-      "powerToWeightRatio": 0.37,
-      "rollRate": 72.0
+      "climbSpeed": 12.48,
+      "wingLoading": 162.0,
+      "powerToWeightRatio": 0.36,
+      "rollRate": 88.0
     }
   },
   "me_210a_1": {
@@ -51779,6 +52589,80 @@
       "rollRate": 109.0
     }
   },
+  "p_35a": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "p&w",
+        "model": "r1830-45",
+        "mass": 658.0
+      },
+      "tanks_params": {
+        "protected": true
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "country_usa": true,
+      "western_front": true,
+      "pacific": true,
+      "air": true
+    },
+    "years_active": {
+      "year1939": {
+        "guadalcanal": 1.0,
+        "guam": 1.0,
+        "honolulu": 1.0,
+        "iwo_jima": 1.0,
+        "midway": 1.0,
+        "peleliu": 1.0,
+        "saipan": 1.0,
+        "wake_island": 1.0,
+        "bulge": 1.0,
+        "ruhr": 1.0
+      },
+      "year1940": {
+        "guadalcanal": 0.7,
+        "guam": 0.7,
+        "honolulu": 0.7,
+        "iwo_jima": 0.7,
+        "midway": 0.7,
+        "peleliu": 0.7,
+        "saipan": 0.7,
+        "wake_island": 0.7,
+        "bulge": 0.7,
+        "ruhr": 0.7
+      },
+      "year1941": {
+        "guadalcanal": 0.3,
+        "guam": 0.3,
+        "honolulu": 0.3,
+        "iwo_jima": 0.3,
+        "midway": 0.3,
+        "peleliu": 0.3,
+        "saipan": 0.3,
+        "wake_island": 0.3,
+        "bulge": 0.3,
+        "ruhr": 0.3
+      }
+    },
+    "Shop": {
+      "maxAltitude": 9200.0,
+      "maxSpeed": 138.58,
+      "turnTime": 18.0,
+      "airfieldLen": 300.0,
+      "climbTime": 90.0,
+      "maxSpeedAlt": 3658.0,
+      "climbAlt": 1000.0,
+      "climbSpeed": 11.2,
+      "wingLoading": 135.8,
+      "powerToWeightRatio": 0.172,
+      "rollRate": 86.0
+    }
+  },
   "p-36a": {
     "type": "aircraft",
     "hangar_place": "aircraft",
@@ -52318,10 +53202,10 @@
       "maxSpeed": 198.468,
       "turnTime": 23.0,
       "airfieldLen": 700.0,
-      "climbTime": 433.0,
+      "climbTime": 391.0,
       "maxSpeedAlt": 7071.36,
       "climbAlt": 6096.0,
-      "climbSpeed": 14.07,
+      "climbSpeed": 15.59,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -64130,10 +65014,10 @@
       "maxSpeed": 194.46,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 502.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.6,
+      "climbSpeed": 12.14,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -68216,8 +69100,8 @@
     "info": {
       "engine1_dm": {
         "manufacturer": "p&w",
-        "model": "r2800-57c",
-        "mass": 1060.0
+        "model": "r2800-73",
+        "mass": 1050.0
       },
       "tanks_params": {
         "protected": true
@@ -68270,16 +69154,16 @@
       }
     },
     "Shop": {
-      "maxAltitude": 13500.0,
-      "maxSpeed": 208.32,
-      "turnTime": 30.0,
+      "maxAltitude": 12940.0,
+      "maxSpeed": 208.24,
+      "turnTime": 25.0,
       "airfieldLen": 700.0,
-      "climbTime": 730.0,
-      "maxSpeedAlt": 9144.0,
-      "climbAlt": 1524.0,
-      "climbSpeed": 14.0,
-      "wingLoading": 260.0,
-      "powerToWeightRatio": 0.358,
+      "climbTime": 623.0,
+      "maxSpeedAlt": 9754.0,
+      "climbAlt": 6096.0,
+      "climbSpeed": 9.79,
+      "wingLoading": 254.0,
+      "powerToWeightRatio": 0.35,
       "rollRate": 100.0
     }
   },
@@ -68344,15 +69228,15 @@
     },
     "Shop": {
       "maxAltitude": 12200.0,
-      "maxSpeed": 211.0,
-      "turnTime": 24.0,
+      "maxSpeed": 210.24,
+      "turnTime": 21.0,
       "airfieldLen": 500.0,
-      "climbTime": 342.0,
+      "climbTime": 388.0,
       "maxSpeedAlt": 9144.0,
-      "climbAlt": 4572.0,
-      "climbSpeed": 15.9078,
-      "wingLoading": 229.0,
-      "powerToWeightRatio": 0.44,
+      "climbAlt": 6096.0,
+      "climbSpeed": 15.73,
+      "wingLoading": 217.0,
+      "powerToWeightRatio": 0.46,
       "rollRate": 109.0
     }
   },
@@ -68417,15 +69301,15 @@
     },
     "Shop": {
       "maxAltitude": 12200.0,
-      "maxSpeed": 211.0,
-      "turnTime": 24.0,
+      "maxSpeed": 210.24,
+      "turnTime": 21.0,
       "airfieldLen": 500.0,
-      "climbTime": 342.0,
+      "climbTime": 388.0,
       "maxSpeedAlt": 9144.0,
-      "climbAlt": 4572.0,
-      "climbSpeed": 15.9078,
-      "wingLoading": 229.0,
-      "powerToWeightRatio": 0.44,
+      "climbAlt": 6096.0,
+      "climbSpeed": 15.73,
+      "wingLoading": 217.0,
+      "powerToWeightRatio": 0.46,
       "rollRate": 109.0
     }
   },
@@ -70993,13 +71877,13 @@
     },
     "Shop": {
       "maxAltitude": 9200.0,
-      "maxSpeed": 130.5556,
+      "maxSpeed": 138.58,
       "turnTime": 18.0,
       "airfieldLen": 300.0,
       "climbTime": 90.0,
-      "maxSpeedAlt": 3700.0,
+      "maxSpeedAlt": 3658.0,
       "climbAlt": 1000.0,
-      "climbSpeed": 9.8,
+      "climbSpeed": 11.2,
       "wingLoading": 135.8,
       "powerToWeightRatio": 0.172,
       "rollRate": 86.0
@@ -76965,6 +77849,79 @@
       "rollRate": 110.0
     }
   },
+  "su_22m4_iriaf": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "releaseDate": "2026-12-18 00:00:00",
+    "operatorCountry": "country_iran",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "saturn",
+        "model": "al_21f_3",
+        "mass": 1800.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "filling_polyurethane": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": false
+        },
+        "tank8_dm": {
+          "protected": false
+        },
+        "tank9_dm": {
+          "protected": false
+        },
+        "tank10_dm": {
+          "protected": false
+        }
+      }
+    },
+    "tags": {
+      "type_assault": true,
+      "type_strike_aircraft": true,
+      "eastern_front": true,
+      "air": true,
+      "airfield_take_off_air_rb": true,
+      "ally": true,
+      "country_ussr": true
+    },
+    "Shop": {
+      "maxAltitude": 19500.0,
+      "maxSpeed": 570.0,
+      "turnTime": 27.0,
+      "airfieldLen": 850.0,
+      "climbTime": 90.0,
+      "maxSpeedAlt": 11000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 190.0,
+      "wingLoading": 438.0,
+      "thrustToWeightRatio": 0.68,
+      "rollRate": 110.0
+    }
+  },
   "su_22m4_de_wtd61": {
     "type": "aircraft",
     "hangar_place": "aircraft",
@@ -78684,11 +79641,182 @@
       "rollRate": 160.0
     }
   },
+  "mig_29k_india": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "testFlightShip": "ussr_aircraftcarrier_admiral_kuznetsov",
+    "releaseDate": "2026-12-15 00:00:00",
+    "operatorCountry": "country_india",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "klimov",
+        "model": "rd-33mk",
+        "mass": 1055.0
+      },
+      "engine2_dm": {
+        "manufacturer": "klimov",
+        "model": "rd-33mk",
+        "mass": 1055.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": false
+        },
+        "tank9_dm": {
+          "protected": false
+        },
+        "tank10_dm": {
+          "protected": false
+        },
+        "tank11_dm": {
+          "protected": false
+        },
+        "tank12_dm": {
+          "protected": false
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "air": true,
+      "type_naval_aircraft": true,
+      "carrier_take_off": true,
+      "country_britain": true,
+      "pacific": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 638.0,
+      "turnTime": 22.5,
+      "airfieldLen": 750.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 335.0,
+      "wingLoading": 410.0,
+      "thrustToWeightRatio": 0.99,
+      "rollRate": 160.0
+    }
+  },
   "mig_35": {
     "type": "aircraft",
     "hangar_place": "aircraft",
     "operatorCountry": "country_russia",
     "releaseDate": "2026-09-16 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "klimov",
+        "model": "rd-33mk",
+        "mass": 1055.0
+      },
+      "engine2_dm": {
+        "manufacturer": "klimov",
+        "model": "rd-33mk",
+        "mass": 1055.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank2_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank3_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank4_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank5_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank6_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank7_dm": {
+          "protected": true,
+          "protected_boost": true
+        },
+        "tank8_dm": {
+          "protected": false
+        },
+        "tank9_dm": {
+          "protected": false
+        },
+        "tank10_dm": {
+          "protected": false
+        },
+        "tank11_dm": {
+          "protected": false
+        },
+        "tank12_dm": {
+          "protected": false
+        }
+      }
+    },
+    "tags": {
+      "ally": true,
+      "country_ussr": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "eastern_front": true,
+      "air": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 635.0,
+      "turnTime": 21.5,
+      "airfieldLen": 750.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 335.0,
+      "wingLoading": 390.0,
+      "thrustToWeightRatio": 0.99,
+      "rollRate": 160.0
+    }
+  },
+  "mig_29m2_egypt": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "operatorCountry": "country_egypt",
     "info": {
       "engine1_dm": {
         "manufacturer": "klimov",
@@ -78932,6 +80060,48 @@
       "climbSpeed": 240.0,
       "wingLoading": 451.0,
       "thrustToWeightRatio": 0.98,
+      "rollRate": 160.0
+    }
+  },
+  "su_35s": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "operatorCountry": "country_russia",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "saturn",
+        "model": "al_41f1s",
+        "mass": 1570.0
+      },
+      "engine2_dm": {
+        "manufacturer": "saturn",
+        "model": "al_41f1s",
+        "mass": 1570.0
+      },
+      "tanks_params": {
+        "protected": true
+      }
+    },
+    "tags": {
+      "ally": true,
+      "country_ussr": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "eastern_front": true,
+      "air": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 694.0,
+      "turnTime": 22.5,
+      "airfieldLen": 750.0,
+      "climbTime": 55.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 270.0,
+      "wingLoading": 455.0,
+      "thrustToWeightRatio": 0.99,
       "rollRate": 160.0
     }
   },
@@ -81687,6 +82857,94 @@
       "climbAlt": 10000.0,
       "climbSpeed": 240.0,
       "wingLoading": 360.0,
+      "thrustToWeightRatio": 0.99,
+      "rollRate": 160.0
+    }
+  },
+  "j_15": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "testFlightShip": "cn_aircraftcarrier_fujian",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "ally": true,
+      "country_china": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "eastern_front": true,
+      "air": true,
+      "type_naval_aircraft": true,
+      "carrier_take_off": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 694.0,
+      "turnTime": 24.0,
+      "airfieldLen": 750.0,
+      "climbTime": 72.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 240.0,
+      "wingLoading": 360.0,
+      "thrustToWeightRatio": 0.99,
+      "rollRate": 160.0
+    },
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "saturn",
+        "model": "al_31f_series_3",
+        "mass": 1520.0
+      },
+      "engine2_dm": {
+        "manufacturer": "saturn",
+        "model": "al_31f_series_3",
+        "mass": 1520.0
+      },
+      "tanks_params": {
+        "protected": true
+      }
+    }
+  },
+  "j_35": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "testFlightShip": "cn_aircraftcarrier_fujian",
+    "releaseDate": "2026-12-15 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "guizhou",
+        "model": "ws_21",
+        "mass": 1130.0
+      },
+      "engine2_dm": {
+        "manufacturer": "guizhou",
+        "model": "ws_21",
+        "mass": 1130.0
+      },
+      "tanks_params": {
+        "protected": true
+      }
+    },
+    "tags": {
+      "ally": true,
+      "country_china": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "eastern_front": true,
+      "air": true,
+      "type_naval_aircraft": true,
+      "carrier_take_off": true
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 635.0,
+      "turnTime": 21.5,
+      "airfieldLen": 750.0,
+      "climbTime": 60.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 335.0,
+      "wingLoading": 390.0,
       "thrustToWeightRatio": 0.99,
       "rollRate": 160.0
     }
@@ -87278,6 +88536,72 @@
       "air": true
     }
   },
+  "mirage_2000_9ead_uae": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "operatorCountry": "country_uae",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "snecma",
+        "model": "m53-p2",
+        "mass": 1515.0
+      },
+      "tanks_params": {
+        "tank1_dm": {
+          "protected": false
+        },
+        "tank2_dm": {
+          "protected": false
+        },
+        "tank3_dm": {
+          "protected": false
+        },
+        "tank4_dm": {
+          "protected": false
+        },
+        "tank5_dm": {
+          "protected": false
+        },
+        "tank6_dm": {
+          "protected": false
+        },
+        "tank7_dm": {
+          "protected": false
+        },
+        "tank8_dm": {
+          "protected": false
+        },
+        "tank9_dm": {
+          "protected": false
+        },
+        "tank10_dm": {
+          "protected": false
+        }
+      }
+    },
+    "Shop": {
+      "maxAltitude": 16000.0,
+      "maxSpeed": 653.0,
+      "turnTime": 25.0,
+      "airfieldLen": 750.0,
+      "climbTime": 150.0,
+      "maxSpeedAlt": 12000.0,
+      "climbAlt": 10000.0,
+      "climbSpeed": 195.0,
+      "wingLoading": 380.0,
+      "thrustToWeightRatio": 0.85,
+      "rollRate": 140.0
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "type_jet_fighter": true,
+      "western_front": true,
+      "air": true,
+      "country_france": true
+    }
+  },
   "rafale_c_f3": {
     "type": "aircraft",
     "hangar_place": "aircraft",
@@ -88389,6 +89713,59 @@
       "ally": true,
       "type_fighter": true,
       "country_france": true,
+      "western_front": true,
+      "air": true
+    },
+    "years_active": {
+      "year1940": {
+        "britain": 0.3,
+        "bulge": 0.3,
+        "ruhr": 0.3
+      },
+      "year1941": {
+        "britain": 0.3,
+        "bulge": 0.3,
+        "ruhr": 0.3
+      },
+      "year1942": {
+        "britain": 0.3,
+        "bulge": 0.3,
+        "ruhr": 0.3
+      }
+    },
+    "Shop": {
+      "maxAltitude": 9800.0,
+      "maxSpeed": 132.5,
+      "turnTime": 20.0,
+      "airfieldLen": 300.0,
+      "climbTime": 420.0,
+      "maxSpeedAlt": 4000.0,
+      "climbAlt": 5000.0,
+      "climbSpeed": 11.9,
+      "wingLoading": 166.0,
+      "powerToWeightRatio": 0.36,
+      "rollRate": 130.0
+    }
+  },
+  "r_38_belgium": {
+    "type": "aircraft",
+    "hangar_place": "aircraft",
+    "operatorCountry": "country_belgium",
+    "releaseDate": "2026-12-18 00:00:00",
+    "info": {
+      "engine1_dm": {
+        "manufacturer": "hispano-suiza",
+        "model": "12y31",
+        "mass": 510.0
+      },
+      "tanks_params": {
+        "protected": true
+      }
+    },
+    "tags": {
+      "ally": true,
+      "type_fighter": true,
+      "country_belgium": true,
       "western_front": true,
       "air": true
     },
@@ -91532,8 +92909,7 @@
         20.0,
         15.0,
         0.0
-      ],
-      "mainArmorProtectionLevel": "bullet_proof_lite"
+      ]
     }
   },
   "ussr_su_100_1945": {
@@ -92289,6 +93665,38 @@
     "releaseDate": "2026-10-22 00:00:00",
     "tags": {
       "country_ussr": true,
+      "tank": true,
+      "type_light_tank": true
+    }
+  },
+  "ussr_aero_nkl_26": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ussr_tft",
+    "tags": {
+      "country_ussr": true,
+      "tank": true,
+      "type_light_tank": true
+    }
+  },
+  "ussr_aero_nkl_26_42": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ussr_tft",
+    "tags": {
+      "country_ussr": true,
+      "tank": true,
+      "type_light_tank": true,
+      "canBuildAmmoBoxForSpecial": true
+    }
+  },
+  "sw_aero_mr_vp": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_germany_tft",
+    "operatorCountry": "country_finland",
+    "tags": {
+      "country_finland": true,
       "tank": true,
       "type_light_tank": true
     }
@@ -95849,7 +97257,8 @@
         0.0,
         0.0,
         0.0
-      ]
+      ],
+      "mainArmorProtectionLevel": "bullet_proof_lite"
     }
   },
   "ussr_bmpt": {
@@ -98242,6 +99651,32 @@
       ]
     }
   },
+  "it_c1_ariete_hitfact_mk2": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_italy": true,
+      "tank": true,
+      "type_light_tank": true,
+      "scout": true,
+      "canRepairAnyAlly": true
+    },
+    "Shop": {
+      "armorThicknessHull": [
+        110.0,
+        65.0,
+        20.0
+      ],
+      "armorThicknessTurret": [
+        20.0,
+        20.0,
+        20.0
+      ],
+      "mainArmorProtectionLevel": "projectile_proof_medium"
+    }
+  },
   "it_b1_centauro": {
     "type": "tank",
     "hangar_place": "tank",
@@ -99688,6 +101123,20 @@
     "operatorCountry": "country_usa_modern",
     "testFlight": "testFlight_ERA_tft",
     "releaseDate": "2020-06-01 00:00:00",
+    "tags": {
+      "country_usa": true,
+      "tank": true,
+      "type_light_tank": true,
+      "scout": true,
+      "canRepairAnyAlly": true
+    }
+  },
+  "us_himag": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "operatorCountry": "country_usa_modern",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
     "tags": {
       "country_usa": true,
       "tank": true,
@@ -103258,6 +104707,31 @@
       ]
     }
   },
+  "us_m1134": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "operatorCountry": "country_usa_modern",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_usa": true,
+      "tank": true,
+      "type_tank_destroyer": true,
+      "type_missile_tank": true
+    },
+    "Shop": {
+      "armorThicknessHull": [
+        38.0,
+        44.0,
+        38.0
+      ],
+      "armorThicknessTurret": [
+        10.0,
+        10.0,
+        10.0
+      ]
+    }
+  },
   "germ_mkpz_m47": {
     "type": "tank",
     "hangar_place": "tank",
@@ -103335,6 +104809,30 @@
     "hangar_place": "tank",
     "operatorCountry": "country_germany_modern",
     "testFlight": "testFlight_ERA_tft",
+    "tags": {
+      "country_germany": true,
+      "tank": true,
+      "type_medium_tank": true
+    },
+    "Shop": {
+      "armorThicknessTurret": [
+        65.0,
+        45.0,
+        52.0
+      ],
+      "armorThicknessHull": [
+        70.0,
+        35.0,
+        25.0
+      ]
+    }
+  },
+  "germ_leopard_1a3": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "operatorCountry": "country_germany_modern",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
     "tags": {
       "country_germany": true,
       "tank": true,
@@ -111993,6 +113491,31 @@
       ]
     }
   },
+  "fr_vbci_philoctetes": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_france": true,
+      "tank": true,
+      "type_light_tank": true,
+      "scout": true,
+      "canRepairAnyAlly": true
+    },
+    "Shop": {
+      "armorThicknessHull": [
+        35.0,
+        35.0,
+        35.0
+      ],
+      "armorThicknessTurret": [
+        30.0,
+        30.0,
+        30.0
+      ]
+    }
+  },
   "fr_vbci2_mct30": {
     "type": "tank",
     "hangar_place": "tank",
@@ -114918,6 +116441,19 @@
       "country_japan": true,
       "tank": true,
       "type_spaa": true,
+      "scout": true,
+      "canRepairAnyAlly": true
+    }
+  },
+  "jp_mmpm": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ERA_tft",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_japan": true,
+      "tank": true,
+      "type_light_tank": true,
       "scout": true,
       "canRepairAnyAlly": true
     }
@@ -120907,12 +122443,12 @@
       "maxSpeed": 193.104,
       "turnTime": 25.0,
       "airfieldLen": 600.0,
-      "climbTime": 571.0,
+      "climbTime": 523.0,
       "maxSpeedAlt": 9144.0,
       "climbAlt": 6096.0,
-      "climbSpeed": 10.0,
-      "wingLoading": 232.0,
-      "powerToWeightRatio": 0.35,
+      "climbSpeed": 11.66,
+      "wingLoading": 219.0,
+      "powerToWeightRatio": 0.37,
       "rollRate": 109.0
     }
   },
@@ -120954,10 +122490,10 @@
       "maxSpeed": 198.468,
       "turnTime": 23.0,
       "airfieldLen": 700.0,
-      "climbTime": 433.0,
+      "climbTime": 391.0,
       "maxSpeedAlt": 7071.36,
       "climbAlt": 6096.0,
-      "climbSpeed": 14.07,
+      "climbSpeed": 15.59,
       "wingLoading": 232.0,
       "powerToWeightRatio": 0.35,
       "rollRate": 109.0
@@ -120997,17 +122533,17 @@
       }
     },
     "Shop": {
-      "maxAltitude": 9700.0,
-      "maxSpeed": 157.344,
+      "maxAltitude": 11000.0,
+      "maxSpeed": 159.167,
       "turnTime": 19.0,
-      "airfieldLen": 342.9,
-      "climbTime": 335.0,
-      "maxSpeedAlt": 7600.0,
+      "airfieldLen": 320.0,
+      "climbTime": 366.0,
+      "maxSpeedAlt": 6096.0,
       "climbAlt": 4572.0,
-      "climbSpeed": 13.65,
-      "wingLoading": 165.0,
-      "powerToWeightRatio": 0.37,
-      "rollRate": 72.0
+      "climbSpeed": 12.48,
+      "wingLoading": 162.0,
+      "powerToWeightRatio": 0.36,
+      "rollRate": 88.0
     }
   },
   "ki-27_otsu_china": {
@@ -123673,6 +125209,31 @@
     "hangar_place": "tank",
     "testFlight": "testFlight_ERA_china_tft",
     "releaseDate": "2024-03-13 00:00:00",
+    "tags": {
+      "country_china": true,
+      "tank": true,
+      "type_light_tank": true,
+      "scout": true,
+      "canRepairAnyAlly": true
+    },
+    "Shop": {
+      "armorThicknessHull": [
+        30.0,
+        25.0,
+        20.0
+      ],
+      "armorThicknessTurret": [
+        65.0,
+        25.0,
+        25.0
+      ]
+    }
+  },
+  "cn_vn_20": {
+    "type": "tank",
+    "hangar_place": "tank",
+    "testFlight": "testFlight_ERA_china_tft",
+    "releaseDate": "2026-12-15 00:00:00",
     "tags": {
       "country_china": true,
       "tank": true,
@@ -133954,6 +135515,156 @@
       "displacement": 860000.0
     }
   },
+  "us_cruiser_juneau_class": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_destroyer_usa_tfs",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_usa": true,
+      "type_light_cruiser": true,
+      "ship": true
+    },
+    "Shop": {
+      "maxSpeed": 16.82,
+      "displacement": 8678000.0
+    }
+  },
+  "uk_battleship_king_georg_v": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_destroyer_uk_tfs",
+    "releaseDate": "2026-12-18 00:00:00",
+    "tags": {
+      "country_britain": true,
+      "type_battleship": true,
+      "ship": true
+    },
+    "Shop": {
+      "armorThicknessCitadel": [
+        305.0,
+        381.0,
+        152.0
+      ],
+      "armorThicknessTurretMainCaliber": [
+        330.0,
+        229.0,
+        178.0
+      ],
+      "maxSpeed": 14.41,
+      "displacement": 43786000.0
+    }
+  },
+  "us_mark6": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_usa_tfs",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_usa": true,
+      "type_gun_boat": true,
+      "type_boat": true,
+      "ship": true,
+      "boat": true
+    },
+    "Shop": {
+      "maxSpeed": 23.15,
+      "displacement": 77000.0
+    }
+  },
+  "ussr_tk_1003": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_ussr_tfs",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_ussr": true,
+      "type_torpedo_boat": true,
+      "type_boat": true,
+      "ship": true,
+      "boat": true
+    },
+    "Shop": {
+      "maxSpeed": 19.39,
+      "displacement": 105000.0
+    }
+  },
+  "germ_type148_marder": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_germ_tfs",
+    "operatorCountry": "country_germany_modern",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_germany": true,
+      "type_torpedo_gun_boat": true,
+      "type_heavy_boat": true,
+      "type_boat": true,
+      "ship": true,
+      "boat": true
+    },
+    "Shop": {
+      "maxSpeed": 18.52,
+      "displacement": 265000.0
+    }
+  },
+  "jp_destroyer_akizuki1959": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_destroyer_jp_tfs",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_japan": true,
+      "type_destroyer": true,
+      "ship": true
+    },
+    "Shop": {
+      "armorThicknessTurretMainCaliber": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "maxSpeed": 16.46,
+      "displacement": 2890000.0
+    }
+  },
+  "fr_destroyer_jurien_de_la_graviere_class_duchaffault": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_destroyer_ussr_tfs",
+    "releaseDate": "2026-12-15 00:00:00",
+    "tags": {
+      "country_france": true,
+      "type_destroyer": true,
+      "ship": true
+    },
+    "Shop": {
+      "armorThicknessTurretMainCaliber": [
+        12.0,
+        12.0,
+        0.0
+      ],
+      "maxSpeed": 19.55,
+      "displacement": 2580000.0
+    }
+  },
+  "us_sub_cachalot": {
+    "type": "ship",
+    "hangar_place": "ship",
+    "testFlight": "testFlight_submarine_usa_tfs",
+    "releaseDate": "2026-11-27 00:00:00",
+    "tags": {
+      "country_usa": true,
+      "type_submarine": true,
+      "ship": true,
+      "submarine": true
+    },
+    "Shop": {
+      "maxSpeed": 8.75,
+      "maxDepth": 80.0,
+      "displacement": 1100000.0
+    }
+  },
   "us_sub_tang": {
     "type": "ship",
     "hangar_place": "ship",
@@ -134170,7 +135881,7 @@
       "country_usa": true,
       "human": true,
       "type_human": true,
-      "type_human_assault": true
+      "type_human_support": true
     }
   },
   "mac_11": {
@@ -134455,6 +136166,17 @@
     }
   },
   "ussr_rpk": {
+    "type": "human",
+    "hangar_place": "human",
+    "testFlight": "testFlight_human_training_ground_mission",
+    "tags": {
+      "country_ussr": true,
+      "human": true,
+      "type_human": true,
+      "type_human_gunner": true
+    }
+  },
+  "ussr_pkm": {
     "type": "human",
     "hangar_place": "human",
     "testFlight": "testFlight_human_training_ground_mission",

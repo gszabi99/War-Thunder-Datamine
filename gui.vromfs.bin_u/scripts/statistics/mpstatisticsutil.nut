@@ -1,6 +1,6 @@
 import "%scripts/replays/spectatorWatchedHero.nut" as spectatorWatchedHero
 import "%scripts/matchingRooms/lobbyStates.nut" as lobbyStates
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
+from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "console" import register_command
 from "dagor.random" import rnd
@@ -42,7 +42,6 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%sqStdLibs/helpers/u.nut" import isEmpty
 
 let { g_player_state } = require("%scripts/contacts/playerStateTypes.nut")
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 require("%scripts/statistics/mpStatisticsPlayerTooltip.nut")
 let { g_mission_type } = require("%scripts/missions/missionType.nut")
 
@@ -73,13 +72,7 @@ let colsWithWishlistContextMenu = hasFeature("Wishlist")
   ? { aircraft = true, unitIcon = true }
   : { }
 
-function gui_start_mpstatscreen_(params = {}) {
-  let isFromGame = params?.isFromGame ?? false
-  handlersManager.loadHandler(get_gui_handler("MPStatisticsModal"),
-    {
-      backSceneParams = isFromGame ? null : handlersManager.getLastBaseHandlerStartParams(),
-    }.__update(params))
-}
+let gui_start_mpstatscreen_ = @(params = {}) getBattleHolderRoute("mpStatistics")?.open(params)
 
 eventbus_subscribe("gui_start_mpstatscreen_", gui_start_mpstatscreen_)
 
@@ -94,17 +87,8 @@ function get_mp_country_by_team(team) {
   return "country_0"
 }
 
-function guiStartMPStatScreen() {
-  let params = { isFromGame = false }
-  gui_start_mpstatscreen_(params)
-  handlersManager.setLastBaseHandlerStartParams({ eventbusName = "gui_start_mpstatscreen_", params })
-}
-
-function guiStartMPStatScreenFromGame(_ = {}) {
-  let params = { isFromGame = true }
-  gui_start_mpstatscreen_(params)
-  handlersManager.setLastBaseHandlerStartParams({ eventbusName = "gui_start_mpstatscreen_", params })
-}
+let guiStartMPStatScreen = @() gui_start_mpstatscreen_(const { isFromGame = false })
+let guiStartMPStatScreenFromGame = @(_ = {}) gui_start_mpstatscreen_(const { isFromGame = true })
 
 eventbus_subscribe("gui_start_flight_menu_stat", guiStartMPStatScreenFromGame) 
 
@@ -322,13 +306,7 @@ function buildMpTable(table, markupData, hdr, numRows = 1, params = {}) {
         ? createCellCustomTooltip(customTooltipId)
         : ""
       let idText = $"id:t='td_{hdr[j]}'; "
-      if (hdr[j] == "hasPassword") {
-        let icon = item ? "#ui/gameuiskin#password.svg" : ""
-        tdData = "".concat("statCell { position:t='relative'; valign:t='center'; size:t='ph", widthAdd, " ,ph';", idText,
-          "statsImg{ pos:t='(pw-w)/2,(ph-h)/2'; position:t='relative'; size:t='@tableIcoSize, @tableIcoSize'; ",
-          "background-svg-size:t='@tableIcoSize,@tableIcoSize'; background-image:t='", isRowEmpty ? "" : icon, "'; }}")
-      }
-      else if (hdr[j] == "team") {
+      if (hdr[j] == "team") {
         let teamText = "teamImg{ position:t='relative'; height:t='@tableIcoSize'; width:t='h'; pos:t='50%pw-50%w, 50%ph-50%h'; background-svg-size:t='@tableIcoSize, @tableIcoSize'; } "
         tdData = "".concat("statCell { ", idText, "position:t='relative'; css-hier-invalidate:t='yes'; valign:t='center'; size:t='ph", widthAdd, ",ph'; team:t=''; ", teamText, "}")
       }
@@ -371,7 +349,7 @@ function buildMpTable(table, markupData, hdr, numRows = 1, params = {}) {
         foreach (id, _weap in getWeaponTypeIcoByWeapon("", ""))
           images.append(format("statsImg { id:t='%s-ico'; size:t='0.375@tableIcoSize,@tableIcoSize'; background-svg-size:t='0.375@tableIcoSize,@tableIcoSize'; background-image:t=''; margin:t='2@dp, 0'; bgColor:t='@white'; display:t='hide' }", id))
 
-        images.append("statsImg { id:t='unit-ico'; size:t='@tableIcoSize,@tableIcoSize'; background-svg-size:t='@tableIcoSize, @tableIcoSize'; background-image:t=''; background-repeat:t='aspect-ratio'; bgColor:t='@white'; display:t='hide'}")
+        images.append("statsImg { id:t='unit-ico'; size:t='@tableIcoSize,@tableIcoSize'; background-svg-size:t='@tableIcoSize, @tableIcoSize'; background-image:t=''; background-repeat:t='aspect-ratio'; bgColor:t='@transparent'}")
 
         if (isRowInvert)
           images.reverse()
@@ -505,12 +483,228 @@ function getExpBonusIndexForPlayer(player, expSkillBonuses, skillBonusType) {
   return blockCount
 }
 
+function getPlayerUnitName(player) {
+  let ownedUnitName = player?.ownedUnitName ?? ""
+  return ownedUnitName != "" ? ownedUnitName : (player?.aircraftName ?? "")
+}
+
 function getUnitCardTooltipId(player) {
-  let { aircraftName = "", isSpectator = false, isLocal = false } = player
-  if (aircraftName == "" || aircraftName == "dummy_plane" || isSpectator)
+  let { isSpectator = false, isLocal = false } = player
+  let unitName = getPlayerUnitName(player)
+  if (unitName == "" || unitName == "dummy_plane" || isSpectator)
     return null
-  return getTooltipType("UNIT").getTooltipId(aircraftName,
+  return getTooltipType("UNIT").getTooltipId(unitName,
     { showLocalState = isLocal, showInFlightInfo = isLocal })
+}
+
+function getMpTableCell(hdr, player, rowIdx, ctx) {
+  let { showUnitsInfo, continueRowNum, numberOfWinningPlaces, isDebriefing, hasCustomTooltip,
+    playerTooltipType, isReplay, needColorizeNotInGame, isInGame, isAlly, textColor,
+    unitCardTooltipId, tableTeam, canHasBonusIcon, roomEventName, mainGuiScene } = ctx
+  let item = hdr in player ? player[hdr] : ""
+
+  if (hdr == "team")
+    return { team = item == 1 ? "a" : item == 2 ? "b" : "" }
+
+  if (hdr == "country" || hdr == "teamCountry") {
+    let country = hdr == "country" ? item
+      : "team" in player ? get_mp_country_by_team(player.team)
+      : ""
+    return { image = country != "" ? getCountryIcon(country) : "" }
+  }
+
+  if (hdr == "status") {
+    let playerState = g_player_state.getStateByPlayerInfo(player)
+    let desc = playerState.getText(player)
+    return {
+      image = playerState.getIcon(player)
+      imageColor = playerState.getIconColor()
+      tooltip = desc != "" ? loc("ui/colon").concat(loc("multiplayer/state"), desc) : ""
+    }
+  }
+
+  if (hdr == "name") {
+    local nameText = item
+    if (!player.isBot)
+      nameText = getPlayerFullName(getPlayerName(nameText), player.clanTag)
+
+    if (player?.invitedName && player.invitedName != item) {
+      let color = tableTeam == "red" ? "teamRedInactiveColor"
+        : tableTeam == "blue" ? "teamBlueInactiveColor"
+        : ""
+      nameText = $"{getPlayerName(nameText)}... {colorize(color, getPlayerName(player.invitedName))}"
+    }
+
+    let hasTooltipId = hasCustomTooltip && (!player.isBot || (isReplay && player.userId.tointeger() > 0))
+    return {
+      text = nameText
+      color = textColor
+      tooltipId = hasTooltipId
+        ? getTooltipType(playerTooltipType).getTooltipId(player.userId, { isAlly, isDebriefing })
+        : null
+      tooltip = hasTooltipId ? null : nameText
+    }
+  }
+
+  if (hdr == "unitIcon") {
+    local image = ""
+    local unitRole = ""
+    local unitId = ""
+    local weapon = ""
+    if (needColorizeNotInGame && !isInGame)
+      image = g_player_state.HAS_LEAVED_GAME.getIcon(player)
+    else if (player?.isDead)
+      image = (player?.spectator) ? "#ui/gameuiskin#player_spectator.svg" : "#ui/gameuiskin#dead.svg"
+    else if (showUnitsInfo) {
+      let unitName = getPlayerUnitName(player)
+      if (getAircraftByName(unitName) != null) {
+        unitId = unitName
+        image = getUnitClassIco(unitId)
+        unitRole = getUnitRole(unitId)
+        weapon = unitName == player?.aircraftName ? (player?.weapon ?? "") : ""
+      }
+    }
+
+    local bonusIcon = null
+    if (canHasBonusIcon) {
+      let bonusIndex = getExpBonusIndexForPlayer(player, get_ranks_blk()?.ExpSkillBonus[roomEventName],
+        eventNameBonusTypes?[roomEventName])
+      bonusIcon = bonusIndex > 0 ? $"#ui/gameuiskin#skill_bonus_level_{bonusIndex}.svg" : ""
+    }
+
+    return {
+      image
+      color = image == "" || image.endswith(ICON_SKIP_BG_COLORING) ? "#FFFFFF"
+        : (mainGuiScene.getConstantValue($"{unitRole}Color") ?? "#FFFFFF")
+      bonusIcon
+      weapons = getWeaponTypeIcoByWeapon(unitId, weapon)
+      tooltipId = unitCardTooltipId
+    }
+  }
+
+  if (hdr == "aircraft") {
+    let isReferee = player?.spectator ?? false
+    let unitId = getPlayerUnitName(player)
+    return {
+      text = isReferee ? loc("mainmenu/btnReferee")
+        : unitId != "" ? loc(getUnitName(unitId, true))
+        : "..."
+      color = textColor
+      tooltipId = unitCardTooltipId
+      tooltip = isReferee ? loc("multiplayer/state/player_referee")
+        : unitId != "" ? loc(getUnitName(unitId, false))
+        : ""
+    }
+  }
+
+  if (hdr == "rowNo") {
+    let tablePos = rowIdx + 1
+    let isPlaceColored = numberOfWinningPlaces > 0 && (player?.raceLastCheckpoint ?? 0) > 0
+    return {
+      text = (tablePos + continueRowNum).tostring()
+      color = !isPlaceColored ? textColor
+        : tablePos == 1 ? mainGuiScene.getConstantValue("raceMode1stPlace")
+        : tablePos <= numberOfWinningPlaces ? mainGuiScene.getConstantValue("raceMode2ndPlace")
+        : textColor
+    }
+  }
+
+  if (hdr == "place")
+    return { text = item, color = textColor }
+
+  if (hdr in colsWithParamType) {
+    let paramType = g_mplayer_param_type.getTypeById(hdr)
+    let text = paramType ? paramType.printFunc(item, player) : ""
+    let tooltipId = !hasCustomTooltip ? ""
+      : paramType?.getTooltipId(player.userId, { isDebriefing, paramId = hdr, val = item }) ?? ""
+    return {
+      text
+      color = textColor
+      tooltipId = tooltipId != "" ? tooltipId : null
+      tooltip = tooltipId != "" ? null : paramType?.getTooltip(item, player, text) ?? ""
+    }
+  }
+
+  if (hdr == "numPlayers")
+    return {
+      text = "numPlayersTotal" in player ? "".concat(item, "/", player.numPlayersTotal) : item.tostring()
+      color = textColor
+    }
+
+  if (hdr == "squad") {
+    let squadInfo = isShowSquad() ? getSquadInfoByMemberId(player?.userId.tointeger()) : null
+    let labelSquad = squadInfo ? squadInfo.label.tostring() : ""
+    if (labelSquad == "")
+      return { text = "", color = textColor, squadIcon = null, team = null }
+
+    let squadId = squadInfo?.squadId ?? INVALID_SQUAD_ID
+    let squadScore = player?.squadScore ?? 0
+    let isTopSquad = squadScore && squadId != INVALID_SQUAD_ID && squadId == getTopSquadId(squadInfo?.teamId)
+    return {
+      text = isTopSquad ? "" : labelSquad
+      color = textColor
+      squadIcon = {
+        iconSquad = squadInfo?.autoSquad ? "autosquad" : "squad"
+        topSquad = isTopSquad ? "yes" : "no"
+        tooltip = "".concat(format("%s %s%s", loc("options/chat_messages_squad"), loc("ui/number_sign", "#"), labelSquad),
+          "\n", loc("profile/awards"), loc("ui/colon"), squadScore,
+          (isTopSquad ? $"\n{loc("streaks/squad_best")}" : ""))
+      }
+      team = !isReplay ? null
+        : squadInfo?.teamId == get_player_army_for_hud() ? "blue"
+        : "red"
+    }
+  }
+
+  local text = item.tostring()
+  if (text.len() > 0 && text[0] == '#')
+    text = loc(text.slice(1))
+  return { text, color = textColor, tooltip = g_mplayer_param_type.getTypeById(hdr).getDefTooltip(text) }
+}
+
+function mkMpTableRows(table, hdrs, params = {}) {
+  let { showUnitsInfo = true, continueRowNum = 0, numberOfWinningPlaces = -1,
+    isDebriefing = false, hasCustomTooltip = false, friendlyTeamCode = -1, isTeamplay = true,
+    playerTooltipType = "MP_STAT_PLAYER", tableTeam = null, canHasBonusIcon = false,
+    roomEventName = null } = params
+  let needColorizeNotInGame = isInFlight()
+  let isReplay = is_replay_playing()
+  let playerTeamCode = friendlyTeamCode >= 0 ? friendlyTeamCode : getPlayerTeamCode()
+  let colorsTable = getColorsTable()
+  let ctx = { showUnitsInfo, continueRowNum, numberOfWinningPlaces, isDebriefing, hasCustomTooltip,
+    playerTooltipType, isReplay, needColorizeNotInGame, tableTeam, canHasBonusIcon,
+    roomEventName = roomEventName ?? "", mainGuiScene = get_main_gui_scene() }
+  updateTopSquadScore(table)
+
+  return table.map(function(player, rowIdx) {
+    if (isReplay) {
+      player.isLocal = spectatorWatchedHero.id == player.id
+      player.isInHeroSquad = isEqualSquadId(spectatorWatchedHero.squadId,
+        player?.squadId)
+    }
+    let rowCtx = {
+      ...ctx
+      isInGame = !needColorizeNotInGame || player?.state == PLAYER_IN_FLIGHT || player?.state == PLAYER_IN_RESPAWN
+      isAlly = isTeamplay && (player.team == playerTeamCode)
+      textColor = getTextColor(player, playerTeamCode, colorsTable, isTeamplay)
+      unitCardTooltipId = hasCustomTooltip && showUnitsInfo ? getUnitCardTooltipId(player) : null
+    }
+    let cells = {}
+    foreach (hdr in hdrs)
+      cells[hdr] <- getMpTableCell(hdr, player, rowIdx, rowCtx)
+    return cells
+  })
+}
+
+function getMpTableRowHdrs(objTr) {
+  let hdrs = []
+  let totalCells = objTr.childrenCount()
+  for (local idx = 0; idx < totalCells; idx++) {
+    let id = objTr.getChild(idx)?.id
+    if (id && id.len() >= 4 && id.slice(0, 3) == "td_")
+      hdrs.append(id.slice(3))
+  }
+  return hdrs
 }
 
 function setMpTable(obj_tbl, table, params = {}) {
@@ -520,16 +714,8 @@ function setMpTable(obj_tbl, table, params = {}) {
   if (numRows <= 0)
     return
 
-  let { showUnitsInfo = true, continueRowNum = 0, numberOfWinningPlaces = -1,
-    isDebriefing = false, hasCustomTooltip = false, friendlyTeamCode = -1, isTeamplay = true,
-    playerTooltipType = "MP_STAT_PLAYER" } = params
-  let needColorizeNotInGame = isInFlight()
-  let isReplay = is_replay_playing()
-  let playerTeamCode = friendlyTeamCode >= 0 ? friendlyTeamCode : getPlayerTeamCode()
-
+  let rows = mkMpTableRows(table, getMpTableRowHdrs(obj_tbl.getChild(0)), { ...params, tableTeam = obj_tbl?.team })
   let colorsTable = getColorsTable()
-  let mainGuiScene = get_main_gui_scene()
-  updateTopSquadScore(table)
 
   let createCount = numRows - realTblRows
   obj_tbl.getChild(0).getClone(obj_tbl, params?.handler, createCount)
@@ -550,21 +736,7 @@ function setMpTable(obj_tbl, table, params = {}) {
     if (isRowEmpty)
       continue
 
-    let player = table[i]
-    if (isReplay) {
-      player.isLocal = spectatorWatchedHero.id == player.id
-      player.isInHeroSquad = isEqualSquadId(spectatorWatchedHero.squadId,
-        player?.squadId)
-    }
-
-    local isInGame = true
-    if (needColorizeNotInGame)
-      isInGame = player?.state == PLAYER_IN_FLIGHT || player?.state == PLAYER_IN_RESPAWN
-
-    let isAlly = isTeamplay && (player.team == playerTeamCode)
-    let textColor = getTextColor(player, playerTeamCode, colorsTable, isTeamplay)
-    let unitCardTooltipId = hasCustomTooltip && showUnitsInfo ? getUnitCardTooltipId(player) : null
-
+    let cells = rows[i]
     let totalCells = objTr.childrenCount()
     for (local idx = 0; idx < totalCells; idx++) {
       let objTd = objTr.getChild(idx)
@@ -573,124 +745,62 @@ function setMpTable(obj_tbl, table, params = {}) {
         continue
 
       let hdr = id.slice(3)
-      local item = ""
-
-      if (hdr in player)
-        item = player[hdr]
+      let cell = cells[hdr]
 
       if (hdr in colsWithWishlistContextMenu) {
-        let hasUnitCard = !!unitCardTooltipId
+        let hasUnitCard = cell.tooltipId != null
         objTd.cursor = hasUnitCard ? "context-menu" : "normal"
         objTd.contextMenu = hasUnitCard ? "wishlist" : "no"
       }
 
       if (hdr == "team")
-        objTd["team"] = item == 1 ? "a" : item == 2 ? "b" : ""
-      else if (hdr == "country" || hdr == "teamCountry") {
-        local country = ""
-        if (hdr == "country")
-          country = item
-        else if ("team" in table[i])
-          country = get_mp_country_by_team(table[i].team)
-
-        let objImg = objTd.getChild(0)
-        local icon = ""
-        if (country != "")
-          icon = getCountryIcon(country)
-        objImg["background-image"] = icon
-      }
+        objTd["team"] = cell.team
+      else if (hdr == "country" || hdr == "teamCountry")
+        objTd.getChild(0)["background-image"] = cell.image
       else if (hdr == "status") {
         let objReady = objTd.findObject("ready-ico")
-        let playerState = g_player_state.getStateByPlayerInfo(table[i])
         if (objReady?.isValid()) {
-          objReady["background-image"] = playerState.getIcon(table[i])
-          objReady["background-color"] = playerState.getIconColor()
+          objReady["background-image"] = cell.image
+          objReady["background-color"] = cell.imageColor
         }
-        let desc = playerState.getText(table[i])
-        objTd.tooltip = (desc != "") ? loc("ui/colon").concat(loc("multiplayer/state"), desc) : ""
+        objTd.tooltip = cell.tooltip
       }
       else if (hdr == "name") {
-        local nameText = item
-        if (!player.isBot)
-          nameText = getPlayerFullName(getPlayerName(nameText), table[i].clanTag)
-
-        if (table[i]?.invitedName && table[i].invitedName != item) {
-          local color = ""
-          if (obj_tbl?.team) {
-            if (obj_tbl.team == "red")
-              color = "teamRedInactiveColor"
-            else if (obj_tbl.team == "blue")
-              color = "teamBlueInactiveColor"
-          }
-          local playerName = colorize(color, getPlayerName(table[i].invitedName))
-          nameText = $"{getPlayerName(nameText)}... {playerName}"
-        }
-
-        objTd.setValue(colorizeWhitePsnIcon(nameText))
-        objTd.color = textColor;
+        objTd.setValue(colorizeWhitePsnIcon(cell.text))
+        objTd.color = cell.color
 
         let objDlcImg = objTr.findObject("dlc-ico")
         if (checkObj(objDlcImg))
           objDlcImg.show(false)
 
-        let userIdInt = player.userId.tointeger()
-        if (hasCustomTooltip && (!player.isBot || (isReplay && userIdInt > 0))) {
-          let tooltipId = getTooltipType(playerTooltipType).getTooltipId(player.userId, { isAlly, isDebriefing })
+        if (cell.tooltipId != null) {
           let baseTooltipObj = objTd.findObject("name_tooltip")
           if (baseTooltipObj?.isValid()) {
-            baseTooltipObj.tooltipId = tooltipId
+            baseTooltipObj.tooltipId = cell.tooltipId
             objTd.tooltip = "$tooltipObj"
           }
           else
-            objTd.tooltipId = tooltipId
+            objTd.tooltipId = cell.tooltipId
         } else {
-          objTd.tooltip = nameText
+          objTd.tooltip = cell.tooltip
         }
       }
       else if (hdr == "unitIcon") {
-        local unitIco = ""
-        local unitIcoColorType = ""
-        local unitId = ""
-        local weapon = ""
-
-        if (needColorizeNotInGame && !isInGame)
-          unitIco = g_player_state.HAS_LEAVED_GAME.getIcon(player)
-        else if (player?.isDead)
-          unitIco = (player?.spectator) ? "#ui/gameuiskin#player_spectator.svg" : "#ui/gameuiskin#dead.svg"
-        else if (showUnitsInfo && ("aircraftName" in player)) {
-          unitId = player.aircraftName
-          unitIco = getUnitClassIco(unitId)
-          unitIcoColorType = getUnitRole(unitId)
-          weapon = player?.weapon ?? ""
-        }
-
         local obj = objTd.findObject("unit-ico")
         if (obj.isValid()) {
-          if (unitIco == "")
-            show_obj(obj, false)
-          else {
-            obj["background-image"] = unitIco
-            let isWhiteIcon = unitIco.endswith(ICON_SKIP_BG_COLORING)
-            let color = isWhiteIcon ? "#FFFFFF" : (mainGuiScene.getConstantValue($"{unitIcoColorType}Color") ?? "#FFFFFF")
-            obj["bgColor"] = color
-            show_obj(obj, true)
-          }
+          obj["background-image"] = cell.image
+          obj["bgColor"] = cell.image == "" ? colorsTable.transparent : cell.color
         }
 
-        if (params?.canHasBonusIcon) {
-          let roomEventName = params?.roomEventName ?? ""
-          let expSkillBonuses = get_ranks_blk()?.ExpSkillBonus[roomEventName]
-          let skillBonusType = eventNameBonusTypes?[roomEventName]
-
-          let bonusIndex = getExpBonusIndexForPlayer(player, expSkillBonuses, skillBonusType)
+        if (cell.bonusIcon != null) {
           let nameIcon = objTd.findObject("exp_skill_bonus_icon")
           if (checkObj(nameIcon)) {
-            nameIcon["background-image"] = bonusIndex > 0 ? $"#ui/gameuiskin#skill_bonus_level_{bonusIndex}.svg" : ""
-            show_obj(nameIcon, bonusIndex > 0)
+            nameIcon["background-image"] = cell.bonusIcon
+            show_obj(nameIcon, cell.bonusIcon != "")
           }
         }
 
-        foreach (iconId, weap in getWeaponTypeIcoByWeapon(unitId, weapon)) {
+        foreach (iconId, weap in cell.weapons) {
           obj = objTd.findObject($"{iconId}-ico")
           if (checkObj(obj)) {
             let iconSize = $"{weap.ratio}@tableIcoSize,@tableIcoSize"
@@ -700,138 +810,87 @@ function setMpTable(obj_tbl, table, params = {}) {
             show_obj(obj, (weap.icon && !(weap.icon == "")))
           }
         }
-        if (unitCardTooltipId) {
+        if (cell.tooltipId) {
           let baseTooltipObj = objTd.findObject("unitIcon_tooltip")
           if (baseTooltipObj?.isValid()) {
             objTd.tooltip = "$tooltipObj"
-            baseTooltipObj.tooltipId = unitCardTooltipId
+            baseTooltipObj.tooltipId = cell.tooltipId
           }
           else
-            objTd.tooltipId = unitCardTooltipId
+            objTd.tooltipId = cell.tooltipId
         }
         else
           objTd.tooltip = ""
       }
       else if (hdr == "aircraft") {
-        local text = ""
-        local tooltip = ""
-        if (table[i]?.spectator ?? false) {
-          text = loc("mainmenu/btnReferee")
-          tooltip = loc("multiplayer/state/player_referee")
-        }
-        else {
-          let unitId = table[i]?.aircraftName ?? ""
-          text = (unitId != "") ? loc(getUnitName(unitId, true)) : "..."
-          tooltip = (unitId != "") ? loc(getUnitName(unitId, false)) : ""
-        }
-        objTd.setValue(text)
-        objTd.color = textColor
+        objTd.setValue(cell.text)
+        objTd.color = cell.color
 
-        if (unitCardTooltipId) {
+        if (cell.tooltipId) {
           let baseTooltipObj = objTd.findObject("aircraft_tooltip")
           if (baseTooltipObj?.isValid()) {
-            baseTooltipObj.tooltipId = unitCardTooltipId
+            baseTooltipObj.tooltipId = cell.tooltipId
             objTd.tooltipId = ""
           }
           else {
-            objTd.tooltipId = unitCardTooltipId
+            objTd.tooltipId = cell.tooltipId
           }
           if (!showConsoleButtons.get())
             objTd.tooltip = "$tooltipObj"
         }
         else {
-          objTd.tooltip = tooltip
+          objTd.tooltip = cell.tooltip
         }
-      }
-      else if (hdr == "rowNo") {
-        let tablePos = i + 1
-        let pos = tablePos + continueRowNum
-        objTd.setValue(pos.tostring())
-        local placeTextColor = textColor
-        if (numberOfWinningPlaces > 0 && (table[i]?.raceLastCheckpoint ?? 0) > 0) {
-          if (tablePos == 1)
-            placeTextColor = mainGuiScene.getConstantValue("raceMode1stPlace")
-          else if (tablePos <= numberOfWinningPlaces)
-            placeTextColor = mainGuiScene.getConstantValue("raceMode2ndPlace")
-        }
-        objTd.color = placeTextColor
-      }
-      else if (hdr == "place") {
-        objTd.setValue(item)
-        objTd.color = textColor
       }
       else if (hdr in colsWithParamType) {
-        let paramType = g_mplayer_param_type.getTypeById(hdr)
-        let txt = paramType ? paramType.printFunc(item, table[i]) : ""
-        let objText = objTd
-        objText.setValue(txt)
-        objTd.color = textColor
+        objTd.setValue(cell.text)
+        objTd.color = cell.color
 
-        let tooltipId = !hasCustomTooltip ? ""
-          : paramType?.getTooltipId(player.userId, { isDebriefing, paramId = hdr, val = item }) ?? ""
-        let hasGenericTooltip = tooltipId != ""
-
-        if (hasGenericTooltip) {
+        if (cell.tooltipId != null) {
           let baseTooltipObj = objTd.findObject($"{hdr}_tooltip")
           if (baseTooltipObj?.isValid()) {
-            baseTooltipObj.tooltipId = tooltipId
+            baseTooltipObj.tooltipId = cell.tooltipId
             if (!showConsoleButtons.get())
               objTd.tooltip = "$tooltipObj"
           }
           else
-            objTd.tooltipId = tooltipId
+            objTd.tooltipId = cell.tooltipId
         }
         else
-          objTd.tooltip = paramType?.getTooltip(item, table[i], txt) ?? ""
+          objTd.tooltip = cell.tooltip
       }
-      else if (hdr == "numPlayers") {
-        local txt = item.tostring()
-        if ("numPlayersTotal" in table[i])
-          txt = "".concat(txt, "/", table[i].numPlayersTotal)
-        objTd.color = textColor
-        objTd.setValue(txt)
+      else if (hdr == "rowNo" || hdr == "place" || hdr == "numPlayers") {
+        objTd.setValue(cell.text)
+        objTd.color = cell.color
       }
       else if (hdr == "squad") {
-        let squadInfo = isShowSquad() ? getSquadInfoByMemberId(table[i]?.userId.tointeger()) : null
-        let squadId = (squadInfo?.squadId ?? INVALID_SQUAD_ID)
-        let labelSquad = squadInfo ? squadInfo.label.tostring() : ""
-        let needSquadIcon = labelSquad != ""
-        let squadScore = needSquadIcon ? (table[i]?.squadScore ?? 0) : 0
-        
-        let isTopSquad = needSquadIcon && squadScore && squadId != INVALID_SQUAD_ID && squadId == getTopSquadId(squadInfo?.teamId)
-
         let cellText = objTd.findObject($"txt_{hdr}")
         if (checkObj(cellText)) {
-          cellText.setValue(needSquadIcon && !isTopSquad ? labelSquad : "")
-          cellText.color = textColor
+          cellText.setValue(cell.text)
+          cellText.color = cell.color
         }
 
+        let { squadIcon } = cell
         let cellIcon = objTd.findObject($"icon_{hdr}")
         if (checkObj(cellIcon)) {
-          cellIcon.show(needSquadIcon)
-          if (needSquadIcon) {
-            cellIcon["iconSquad"] = squadInfo?.autoSquad ? "autosquad" : "squad"
-            cellIcon["topSquad"] = isTopSquad ? "yes" : "no"
-            cellIcon["tooltip"] = "".concat(format("%s %s%s", loc("options/chat_messages_squad"), loc("ui/number_sign", "#"), labelSquad),
-              "\n", loc("profile/awards"), loc("ui/colon"), squadScore,
-              (isTopSquad ? $"\n{loc("streaks/squad_best")}" : ""))
-
-            if (isReplay)
-              objTd.team = squadInfo?.teamId == get_player_army_for_hud() ? "blue" : "red"
+          cellIcon.show(squadIcon != null)
+          if (squadIcon != null) {
+            cellIcon["iconSquad"] = squadIcon.iconSquad
+            cellIcon["topSquad"] = squadIcon.topSquad
+            cellIcon["tooltip"] = squadIcon.tooltip
+            if (cell.team != null)
+              objTd.team = cell.team
           }
         }
       }
       else {
-        local txt = item.tostring()
-        if (txt.len() > 0 && txt[0] == '#')
-          txt = loc(txt.slice(1))
         let objText = objTd.findObject($"txt_{hdr}") ?? objTd
         if (objText?.setValue) {
-          objText.setValue(txt)
-          objText.color = textColor
+          objText.setValue(cell.text)
+          objText.color = cell.color
         }
 
-        objTd.tooltip = g_mplayer_param_type.getTypeById(hdr).getDefTooltip(txt)
+        objTd.tooltip = cell.tooltip
       }
     }
   }
@@ -865,32 +924,6 @@ function getCurMpTitle() {
 
   text.append(locCurrentMissionName())
   return loc("ui/comma").join(text, true)
-}
-
-function countWidthForMpTable(objTbl, markup) {
-  let guiScene = objTbl.getScene()
-  local usedWidth = 0
-  local relWidthTotal = 0.0
-  foreach (_id, col in markup) {
-    if ("relWidth" in col)
-      relWidthTotal += col.relWidth
-    else if ("width" in col) {
-      let width = guiScene.calcString(col.width, objTbl)
-      col.width = width.tostring()
-      usedWidth += width
-    }
-  }
-
-  local freeWidth = objTbl.getSize()[0] - usedWidth
-  foreach (_id, col in markup) {
-    if (relWidthTotal > 0 && ("relWidth" in col)) {
-      let width = (freeWidth * col.relWidth / relWidthTotal).tointeger()
-      col.width <- width.tostring()
-      freeWidth -= width
-      relWidthTotal -= col.relWidth
-      col.$rawdelete("relWidth")
-    }
-  }
 }
 
 const TEAMMATE_STATS_FIELDS = ["humanKills", "navalKills", "groundKills", "kills", "deaths"]
@@ -939,11 +972,13 @@ return freeze({
   set_time_to_kick_show_timer
   getCurMpTitle
   setMpTable
+  mkMpTableRows
+  colsWithWishlistContextMenu
   getLocalTeamForMpStats
   buildMpTable
   updateTeamCssLabel
-  countWidthForMpTable
   getMpKickCountdown
   getSpectatorTeammateStatIds
   getSpectatorTeammateStats
+  getPlayerUnitName
 })

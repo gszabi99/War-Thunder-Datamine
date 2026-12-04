@@ -11,6 +11,9 @@
 from "types" import Table, Array, String, Function, Integer, Float, Null, Bool, Class, Generator, UserData, Thread, WeakRef
 
 
+let deepNative = require_optional("deep")
+
+
 
 
 
@@ -36,13 +39,7 @@ function [pure] isDataBlock(obj): bool {
   return false
 }
 
-let callableTypes = const ["function","table","instance"].totable()
 let recursivetypes = const ["table","array","class"].totable()
-
-function isCallable(v): bool {
-  let typ = typeof v
-  return typ=="function" || (typ in callableTypes && (v.getfuncinfos() != null))
-}
 
 function mkIteratee(func){
   let { num_params } = func.getarity()
@@ -139,7 +136,7 @@ function tablesCombine(tbl1, tbl2, func=null, defValue = null, addParams = true)
   return res
 }
 
-function isEqual(val1, val2, customIsEqual = const {}){
+function isEqualScript(val1, val2, customIsEqual = const {}){
   if (val1 == val2)
     return true
   let valType = type(val1)
@@ -155,7 +152,7 @@ function isEqual(val1, val2, customIsEqual = const {}){
     foreach(key, val in val1) {
       if (!(key in val2))
         return false
-      if (!isEqual(val, val2[key], customIsEqual))
+      if (!isEqualScript(val, val2[key], customIsEqual))
         return false
     }
     return true
@@ -175,6 +172,7 @@ function isEqual(val1, val2, customIsEqual = const {}){
 
   return false
 }
+let isEqual = deepNative?.is_relaxed_equal ?? isEqualScript
 
 
 
@@ -303,12 +301,12 @@ function indexBy(list, iteratee): table {
   return res
 }
 
-function deep_clone(val) {
+function deepCloneScript(val) {
   if (type(val) not in recursivetypes)
     return val
-  return val.map(deep_clone)
+  return val.map(deepCloneScript)
 }
-
+let deep_clone = deepNative?.copy ?? deepCloneScript
 
 
 
@@ -475,7 +473,6 @@ return freeze({
   isArray
   isString
   isFunction
-  isCallable
   isDataBlock
   isNull
   isBool

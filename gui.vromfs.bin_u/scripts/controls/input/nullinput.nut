@@ -28,6 +28,7 @@ let NullInput = class (InputBase) {
       inputName = "nullInput"
       shortcutId = this.shortcutId
       showPlaceholder = this.showPlaceholder
+      text = this.getText()
     }
   }
 }

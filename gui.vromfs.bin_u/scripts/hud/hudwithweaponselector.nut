@@ -1,28 +1,23 @@
 from "%scripts/hud/hudAirWeaponSelector.nut" import HudAirWeaponSelector
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/hud/baseUnitHud.nut" import BaseUnitHud
-from "%scripts/dagui_library.nut" import *
+from "%scripts/hud/unitHudController.nut" import UnitHudController
 
-let HudWithWeaponSelector = class (BaseUnitHud) {
+let HudWithWeaponSelector = class (UnitHudController) {
   airWeaponSelector = null
-  currentHudUnitName = ""
 
   function onDestroy() {
-    this.airWeaponSelector.onDestroy()
+    UnitHudController.onDestroy.call(this)
+    this.airWeaponSelector?.onDestroy()
     this.airWeaponSelector = null
   }
 
-  function reinitScreen() {
+  function reinitScreen(_params = null) {
     this.airWeaponSelector?.reinitScreen()
   }
 
   function createAirWeaponSelector(unit) {
-    let weaponSelectorNest = this.scene.findObject("air_weapon_selector_nest")
-    this.airWeaponSelector = HudAirWeaponSelector(unit, weaponSelectorNest)
+    this.airWeaponSelector = HudAirWeaponSelector(unit)
   }
-
 }
-register_gui_handler("HudWithWeaponSelector", HudWithWeaponSelector)
 
 return freeze({
   HudWithWeaponSelector

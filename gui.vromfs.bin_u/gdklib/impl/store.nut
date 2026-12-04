@@ -7,16 +7,6 @@ function mkEventName(baseName): string {
   return $"{baseName}_{nextEventId}"
 }
 
-function initialize(callback) {
-  let eventName = mkEventName("xbox_store_initialize")
-  eventbus_subscribe_onehit(eventName, function(result) {
-    let success = result?.success
-    callback?(success)
-  })
-  store.initialize(eventName)
-}
-
-
 function gather_products_list(callback) {
   let eventName = mkEventName("xbox_store_gather_products_list")
   eventbus_subscribe_onehit(eventName, function(result) {
@@ -90,9 +80,6 @@ function get_total_quantity(product) {
 
 return freeze({
   ProductKind = store.ProductKind
-
-  initialize
-  shutdown = store.shutdown
 
   gather_products_list
   retrieve_product_info

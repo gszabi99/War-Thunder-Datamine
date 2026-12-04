@@ -545,7 +545,12 @@ class PrintVisitor : AstVisitor {
     }
     def override preVisitExprMakeVariantField(expr : ExprMakeVariant?; index : int; decl : MakeFieldDeclPtr; last : bool) {
         
-        write(*writer, "{decl.name} {decl.flags.moveSemantics ? "<-" : "=" } ");
+        
+        if (decl.value == null) {
+            write(*writer, "{decl.name}");
+        } else {
+            write(*writer, "{decl.name} {decl.flags.moveSemantics ? "<-" : "=" } ");
+        }
     }
     def override visitExprMakeVariantField(expr : ExprMakeVariant?; index : int; decl : MakeFieldDeclPtr; last : bool) {
         
@@ -1127,7 +1132,7 @@ def allExpr(arg : int) {
 [export]
 def test {
     
-    var astVisitor = new PrintVisitor();
+    let astVisitor = new PrintVisitor();
     make_visitor(*astVisitor) $(astVisitorAdapter) {
         visit(this_program(), astVisitorAdapter);
     }
@@ -1138,7 +1143,7 @@ def test {
 [export]
 def printAst(var prog : ProgramPtr; var writer : StringBuilderWriter?) {
     
-    var flags = new PrintVisitor(writer = writer);
+    let flags = new PrintVisitor(writer = writer);
     make_visitor(*flags) $(adapter) {
         visit(prog, adapter)
     }
@@ -1147,7 +1152,7 @@ def printAst(var prog : ProgramPtr; var writer : StringBuilderWriter?) {
 [export]
 def printExpr(var expr : ExpressionPtr; var writer : StringBuilderWriter?) {
     
-    var flags = new PrintVisitor(writer = writer);
+    let flags = new PrintVisitor(writer = writer);
     make_visitor(*flags) $(adapter) {
         visit(expr, adapter)
     }
@@ -1156,7 +1161,7 @@ def printExpr(var expr : ExpressionPtr; var writer : StringBuilderWriter?) {
 [export]
 def printFunc(var func : FunctionPtr; var writer : StringBuilderWriter?) {
     
-    var flags = new PrintVisitor(writer = writer);
+    let flags = new PrintVisitor(writer = writer);
     make_visitor(*flags) $(adapter) {
         visit(func, adapter)
     }
@@ -1165,7 +1170,7 @@ def printFunc(var func : FunctionPtr; var writer : StringBuilderWriter?) {
 [export]
 def setFlags(var prog : ProgramPtr) {
     
-    var flags = new SetPrinterFlags();
+    let flags = new SetPrinterFlags();
     make_visitor(*flags) $(adapter) {
         visit(prog, adapter)
     }

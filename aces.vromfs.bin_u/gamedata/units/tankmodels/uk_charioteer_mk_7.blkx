@@ -2137,7 +2137,7 @@
         "turret": {
           "head": "bone_mg_gun_twin",
           "gun": "bone_mg_gun_twin",
-          "gunnerDm": "gunner_dm"
+          "gunnerDm": "commander_dm"
         },
         "limits": {
           "yaw": [
@@ -2204,22 +2204,28 @@
     "engine": {
       "horsePowers": 600.0,
       "maxRPM": 2550.0,
-      "minRPM": 600.0
+      "minRPM": 500.0,
+      "manufacturer": "rolls-royce",
+      "model": "meteor_mk_3",
+      "type": "petrol"
     },
     "mechanics": {
+      "maxBrakeForce": 134000.0,
+      "driveGearRadius": 0.5,
+      "mainGearRatio": 2.286,
+      "sideGearRatio": 3.01,
+      "neutralGearRatio": 10.7,
+      "manufacturer": "merritt_brown",
+      "model": "type_z_5",
+      "type": "mech",
       "steerType": "clutch_braking",
-      "maxBrakeForce": 120000.0,
-      "driveGearRadius": 0.31,
-      "mainGearRatio": 1.528,
-      "sideGearRatio": 2.56,
-      "neutralGearRatio": 11.64,
       "gearRatios": {
         "ratio": [
-          -22.91,
+          -22.894,
           0.0,
-          11.64,
-          4.592,
-          2.854,
+          11.643,
+          4.593,
+          2.855,
           1.807,
           1.343
         ]
@@ -2240,6 +2246,8 @@
       ],
       "dampeningRelaxationRatio": 0.4,
       "dampeningCompressionRatio": 0.15,
+      "wheel_r_drive": 0.31,
+      "wheel_l_drive": 0.31,
       "wheel_r_front": 0.25,
       "wheel_l_front": 0.25
     }
@@ -3313,7 +3321,7 @@
               "turret": {
                 "head": "bone_mg_gun_twin",
                 "gun": "bone_mg_gun_twin",
-                "gunnerDm": "gunner_dm"
+                "gunnerDm": "commander_dm"
               },
               "limits": {
                 "yaw": [

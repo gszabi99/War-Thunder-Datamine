@@ -25,7 +25,7 @@ from "%scripts/controls/controlsTypeUtils.nut" import setControlTypeByID
 from "%scripts/clientState/clientStates.nut" import getFromSettingsBlk
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
-from "%appGlobals/login/loginState.nut" import isProfileReceived, isAuthorized, isLoggedIn, hasFullLoginState
+from "%appGlobals/login/loginState.nut" import isProfileReceived, isAuthorized, hasFullLoginState
 from "%globalScripts/clientState/initialState.nut" import disableNetwork
 from "eventbus" import eventbus_subscribe
 from "dagor.workcycle" import deferOnce
@@ -78,7 +78,6 @@ function needAutoStartBattle() {
   return true
 }
 
-let setHostCb = @() set_host_cb(null, sessionLobbyHostCb)
 
 function firstMainMenuLoad() {
   let isAutoStart = needAutoStartBattle()
@@ -147,8 +146,6 @@ function firstMainMenuLoad() {
       )
     })
 
-  setHostCb()
-
   updateGamercards()
   showBannedStatusMsgBox()
 
@@ -169,5 +166,4 @@ addListenersWithoutEnv({
 })
 
 
-if (isLoggedIn.get())
-  setHostCb()
+set_host_cb(null, sessionLobbyHostCb)

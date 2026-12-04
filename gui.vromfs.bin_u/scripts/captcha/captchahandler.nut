@@ -88,7 +88,7 @@ function checkIsTempBlocked() {
 function banUser() {
   const category = "BOT"
   const penalty =  "BAN"
-  let comment = loc("charServer/ban/reason/BOT2")
+  let comment = loc("charServer/ban/reason/BOT")
   char_ban_user(userIdStr.get(), BAN_DURATION_SEC, "", category, penalty, comment, "" , "")
 }
 

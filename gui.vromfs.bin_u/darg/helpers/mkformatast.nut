@@ -38,7 +38,7 @@ from "types" import String, Table, Array
 
 
 
-let unknownTag = @(...) {rendObj=ROBJ_SOLID opacity=0.2 size=const [flex(), hdpx(2)], margin=const [0, hdpx(5)], color = Color(255,120,120)}
+let unknownTag = @(...) {rendObj=ROBJ_SOLID opacity=0.2 size=const [FLEX, hdpx(2)], margin=const [0, hdpx(5)], color = Color(255,120,120)}
 function defTextArea(params, _formatAstFunc, style={}){
   return {
     rendObj = ROBJ_TEXTAREA

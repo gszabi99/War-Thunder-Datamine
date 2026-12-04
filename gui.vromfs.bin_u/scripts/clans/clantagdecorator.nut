@@ -84,7 +84,7 @@ let clanTagDecoratorFuncs = {
     let decorators = []
 
     if (decoratorsBlk != null)
-      foreach (decoratorString in decoratorsBlk % "decor")
+      foreach (decoratorString in decoratorsBlk.getAllByName("decor"))
         decorators.append(ClanTagDecorator(decoratorString, free))
 
     return decorators

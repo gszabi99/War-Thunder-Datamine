@@ -11,7 +11,7 @@ register_command(function() {
     if (v instanceof Integer)
       res.append({ id, v = v & 0xFFFFFFFF })
   return console_print("\n".join(
-    res.sortby(@(a) a.v)
+    res.sortby("v")
       .map(@(i) $"{format("0x%X", i.v)} = {i.id}")))
 }, "matching.errorsList")
 

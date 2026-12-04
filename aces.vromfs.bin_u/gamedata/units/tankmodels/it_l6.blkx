@@ -2005,20 +2005,30 @@
     "engine": {
       "horsePowers": 68.0,
       "maxRPM": 2500.0,
-      "minRPM": 600.0
+      "minRPM": 600.0,
+      "model": "spa_18_vt",
+      "type": "petrol"
     },
     "mechanics": {
-      "steerType": "clutch_braking",
-      "maxBrakeForce": 25000.0,
+      "maxBrakeForce": 30000.0,
       "driveGearRadius": 0.2,
       "mainGearRatio": 1.63,
-      "sideGearRatio": 2.74,
+      "sideGearRatio": 2.733,
+      "steerType": "side_final_drive",
+      "steeringToMaxGearRatio": 0.2,
+      "steeringToEnableBrake": 0.8,
+      "steeringSideGearRatio": 1.375,
       "gearRatios": {
         "ratio": [
-          -6.6,
+          -6.4,
+          -17.48,
           0.0,
-          5.01,
-          2.47,
+          13.69,
+          6.73,
+          5.0,
+          4.35,
+          2.79,
+          2.39,
           1.59,
           1.0
         ]
@@ -2053,6 +2063,17 @@
           -0.14,
           -0.11,
           0.07
+        ]
+      },
+      "steeringDeflection": {
+        "steeringTau": 100000000.0,
+        "steeringSpd": 2.5,
+        "steeringNeutralSpd": 3.0,
+        "steeringSensMult": [
+          0.0,
+          10.0,
+          5.0,
+          1.0
         ]
       }
     }

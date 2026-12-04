@@ -265,7 +265,7 @@ local BattlePassShopWnd = class (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, params)
     if (this.isSceneActiveNoModals())
       move_mouse_on_child_by_value(this.getObj("items_list"))
   }

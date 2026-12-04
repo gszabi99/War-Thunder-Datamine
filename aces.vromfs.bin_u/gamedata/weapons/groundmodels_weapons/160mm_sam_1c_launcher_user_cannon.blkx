@@ -209,7 +209,7 @@
             "radar"
           ]
         },
-        "guidanceAutopilot": {
+        "selfHomingAutopilot": {
           "timeOut": 0.3,
           "propNavMult": 4.0,
           "reqAccelMax": 35.0,
@@ -352,6 +352,9 @@
           "radius": 0.25,
           "offset": 0.9
         }
+      },
+      "shatterDamage": {
+        "breachConeAngle": 45.0
       },
       "armorpower": {
         "ArmorPower0m": [
@@ -1036,7 +1039,7 @@
               "radar"
             ]
           },
-          "guidanceAutopilot": {
+          "selfHomingAutopilot": {
             "timeOut": 0.3,
             "propNavMult": 4.0,
             "reqAccelMax": 35.0,
@@ -1179,6 +1182,9 @@
             "radius": 0.25,
             "offset": 0.9
           }
+        },
+        "shatterDamage": {
+          "breachConeAngle": 45.0
         },
         "armorpower": {
           "ArmorPower0m": [
@@ -1924,6 +1930,9 @@
             "offset": 0.9
           }
         },
+        "shatterDamage": {
+          "breachConeAngle": 45.0
+        },
         "armorpower": {
           "ArmorPower0m": [
             28.0,
@@ -2456,7 +2465,7 @@
           },
           "radarSeeker": {
             "band": 8,
-            "active": true,
+            "semiActive": false,
             "mandatoryDesignationSources": false,
             "sideLobesAttenuation": -30.0,
             "multipathEffect": [
@@ -2515,7 +2524,7 @@
               "distGateSearchRange": 5000.0
             }
           },
-          "guidanceAutopilot": {
+          "selfHomingAutopilot": {
             "timeOut": 0.3,
             "propNavMult": 4.0,
             "reqAccelMax": 35.0,

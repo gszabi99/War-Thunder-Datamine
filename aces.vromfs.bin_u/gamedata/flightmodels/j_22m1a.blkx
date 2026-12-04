@@ -2255,7 +2255,6 @@
             0.5,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "custom",
@@ -2263,10 +2262,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             }
           ]
@@ -2505,6 +2506,10 @@
       {
         "name": "j_22m1a_default",
         "blk": "gamedata/flightModels/weaponPresets/j_22m1a_default.blk"
+      },
+      {
+        "name": "j_22m1a_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/j_22m1a_bl755.blk"
       },
       {
         "name": "j_22m1a_plab_350m_73",
@@ -2774,6 +2779,26 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon1",
+                "pylon1_upor_bomb"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "bomb1",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bombs_middle",
             "name": "fab_250_pgb_slot1",
             "reqModification": "rs_fab_pgb",
@@ -2946,6 +2971,10 @@
               "emitter": "rs_lgg_300_000_launcher_1",
               "external": true,
               "separate": true
+            },
+            "DependentWeaponPreset": {
+              "slot": 3,
+              "preset": "asvl_500_datalink_pod"
             }
           }
         ]
@@ -3022,6 +3051,26 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/bombguns/rs_fab_250_m79.blk",
+              "emitter": "bomb2",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon2",
+                "pylon2_upor_bomb"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "bomb2",
               "bullets": 1,
               "external": true,
@@ -3202,6 +3251,10 @@
               "emitter": "rs_lgg_300_000_launcher_2",
               "external": true,
               "separate": true
+            },
+            "DependentWeaponPreset": {
+              "slot": 3,
+              "preset": "asvl_500_datalink_pod"
             }
           }
         ]
@@ -3211,6 +3264,19 @@
         "tier": 6,
         "order": 5,
         "WeaponPreset": [
+          {
+            "iconType": "rls",
+            "name": "asvl_500_datalink_pod",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "targetingPod",
+              "blk": "gamedata/weapons/equipment/rs_asvl_500_datalink_pod.blk",
+              "emitter": "bomb3",
+              "bullets": 1
+            }
+          },
           {
             "iconType": "napalm_large",
             "name": "plab_350m_73_slot3",
@@ -3391,6 +3457,26 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon4",
+                "pylon4_upor_bomb"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "bomb4",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bombs_middle",
             "name": "fab_250_pgb_slot4",
             "reqModification": "rs_fab_pgb",
@@ -3563,6 +3649,10 @@
               "emitter": "rs_lgg_300_000_launcher_3",
               "external": true,
               "separate": true
+            },
+            "DependentWeaponPreset": {
+              "slot": 3,
+              "preset": "asvl_500_datalink_pod"
             }
           }
         ]
@@ -3639,6 +3729,26 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/bombguns/rs_fab_250_m79.blk",
+              "emitter": "bomb5",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon5",
+                "pylon5_upor_bomb"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "bomb5",
               "bullets": 1,
               "external": true,
@@ -3819,6 +3929,10 @@
               "emitter": "rs_lgg_300_000_launcher_4",
               "external": true,
               "separate": true
+            },
+            "DependentWeaponPreset": {
+              "slot": 3,
+              "preset": "asvl_500_datalink_pod"
             }
           }
         ]

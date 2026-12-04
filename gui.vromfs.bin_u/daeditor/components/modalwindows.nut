@@ -9,7 +9,7 @@ let WND_PARAMS = const {
   halign = ALIGN_CENTER
   valign = ALIGN_CENTER
   rendObj = ROBJ_WORLD_BLUR_PANEL
-  size = flex()
+  size = FLEX
   behavior = Behaviors.Button
   stopMouse = true
   stopHotkeys = true
@@ -68,7 +68,7 @@ function hideAllModalWindows() {
 
 let modalWindowsComponent = @() {
   watch = modalWindowsGeneration
-  size = const flex()
+  size = FLEX
   children = modalWindows
 }
 

@@ -88,7 +88,7 @@ class WwOperationLogView {
       }
 
       for (local i = 0; i < this.logBlk.battle.teams.blockCount(); i++)
-        foreach (army in this.logBlk.battle.teams.getBlock(i).armyNames % "item") {
+        foreach (army in this.logBlk.battle.teams.getBlock(i).armyNames.getAllByName("item")) {
           let wwBattleArmyId = getWWLogArmyId(this.logBlk.thisLogId, army)
           if (wwBattleArmyId == wwArmyId)
             continue

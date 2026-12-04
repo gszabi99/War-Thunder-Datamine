@@ -27,7 +27,7 @@ let ModUpgrade = class (BaseItemModClass) {
   getActivateInfo  = @() loc("item/modUpgrade/activateInModifications")
 
   function initConditions(conditionsBlk) {
-    base.initConditions(conditionsBlk)
+    BaseItemModClass.initConditions.call(this, conditionsBlk)
     this.level = conditionsBlk?.level ?? 0
   }
 

@@ -48,7 +48,7 @@ let EditClanModalhandler = class (ModifyClanModalHandler) {
   function actualInitScreen() {
     this.newClanType = this.clanData.clanType
     this.lastShownHintObj = this.scene.findObject("req_newclan_name")
-    base.initScreen()
+    ModifyClanModalHandler.initScreen.call(this)
     this.updateSubmitButtonText()
     this.resetTagDecorationObj(this.clanData.tag)
     this.updateDescription()

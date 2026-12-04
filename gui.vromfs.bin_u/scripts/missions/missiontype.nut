@@ -1,9 +1,7 @@
-import "%sqStdLibs/helpers/u.nut" as u
 import "regexp2" as regexp2
 from "%scripts/missions/missionsUtilsModule.nut" import getUrlOrFileMissionMetaInfo
 from "%scripts/missions/missionsUtils.nut" import isMissionForUnitType
 from "%sqStdLibs/helpers/enums.nut" import enumsAddTypes
-from "%sqstd/datablock.nut" import blkOptFromPath
 from "mission" import get_current_mission_name, get_game_mode
 from "blkGetters" import get_current_mission_info_cached
 from "%scripts/dagui_library.nut" import *
@@ -22,7 +20,7 @@ g_mission_type.template <- {
   reMisName = regexp2(@"^$")
   objectives   = MISSION_OBJECTIVE.KILLS_AIR_OR_TANK
   objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_TOTAL_AI
-  helpBlkPath = ""
+  helpPageId = null
   isShipMission = false
   filterGroup = MISSION_GROUP.OTHER
   getObjectives = function(misInfoBlk) {
@@ -38,7 +36,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_AD(n|to)?(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.ZONE_CAPTURE | MISSION_OBJECTIVE.KILLS_TOTAL_AI
-    helpBlkPath = "%gui/help/missionAirDomination.blk"
+    helpPageId = "missionAirDomination"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -46,7 +44,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_AfD(n|to)?(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionAirfieldCapture.blk"
+    helpPageId = "missionAirfieldCapture"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -54,7 +52,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_GS(n|to)?(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_BOMBING
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_BOMBING
-    helpBlkPath = "%gui/help/missionGroundStrikeComplete.blk"
+    helpPageId = "missionGroundStrikeComplete"
     filterGroup = MISSION_GROUP.GROUND_STRIKE
   }
 
@@ -62,7 +60,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_BfD(n|to)?(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_BOMBING
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_BOMBING
-    helpBlkPath = "%gui/help/missionGroundStrikeComplete.blk"
+    helpPageId = "missionGroundStrikeComplete"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -70,7 +68,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_aconq?(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE | MISSION_OBJECTIVE.ZONE_BOMBING
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE | MISSION_OBJECTIVE.ZONE_BOMBING
-    helpBlkPath = "%gui/help/missionAirfieldCapture.blk"
+    helpPageId = "missionAirfieldCapture"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -78,7 +76,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_I2M(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_ANY_AI | MISSION_OBJECTIVE.ZONE_BOMBING
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_BOMBING
-    helpBlkPath = "%gui/help/missionGroundStrikeComplete.blk"
+    helpPageId = "missionGroundStrikeComplete"
     filterGroup = MISSION_GROUP.CONFRONTATION
   }
 
@@ -126,7 +124,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_Dom(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -134,7 +132,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_Conq\d*(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.CONQUEST
   }
 
@@ -142,7 +140,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_Bttl(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.BATTLE
   }
 
@@ -150,7 +148,7 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_Bto(_|$)")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.BATTLE
   }
 
@@ -178,20 +176,27 @@ enumsAddTypes(g_mission_type, {
     reMisName = regexp2(@"_extr$")
     objectives = MISSION_OBJECTIVE.WITHOUT_SCORE
     filterGroup = MISSION_GROUP.BATTLE_ROYALE
-    helpBlkPath = "%gui/help/missionGroundExtraction.blk"
+    helpPageId = "missionGroundExtraction"
   }
 
   INF_DOM = {  
     reMisName = regexp2(@"_infdom$")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_HUMAN | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionGroundCapture.blk"
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
   INF_CTR = {  
     reMisName = regexp2(@"_infctr$")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_HUMAN | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpBlkPath = "%gui/help/missionInfCounterattack.blk"
+    helpPageId = "missionInfCounterattack"
+    filterGroup = MISSION_GROUP.DOMINATION
+  }
+
+  INF_CON = {  
+    reMisName = regexp2(@"_infcon$")
+    objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_HUMAN | MISSION_OBJECTIVE.ZONE_CAPTURE
+    helpPageId = "missionGroundCapture"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 
@@ -200,7 +205,7 @@ enumsAddTypes(g_mission_type, {
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
     filterGroup = MISSION_GROUP.DOMINATION
-    helpBlkPath = "%gui/help/missionNavalDomination.blk"
+    helpPageId = "missionNavalDomination"
     isShipMission = true
   }
 
@@ -209,7 +214,7 @@ enumsAddTypes(g_mission_type, {
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
     filterGroup = MISSION_GROUP.BATTLE
-    helpBlkPath = "%gui/help/missionNavalDomination.blk"
+    helpPageId = "missionNavalDomination"
     isShipMission = true
   }
 
@@ -218,7 +223,7 @@ enumsAddTypes(g_mission_type, {
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.ZONE_CAPTURE
     objectivesWw = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_NAVAL | MISSION_OBJECTIVE.KILLS_TOTAL_AI | MISSION_OBJECTIVE.ZONE_CAPTURE
     filterGroup = MISSION_GROUP.CONQUEST
-    helpBlkPath = "%gui/help/missionNavalDomination.blk"
+    helpPageId = "missionNavalDomination"
     isShipMission = true
   }
 
@@ -305,11 +310,8 @@ g_mission_type.getCurrentObjectives <- function getCurrentObjectives() {
   return this.getCurrent().getObjectives(get_current_mission_info_cached())
 }
 
-g_mission_type.getHelpPathForCurrentMission <- function getHelpPathForCurrentMission() {
-  let path = this.getCurrent().helpBlkPath
-  if (path != "" && !u.isEmpty(blkOptFromPath(path)))
-    return path
-  return null
+g_mission_type.getHelpPageIdForCurrentMission <- function getHelpPageIdForCurrentMission() {
+  return this.getCurrent().helpPageId
 }
 
 g_mission_type.getControlHelpName <- function getControlHelpName() {

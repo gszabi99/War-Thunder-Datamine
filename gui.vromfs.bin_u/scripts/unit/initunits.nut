@@ -11,9 +11,9 @@ from "%scripts/dagui_natives.nut" import get_global_stats_blk, gather_and_build_
 from "%scripts/dagui_library.nut" import *
 
 let Unit = require("%scripts/unit/unit.nut")
-let { usageRatingAmount } = require("%scripts/airInfo.nut")
 let { isDebugModeEnabled } = require("%scripts/debugTools/dbgChecks.nut")
 
+let usageRatingAmount = [0.0003, 0.0005, 0.001, 0.002]
 let allUnits = getAllUnits()
 if (!hasUnitsPackedFields())
   setUnitsPackedFields(allUnits.values()) 
@@ -99,4 +99,5 @@ return freeze({
   initAllUnits
   updateAllUnits
   gui_do_debug_unlock
+  usageRatingAmount
 })

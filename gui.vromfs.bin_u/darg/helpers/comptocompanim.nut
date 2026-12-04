@@ -7,7 +7,7 @@ let incGen = @() generation.modify(@(v) v + 1)
 
 let compToCompAnimations = @() {
   watch = generation
-  size = flex()
+  size = FLEX
   children = curAnimations.map(@(a) a.comp)
 }
 

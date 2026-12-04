@@ -73,15 +73,15 @@ function loadSkinMasksOnce() {
     if (blockName == "camo_type_visible" || blockName == "camo_type_icons")
       continue
 
-    skinsMask[blockName] <- getLocationMaskByNamesArray(blk % "camoType")
+    skinsMask[blockName] <- getLocationMaskByNamesArray(blk.getAllByName("camoType"))
   }
   camoTypesVisibleList = []
   if (skinsBlk?.camo_type_visible)
-    foreach (b in skinsBlk.camo_type_visible % "camoType")
+    foreach (b in skinsBlk.camo_type_visible.getAllByName("camoType"))
       camoTypesVisibleList.append(b.name)
   camoTypesIconPriority = []
   if (skinsBlk?.camo_type_icons)
-    foreach (b in skinsBlk.camo_type_icons % "camoType")
+    foreach (b in skinsBlk.camo_type_icons.getAllByName("camoType"))
       camoTypesIconPriority.append(b.name)
 }
 
@@ -120,7 +120,7 @@ function getMaskByLevel(level) {
   let levelBlk = blkFromPath($"{string.slice(level, 0, -3)}blk")
   let vehiclesSkinsBlk = levelBlk?.technicsSkins
   if (u.isDataBlock(vehiclesSkinsBlk))
-    res = getLocationMaskByNamesArray(vehiclesSkinsBlk % "groundSkin")
+    res = getLocationMaskByNamesArray(vehiclesSkinsBlk.getAllByName("groundSkin"))
 
   levelsMask[level] <- res
   return res

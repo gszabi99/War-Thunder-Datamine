@@ -49,6 +49,28 @@ def capzone_strongpoint_link_sectors_es(evt : Event;
     if capzone_sector__strongpointEid == INVALID_ENTITY_ID && capzone_sector__strongpointName == strongpointName
       capzone_sector__strongpointEid = strongpointEid
 
+[es(on_appear)]
+def capzone_sector_link_strongpoint_settlement_es(evt : Event;
+                                                  capzone_sector__strongpointName : string;
+                                                  capzone_sector__zoneId : int)
+  if empty(capzone_sector__strongpointName)
+    return
+  query() <| $ [es(REQUIRE=strongpoint)] (capture_zone__name : string;
+                                          var capzone_strongpoint__settlementZoneId : int&)
+    if capture_zone__name == capzone_sector__strongpointName
+      capzone_strongpoint__settlementZoneId = capzone_sector__zoneId
+
+[es(on_appear, REQUIRE=strongpoint)]
+def capzone_strongpoint_link_settlement_es(evt : Event;
+                                           capture_zone__name : string;
+                                           var capzone_strongpoint__settlementZoneId : int&)
+  find_query() <| $ [es] (capzone_sector__strongpointName : string;
+                          capzone_sector__zoneId : int)
+    if capzone_sector__strongpointName != capture_zone__name
+      return false
+    capzone_strongpoint__settlementZoneId = capzone_sector__zoneId
+    return true
+
 def private collect_sectors(proxy_eid : EntityId; var sector_eids : EidList&)
   var byIndex : array<EntityId>
   query() <| $ [es] (eid : EntityId;
@@ -271,3 +293,12 @@ def capzone_sector_mission_unload(evt : Event; eid : EntityId)
 [es(tag=server, on_event=EventMissionUnload, REQUIRE=sectoredCapzone)]
 def sectored_capzone_mission_unload(evt : Event; eid : EntityId)
   destroyEntity(eid)
+
+[es(tag=gameClient, REQUIRE=watchedByPlr, no_order)]
+def unit_near_sectored_capzone_es(info : UpdateStageInfoAct;
+                                  transform aka hero_transform : float3x4;
+                                  unit__closeUpZoomRadiusSq : float;
+                                  var unit__enableCloseUpZoom : bool&)
+  let heroPos = hero_transform[3].xz
+  unit__enableCloseUpZoom = find_query() <| $ [es(REQUIRE=sectoredCapzone)] (active : bool; transform : float3x4)
+    return active && length_sq(transform[3].xz - heroPos) < unit__closeUpZoomRadiusSq

@@ -6,7 +6,7 @@ from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/myStats.nut" import isMeNewbie
 from "%scripts/controls/help/controlsHelpUnitRankGetters.nut" import getTankRankForHelp
-from "%scripts/unit/unitWeaponryInfo.nut" import isUnitWithRadar
+from "%scripts/unit/unitWeaponryInfo.nut" import isUnitWithRadar, canShipSetFuzeDepth
 from "%scripts/hud/maybeOfferControlsHelp.nut" import getEventConditionControlHelp
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "controls" import hasXInputDevice
@@ -61,7 +61,7 @@ let baseImageTankType = {
   checkFeature = unitTypes.TANK.isAvailable
   pageUnitTypeBit = unitTypes.TANK.bit
 
-  pageBlkName = "%gui/help/controlsTank.blk"
+  pageId = "controlsTank"
 
   linkLines = {
     links = [
@@ -103,7 +103,8 @@ enums.addTypes(result, {
       unitTag == null && (!isMeNewbie() || getEventConditionControlHelp() != null)
 
     specificCheck = @() (get_game_type_by_mode(get_game_mode()) & GT_VERSUS)
-      ? g_mission_type.getHelpPathForCurrentMission() != null || g_mission_type.getControlHelpName() != null
+      ? g_mission_type.getHelpPageIdForCurrentMission() != null
+          || g_mission_type.getControlHelpName() != null
       : false
 
     needShow = @(contentSet) (contentSet == HELP_CONTENT_SET.MISSION_WINDOW)
@@ -121,7 +122,7 @@ enums.addTypes(result, {
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
     pageFillfuncName = "fillHotas4Image"
-    pageBlkName = "%gui/help/internalHelp.blk"
+    pageId = "internalHelp"
   }
 
   IMAGE_AIRCRAFT_NORMAL = aircraftControls.NORMAL
@@ -185,15 +186,11 @@ enums.addTypes(result, {
     checkFeature = unitTypes.SHIP.isAvailable
     pageUnitTypeBit = unitTypes.SHIP.bit | unitTypes.BOAT.bit
 
-    pageBlkName = "%gui/help/controlsShip.blk"
+    pageId = "controlsShip"
 
     imagePattern = "#ui/images/help/country_%s_ship_hydrophone_controls_help?P1"
     defaultValues = { country = "usa" }
     hasImageByCountries = [ "usa" ]
-    countryRelatedObjs = {
-      usa = [
-      ]
-    }
     linkLines = {
       obstacles = [
         "torpedo_sight_hint"
@@ -253,10 +250,10 @@ enums.addTypes(result, {
       }
     ]
 
-    customUpdateSheetFunc = function(obj) {
+    customUpdateSheetFunc = function(overrides) {
       let unit = getPlayerCurUnit()
-      let canSetFuzeDepth = !unit?.isShipOrBoat() || getFullUnitBlk(unit.name)?.depthChargeSalvoParams != null
-      obj.findObject("fuze_depth_frame").show(canSetFuzeDepth)
+      if (unit?.isShipOrBoat())
+        overrides.fuze_depth_frame <- { hidden = !canShipSetFuzeDepth(unit) }
     }
   }
   IMAGE_HELICOPTER = {
@@ -268,15 +265,11 @@ enums.addTypes(result, {
     checkFeature = unitTypes.HELICOPTER.isAvailable
     pageUnitTypeBit = unitTypes.HELICOPTER.bit
 
-    pageBlkName = "%gui/help/controlsHelicopter.blk"
+    pageId = "controlsHelicopter"
 
     imagePattern = "#ui/images/country_%s_helicopter_controls_help?P1"
     defaultValues = { country = "ussr" }
     hasImageByCountries = ["ussr"]
-    countryRelatedObjs = {
-      ussr = [
-      ]
-    }
     linkLines = {
       links = [
         { start = "hud_movement_indicators_label", end = "rpm_value" }
@@ -310,15 +303,11 @@ enums.addTypes(result, {
     pageUnitTypeBit = unitTypes.SHIP.bit
     pageUnitTag = "submarine"
 
-    pageBlkName = "%gui/help/controlsSubmarine.blk"
+    pageId = "controlsSubmarine"
 
     defaultValues = { country = "ussr" }
     imagePattern = "#ui/images/help/country_%s_submarine_hydrophone_controls_help?P1"
     hasImageByCountries = ["ussr"]
-    countryRelatedObjs = {
-      ussr = [
-      ]
-    }
     linkLines = {
       obstacles = [
         "attack_bearing_row"
@@ -333,13 +322,12 @@ enums.addTypes(result, {
       ]
     }
 
-    customUpdateSheetFunc = function(obj) {
+    customUpdateSheetFunc = function(overrides) {
       let unit = getPlayerCurUnit()
       let periscopeDepth = (unit?.isSubmarine() ? getFullUnitBlk(unit.name)?.periscopeDepth : null)
         ?? DEF_PERESCOPE_DEPTH_VALUE
 
-      obj.findObject("periscope_usage_label")
-        .setValue(loc("controls/help/submarine/periscope_usage_depth", { meters = periscopeDepth}))
+      overrides.periscope_usage_label <- { text = loc("controls/help/submarine/periscope_usage_depth", { meters = periscopeDepth }) }
     }
   }
   IMAGE_UCAV = {
@@ -348,7 +336,7 @@ enums.addTypes(result, {
     helpPattern = CONTROL_HELP_PATTERN.IMAGE
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
     pageUnitTag = "ucav"
-    pageBlkName = "%gui/help/controlsUcav.blk"
+    pageId = "controlsUcav"
     imagePattern = "#ui/images/help/help_controls_ucav?P1"
     linkLines = {
       links = [
@@ -381,7 +369,7 @@ enums.addTypes(result, {
     helpPattern = CONTROL_HELP_PATTERN.IMAGE
     checkFeature = unitTypes.HUMAN.isAvailable
     pageUnitTypeBit = unitTypes.HUMAN.bit
-    pageBlkName = "%gui/help/controlsHuman.blk"
+    pageId = "controlsHuman"
     imagePattern = "#ui/images/help/help_human?P1"
   }
   IMAGE_WARFARE2077 = {
@@ -394,12 +382,11 @@ enums.addTypes(result, {
     showByUnit = @(unit, _unitTag)
       [ "sdi_minotaur", "sdi_harpy", "sdi_hydra", "ucav_assault", "ucav_scout" ].contains(unit?.name)
 
-    pageBlkName = "%gui/help/controlsWarfare2077.blk"
+    pageId = "controlsWarfare2077"
 
     defaultValues = { country = "usa" }
     imagePattern = "#ui/images/help/help_warfare2077?P1"
     hasImageByCountries = ["usa"]
-    countryRelatedObjs = { usa = [] }
     linkLines = {
       links = [
         { start = "action_autoturret_label", end = "action_autoturret_point" }
@@ -421,12 +408,11 @@ enums.addTypes(result, {
       "mlrs_tank_a", "mlrs_tank_h", "acoustic_heavy_tank_a", "destroyer_heavy_tank_h",
       "dragonfly_a", "dragonfly_h" ].contains(unit?.name)
 
-    pageBlkName = "%gui/help/controlsArachis.blk"
+    pageId = "controlsArachis"
 
     defaultValues = { country = "usa" }
     imagePattern = "#ui/images/help/help_arachis?P1"
     hasImageByCountries = ["usa"]
-    countryRelatedObjs = { usa = [] }
     linkLines = {
       links = [
         { start = "worm_label", end = "worm_point" }
@@ -436,14 +422,12 @@ enums.addTypes(result, {
         { start = "cannon_aim_label", end = "cannon_aim_point" }
       ]
     }
-    customUpdateSheetFunc = function(obj) {
+    customUpdateSheetFunc = function(overrides) {
       let wBlk = DataBlock()
       if (!wBlk.tryLoad("gamedata/weapons/groundModels_weapons/acoustic_heavy_user_cannon.blk"))
         return
       let sdBlk = wBlk?.sonic_wave.bullet.sonicDamage ?? wBlk?.bullet.sonicDamage
-      let soundwaveDescTextObj = obj.findObject("soundwave_txt")
-      if (soundwaveDescTextObj?.isValid())
-        soundwaveDescTextObj.setValue(loc("controls/help/arachis/soundwave", {
+      overrides.soundwave_txt <- { text = loc("controls/help/arachis/soundwave", {
         unitName = colorize("userlogColoredText", loc("acoustic_heavy_tank_a_shop"))
         angles = colorize("activeTextColor",
           "".concat("±", abs(round(sdBlk?.horAngles.y ?? 3.0)), loc("measureUnits/deg")))
@@ -451,7 +435,7 @@ enums.addTypes(result, {
           " ".concat(round(sdBlk?.speed ?? 300.0), loc("measureUnits/metersPerSecond_climbSpeed")))
         distance = colorize("activeTextColor",
           " ".concat(round(sdBlk?.distance ?? 1000.0), loc("measureUnits/meters_alt")))
-      }))
+      }) }
     }
   }
   CONTROLLER_AIRCRAFT = {
@@ -463,7 +447,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = helpMarkup.blk
+    pageId = helpMarkup.pageId
     pageFillfuncName = "initGamepadPage"
   }
   CONTROLLER_TANK = {
@@ -476,7 +460,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.TANK.isAvailable
     pageUnitTypeBit = unitTypes.TANK.bit
 
-    pageBlkName = helpMarkup.blk
+    pageId = helpMarkup.pageId
     pageFillfuncName = "initGamepadPage"
   }
   CONTROLLER_SHIP = {
@@ -489,7 +473,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.SHIP.isAvailable
     pageUnitTypeBit = unitTypes.SHIP.bit
 
-    pageBlkName = helpMarkup.blk
+    pageId = helpMarkup.pageId
     pageFillfuncName = "initGamepadPage"
   }
   CONTROLLER_HELICOPTER = {
@@ -502,7 +486,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.HELICOPTER.isAvailable
     pageUnitTypeBit = unitTypes.HELICOPTER.bit
 
-    pageBlkName = helpMarkup.blk
+    pageId = helpMarkup.pageId
     pageFillfuncName = "initGamepadPage"
   }
   CONTROLLER_SUBMARINE = {
@@ -516,7 +500,7 @@ enums.addTypes(result, {
     pageUnitTypeBit = unitTypes.SHIP.bit
     pageUnitTag = "submarine"
 
-    pageBlkName = helpMarkup.blk
+    pageId = helpMarkup.pageId
     pageFillfuncName = "initGamepadPage"
   }
   KEYBOARD_AIRCRAFT = {
@@ -528,7 +512,7 @@ enums.addTypes(result, {
     specificCheck = @() isSony || isKeyboardOrMouseConnected()
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/controllerKeyboard.blk"
+    pageId = "controllerKeyboard"
     pageFillfuncName = "fillAllTexts"
   }
   KEYBOARD_TANK = {
@@ -541,7 +525,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.TANK.isAvailable
     pageUnitTypeBit = unitTypes.TANK.bit
 
-    pageBlkName = "%gui/help/controllerKeyboard.blk"
+    pageId = "controllerKeyboard"
     pageFillfuncName = "fillAllTexts"
   }
   KEYBOARD_SHIP = {
@@ -554,7 +538,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.SHIP.isAvailable
     pageUnitTypeBit = unitTypes.SHIP.bit
 
-    pageBlkName = "%gui/help/controllerKeyboard.blk"
+    pageId = "controllerKeyboard"
     pageFillfuncName = "fillAllTexts"
   }
   KEYBOARD_HELICOPTER = {
@@ -567,7 +551,7 @@ enums.addTypes(result, {
     checkFeature = unitTypes.HELICOPTER.isAvailable
     pageUnitTypeBit = unitTypes.HELICOPTER.bit
 
-    pageBlkName = "%gui/help/controllerKeyboard.blk"
+    pageId = "controllerKeyboard"
     pageFillfuncName = "fillAllTexts"
   }
   KEYBOARD_SUBMARINE = {
@@ -581,7 +565,7 @@ enums.addTypes(result, {
     pageUnitTypeBit = unitTypes.SHIP.bit
     pageUnitTag = "submarine"
 
-    pageBlkName = "%gui/help/controllerKeyboard.blk"
+    pageId = "controllerKeyboard"
     pageFillfuncName = "fillAllTexts"
   }
   RADAR_AIRCRAFT = aircraftControls.RADAR_AIRCRAFT
@@ -599,11 +583,10 @@ enums.addTypes(result, {
     checkFeature = @() unitTypes.TANK.isAvailable
     pageUnitTypeBit = unitTypes.TANK.bit
 
-    pageBlkName = "%gui/help/radarTank.blk"
+    pageId = "radarTank"
     imagePattern = "#ui/images/help/help_radar_tank_%s?P1"
     defaultValues = { country = "ussr" }
     hasImageByCountries = [ "ussr" ]
-    countryRelatedObjs = { ussr = [] }
     linkLines = {
       links = [
         { start = "bscope_target_detected_label", end = "bscope_target_detected_point" }

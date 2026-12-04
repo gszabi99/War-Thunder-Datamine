@@ -57,13 +57,13 @@ function mkTabButtons() {
 
 function mkAcceptSceneControl(onImportAdd, close) {
   return {
-    size = const [flex(), SIZE_TO_CONTENT]
+    size = FLEX_H
     flow = FLOW_HORIZONTAL
     children = [
       @(){
         valign = ALIGN_CENTER
         rendObj = ROBJ_TEXT
-        size = flex()
+        size = FLEX
         watch = selectedImport
         text = selectedImport.get() == "" ? $"<scene_name_placeholder>.blk" : $"{selectedImport.get()}"
         color = colors.TextDefault
@@ -133,12 +133,12 @@ function mkExistinTabContent(onImportAdd, close) {
   })
 
   return {
-    size = flex()
+    size = FLEX
     flow = FLOW_VERTICAL
     children = [
       {
         padding = hdpx(10)
-        size = const [flex(), SIZE_TO_CONTENT]
+        size = FLEX_H
         flow = FLOW_VERTICAL
         gap = fsh(0.5)
         children = [
@@ -146,7 +146,7 @@ function mkExistinTabContent(onImportAdd, close) {
           mkAcceptSceneControl(onImportAdd, close)
           {
             rendObj = ROBJ_TEXT
-            size = [flex(), SIZE_TO_CONTENT]
+            size = FLEX_H
             text = "Select a scene to import"
             color = colors.TextReadOnly
           }
@@ -163,12 +163,12 @@ function mkNewTabContent(onImportAdd, close) {
   let isSceneValid = Computed(@() newSceneName.get()!=null && newSceneName.get()!="" && !file_exists($"{resMountPoint}/{sceneSubDir}/{newSceneName.get()}.blk"))
 
   return {
-    size = flex()
+    size = FLEX
     flow = FLOW_VERTICAL
     children = [
       {
         padding = hdpx(10)
-        size = const [flex(), SIZE_TO_CONTENT]
+        size = FLEX_H
         flow = FLOW_VERTICAL
         gap = fsh(0.5)
         children = [
@@ -184,12 +184,12 @@ function mkNewTabContent(onImportAdd, close) {
             }
           })
           {
-            size = [flex(), SIZE_TO_CONTENT]
+            size = FLEX_H
             flow = FLOW_HORIZONTAL
             children = [
               @() {
                 rendObj = ROBJ_TEXT
-                size = flex()
+                size = FLEX
                 valign = ALIGN_CENTER
                 watch = newSceneName
                 text = newSceneName.get() == "" ? $"{resMountPoint}/{sceneSubDir}<scene_name_placeholder>.blk" : $"{resMountPoint}/{sceneSubDir}{newSceneName.get()}.blk"
@@ -213,7 +213,7 @@ function mkNewTabContent(onImportAdd, close) {
         ]
       }
       {
-        size = flex()
+        size = FLEX
       }
     ]
   }
@@ -240,7 +240,7 @@ function addImportDialog(onImportAdd) {
         mkTabButtons()
         {
           rendObj = ROBJ_BOX
-          size = flex()
+          size = FLEX
           borderColor = Color(80, 80, 85)
           borderWidth = hdpx(4)
           padding = hdpx(4)
@@ -249,7 +249,7 @@ function addImportDialog(onImportAdd) {
         {
           halign = ALIGN_RIGHT
           valign = ALIGN_CENTER
-          size = const [flex(), SIZE_TO_CONTENT]
+          size = FLEX_H
           padding = hdpx(10)
           children = textButton("Cancel", close, {
             hotkeys=[["Esc"]],

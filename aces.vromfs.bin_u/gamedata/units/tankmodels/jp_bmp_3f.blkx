@@ -384,6 +384,11 @@
         "armorThickness": 5.0,
         "hp": 50.0
       },
+      "gun_barrel_09_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
       "gun_barrel_01_dm": {
         "armorClass": "tank_barrel",
         "armorThrough": 10.0,
@@ -2058,11 +2063,13 @@
           "rotatedTurret": "bone_turret",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "linkedAnimPart": [
             {
@@ -2121,13 +2128,13 @@
         },
         "gunStabilizer": {
           "hasVerticalGunFreeMode": false,
-          "forceEnabled": true,
           "hasHorizontal": true,
           "horizontalOmegaMult": 1.0,
           "horizontalSpeedLimitKPH": 75.0,
           "hasVertical": true,
           "verticalOmegaMult": 1.0,
           "verticalSpeedLimitKPH": 75.0,
+          "forceEnabled": true,
           "errorKPHToDegrees": {
             "row": [
               [
@@ -2201,11 +2208,13 @@
           "rotatedTurret": "bone_turret",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "linkedAnimPart": [
             {
@@ -2275,13 +2284,13 @@
         },
         "gunStabilizer": {
           "hasVerticalGunFreeMode": false,
-          "forceEnabled": true,
           "hasHorizontal": true,
           "horizontalOmegaMult": 1.0,
           "horizontalSpeedLimitKPH": 75.0,
           "hasVertical": true,
           "verticalOmegaMult": 1.0,
           "verticalSpeedLimitKPH": 75.0,
+          "forceEnabled": true,
           "errorKPHToDegrees": {
             "row": [
               [
@@ -2303,7 +2312,7 @@
       {
         "trigger": "gunner2",
         "triggerGroup": "coaxial",
-        "blk": "gamedata/weapons/groundModels_weapons/7_62mm_PKT_user_machinegun.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/7_62mm_PKTM_user_machinegun.blk",
         "emitter": "bone_mg_gun_twin",
         "flash": "emtr_mg_flame_02",
         "defaultYaw": 0.0,
@@ -4149,11 +4158,13 @@
                 "rotatedTurret": "bone_turret",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "linkedAnimPart": [
                   {
@@ -4212,13 +4223,13 @@
               },
               "gunStabilizer": {
                 "hasVerticalGunFreeMode": false,
-                "forceEnabled": true,
                 "hasHorizontal": true,
                 "horizontalOmegaMult": 1.0,
                 "horizontalSpeedLimitKPH": 75.0,
                 "hasVertical": true,
                 "verticalOmegaMult": 1.0,
                 "verticalSpeedLimitKPH": 75.0,
+                "forceEnabled": true,
                 "errorKPHToDegrees": {
                   "row": [
                     [
@@ -4292,11 +4303,13 @@
                 "rotatedTurret": "bone_turret",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "linkedAnimPart": [
                   {
@@ -4366,13 +4379,13 @@
               },
               "gunStabilizer": {
                 "hasVerticalGunFreeMode": false,
-                "forceEnabled": true,
                 "hasHorizontal": true,
                 "horizontalOmegaMult": 1.0,
                 "horizontalSpeedLimitKPH": 75.0,
                 "hasVertical": true,
                 "verticalOmegaMult": 1.0,
                 "verticalSpeedLimitKPH": 75.0,
+                "forceEnabled": true,
                 "errorKPHToDegrees": {
                   "row": [
                     [
@@ -4394,7 +4407,7 @@
             {
               "trigger": "gunner2",
               "triggerGroup": "coaxial",
-              "blk": "gamedata/weapons/groundModels_weapons/7_62mm_PKT_user_machinegun.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/7_62mm_PKTM_user_machinegun.blk",
               "emitter": "bone_mg_gun_twin",
               "flash": "emtr_mg_flame_02",
               "defaultYaw": 0.0,

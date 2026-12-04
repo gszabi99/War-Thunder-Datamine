@@ -4,6 +4,7 @@
   waterChopDetailWavesAllowed:b=no
   "@override:waterQuality":t="medium"
   bloomQuality:i=3
+  treeSecondaryTexAnisotropyDiv:i=2
 }
 
 "@override:network"
@@ -29,4 +30,14 @@
       "@override:dagiQuality":i = -1 //off
     }
   }
+}
+
+"@override:graphics" {
+  "@delete-all:anisotropy":i=0
+  anisotropy:i=8
+}
+
+"@override:render" {
+  "@delete-all:ssaoQuality":i=0
+  ssaoQuality:i=2
 }

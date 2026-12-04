@@ -1,5 +1,6 @@
 require app
 require dm
+require WTDamageModel
 require ecs
 require math/random
 require net

@@ -5,54 +5,6 @@ require ecs public
 require DagorMath public
 require DagorQuirrel public
 require daslib/quirrel_boost public
-require daslib/constant_expression
-
-
-[constant_expression(baseTypeName)]
-def pop_class_value_slow(var vm : SQVM?; idx : int64; baseTypeName : string; cb : block<(res : auto(T)) : void>)
-  var actualType : AbstractStaticClassData?
-  if sq_gettypetag(vm, idx, unsafe(reinterpret<void ??> unsafe(addr(actualType)))) >= 0l
-    var correctType = false
-    var t = actualType
-    while t != null
-      if baseTypeName == t.className
-        correctType = true
-        break
-      t = t.baseClass
-
-    if correctType
-      var res : void?
-      if sq_getinstanceup(vm, idx, unsafe(addr(res)), null) >= 0l
-        cb |> invoke(**unsafe(reinterpret<T ??> res))
-        return true
-    else
-      error("Type mismatch: expected {baseTypeName}, got {actualType.className}")
-  else
-    error("Unable to read instance type tag (sq_gettypetag)")
-  return false
-
-[constant_expression(baseTypeName)]
-def pop_class_value_rw_slow(var vm : SQVM?; idx : int64; baseTypeName : string; cb : block<(var res : auto(T)) : void>)
-  var actualType : AbstractStaticClassData?
-  if sq_gettypetag(vm, idx, unsafe(reinterpret<void ??> unsafe(addr(actualType)))) >= 0l
-    var correctType = false
-    var t = actualType
-    while t != null
-      if baseTypeName == t.className
-        correctType = true
-        break
-      t = t.baseClass
-
-    if correctType
-      var res : void?
-      if sq_getinstanceup(vm, idx, unsafe(addr(res)), null) >= 0l
-        cb |> invoke(**unsafe(reinterpret<T# ??> res))
-        return true
-    else
-      error("Type mismatch: expected {baseTypeName}, got {actualType.className}")
-  else
-    error("Unable to read instance type tag (sq_gettypetag)")
-  return false
 
 
 def getStackValue(var vm : SQVM?; idx : int64; cb : block<(var res : EntityId) : void>)
@@ -660,45 +612,6 @@ def pushValue(var vm : SQVM?; val : int4 const? | int4 const#? | int4 const?# | 
 
 def pushValue(var vm : SQVM?; val : int4) : void
   PushInstanceCopy(vm, val)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

@@ -16,7 +16,7 @@ require %game.utils.utils_common
 [generic]
 def iter_enum_values_and_names(en : auto(T), f : block<(val : T; name : string) : void>) : void
   let names = typeinfo enum_names(type<T>)
-  for val, idx in each_enum(en), 0..typeinfo enum_length(type<T>)
+  for val, idx in each(en), 0..typeinfo enum_length(type<T>)
     f |> invoke(val, names[idx])
 
 [generic]

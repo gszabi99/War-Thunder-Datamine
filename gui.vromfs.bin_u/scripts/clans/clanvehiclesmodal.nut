@@ -23,7 +23,7 @@ local handlerClass = class (vehiclesModal.handlerClass) {
 
   function initScreen() {
     this.lastSelectedUnit = getAircraftByName(clan_get_researching_unit())
-    base.initScreen()
+    vehiclesModal.handlerClass.initScreen.call(this)
   }
 
   function getWndTitle() {
@@ -159,7 +159,7 @@ local handlerClass = class (vehiclesModal.handlerClass) {
     let unit = params?.unit
     let isAllResearched = isAllClanUnitsResearched()
     if (!isAllResearched && clan_get_exp() > 0)
-      return base.onEventFlushSquadronExp(params)
+      return vehiclesModal.handlerClass.onEventFlushSquadronExp.call(this, params)
 
     if (unit && canBuyUnit(unit))
       buyUnit(unit)
@@ -170,11 +170,11 @@ local handlerClass = class (vehiclesModal.handlerClass) {
     if (isAllClanUnitsResearched())
       return this.goBack()
 
-    base.onEventFlushSquadronExp(p)
+    vehiclesModal.handlerClass.onEventFlushSquadronExp.call(this, p)
   }
 
   function onEventUnitResearch(p) {
-    base.onEventUnitResearch(p)
+    vehiclesModal.handlerClass.onEventUnitResearch.call(this, p)
     this.onEventFlushSquadronExp(p)
   }
 

@@ -1,8 +1,3 @@
-ingame_menu{
-  input-transparent: yes;
-  re-type:9rect;
-}
-
 optionlist_container, optionlist_container_default {
   input-transparent: yes;
   re-type:9rect;
@@ -62,31 +57,11 @@ optionlist_container[type=big], [type=big] > optionlist_container {
   height:ph;
 }
 
-optionlist_container[type=mpstatistics] {
-  height:(66*@scrn_tgt/100.0) $min (sh -2(1@bh + 1@titleLogoPlateHeight + 0.02@scrn_tgt + 1@multiplayerScoreHeight));
-}
-
-optionlist_container[type=mpstatistics][hasMissionResultPadding=yes] {
-  pos:50%pw-50%w, 1@bh + 1@titleLogoPlateHeight + 1@multiplayerScoreHeight + 1@missionResultNestHeight;
-}
-
-optionlist_container[type=artillerymap] {
-  pos:50%pw-50%w, 1@minYposWindow + 2@fontHeightBigBold;
-  height:0.7@rh;
-}
-
 
 [type=shop] > optionlist_container {
   height:9*@shop_height+3*@scrn_tgt/100.0;
   pos:50%pw-50%w,83*@scrn_tgt/100.0-h;
   padding-top:0;
-}
-
-optionlist_container[type=respawn] {
-  pos:50%pw-50%w, 1@bh + 1@multiplayerScoreHeightWithOffset;
-  height: 1@rh -0.08@scrn_tgt -(1@bottomMenuPanelHeight+1@blockInterval);
-  max-height:1@respawnOptListContainerWidth -3@modCellWidth +1@slotbarHeight;
-  background-color:@transparent;
 }
 
 optionsBox {
@@ -189,20 +164,6 @@ PosOptionsNavigator > cell {
   flow:vertical;
 }
 
-gamercard_div[isRespawnBottomGamercard=yes] > gamercard > BottomMenuPanel > tdiv {
-  width:@respawnOptListContainerWidth;
-}
-
-axisPoint1 {
-  size:3*@scrn_tgt/100.0, 3*@scrn_tgt/100.0;
-  background-color:#FFFF0000;
-  background-image:#ui/gameuiskin#axis_point1;
-}
-
-[locked=yes] > axisPoint1 {
-  background-color:#FFFFFF00;
-}
-
 fieldReq{
   width: 25*@scrn_tgt/100.0;
   pos: p.p.w, ph/1.55-h/2;
@@ -212,22 +173,6 @@ fieldReq{
   border-color:@frameDarkMenuBorderColor;
   border:yes;
   border-offset:@dp;
-}
-
-controlsBox {
-  position:relative;
-  overflow-y:auto;
-  total-input-transparent:yes;
-}
-
-controlsBox table.optionsTable, controlsBox optionsList {
-  pos:50%pw-50%w, 0;
-  position:relative;
-  total-input-transparent:yes;
-}
-
-controlsBox optionsList[disablePosition=yes] {
-  pos: 0,0;
 }
 
 warningDiv {

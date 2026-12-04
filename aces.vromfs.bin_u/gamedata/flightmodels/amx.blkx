@@ -2629,14 +2629,15 @@
             0.5,
             0.5
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -3357,6 +3358,20 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_x2",
+            "reqModification": "us_1000lb_mk83",
+            "Weapon": {
+              "trigger": "bombs",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/containers/it_tcs_bl755.blk",
+              "emitter": "pylon_amx_tsc_002",
+              "mass": 0.01,
+              "dragCx": 0.01
+            }
+          },
+          {
             "iconType": "bombs_heavy_middle",
             "name": "mk_84",
             "reqModification": "us_2000lb_mk84",
@@ -3592,6 +3607,23 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_x2_fuse",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/containers/it_tcs_bl755.blk",
+              "emitter": "pylon_amx_tsc_003",
+              "mass": 0.01,
+              "dragCx": 0.01
+            }
+          },
+          {
             "iconType": "bombs_special_group",
             "name": "mk_83_x2",
             "reqModification": "us_1000lb_mk83",
@@ -3769,6 +3801,20 @@
               "bullets": 1,
               "external": true,
               "separate": true
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755_x2",
+            "reqModification": "us_1000lb_mk83",
+            "Weapon": {
+              "trigger": "bombs",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/containers/it_tcs_bl755.blk",
+              "emitter": "pylon_amx_tsc_004",
+              "mass": 0.01,
+              "dragCx": 0.01
             }
           },
           {

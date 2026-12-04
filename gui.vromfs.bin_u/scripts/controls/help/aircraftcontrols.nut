@@ -66,7 +66,7 @@ let aircraftControls = {
     checkFeature = unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/controlsAircraft.blk"
+    pageId = "controlsAircraft"
     imagePattern = "#ui/images/country_%s_controls_help?P1"
     defaultValues = { country = "ussr" }
     hasImageByCountries = [ "ussr", "usa", "britain", "germany", "japan", "china", "italy",
@@ -100,18 +100,8 @@ let aircraftControls = {
       { frameId = "throttle_up_controls_frame" }
       { frameId = "throttle_up_controls_frame_2" }
     ]
-    moveControlsFrames = function (defaultControls, scene) {
-      if (!defaultControls) {
-        scene.findObject("target_lead_text_label").pos = "350/1760pw-w, 690/900ph";
-        scene.findObject("bombs_target_text_label").pos = "900/1760pw, 280/900ph-h";
-        scene.findObject("bombs_target_controls_frame").pos = "898/1760pw, 323/900ph";
-      }
-      else {
-        scene.findObject("target_lead_text_label").pos = "860/1760pw-w, 650/900ph";
-        scene.findObject("bombs_target_text_label").pos = "900/1760pw, 355/900ph-h";
-        scene.findObject("bombs_target_controls_frame").pos = "898/1760pw, 393/900ph";
-      }
-    }
+    moveControlsFrames = @(defaultControls, overrides)
+      overrides.bombs_target_controls_frame <- { defaultControls }
   }
 
   AAM = {
@@ -123,7 +113,7 @@ let aircraftControls = {
     checkFeature = unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/controlsAircraftAam.blk"
+    pageId = "controlsAircraftAam"
     imagePattern = "#ui/images/help/country_%s_fighter_controls_help?P1"
     defaultValues = { country = "ussr" }
     hasImageByCountries = [ "ussr" ]
@@ -149,7 +139,7 @@ let aircraftControls = {
     checkFeature = unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/controlsAircraftAtgm.blk"
+    pageId = "controlsAircraftAtgm"
     imagePattern = "#ui/images/help/country_%s_assault_controls_help?P1"
     defaultValues = { country = "usa" }
     hasImageByCountries = [ "usa" ]
@@ -174,11 +164,10 @@ let aircraftControls = {
     checkFeature = @() unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/radarAircraft.blk"
+    pageId = "radarAircraft"
     imagePattern = "#ui/images/help/help_radar_air_%s?P1"
     defaultValues = { country = "usa" }
     hasImageByCountries = [ "usa" ]
-    countryRelatedObjs = { usa = [] }
     linkLines = {
       links = [
         { start = "bscope_target_lock_area_label", end = "bscope_target_lock_area_point" }
@@ -221,11 +210,10 @@ let aircraftControls = {
     checkFeature = @() unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/rwrAircraft.blk"
+    pageId = "rwrAircraft"
     imagePattern = "#ui/images/help/help_rwr.avif?P1"
     defaultValues = { country = "ussr" }
     hasImageByCountries = [ "ussr" ]
-    countryRelatedObjs = { ussr = [] }
     linkLines = {
       links = [
         { start = "basic_direction_label", end = "basic_direction_point" }
@@ -255,10 +243,9 @@ let aircraftControls = {
     checkFeature = @() unitTypes.AIRCRAFT.isAvailable
     pageUnitTypeBit = unitTypes.AIRCRAFT.bit
 
-    pageBlkName = "%gui/help/armAircraft.blk"
+    pageId = "armAircraft"
     imagePattern = "#ui/images/help/country_us_fighter_anti_radioloc_missile.avif?P1"
     defaultValues = { country = "us" }
-    countryRelatedObjs = { us = [] }
     linkLines = {
       links = [
         { start = "arm_target_indicator_Label", end = "arm_target_indicator_point" }

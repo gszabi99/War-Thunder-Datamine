@@ -1,9 +1,5 @@
 from "math" import round, min, max
-
-
-
-let { screen_width = @() 1920, screen_height = @() 1080 } = require_optional("daguiScene")
-let { sw = @(_) screen_width(), sh = @(_) screen_height() } = require_optional("daRg")
+let { sw = @(_) 1920, sh = @(_) 1080 } = require_optional("daRg")
 
 let getScreenWidth = @() sw(100)
 let getScreenHeight = @() sh(100)

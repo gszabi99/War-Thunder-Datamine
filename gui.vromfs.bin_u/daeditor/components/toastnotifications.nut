@@ -70,7 +70,7 @@ function mkToastWindow() {
       {
         valign = ALIGN_BOTTOM
         halign = ALIGN_RIGHT
-        size = flex()
+        size = FLEX
         children = textButton("Revert", function() {
           if (toastData.get().wasUndo) {
             entity_editor?.get_instance().redoLastOperation()
@@ -91,7 +91,7 @@ eventbus_subscribe("undoNotification", function(event){
 })
 
 let toastNotificationManager = @() {
-  size = flex()
+  size = FLEX
   watch = toastData
   children = toastData.get() != null ? mkToastWindow() : null
 }

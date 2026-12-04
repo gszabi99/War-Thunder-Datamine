@@ -105,7 +105,6 @@ function mkFunStubStr(func, name=null, indent = 0, verbose=false, manualModInfo=
     typecheck.remove(0)
 
   
-  
   local args, args_string
   if (infos.native) {
     let paramscheck = infos.paramscheck

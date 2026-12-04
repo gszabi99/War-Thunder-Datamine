@@ -32,12 +32,12 @@ def setup_ammo_cluster_subtract(cluster_id : int; var num_ammo : int&; ammo_type
   let slots_range = v.ammo_clusters__slotsRange[cluster_id]
   for slot_id in slots_range.x..slots_range.y
     if get_ammo_slot_type(slot_id, v) == ammo_type
-      var slot_ammo = v.ammo_slots__numAmmo[slot_id]
-      let prev_ammo = slot_ammo.x
-      slot_ammo.x = min(slot_ammo.x, num_ammo)
-      subtracted_ammo += prev_ammo - slot_ammo.x
-      num_ammo -= slot_ammo.x
-      v.ammo_slots__numAmmo[slot_id] = slot_ammo
+      let slot_ammo = v.ammo_slots__numAmmo[slot_id].x
+      let kept = min(slot_ammo, num_ammo)
+      let removed = slot_ammo - kept
+      ammo_stowage_extract_ammo_from_slot(slot_id, removed, v)
+      subtracted_ammo += removed
+      num_ammo -= kept
   return subtracted_ammo
 
 [with_bundle(v)]
@@ -71,11 +71,9 @@ def setup_ammo_cluster_subtract_amount(cluster_id : int; var num_ammo : int&;
     if num_ammo == 0
       break
     let slot_id = slots_range.y - 1 - i
-    var slot_ammo = v.ammo_slots__numAmmo[slot_id]
-    let removed = min(slot_ammo.x, num_ammo)
-    slot_ammo.x -= removed
+    let removed = min(v.ammo_slots__numAmmo[slot_id].x, num_ammo)
+    ammo_stowage_extract_ammo_from_slot(slot_id, removed, v)
     num_ammo -= removed
-    v.ammo_slots__numAmmo[slot_id] = slot_ammo
   return num_ammo_before - num_ammo
 
 [with_bundle(v)]
@@ -96,7 +94,7 @@ def setup_ammo_get_weapon_ammo_type(unit : Unit?; stowage_id : int; weapon_idx :
         continue
       if result < 0
         result = ammo_type
-      if gun != null && ammo_type_remap.w == int(gun.chosenBulletType)
+      if gun != null && ammo_type_remap.w == int(gun.loadedBulletType)
         return ammo_type
   return max(0, result)
 
@@ -329,8 +327,10 @@ def public setup_ammo_stowage(var unit : Unit?; init_num : bool; is_refill : boo
           setup_ammo_add_to_weapon_clusters(stowage_id, trigger_id, int(AmmoClusterStage.FIRST_STAGE), cluster_type, typed_ammo_to_add, ammo_info.ammo_type, v)
           setup_ammo_add_to_weapon_clusters(stowage_id, trigger_id, int(AmmoClusterStage.SECOND_STAGE), cluster_type, typed_ammo_to_add, ammo_info.ammo_type, v)
           is_sync_required = is_sync_required || typed_ammo_to_add != ammo_to_add
-          if init_num && typed_ammo_to_add > 0 && cluster_type == int(AmmoClusterType.SHELLS)
-            logwarn("{unit.props.fileName}: failed to distribute ammo slots, excess={typed_ammo_to_add}, ammo_info={ammo_info}")
+          if init_num && cluster_type == int(AmmoClusterType.SHELLS)
+            let excess = remove_loaded_ammo && !can_load_to_breech ? typed_ammo_to_add - ammo_info.loaded_count : typed_ammo_to_add
+            if excess > 0
+              logerr("{unit.props.fileName}: failed to distribute ammo slots, excess={excess}, ammo_info={ammo_info}")
 
       if total_ammo_to_add > 0 || is_refill
         v.ammo_stowage__ammoLost = 0
@@ -393,11 +393,8 @@ def public setup_ammo_stowage(var unit : Unit?; init_num : bool; is_refill : boo
         v.ammo_stowage__weaponAmmoCount[weapon_ammo_idx] = ammo_stowage_get_weapon_stored_count(weapon, remove_loaded_ammo, can_load_to_breech)
 
   
-  for cluster_id in iter_range(v.ammo_clusters__state)
-    ammo_cluster_balance_slots(unit, cluster_id, false, v)
-
   
-  if init_num && !show_full_stowage
+  if init_num && !show_full_stowage && !is_units_autotest()
     for cluster_id, slots_range in iter_range(v.ammo_clusters__slotsRange), v.ammo_clusters__slotsRange
       set_flag(v.ammo_clusters__state[cluster_id], AmmoClusterState.EXCLUDED, false)
       if get_ammo_cluster_stage(cluster_id, v) == int(AmmoClusterStage.LOADED_IN_GUN)

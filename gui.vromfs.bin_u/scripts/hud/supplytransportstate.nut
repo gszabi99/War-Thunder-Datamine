@@ -7,7 +7,7 @@ from "eventbus" import eventbus_send
 from "mission" import get_local_mplayer
 from "guiMission" import get_current_mission_desc
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
-from "%scripts/wheelmenu/multifuncMenuTools.nut" import getMfmHandler
+from "%appGlobals/hud/wheelMenuState.nut" import mfmView
 from "%scripts/dagui_library.nut" import *
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
@@ -64,9 +64,8 @@ function onSupplyTransportBuyMenu(data) {
 }
 
 function onSupplyTransportBuyHintHide(_data) {
-  let handler = getMfmHandler()
-  if ((handler?.isActive ?? false) && handler.curSectionId == SUPPLY_TRANSPORT_BUY_SECTION)
-    handler.quit()
+  if (mfmView.get()?.sectionId == SUPPLY_TRANSPORT_BUY_SECTION)
+    eventbus_send("on_multifunc_menu_request", { show = false })
 }
 
 function subscribeBuyMenu() {

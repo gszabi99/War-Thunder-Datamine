@@ -15,7 +15,7 @@ return @(levelLoaded) function() {
   return {
     watch
     pos = const [0, hdpx(50)]
-    size = flex()
+    size = FLEX
     children = isFreeCam
       ? {
           rendObj = ROBJ_BOX

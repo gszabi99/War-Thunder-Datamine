@@ -1086,7 +1086,7 @@
     }
   },
   "attachables": {
-    "ex_armor_02_dm": false
+    "turret_02_back_dm": false
   },
   "MetaParts": {
     "closed_fightning_compartment": {
@@ -1424,7 +1424,9 @@
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
-      "cls_body": "convex_hull"
+      "cls_body": "convex_hull",
+      "cls_body_01": "convex_hull",
+      "cls_body_02": "convex_hull"
     },
     "engine": {
       "horsePowers": 830.0,
@@ -2350,6 +2352,7 @@
     ]
   },
   "nightVision": {
+    "nightVisionDmPart": "fire_control_system_dm",
     "commanderViewIr": {
       "resolution": [
         800,
@@ -2392,6 +2395,24 @@
     ],
     "maxColorBrightness": 35000.0,
     "lightPatternSize": 0.4
+  },
+  "physObjClsNodeActivation": {
+    "onBulldozerBlade": {
+      "clsNode": [
+        "cls_body_01",
+        "cls_body_02"
+      ],
+      "key": [
+        0.0,
+        0.5
+      ],
+      "visible": [
+        true,
+        false,
+        false,
+        true
+      ]
+    }
   },
   "DamageParts": {
     "formatVersion": 2,
@@ -2765,6 +2786,11 @@
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
       }
     },
     "tracks": {
@@ -3123,11 +3149,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -3450,11 +3478,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {

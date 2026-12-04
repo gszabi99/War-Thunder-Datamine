@@ -1,9 +1,8 @@
-from "frp" import Computed
-from "%appGlobals/dargScreenModel.nut" import mkUiWatched
+from "frp" import Computed, Watched
 
 
 
-let assignShortcut = mkUiWatched("assignShortcut", @() null)
+let assignShortcut = Watched(null)
 
 
 let isWaitingInput = Computed(@() assignShortcut.get()?.step == "input")

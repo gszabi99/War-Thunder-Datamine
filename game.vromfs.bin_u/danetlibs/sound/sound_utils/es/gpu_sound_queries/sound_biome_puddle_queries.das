@@ -89,6 +89,8 @@ def sound_biome_puddle_queries_update(info : ParallelUpdateFrameDelayed;
       sound_biome_puddle_queries__puddleQueryId = invalid_query_id()
       sound_biome_puddle_queries__puddleDepth = 0.
       if is_gpu_readback_query_successful(puddleState)
+        
+        
         sound_biome_puddle_queries__puddleDepth = cvt(puddleResult,
           sound_biome_puddle_queries__puddleQueryToDepth.x, sound_biome_puddle_queries__puddleQueryToDepth.y,
           sound_biome_puddle_queries__puddleQueryToDepth.z, sound_biome_puddle_queries__puddleQueryToDepth.w)

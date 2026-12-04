@@ -13,15 +13,6 @@ typedef file = FILE const?
 
 
 [generic]
-def fopen(name : string; mode : string; blk : block<(f : file) : void>) {
-    let f = fopen(name, mode)
-    invoke(blk, f)
-    if (f != null) {
-        fclose(f)
-    }
-}
-
-[generic]
 def dir(path : string; blk : block<(filename : string) : void>) {
     builtin_dir(path, blk)
 }
@@ -166,28 +157,6 @@ def long_fwrite(f : file; buf : array<auto(BufType)> const implicit) : int64 {
     unsafe {
         return _builtin_write64(f, addr(buf[0]), long_length(buf) * int64(typeinfo sizeof(type<BufType>)))
     }
-}
-
-[generic]
-def mkdir_rec(path : string) : bool {
-    return true if (path == "")
-    var st : FStat
-    return true if (stat(path, st) && st.is_dir)
-    let parent = dir_name(path)
-    return true if (parent == path)
-    mkdir_rec(parent)
-    return mkdir(path)
-}
-
-[generic]
-def mkdir_rec(path : string; var error : string&) : bool {
-    return true if (path == "")
-    var st : FStat
-    return true if (stat(path, st) && st.is_dir)
-    let parent = dir_name(path)
-    return true if (parent == path)
-    if (!mkdir_rec(parent, error)) return false
-    return mkdir(path, error)
 }
 
 [generic]
@@ -413,9 +382,7 @@ def tilde_home(text : string) : string {
 
 
 [temp_string_result]
-def to_generic_path(s : string) : string {
-    return replace(s, "\\", "/")
-}
+def to_generic_path(s : string) : string => replace(s, "\\", "/")
 
 
 [generic]
@@ -459,9 +426,8 @@ def glob_filtered(root : string; includes : array<string>; excludes : array<stri
 
 
 
-def is_glob_pattern(pattern : string) : bool {
-    return find(pattern, '*') >= 0 || find(pattern, '?') >= 0 || find(pattern, '[') >= 0
-}
+def is_glob_pattern(pattern : string) : bool =>
+    find(pattern, '*') >= 0 || find(pattern, '?') >= 0 || find(pattern, '[') >= 0
 
 
 def expand_glob(pattern : string; var result : array<string>) {
@@ -714,17 +680,41 @@ def with_process(argv : array<string>; blk : block<(var p : process) : void>) {
     with_process(argv, "", noenv, blk)
 }
 
-def run_and_capture(args : array<string>; var output : string&; timeout_sec : float = 0.0) : int {
+def is_death_exit_code(rc : int) : bool {
+    
+    
+    
+    return rc != -1 && rc != popen_timed_out && rc != process_running && (rc < 0 || rc >= 128)
+}
+
+def is_spawn_failure(rc : int) : bool {
+    
+    
+    
+    return rc == -1 || rc == 126 || rc == 127
+}
+
+def run_and_capture(args : array<string>; cwd : string; env : array<string>; var output : string&; timeout_sec : float = 0.0) : int {
+    
+    
+    
+    
     
     
     var captured : string
-    let exit_code = unsafe(popen_argv(args, timeout_sec, $(f) {
+    let exit_code = unsafe(popen_argv(args, cwd, env, timeout_sec, $(f) {
         if (f != null) {
             captured = fread(f)
         }
     }))
     output = captured
     return exit_code
+}
+
+def run_and_capture(args : array<string>; var output : string&; timeout_sec : float = 0.0) : int {
+    
+    let noenv : array<string>
+    return run_and_capture(args, "", noenv, output, timeout_sec)
 }
 
 def executable_on_path(name : string) : bool {

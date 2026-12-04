@@ -42,7 +42,7 @@ function getCouponItemdefIdByBlk(blk) {
 }
 
 function getAllowedUnitTypesByBlk(blk) {
-  let allowedUnitTypes = blk != null ? (blk % "unitType") : emptyArray
+  let allowedUnitTypes = blk != null ? blk.getAllByName("unitType") : emptyArray
   return allowedUnitTypes.len() > 0 ? allowedUnitTypes : emptyArray
 }
 
@@ -317,7 +317,7 @@ let Decorator = class {
     let res = this.rarity.tag ? [ this.rarity.tag ] : []
     let tagsVisibleBlk = GUI.get()?.decorator_tags_visible
     if (tagsVisibleBlk && this.tags)
-      foreach (tagBlk in tagsVisibleBlk % "i")
+      foreach (tagBlk in tagsVisibleBlk.getAllByName("i"))
         if (this.tags?[tagBlk.tag])
           res.append(loc($"content/tag/{tagBlk.tag}"))
     return res
@@ -384,7 +384,7 @@ let Decorator = class {
     if (this.blk == null)
       return ""
 
-    let processedUnitTypes = processUnitTypeArray(this.blk % "unitType")
+    let processedUnitTypes = processUnitTypeArray(this.blk.getAllByName("unitType"))
     if (processedUnitTypes.len() == 0)
       return ""
 
@@ -433,14 +433,14 @@ let DecoratorProbe = class(Decorator) {
       return known
     this.unlockBlk = getUnlockById(getUnlockIdByBlk(this.blk))
     this.couponItemdefId = getCouponItemdefIdByBlk(this.blk)
-    let res = base.canReceive()
+    let res = Decorator.canReceive.call(this)
     this.canReceiveByBlkIdx[this.blkIdx] = res
     return res
   }
 
   function isAllowedByUnitTypes(unitType) {
     this.allowedUnitTypes = getAllowedUnitTypesByBlk(this.blk)
-    return base.isAllowedByUnitTypes(unitType)
+    return Decorator.isAllowedByUnitTypes.call(this, unitType)
   }
 }
 

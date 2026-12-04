@@ -14,7 +14,7 @@ let CraftPart = class (ItemExternal) {
   shouldShowAmount      = @(count) count >= 0
   getOpenedBigIcon      = @() ""
 
-  getLocIdsListImpl = @() base.getLocIdsListImpl().__update({
+  getLocIdsListImpl = @() ItemExternal.getLocIdsListImpl.call(this).__update({
     openingRewardTitle = "mainmenu/itemCreated/title"
   })
 }

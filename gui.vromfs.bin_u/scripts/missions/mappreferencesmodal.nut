@@ -292,7 +292,7 @@ let mapPreferencesModal = class (BaseGuiHandlerWT) {
   }
 
   function goBack() {
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
     foreach (name, list in this.inactiveMaps)
       if (this.counters[name].curCounter + list.len() > this.counters[name].maxCounter)
         foreach (inst in list)

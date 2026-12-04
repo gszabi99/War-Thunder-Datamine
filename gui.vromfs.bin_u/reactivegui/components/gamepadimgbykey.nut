@@ -1,5 +1,6 @@
 from "%sqstd/platform.nut" import is_sony
 from "%rGui/globals/ui_library.nut" import *
+import "%rGui/control/gui_buttons.nut" as JB
 
 let dargJKeysToImage = {
   "J:D.Up"          : "dpad_up",
@@ -101,8 +102,9 @@ function mkImageComp(text, params = {}) {
 let getTexture = @(id) $"{CUR_IMAGES_PRESET}{id}.svg"
 
 function mkImageCompByDargKey(key, sf = null, params = {}) {
-  if (sf != null && (sf & S_HOVER) != 0)
-    key = "J:A"
+  
+  if (sf != null && (sf & (S_HOVER | S_HOTKEY_ACTIVE)) == S_HOVER)
+    key = JB.A
   let textureId = dargJKeysToImage?[key]
   if (textureId == null)
     return null
@@ -117,4 +119,5 @@ function mkImageCompByDargKey(key, sf = null, params = {}) {
 
 return freeze({
   mkImageCompByDargKey = mkImageCompByDargKey
+  getPadTexture = getTexture
 })

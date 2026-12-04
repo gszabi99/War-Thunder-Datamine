@@ -51,9 +51,14 @@ module perf_lint shared private
 
 
 
+
+
+
 require daslib/ast_boost
 require strings
+require daslib/strings_boost
 require daslib/lint_config
+require daslib/lint_fixups
 
 
 
@@ -83,6 +88,9 @@ struct Perf018State {
     perf029_sibling_keys : string
     perf029_sibling_names : string
     perf029_sibling_count : int
+    arr_refs : int
+    iter_refs : int
+    opaque_calls : int
 }
 
 struct Perf022State {
@@ -100,6 +108,17 @@ struct Perf024Candidate {
     @do_not_delete v : Variable?
     safe_uses : int
     disqualified : bool
+    @do_not_delete decl : ExprLet?
+    depth : int
+    @do_not_delete use : Expression?
+    adjacent : bool
+}
+
+struct Perf033Candidate {
+    
+    @do_not_delete v : Variable?
+    fix : LintFix
+    consumed : bool
 }
 
 struct Perf023Candidate {
@@ -107,6 +126,10 @@ struct Perf023Candidate {
     @do_not_delete v : Variable?
     safe_uses : int
     disqualified : bool
+    @do_not_delete decl : ExprLet?
+    depth : int
+    @do_not_delete use : Expression?
+    adjacent : bool
 }
 
 enum private Perf025Kind {
@@ -137,11 +160,45 @@ struct private HotSink {
     bit : HotBits
     what : string
     @do_not_delete site : ExpressionPtr
+    
+    frees_self : bool
+    
+    unmarked_arg : bool
 }
 
 struct private HotEdge {
     @do_not_delete fn : Function?
     @do_not_delete caller_site : ExpressionPtr
+    
+    reused_delete : bool
+    
+    frees_self : bool
+}
+
+
+struct private HotInvoke {
+    type_key : string
+    @do_not_delete site : ExpressionPtr
+    
+    frees_self : bool
+    
+    member : string
+}
+
+
+
+
+def private hot_fn_type_key(ty : TypeDecl?) : string {
+    let key = build_string() $(w) {
+        write(w, ty.firstType != null ? describe(ty.firstType, false, false, true) : "void")
+        write(w, "(")
+        for (a in ty.argTypes) {
+            write(w, describe(a, false, false, true))
+            write(w, ";")
+        }
+        write(w, ")")
+    }
+    return key
 }
 
 struct private HotCache {
@@ -156,6 +213,8 @@ struct private HotFrame {
     parent : int
     @do_not_delete site : ExpressionPtr
     @do_not_delete nearest_root_file_site : ExpressionPtr
+    
+    reused_self : bool
 }
 
 def private hot_bits_of(func : Function?) : HotBits {
@@ -219,48 +278,166 @@ def private perf030_needs_release(td : TypeDeclPtr) : bool {
     return false
 }
 
-def private has_annotation(annotations; name : string) : bool {
-    for (a in annotations) {
-        if (a.name == name) return true
+def private perf033_delete_frees_shared(td : TypeDeclPtr; var seen : table<Structure?>) : bool {
+    if (td == null) return false
+    let bt = td.baseType
+    if (bt == Type.tPointer) return !td.flags.smartPtr
+    if (bt == Type.tLambda || bt == Type.tIterator) return true
+    if (bt == Type.tArray || bt == Type.tTable || bt == Type.tFixedArray) {
+        return perf033_delete_frees_shared(td.firstType, seen) || perf033_delete_frees_shared(td.secondType, seen)
     }
-    return false
-}
-
-def private is_annotated_dest(var expr : Expression?; name : string) : bool {
-    return false if (expr == null)
-    if (expr is ExprField) {
-        var f = expr as ExprField
-        var fd = f.field
-        if (fd != null && has_annotation(fd.annotation, name)) return true
-        return is_annotated_dest(f.value, name)
-    }
-    if (expr is ExprVar) {
-        var v = (expr as ExprVar).variable
-        if (v != null) {
-            if (has_annotation(v.annotation, name)) return true
-            if (v._type != null && v._type.flags.ref && v.init != null) {
-                return is_annotated_dest(v.init, name)
-            }
+    if (bt == Type.tStructure && td.structType != null) {
+        let st = td.structType
+        return false if (key_exists(seen, st))
+        seen |> insert(st)
+        for (fld in td.structType.fields) {
+            if (!fld.flags.doNotDelete && perf033_delete_frees_shared(fld._type, seen)) return true
         }
         return false
     }
-    if (expr is ExprRef2Value) return is_annotated_dest((expr as ExprRef2Value.subexpr), name)
-    if (expr is ExprAt) return is_annotated_dest((expr as ExprAt.subexpr), name)
-    if (expr is ExprSafeAt) return is_annotated_dest((expr as ExprSafeAt.subexpr), name)
-    if (expr is ExprCast) return is_annotated_dest((expr as ExprCast.subexpr), name)
-    return false
-}
-
-def private is_scratch_dest(var expr : Expression?) : bool {
-    return is_annotated_dest(expr, "scratch")
-}
-
-def private takes_scratch_arg(fn : Function?) : bool {
-    return false if (fn == null)
-    for (arg in fn.arguments) {
-        if (has_annotation(arg.annotation, "scratch")) return true
+    if (bt == Type.tTuple || bt == Type.tVariant) {
+        for (aft in td.argTypes) {
+            if (perf033_delete_frees_shared(aft, seen)) return true
+        }
     }
     return false
+}
+
+
+
+
+enum private DestMark {
+    reused
+    exact_size
+}
+
+def private carries_mark(annotation; mark : DestMark) : bool {
+    return lint_has_annotation(annotation, "exact_size") if (mark == DestMark.exact_size)
+    return lint_has_annotation(annotation, "scratch") || lint_has_annotation(annotation, "pool")
+}
+
+
+
+struct private DestQuery {
+    mark : DestMark
+    @do_not_delete root : Variable?
+}
+
+def private query_hit(annotation; v : Variable?; q : DestQuery) : bool {
+    return v != null && v == q.root if (q.root != null)
+    return carries_mark(annotation, q.mark)
+}
+
+
+def private path_step(var expr : Expression?) : Expression? {
+    if (expr is ExprRef2Value) return expr as ExprRef2Value.subexpr
+    if (expr is ExprAt) return expr as ExprAt.subexpr
+    if (expr is ExprSafeAt) return expr as ExprSafeAt.subexpr
+    if (expr is ExprCast) return expr as ExprCast.subexpr
+    if (expr is ExprPtr2Ref) return expr as ExprPtr2Ref.subexpr
+    return null
+}
+
+
+
+
+def private rooted_at_call_local(var expr : Expression?) : bool {
+    var e = expr
+    while (e != null && !(e is ExprVar)) {
+        return false if (e is ExprPtr2Ref || (e._type != null && e._type.baseType == Type.tPointer))
+        e = e is ExprField ? (e as ExprField).value : path_step(e)
+    }
+    return false if (e == null)
+    let v = e as ExprVar
+    return false if (!v.varFlags.local || v.variable == null || v.variable._type == null)
+    let t = v.variable._type
+    return !t.flags.ref && t.baseType != Type.tPointer
+}
+
+
+
+def private dest_matches(var expr : Expression?; q : DestQuery;
+                         var loop_src : table<Variable?; Expression?>) : bool {
+    return false if (expr == null)
+    let wants_reused = q.root == null && q.mark == DestMark.reused
+    if (expr is ExprField) {
+        var f = expr as ExprField
+        let marked = f.field != null && q.root == null && carries_mark(f.field.annotation, q.mark)
+        return true if (marked && !(wants_reused && rooted_at_call_local(f.value)))
+        return dest_matches(f.value, q, loop_src)
+    }
+    return false if (wants_reused && rooted_at_call_local(expr))
+    if (expr is ExprVar) return var_matches((expr as ExprVar).variable, q, loop_src)
+    if (expr is ExprCall) return iterated_matches(expr as ExprCall, q, loop_src)
+    if (expr is ExprOp3) return ternary_matches(expr as ExprOp3, q, loop_src)
+    var inner = path_step(expr)
+    return inner != null && dest_matches(inner, q, loop_src)
+}
+
+def private var_matches(var v : Variable?; q : DestQuery;
+                        var loop_src : table<Variable?; Expression?>) : bool {
+    return false if (v == null)
+    return true if (query_hit(v.annotation, v, q))
+    let is_ref = v._type != null && v._type.flags.ref && v.init != null
+    return dest_matches(v.init, q, loop_src) if (is_ref)
+    var src = loop_src?[v] ?? null
+    return dest_matches(src, q, loop_src)
+}
+
+
+def private iterated_matches(var c : ExprCall?; q : DestQuery;
+                             var loop_src : table<Variable?; Expression?>) : bool {
+    return false if (empty(c.arguments) || c.func == null)
+    let n = string(c.func.fromGeneric != null ? c.func.fromGeneric.name : c.func.name)
+    return false if (n != "values" && n != "keys")
+    return dest_matches(c.arguments[0], q, loop_src)
+}
+
+def private ternary_matches(var t : ExprOp3?; q : DestQuery;
+                            var loop_src : table<Variable?; Expression?>) : bool {
+    let on_left = dest_matches(t.left, q, loop_src)
+    let on_right = dest_matches(t.right, q, loop_src)
+    let any_branch = q.root == null && q.mark == DestMark.exact_size
+    return any_branch ? (on_left || on_right) : (on_left && on_right)
+}
+
+def private is_annotated_dest(var expr : Expression?; mark : DestMark) : bool {
+    var no_loops : table<Variable?; Expression?>
+    return dest_matches(expr, DestQuery(mark = mark), no_loops)
+}
+
+def private is_reused_dest(var expr : Expression?;
+                           var loop_src : table<Variable?; Expression?>) : bool =>
+    dest_matches(expr, DestQuery(mark = DestMark.reused), loop_src)
+
+
+
+def private is_finalizer_name(n : string) : bool {
+    return (n == "finalize" || n |> starts_with("builtin`finalize`")
+            || n |> starts_with("builtin`finalize_dim`") || n |> ends_with("'__finalize"))
+}
+
+
+def private is_delete_lowering(expr : ExprCall?) : bool =>
+    expr.name == "_::finalize" || is_finalizer_name(string(expr.func.name))
+
+
+
+
+def private is_reused_sizing(var expr : ExprCall?; origin : string;
+                             var loop_src : table<Variable?; Expression?>) : bool {
+    return (!empty(expr.arguments) && (is_container_sizing(origin) || is_delete_lowering(expr))
+            && is_reused_dest(expr.arguments[0], loop_src))
+}
+
+
+def private is_free_builtin(n : string) : bool =>
+    n == "__builtin_array_free" || n == "__builtin_table_free"
+
+
+def private reuse_mark_of(param : Variable?) : string {
+    return "" if (!carries_mark(param.annotation, DestMark.reused))
+    return lint_has_annotation(param.annotation, "pool") ? "pool" : "scratch"
 }
 
 def private is_explicit_capacity_call(n : string) : bool {
@@ -268,38 +445,112 @@ def private is_explicit_capacity_call(n : string) : bool {
             || n == "scratch_reserve" || n == "scratch_ensure_capacity" || n == "scratch_resize")
 }
 
-def private is_env_builtin(n : string) : bool {
-    return n == "get_env_variable" || n == "has_env_variable" || n == "set_env_variable"
-}
+def private is_env_builtin(n : string) : bool =>
+    n == "get_env_variable" || n == "has_env_variable" || n == "set_env_variable"
 
 def private is_io_builtin(n : string) : bool {
     return (n == "print" || n == "to_log" || n == "fprint" || n == "fopen" || n == "fclose"
             || n == "fread" || n == "fwrite" || n == "fflush" || n == "popen" || n == "popen_argv")
 }
 
+
+def private invoked_member(fv : Expression?) : string {
+    var e = fv
+    if (e is ExprRef2Value) {
+        e = (e as ExprRef2Value).subexpr
+    }
+    return "" if (!(e is ExprField))
+    let f = e as ExprField
+    let method = f.field != null && (f.field.flags.classMethod || f.name == "__finalize")
+    return method ? string(f.name) : ""
+}
+
+
+
+def private implements_member(fn : Function?; member : string) : bool {
+    let n = string(fn.name)
+    return empty(member) || n |> ends_with("`{member}") || n |> ends_with("'{member}")
+}
+
+
 class HotBodyScan : AstVisitor {
+    
+    @do_not_delete self_param : Variable?
+    
+    loop_src : table<Variable?; Expression?>
+    
+    
+    @do_not_delete fn_body : Expression?
+    @do_not_delete method_with : Expression?
+    @do_not_delete method_with_body : Expression?
     sinks : array<HotSink>
     edges : array<HotEdge>
+    invokes : array<HotInvoke>
     panic_depth : int = 0
 
     gen_depth : int = 0
 
+    
+    
+    def is_generated_subtree(expr : Expression?) : bool {
+        return (expr.genFlags.generated && expr != fn_body && expr != method_with
+                && expr != method_with_body)
+    }
+
     def override preVisitExpression(var expr : ExpressionPtr) : void {
-        if (expr.genFlags.generated) {
+        if (is_generated_subtree(expr)) {
             gen_depth++
         }
     }
 
     def override visitExpression(var expr : ExpressionPtr) : ExpressionPtr {
-        if (expr.genFlags.generated) {
+        if (is_generated_subtree(expr)) {
             gen_depth--
         }
         return expr
     }
 
-    def add_sink(bit : HotBits; what : string; var site : ExpressionPtr) {
+    def add_sink(bit : HotBits; what : string; var site : ExpressionPtr;
+                 frees_self : bool = false; unmarked_arg : bool = false) {
         return if (panic_depth > 0 || gen_depth > 0)
-        sinks |> push(HotSink(bit = bit, what = what, site = site))
+        sinks |> push(HotSink(bit = bit, what = what, site = site, frees_self = frees_self,
+                              unmarked_arg = unmarked_arg))
+    }
+
+    def rooted_at_self(var e : Expression?) : bool =>
+        self_param != null && dest_matches(e, DestQuery(root = self_param), loop_src)
+
+    def override preVisitExprFor(var expr : ExprFor?) : void {
+        for (v, src in expr.iteratorVariables, expr.sources) {
+            loop_src[v] = src
+        }
+    }
+
+    def check_bound_arg(var arg : Expression?; param : Variable?; callee : Function?) {
+        let mark = reuse_mark_of(param)
+        return if (empty(mark) || is_reused_dest(arg, loop_src))
+        let fn = callee.fromGeneric != null ? callee.fromGeneric : callee
+        let what = ("`{describe(arg)}` is bound to the @{mark} parameter " +
+            "`{param.name}` of `{fn.name}`")
+        add_sink([bit = HotBits.perf026_alloc, what = what, site = arg, unmarked_arg = true])
+    }
+
+    
+    
+    
+    def check_called_params(var expr : ExprCall?) {
+        return if (is_cold_path(expr.func))
+        for (a, p in expr.arguments, expr.func.arguments) {
+            check_bound_arg(a, p, expr.func)
+        }
+    }
+
+    
+    def check_invoked_params(var call : ExprInvoke?; var target : Function?) {
+        return if (is_cold_path(target))
+        for (p, i in target.arguments, range(1, length(call.arguments))) {
+            check_bound_arg(call.arguments[i], p, target)
+        }
     }
 
     def override visitExprCall(var expr : ExprCall?) : ExpressionPtr {
@@ -318,9 +569,10 @@ class HotBodyScan : AstVisitor {
         }
         return if (panic_depth > 0)
         let origin = string(expr.func.fromGeneric != null ? expr.func.fromGeneric.name : expr.func.name)
-        if (!empty(expr.arguments)
-            && ((is_container_sizing(origin) && is_scratch_dest(expr.arguments[0]))
-                || takes_scratch_arg(expr.func))) {
+        if (is_reused_sizing(expr, origin, loop_src)) {
+            if (is_delete_lowering(expr)) {
+                edges |> push(HotEdge(fn = expr.func, caller_site = expr, reused_delete = true))
+            }
             return
         }
         if (is_env_builtin(n)) {
@@ -328,12 +580,26 @@ class HotBodyScan : AstVisitor {
         } elif (is_io_builtin(n)) {
             add_sink(HotBits.perf028_io, "{n}()", expr)
         } elif (is_alloc_builtin(n)) {
-            add_sink(HotBits.perf026_alloc, "{n}()", expr)
+            let frees_self = (is_free_builtin(n) && !empty(expr.arguments)
+                              && rooted_at_self(expr.arguments[0]))
+            add_sink(HotBits.perf026_alloc, "{n}()", expr, frees_self)
         } elif (expr.func.flags.builtIn && expr.func.result != null
                 && expr.func.result.baseType == Type.tString) {
             add_sink(HotBits.perf026_alloc, "{n}() returns a newly allocated string", expr)
         }
-        edges |> push(HotEdge(fn = expr.func, caller_site = expr))
+        check_called_params(expr)
+        let frees_self = (!empty(expr.arguments) && is_delete_lowering(expr)
+                          && rooted_at_self(expr.arguments[0]))
+        edges |> push(HotEdge(fn = expr.func, caller_site = expr, frees_self = frees_self))
+    }
+
+    def override preVisitExprInvoke(var expr : ExprInvoke?) : void {
+        return if (panic_depth > 0 || gen_depth > 0 || empty(expr.arguments))
+        let fv = expr.arguments[0]
+        return if (fv._type == null || fv._type.baseType != Type.tFunction)
+        let frees_self = length(expr.arguments) > 1 && rooted_at_self(expr.arguments[1])
+        invokes |> push(HotInvoke(type_key = hot_fn_type_key(fv._type), site = expr,
+                                  frees_self = frees_self, member = invoked_member(fv)))
     }
 
     def override preVisitExprNew(var expr : ExprNew?) : void {
@@ -345,7 +611,7 @@ class HotBodyScan : AstVisitor {
     }
 
     def override preVisitExprDelete(var expr : ExprDelete?) : void {
-        add_sink(HotBits.perf026_alloc, "delete", expr)
+        add_sink(HotBits.perf026_alloc, "delete", expr, rooted_at_self(expr.subexpr))
     }
 
     def override preVisitExprStringBuilder(var expr : ExprStringBuilder?) : void {
@@ -354,7 +620,7 @@ class HotBodyScan : AstVisitor {
 
     def override preVisitExprAt(var expr : ExprAt?) : void {
         if (expr.subexpr == null || expr.subexpr._type == null) return
-        if (expr.subexpr._type.baseType == Type.tTable && !is_scratch_dest(expr.subexpr)) {
+        if (expr.subexpr._type.baseType == Type.tTable && !is_reused_dest(expr.subexpr, loop_src)) {
             add_sink(HotBits.perf026_alloc, "table index (inserts a default entry when the key is missing)", expr)
         }
     }
@@ -364,6 +630,76 @@ class HotBodyScan : AstVisitor {
             add_sink(HotBits.perf026_alloc, "lambda capture frame", expr)
         }
     }
+}
+
+
+def perf033_builtin_takes(fn : Function?; idx : int) : bool =>
+    idx == 0 && (fn.name == "__builtin_array_free" || fn.name == "__builtin_table_free")
+
+class Perf033MoveScan : AstVisitor {
+    
+    @do_not_delete param : Variable?
+    depth : int = 0
+    takes : bool = false
+
+    def is_param(e : ExpressionPtr) : bool {
+        var inner = e
+        if (inner != null && inner is ExprRef2Value) {
+            inner = (inner as ExprRef2Value).subexpr
+        }
+        return inner != null && inner is ExprVar && (inner as ExprVar).variable == param
+    }
+
+    def override preVisitExprMove(expr : ExprMove?) : void {
+        takes ||= is_param(expr.right)
+    }
+
+    def override preVisitExprReturn(expr : ExprReturn?) : void {
+        takes ||= expr.returnFlags.moveSemantics && is_param(expr.subexpr)
+    }
+
+    def override preVisitExprDelete(expr : ExprDelete?) : void {
+        takes ||= is_param(expr.subexpr)
+    }
+
+    def override preVisitExprMakeTupleIndex(_expr : ExprMakeTuple?; _index : int; init : ExpressionPtr; _last : bool) : void {
+        takes ||= is_param(init)
+    }
+
+    def override preVisitExprMakeStructField(_expr : ExprMakeStruct?; _index : int; decl : MakeFieldDeclPtr; _last : bool) : void {
+        takes ||= (decl != null && decl.value != null && decl.flags.moveSemantics
+            && is_param(decl.value))
+    }
+
+    def override preVisitExprMakeVariantField(_expr : ExprMakeVariant?; _index : int; decl : MakeFieldDeclPtr; _last : bool) : void {
+        takes ||= (decl != null && decl.value != null && decl.flags.moveSemantics
+            && is_param(decl.value))
+    }
+
+    def override preVisitExprCallArgument(var expr : ExprCall?; arg : ExpressionPtr; _last : bool) : void {
+        if (expr == null || expr.func == null || takes || !is_param(arg)) return
+        for (i in 0 .. length(expr.arguments)) {
+            if (intptr(expr.arguments[i]) != intptr(arg) || i >= length(expr.func.arguments)) continue
+            let pt = expr.func.arguments[i]._type
+            if (pt != null && !pt.flags.constant && perf033_param_taken(expr.func, i, depth + 1)) {
+                takes = true
+            }
+        }
+    }
+}
+
+
+def perf033_param_taken(var fn : Function?; idx : int; depth : int) : bool {
+    if (fn == null || idx < 0 || idx >= length(fn.arguments)) return false
+    if (fn.flags.builtIn || fn.body == null) return perf033_builtin_takes(fn, idx)
+    if (depth >= 4) return false
+    var scan = new Perf033MoveScan(param = fn.arguments[idx], depth = depth)
+    make_visitor(*scan) $(adapter) {
+        visit(fn, adapter)
+    }
+    let takes = scan.takes
+    unsafe { delete scan; }
+    return takes
 }
 
 class PerfLintVisitor : AstVisitor {
@@ -377,6 +713,7 @@ class PerfLintVisitor : AstVisitor {
     inline_block_entry_depth : array<int>
     in_deferred : int = 0
     inline_aware_loop_depth : int = 0
+    any_loop_depth : int = 0
     block_tail_exit : array<BlockTailExit>
     return_frames : array<Perf031Return>
     in_while_cond : bool = false
@@ -392,6 +729,7 @@ class PerfLintVisitor : AstVisitor {
     @do_not_delete current_function : Function?
     in_template : bool = false
     @do_not_delete hot_roots : array<Function?>
+    @do_not_delete fn_values_by_type : table<string; array<Function?>>   
     known_length_loop_depth : int = 0
     current_for_known_length : bool = true
     known_length_stack : array<bool>
@@ -400,6 +738,11 @@ class PerfLintVisitor : AstVisitor {
     @do_not_delete pending_move_var : Variable?
     @safe_when_uninitialized pending_move_at : LineInfo
     pending_move_is_clone : bool = false
+    @do_not_delete pending_move_let : ExprLet?
+    @do_not_delete stmt_cur : array<Expression?>
+    @do_not_delete stmt_prev : array<Expression?>
+    @do_not_delete perf018_sites : array<ExprAt?>
+    perf018_site_frames : array<int>
     perf018_stack : array<Perf018State>
     @do_not_delete perf018_for_exprs : array<ExprFor?>
     in_qualifying_idx : int = 0
@@ -410,6 +753,8 @@ class PerfLintVisitor : AstVisitor {
     perf023_splice_depth : int = 0
     perf024_candidates : array<Perf024Candidate>
     perf024_skip_iptr : uint64 = 0ul
+    perf033_candidates : array<Perf033Candidate>
+    perf033_takes : table<uint64; bool>
     warning_count : int = 0
     collect_warnings : bool = false
     warnings : array<string>
@@ -419,7 +764,7 @@ class PerfLintVisitor : AstVisitor {
     perf019_enum_or_yes : array<uint64>
     def report_key(at : LineInfo; code : string) : uint64 {
         
-        let pos = uint64(at.line) | (uint64(at.column) << uint64(20))
+        let pos = uint64(at.line) | (uint64(at.column) << 20ul)
         return (pos ^ (intptr(at.fileInfo) * 1099511628211ul)) ^ hash(code)
     }
 
@@ -440,7 +785,7 @@ class PerfLintVisitor : AstVisitor {
         return is_lint_suppressed(at, code)
     }
 
-    def perf_warning(text : string; at : LineInfo) : void {
+    def perf_warning(text : string; at : LineInfo; fix : LintFix = LintFix()) : void {
         if (in_template
             || !is_user_authored_body(current_function)
             || is_suppressed(text, at)) return
@@ -459,13 +804,80 @@ class PerfLintVisitor : AstVisitor {
             }
         }
         if (compile_time_errors) {
-            compiling_program() |> macro_performance_warning(at, msg)
+            compiling_program() |> macro_performance_warning(at, lint_fix_message(msg, fix))
         } elif (collect_warnings) {
-            warnings |> push("performance warning: {msg} at {describe(at)}")
-            issues |> push(make_lint_issue(msg, at))
+            warnings |> push("performance warning: " +
+                "{lint_fix_message(msg, fix)} at {describe(at)}")
+            var issue = make_lint_issue(msg, at)
+            issue.fix = fix
+            issues |> push(issue)
         } else {
-            to_log(LOG_WARNING, "performance warning: {msg} at {describe(at)}\n")
+            to_log(LOG_WARNING, "performance warning: " +
+                "{lint_fix_message(msg, fix)} at {describe(at)}\n")
         }
+    }
+
+    def fix_site_ok(e : Expression?; generic_safe : bool) : bool =>
+        lint_fix_site_ok(e, current_function, generic_safe)
+
+    def is_statement(e : Expression?) : bool => !empty(stmt_cur) && stmt_cur |> back() == e
+
+    def operand_text(e : Expression? const) : string => lint_operand_text(peel_ref2value(e))
+
+    
+    
+    def sole_argument(e : Expression? const) : Expression? const {
+        let ce = peel_ref2value(e)
+        if (!(ce is ExprCall)) return null
+        let call = ce as ExprCall
+        if (call.func == null || empty(call.arguments)) return null
+        for (k in range(1, length(call.arguments))) {
+            return null if (!lint_unwritten_arg(call, k))
+        }
+        return call.arguments[0]
+    }
+
+    
+    def unwrap_call_fix(call_e : Expression? const) : LintFix {
+        let ce = peel_ref2value(call_e)
+        let arg = sole_argument(ce)
+        return arg != null && fix_site_ok(ce, false) ? lint_replace_fix(ce,
+            operand_text(arg)) : LintFix()
+    }
+
+    
+    
+    def span_fix(first, last : Expression? const; replacement : string) : LintFix {
+        if (first.genFlags.generated || last.genFlags.generated) return LintFix()
+        return lint_span_fix(lint_range(first.at, last.at), replacement)
+    }
+
+    
+    
+    def decl_precedes(decl : ExprLet?; depth : int) : bool =>
+        depth >= 0 && depth < length(stmt_prev) && stmt_prev[depth] == decl
+
+    
+    
+    def preclone_fix(v : Variable?; decl : ExprLet?; use : Expression?; adjacent : bool;
+                     uses : int) : LintFix {
+        if (uses != 1 || !adjacent || decl == null || use == null || length(decl.variables) != 1
+            || !fix_site_ok(decl, false)) return LintFix()
+        let src = sole_argument(v.init)
+        if (src == null || !lint_fills_lines(decl, false)
+            || lint_has_comment(lint_expr_text(decl))) return LintFix()
+        let edits <- [
+            LintFix(line = int(decl.at.line), column = 0, last_line = int(decl.at.last_line) + 1,
+                    last_column = 0, replacement = ""),
+            lint_replace_fix(use, operand_text(src))]
+        return lint_merge_fixes(decl.at, edits)
+    }
+
+    def is_local(v : Variable?) : bool {
+        for (entry in var_stack) {
+            return true if (entry.v == v)
+        }
+        return false
     }
 
     def is_loop_variable(v : Variable?) : bool {
@@ -490,7 +902,7 @@ class PerfLintVisitor : AstVisitor {
 
     def is_character_at_zero(expr : ExprCall?) : bool {
         if (length(expr.arguments) >= 2) {
-            var idx = expr.arguments[1]
+            let idx = expr.arguments[1]
             if (idx is ExprConstInt && (idx as ExprConstInt).value == 0) return true
         }
         return false
@@ -547,9 +959,7 @@ class PerfLintVisitor : AstVisitor {
         return null
     }
 
-    def make_path_key(v : Variable?; path : string) : string {
-        return "{intptr(v)}{path}"
-    }
+    def make_path_key(v : Variable?; path : string) : string => "{intptr(v)}{path}"
 
     def find_string_var_from_expr(expr : Expression?) : Variable? {
         return null if (expr == null)
@@ -572,9 +982,9 @@ class PerfLintVisitor : AstVisitor {
             inner = (inner as ExprRef2Value.subexpr)
         }
         return false if (inner == null || !(inner is ExprCall))
-        var call = inner as ExprCall
+        let call = inner as ExprCall
         if (empty(call.arguments) || call.name != "string") return false
-        var arg = call.arguments[0]
+        let arg = call.arguments[0]
         if (arg._type == null || arg._type.baseType != Type.tHandle) return false
         return arg._type.annotation != null && arg._type.annotation.name == "das_string"
     }
@@ -582,7 +992,7 @@ class PerfLintVisitor : AstVisitor {
     def is_get_ptr_of_smart_ptr(expr : Expression?) : bool {
         
         return false if (expr == null || !(expr is ExprCall))
-        var call = expr as ExprCall
+        let call = expr as ExprCall
         if (call.func == null || call.func.fromGeneric == null) return false
         return call.func.fromGeneric.name == "get_ptr"
     }
@@ -591,7 +1001,7 @@ class PerfLintVisitor : AstVisitor {
         
         if (!is_get_ptr_of_smart_ptr(maybe_get_ptr) || maybe_null == null) return false
         if (maybe_null is ExprConstPtr) {
-            var cptr = maybe_null as ExprConstPtr
+            let cptr = maybe_null as ExprConstPtr
             return cptr.value == null
         }
         return false
@@ -794,6 +1204,7 @@ class PerfLintVisitor : AstVisitor {
         perf023_splice_depth = 0
         perf024_candidates |> clear
         perf024_skip_iptr = 0ul
+        perf033_candidates |> clear
         perf030_released |> clear
         perf032_reserved |> clear
         pending_move_var = null
@@ -807,16 +1218,22 @@ class PerfLintVisitor : AstVisitor {
             if (!c.disqualified && c.safe_uses >= 1 && c.v != null) {
                 perf_warning(
                     "PERF023: var initialized via clone_expression and only spliced into qmacro/qmacro_block/qmacro_expr/qmacro_block_to_array; the splice already clones (apply_template), so drop the pre-clone and inline the source expression",
-                    c.v.at)
+                    c.v.at, preclone_fix(c.v, c.decl, c.use, c.adjacent, c.safe_uses))
             }
         }
         for (c in perf024_candidates) {
             if (!c.disqualified && c.safe_uses >= 1 && c.v != null) {
                 perf_warning(
                     "PERF024: var initialized via clone_* and only passed to a function annotated [clone(...)] at the matching arg position; the callee clones internally, so drop the pre-clone and inline the source",
-                    c.v.at)
+                    c.v.at, preclone_fix(c.v, c.decl, c.use, c.adjacent, c.safe_uses))
             }
         }
+        for (c in perf033_candidates) {
+            if (!c.consumed && c.v != null) {
+                perf_warning("PERF033: {c.v._type.baseType == Type.tArray ? "array" : "table"} declared inside a loop is never freed - every iteration leaks its buffer until the heap resets; declare it 'var inscope'", c.v.at, c.fix)
+            }
+        }
+        perf033_candidates |> clear
         perf023_candidates |> clear
         perf023_splice_depth = 0
         perf024_candidates |> clear
@@ -866,6 +1283,8 @@ class PerfLintVisitor : AstVisitor {
         }
         scope_stack |> push(length(var_stack))
         block_tail_exit |> push(tail_exit_kind(blk))
+        stmt_cur |> push(null)
+        stmt_prev |> push(null)
     }
 
     def override preVisitExprBlockArgument(blk : ExprBlock?; var arg : VariablePtr; lastArg : bool) : void {
@@ -892,11 +1311,35 @@ class PerfLintVisitor : AstVisitor {
         if (!empty(block_tail_exit)) {
             block_tail_exit |> pop()
         }
+        if (!empty(stmt_cur)) {
+            stmt_cur |> pop()
+            stmt_prev |> pop()
+        }
         return <- blk
     }
 
     def override preVisitExprReturn(expr : ExprReturn?) : void {
+        if (expr.returnFlags.moveSemantics) {
+            perf033_consume(expr.subexpr)
+        }
         return_frames |> push(Perf031Return(loop_depth_at_return = inline_aware_loop_depth, barrier = inline_barrier()))
+    }
+
+    def override preVisitExprMakeStructField(_expr : ExprMakeStruct?; _index : int; decl : MakeFieldDeclPtr; _last : bool) : void {
+        if (decl != null && decl.flags.moveSemantics) {
+            perf033_consume(decl.value)
+        }
+    }
+
+    def override preVisitExprMakeVariantField(_expr : ExprMakeVariant?; _index : int; decl : MakeFieldDeclPtr; _last : bool) : void {
+        if (decl != null && decl.flags.moveSemantics) {
+            perf033_consume(decl.value)
+        }
+    }
+
+    
+    def override preVisitExprMakeTupleIndex(_expr : ExprMakeTuple?; _index : int; init : ExpressionPtr; _last : bool) : void {
+        perf033_consume(init)
     }
 
     def override visitExprReturn(var expr : ExprReturn?) : ExpressionPtr {
@@ -914,23 +1357,107 @@ class PerfLintVisitor : AstVisitor {
         check_perf032_declaration(decl._type, decl.annotation, decl.at)
     }
 
-    def override preVisitExprLetVariable(expr : ExprLet?; var v : VariablePtr; last : bool) : void {
+    
+    def perf033_borrowed_view(init : ExpressionPtr) : bool {
+        if (init == null || !(init is ExprCall)) return false
+        let root = root_generic((init as ExprCall).func)
+        return root != null && root.name == "temp_array" && root._module != null && root._module.name == "array_boost"
+    }
+
+    def perf033_leaks(expr : ExprLet?; v : VariablePtr) : bool {
+        let origin = current_function != null ? current_function.fromGeneric : null
+        if (any_loop_depth == 0 || (origin != null && origin._module != current_function._module)
+                || expr.genFlags.generated || v.flags.generated || v.flags.inScope
+                || v.flags.pod_delete_gen || v._type == null || v._type.flags.ref
+                || !(v._type.baseType == Type.tArray || v._type.baseType == Type.tTable)
+                || perf033_borrowed_view(v.init)) return false
+        var seen : table<Structure?>
+        return !perf033_delete_frees_shared(v._type, seen)
+    }
+
+    
+    def perf033_consume(e : ExpressionPtr) : void {
+        if (e == null || empty(perf033_candidates)) return
+        var inner = e
+        if (inner is ExprRef2Value) {
+            inner = (inner as ExprRef2Value).subexpr
+        }
+        if (inner == null || !(inner is ExprVar)) return
+        let vv = (inner as ExprVar).variable
+        if (vv == null) return
+        for (i in 0 .. length(perf033_candidates)) {
+            if (perf033_candidates[i].v == vv) {
+                perf033_candidates[i].consumed = true
+                return
+            }
+        }
+    }
+
+    
+    def perf033_callee_takes(var fn : Function?; idx : int) : bool {
+        if (fn == null || idx < 0 || idx >= length(fn.arguments)) return false
+        let key = intptr(fn) * 31ul + uint64(idx)
+        if (perf033_takes |> key_exists(key)) return perf033_takes[key]
+        let takes = perf033_param_taken(fn, idx, 0)
+        perf033_takes[key] = takes
+        return takes
+    }
+
+    
+    def perf033_consume_argument(var expr : ExprCall?; arg : ExpressionPtr) : void {
+        if (expr == null || expr.func == null || empty(perf033_candidates)) return
+        for (i in 0 .. length(expr.arguments)) {
+            if (intptr(expr.arguments[i]) != intptr(arg)) continue
+            if (i < length(expr.func.arguments)) {
+                let pt = expr.func.arguments[i]._type
+                if (pt != null && !pt.flags.constant && perf033_callee_takes(expr.func, i)) {
+                    perf033_consume(arg)
+                }
+            }
+            return
+        }
+    }
+
+    def perf033_fix(expr : ExprLet?; v : VariablePtr) : LintFix {
+        let first = expr.variables[0]
+        if (v != first) return LintFix()
+        for (other in expr.variables) {
+            if (other.flags.do_not_delete || !perf033_leaks(expr, other)) return LintFix()
+        }
+        let ln = int(v.at.line)
+        let col = int(v.at.column)
+        let head = slice(lint_source_line(v.at, ln), 0, col)
+        let kw = strip_right(head)
+        let kw_col = length(kw) - 3
+        if (kw_col < 0 || length(head) == length(kw) || (kw_col > 0 && !ends_with(slice(kw, 0, kw_col), " "))) return LintFix()
+        if (ends_with(kw, "var")) return LintFix(line = ln, column = col, last_line = ln, last_column = col, replacement = "inscope ")
+        if (ends_with(kw, "let")) return LintFix(line = ln, column = kw_col, last_line = ln, last_column = kw_col + 3, replacement = "var inscope")
+        return LintFix()
+    }
+
+    def override preVisitExprLetVariable(var expr : ExprLet?; var v : VariablePtr;
+                                         last : bool) : void {
         check_perf032_declaration(v._type, v.annotation, v.at)
+        if (perf033_leaks(expr, v)) {
+            perf033_candidates |> push(Perf033Candidate(v = v, fix = perf033_fix(expr, v), consumed = false))
+        }
         if (in_deferred == 0) {
             var_stack |> push(VarStackEntry(v = v, depth = loop_depth, inline_aware_depth = inline_aware_loop_depth, is_iter = false))
         }
         if (in_closure == 0 && v != null && v.init != null && v.init is ExprCall) {
             let initCall = v.init as ExprCall
             if (initCall.name == "clone_expression" && length(initCall.arguments) == 1) {
-                perf023_candidates |> push(Perf023Candidate(v = v, safe_uses = 0, disqualified = false))
+                perf023_candidates |> push(Perf023Candidate(v = v, safe_uses = 0,
+                    disqualified = false, decl = expr, depth = length(stmt_cur) - 1))
             }
         }
         if (in_closure == 0 && v != null && is_clone_init_call(v.init)) {
-            perf024_candidates |> push(Perf024Candidate(v = v, safe_uses = 0, disqualified = false))
+            perf024_candidates |> push(Perf024Candidate(v = v, safe_uses = 0, disqualified = false,
+                decl = expr, depth = length(stmt_cur) - 1))
         }
         if (last && v.flags.init_via_move && v.init != null) {
             var dominated_by_clone = false
-            var ini = v.init
+            let ini = v.init
             if (ini is ExprCall) {
                 let ecall = ini as ExprCall
                 if (ecall.func != null) {
@@ -939,12 +1466,17 @@ class PerfLintVisitor : AstVisitor {
                 }
             }
             pending_move_var = v
+            pending_move_let = expr
             pending_move_at = expr.at
             pending_move_is_clone = dominated_by_clone
         }
     }
 
-    def override preVisitExprBlockExpression(blk : ExprBlock?; expr : ExpressionPtr) : void {
+    def override preVisitExprBlockExpression(blk : ExprBlock?; var expr : ExpressionPtr) : void {
+        if (!empty(stmt_cur)) {
+            stmt_prev[length(stmt_prev) - 1] = stmt_cur |> back()
+            stmt_cur[length(stmt_cur) - 1] = expr
+        }
         if (pending_move_var != null) {
             var e = expr
             if (e is ExprReturn) {
@@ -956,15 +1488,30 @@ class PerfLintVisitor : AstVisitor {
                     }
                     if (sub is ExprVar && (sub as ExprVar.variable) == pending_move_var) {
                         if (pending_move_is_clone) {
-                            perf_warning("PERF009: redundant clone into variable immediately returned; use return clone_to_move(expr) directly", pending_move_at)
+                            perf_warning("PERF009: redundant clone into variable immediately " +
+                                "returned; use return clone_to_move(expr) directly",
+                                pending_move_at, perf009_fix(ret))
                         } else {
-                            perf_warning("PERF009: redundant move into variable immediately returned; use return <- expr directly", pending_move_at)
+                            perf_warning("PERF009: redundant move into variable immediately " +
+                                "returned; use return <- expr directly", pending_move_at,
+                                perf009_fix(ret))
                         }
                     }
                 }
             }
             pending_move_var = null
         }
+    }
+
+    def perf009_fix(ret : ExprReturn?) : LintFix {
+        let decl = pending_move_let
+        if (decl == null || length(decl.variables) != 1 || empty(stmt_prev)
+            || stmt_prev |> back() != decl || !fix_site_ok(ret, true)) return LintFix()
+        let text = lint_expr_text(pending_move_is_clone
+                ? sole_argument(pending_move_var.init) : pending_move_var.init)
+        if (empty(text)) return LintFix()
+        return span_fix(decl, ret,
+                        pending_move_is_clone ? "return clone_to_move({text})" : "return <- {text}")
     }
 
     def override preVisitExprFor(expr : ExprFor?) : void {
@@ -1012,6 +1559,7 @@ class PerfLintVisitor : AstVisitor {
         if (in_deferred == 0) {
             inline_aware_loop_depth++
         }
+        any_loop_depth++
     }
 
     def override preVisitExprForVariable(expr : ExprFor?; var v : VariablePtr; last : bool) : void {
@@ -1028,6 +1576,7 @@ class PerfLintVisitor : AstVisitor {
         if (in_deferred == 0) {
             inline_aware_loop_depth--
         }
+        any_loop_depth--
         if (in_closure == 0) {
             perf018_pop_and_check()
             perf022_pop_and_check()
@@ -1057,13 +1606,60 @@ class PerfLintVisitor : AstVisitor {
         let owning = perf018_for_exprs[top_idx]
         perf018_stack    |> pop()
         perf018_for_exprs |> pop()
+        var sites : array<ExprAt?>
+        var kept = 0
+        for (k in range(length(perf018_sites))) {
+            if (perf018_site_frames[k] == top_idx) {
+                sites |> push(perf018_sites[k])
+            } elif (perf018_site_frames[k] < top_idx) {
+                perf018_sites[kept] = perf018_sites[k]
+                perf018_site_frames[kept] = perf018_site_frames[k]
+                kept++
+            }
+        }
+        perf018_sites |> resize(kept)
+        perf018_site_frames |> resize(kept)
         if (state.matched && !state.disqualified && state.qualified_count > 0 && owning != null) {
             if (state.perf029_sibling_count > 0 && state.arr_var != null) {
                 perf_warning("PERF029: parallel-array indexing - i subscripts {state.arr_var.name}{state.perf029_sibling_names} in lockstep; zip them: 'for (a, b, ... in {state.arr_var.name}{state.perf029_sibling_names})'", owning.at)
             } else {
-                perf_warning("PERF018: for (i in range(length(X))) where i only indexes X; use 'for (c in X)' for direct iteration", owning.at)
+                perf_warning("PERF018: for (i in range(length(X))) where i only indexes X; use " +
+                    "'for (c in X)' for direct iteration", owning.at, perf018_fix(state, owning,
+                    sites))
             }
         }
+    }
+
+    
+    
+    
+    def perf018_fix(state : Perf018State; owning : ExprFor?; sites : array<ExprAt?>) : LintFix {
+        let av = state.arr_var
+        let iv = state.iter_var
+        if (!fix_site_ok(owning, false) || av._type == null
+            || (av._type.baseType != Type.tArray && av._type.baseType != Type.tFixedArray)
+                || length(sites) != state.qualified_count || state.arr_refs != length(sites)
+                || state.iter_refs != length(sites)
+                || !(has_value(current_function.arguments, av)
+                        ? state.opaque_calls == 0 : is_local(av))) return LintFix()
+        let arr = string(av.name)
+        let base = length(arr) > 1 && ends_with(arr, "s") ? slice(arr, 0,
+            length(arr) - 1) : "{arr}_elem"
+        let taken <- lint_function_names(current_function)
+        var name = base
+        var k = 1
+        while (taken |> key_exists(name)) {
+            k++
+            name = "{base}{k}"
+        }
+        var edits <- [
+            lint_token_fix(iv.at, int(iv.at.line), int(iv.at.column), string(iv.name), name),
+            lint_replace_fix(owning.sources[0], arr)]
+        edits |> reserve(length(edits) + length(sites))
+        for (site in sites) {
+            edits |> push(lint_replace_fix(site, name))
+        }
+        return lint_merge_fixes(owning.at, edits)
     }
 
     def perf018_bare_var_of(var e : ExpressionPtr) : Variable? {
@@ -1138,6 +1734,19 @@ class PerfLintVisitor : AstVisitor {
         perf018_stack[top_idx] = state
     }
 
+    
+    
+    def perf018_count_opaque_call(opaque : bool) : void {
+        if (!opaque) return
+        for (state in perf018_stack) {
+            state.opaque_calls++
+        }
+    }
+
+    def override preVisitExprInvoke(var expr : ExprInvoke?) : void {
+        perf018_count_opaque_call(true)
+    }
+
     def perf018_record_var(var v : Variable?) : void {
         
         if (empty(perf018_stack) || v == null) return
@@ -1206,9 +1815,11 @@ class PerfLintVisitor : AstVisitor {
                 var st = perf018_stack[i]
                 st.qualified_count++
                 perf018_stack[i] = st
+                perf018_sites |> push(expr)
+                perf018_site_frames |> push(i)
                 pushes++
             } else {
-                var av = perf029_other_array_of(expr, i)
+                let av = perf029_other_array_of(expr, i)
                 if (av != null) {
                     var st = perf018_stack[i]
                     st.perf029_sibling_count++
@@ -1244,6 +1855,20 @@ class PerfLintVisitor : AstVisitor {
             if (st.matched && !st.disqualified && st.iter_var == v) {
                 st.disqualified = true
                 perf018_stack[i] = st
+            }
+        }
+    }
+
+    def perf018_count_ref(v : Variable?) : void {
+        return if (v == null)
+        for (st in perf018_stack) {
+            if (st.matched) {
+                if (st.arr_var == v) {
+                    st.arr_refs++
+                }
+                if (st.iter_var == v) {
+                    st.iter_refs++
+                }
             }
         }
     }
@@ -1312,7 +1937,7 @@ class PerfLintVisitor : AstVisitor {
             arg1 = (arg1 as ExprRef2Value.subexpr)
         }
         if (arg1 == null || !(arg1 is ExprVar)) return
-        var ev = arg1 as ExprVar
+        let ev = arg1 as ExprVar
         if (ev.variable != state.iter_var) return
         state.matched = true
         state.callee_id = callee_id
@@ -1337,8 +1962,19 @@ class PerfLintVisitor : AstVisitor {
         perf022_for_exprs |> pop()
         if (state.matched && !state.disqualified && owning != null) {
             let name = state.callee_id == Perf022Callee.push ? "push" : "push_clone"
-            perf_warning("PERF022: for-loop body 'B |> {name}(x)' pushes one element per iteration; use 'B |> {name}_from(A)' for a bulk reserve+copy", owning.at)
+            perf_warning("PERF022: for-loop body 'B |> {name}(x)' pushes one element per " +
+                "iteration; use 'B |> {name}_from(A)' for a bulk reserve+copy", owning.at,
+                perf022_fix(owning, name))
         }
+    }
+
+    def perf022_fix(owning : ExprFor?; name : string) : LintFix {
+        let body = owning.body as ExprBlock
+        if (!fix_site_ok(owning, false) || !empty(body.finalList)) return LintFix()
+        let dest = operand_text((body.list[0] as ExprCall).arguments[0])
+        let src = lint_expr_text(owning.sources[0])
+        return empty(dest) || empty(src) ? LintFix() : lint_replace_fix(owning,
+            "{dest} |> {name}_from({src})")
     }
 
     def override preVisitExprAt(var expr : ExprAt?) : void {
@@ -1365,6 +2001,7 @@ class PerfLintVisitor : AstVisitor {
         if (in_deferred == 0) {
             inline_aware_loop_depth++
         }
+        any_loop_depth++
     }
 
     def override preVisitExprWhileBody(expr : ExprWhile?; body : ExpressionPtr) : void {
@@ -1388,6 +2025,7 @@ class PerfLintVisitor : AstVisitor {
         if (in_deferred == 0) {
             inline_aware_loop_depth--
         }
+        any_loop_depth--
         if (in_closure == 0) {
             loop_depth--
             pop_loop_scope()
@@ -1432,7 +2070,16 @@ class PerfLintVisitor : AstVisitor {
             let left_is = is_string_of_das_string(expr.left)
             let right_is = is_string_of_das_string(expr.right)
             if (left_is || right_is) {
-                perf_warning("PERF007: string(das_string) in comparison is unnecessary; das_string supports == and != directly", expr.at)
+                var edits : array<LintFix>
+                if (left_is) {
+                    edits |> push(unwrap_call_fix(expr.left))
+                }
+                if (right_is) {
+                    edits |> push(unwrap_call_fix(expr.right))
+                }
+                perf_warning("PERF007: string(das_string) in comparison is unnecessary; " +
+                    "das_string supports == and != directly", expr.at, lint_merge_fixes(expr.at,
+                    edits))
             }
         }
         if (expr.op == "==") {
@@ -1441,14 +2088,16 @@ class PerfLintVisitor : AstVisitor {
                 left = (left as ExprRef2Value.subexpr)
             }
             if (left is ExprField) {
-                var field = left as ExprField
+                let field = left as ExprField
                 if (field.name == "__rtti" && is_get_ptr_of_smart_ptr(field.value)) {
                     perf_warning("PERF008: get_ptr() is unnecessary for is/as; smart_ptr supports type checks directly", expr.at)
                 }
             }
         }
         if (is_get_ptr_vs_null(expr.left, expr.right) || is_get_ptr_vs_null(expr.right, expr.left)) {
-            perf_warning("PERF010: get_ptr() is unnecessary for null comparison; smart_ptr supports == and != null directly", expr.at)
+            perf_warning("PERF010: get_ptr() is unnecessary for null comparison; smart_ptr " +
+                "supports == and != null directly", expr.at,
+                unwrap_call_fix(is_get_ptr_vs_null(expr.left, expr.right) ? expr.left : expr.right))
         }
         if (expr.op == "+=" || expr.op == "-=") {
             check_perf013_incdec(expr)
@@ -1480,10 +2129,18 @@ class PerfLintVisitor : AstVisitor {
             delta = expr.op == "+=" ? -1 : 1
         }
         if (delta == 1) {
-            perf_warning("PERF013: '{expr.op} {rhs_one ? 1 : -1}' on a numeric scalar; use postfix '++' for a faster, idiomatic increment", expr.at)
+            perf_warning("PERF013: '{expr.op} {rhs_one ? 1 : -1}' on a numeric scalar; use " +
+                "postfix '++' for a faster, idiomatic increment", expr.at, perf013_fix(expr, "++"))
         } elif (delta == -1) {
-            perf_warning("PERF013: '{expr.op} {rhs_one ? 1 : -1}' on a numeric scalar; use postfix '--' for a faster, idiomatic decrement", expr.at)
+            perf_warning("PERF013: '{expr.op} {rhs_one ? 1 : -1}' on a numeric scalar; use " +
+                "postfix '--' for a faster, idiomatic decrement", expr.at, perf013_fix(expr, "--"))
         }
+    }
+
+    def perf013_fix(expr : ExprOp2?; postfix : string) : LintFix {
+        let lt = operand_text(expr.left)
+        return empty(lt) || !is_statement(expr) || !fix_site_ok(expr,
+            false) ? LintFix() : lint_replace_fix(expr, "{lt}{postfix}")
     }
 
     def check_perf019_int_cast_or(expr : ExprOp2?) : void {
@@ -1495,7 +2152,15 @@ class PerfLintVisitor : AstVisitor {
             || !(l._type |> is_same_type(r._type, RefMatters.no, ConstMatters.no, TemporaryMatters.no))) return
         let bt = l._type.baseType
         let kind = bt == Type.tBitfield ? "bitfield" : "enum"
-        perf_warning("PERF019: int(...) | int(...) on the same {kind} type can collapse to int(L | R) (one cast instead of two)", expr.at)
+        perf_warning("PERF019: int(...) | int(...) on the same {kind} type can collapse to int(L " +
+            "| R) (one cast instead of two)", expr.at, perf019_fix(expr))
+    }
+
+    def perf019_fix(expr : ExprOp2?) : LintFix {
+        let lt = operand_text(sole_argument(expr.left))
+        let rt = operand_text(sole_argument(expr.right))
+        return empty(lt) || empty(rt) || !fix_site_ok(expr,
+            true) ? LintFix() : lint_replace_fix(expr, "int({lt} | {rt})")
     }
 
     def check_perf020_redundant_cast(call : ExprCall?) : void {
@@ -1510,7 +2175,11 @@ class PerfLintVisitor : AstVisitor {
         }
         if (arg == null || arg._type == null || arg._type.baseType != target
                 || (target == Type.tString && arg._type.flags.temporary)) return
-        perf_warning("PERF020: redundant {fname}(...) cast - argument is already {fname}", call.at)
+        let bits = (target == Type.tBitfield || target == Type.tBitfield8
+                || target == Type.tBitfield16 || target == Type.tBitfield64)
+        let fix = bits ? LintFix() : unwrap_call_fix(call)
+        perf_warning("PERF020: redundant {fname}(...) cast - argument is already {fname}", call.at,
+                     fix)
     }
 
     def cast_call_workhorse_target(e : Expression?; var fname_out : string&) : Type {
@@ -1590,7 +2259,23 @@ class PerfLintVisitor : AstVisitor {
         if (lt == Type.none || rt == Type.none || lt != rt || lname != rname
             || la == Type.none || la != ra
             || !cast_call_tail_args_equal(expr.left, expr.right)) return
-        perf_warning("PERF021: redundant per-branch {lname}(...) cast in ternary - hoist as {lname}(cond ? a : b)", expr.at)
+        perf_warning("PERF021: redundant per-branch {lname}(...) cast in ternary - hoist as " +
+            "{lname}(cond ? a : b)", expr.at, perf021_fix(expr, lname))
+    }
+
+    
+    
+    def ternary_operand(e : Expression? const) : string {
+        let text = lint_expr_text(e)
+        return !empty(text) && peel_ref2value(e) is ExprOp3 ? "({text})" : text
+    }
+
+    def perf021_fix(expr : ExprOp3?; name : string) : LintFix {
+        let cond = ternary_operand(expr.subexpr)
+        let at = ternary_operand(sole_argument(expr.left))
+        let bt = ternary_operand(sole_argument(expr.right))
+        return empty(cond) || empty(at) || empty(bt) || !fix_site_ok(expr,
+            true) ? LintFix() : lint_replace_fix(expr, "{name}({cond} ? {at} : {bt})")
     }
 
     def parse_range_leg(leg : Expression?; upper_op, lower_op : string; var v_out : Expression?&; var bound_out : int&; var bounds_above : bool&) : bool {
@@ -1645,7 +2330,16 @@ class PerfLintVisitor : AstVisitor {
         var hi = 0
         if (!parse_bounded_range(expr, negated, v, lo, hi) || lo != 48 || hi != 57) return
         let neg = negated ? "!" : ""
-        perf_warning("PERF014: char-class range check{negated ? " (negated)" : ""} '0'..'9' - use '{neg}is_number({describe(v)})' from strings module", expr.at)
+        perf_warning("PERF014: char-class range check{negated ? " (negated)" : ""} '0'..'9' - " +
+            "use '{neg}is_number({describe(v)})' from strings module", expr.at, perf014_fix(expr, v,
+            "{neg}is_number"))
+    }
+
+    def perf014_fix(expr : ExprOp2?; v : Expression? const; call : string) : LintFix {
+        if (v == null || v._type == null || v._type.baseType != Type.tInt
+            || !fix_site_ok(expr, false)
+            || !lint_module_visible(current_function, "strings")) return LintFix()
+        return lint_call_fix(expr, call, [lint_expr_text(v)])
     }
 
     def check_perf014_alpha(expr : ExprOp2?; negated : bool) : void {
@@ -1666,7 +2360,9 @@ class PerfLintVisitor : AstVisitor {
         let upperLower = loL == 65 && hiL == 90 && loR == 97 && hiR == 122
         if (!lowerUpper && !upperLower) return
         let neg = negated ? "!" : ""
-        perf_warning("PERF014: char-class range check{negated ? " (negated)" : ""} 'a'..'z' + 'A'..'Z' - use '{neg}is_alpha({describe(vL)})' from strings module", expr.at)
+        perf_warning("PERF014: char-class range check{negated ? " (negated)" : ""} 'a'..'z' + " +
+            "'A'..'Z' - use '{neg}is_alpha({describe(vL)})' from strings module", expr.at,
+            perf014_fix(expr, vL, "{neg}is_alpha"))
     }
 
     def peel_ref2value(e : Expression? const) : Expression? const {
@@ -1689,6 +2385,7 @@ class PerfLintVisitor : AstVisitor {
     }
 
     def check_perf017_length_zero(expr : ExprOp2?) : void {
+        return if (expr.genFlags.generated)
         if (current_function != null) {
             let direct_match = (current_function.name == "empty"
                 && current_function._module != null
@@ -1741,17 +2438,30 @@ class PerfLintVisitor : AstVisitor {
             }
         }
         if (is_empty_pattern) {
-            perf_warning("PERF017: 'length(x) {canon_op} {k}' - use 'empty(x)' (avoids unnecessary strlen on strings)", expr.at)
+            perf_warning("PERF017: 'length(x) {canon_op} {k}' - use 'empty(x)' (avoids " +
+                "unnecessary strlen on strings)", expr.at, perf017_fix(expr, len_on_left, "empty"))
         } elif (is_nonempty_pattern) {
-            perf_warning("PERF017: 'length(x) {canon_op} {k}' - use '!empty(x)' (avoids unnecessary strlen on strings)", expr.at)
+            perf_warning("PERF017: 'length(x) {canon_op} {k}' - use '!empty(x)' (avoids " +
+                "unnecessary strlen on strings)", expr.at, perf017_fix(expr, len_on_left, "!empty"))
         }
+    }
+
+    def perf017_fix(expr : ExprOp2?; len_on_left : bool; call : string) : LintFix {
+        let arg = sole_argument(len_on_left ? expr.left : expr.right)
+        let t = arg != null ? arg._type : null
+        if (t == null || !fix_site_ok(expr, false)
+            || !(t.baseType == Type.tString || t.baseType == Type.tArray
+                 || t.baseType == Type.tTable
+                || (t.baseType == Type.tHandle && t.annotation != null
+                    && t.annotation.name == "das_string"))) return LintFix()
+        return lint_call_fix(expr, call, [lint_expr_text(arg)])
     }
 
     def override preVisitExprOp3(expr : ExprOp3?) : void {
         check_perf021_ternary_cast_hoist(expr)
         if (in_closure > 0 || expr.op != "?"
             || expr.subexpr == null || !(expr.subexpr is ExprOp2)) return
-        var cmp = expr.subexpr as ExprOp2
+        let cmp = expr.subexpr as ExprOp2
         let cop = string(cmp.op)
         if ((cop != "<" && cop != "<=" && cop != ">" && cop != ">=")
             || expr.left == null || expr.right == null) return
@@ -1779,8 +2489,22 @@ class PerfLintVisitor : AstVisitor {
             is_min = swap_order
         }
         let which = is_min ? "min" : "max"
-        perf_warning("PERF015: ternary {which} - use '{which}(a, b)' from math module", expr.at)
+        let fix = math_fix_ok(expr, cl, false) ? lint_call_fix(expr, which,
+                                                          [lint_expr_text(cl),
+                                                           lint_expr_text(cr)]) : LintFix()
+        perf_warning("PERF015: ternary {which} - use '{which}(a, b)' from math module", expr.at,
+                     fix)
         return true
+    }
+
+    
+    
+    def math_fix_ok(expr : ExprOp3?; operand : Expression? const; signed_only : bool) : bool {
+        if (operand == null || !is_workhorse_numeric_scalar(operand._type)
+            || !fix_site_ok(expr, false)
+            || !lint_module_visible(current_function, "math")) return false
+        let bt = operand._type.baseType
+        return !signed_only || (bt != Type.tUInt && bt != Type.tUInt64)
     }
 
     def try_perf016_abs(expr : ExprOp3?; cmp : ExprOp2?; t_branch, f_branch : Expression? const; cop : string) : bool {
@@ -1819,7 +2543,9 @@ class PerfLintVisitor : AstVisitor {
             }
         }
         if (!is_abs) return false
-        perf_warning("PERF016: ternary abs - use 'abs(x)' from math module", expr.at)
+        let fix = math_fix_ok(expr, x_expr, true) ? lint_call_fix(expr, "abs",
+            [lint_expr_text(x_expr)]) : LintFix()
+        perf_warning("PERF016: ternary abs - use 'abs(x)' from math module", expr.at, fix)
         return true
     }
 
@@ -1834,18 +2560,22 @@ class PerfLintVisitor : AstVisitor {
     def override preVisitExprField(expr : ExprField?) : void {
         if (in_closure > 0) return
         if (is_get_ptr_of_smart_ptr(expr.value)) {
-            perf_warning("PERF011: get_ptr() is unnecessary for field access; smart_ptr auto-dereferences", expr.at)
+            perf_warning("PERF011: get_ptr() is unnecessary for field access; smart_ptr " +
+                "auto-dereferences", expr.at, unwrap_call_fix(expr.value))
         }
     }
 
     def override preVisitExprSafeField(expr : ExprSafeField?) : void {
         if (in_closure > 0) return
         if (is_get_ptr_of_smart_ptr(expr.value)) {
-            perf_warning("PERF011: get_ptr() is unnecessary for field access; smart_ptr auto-dereferences", expr.at)
+            perf_warning("PERF011: get_ptr() is unnecessary for field access; smart_ptr " +
+                "auto-dereferences", expr.at, unwrap_call_fix(expr.value))
         }
     }
 
-    def override preVisitExprCallArgument(expr : ExprCall?; arg : ExpressionPtr; last : bool) : void {
+    def override preVisitExprCallArgument(var expr : ExprCall?; var arg : ExpressionPtr;
+                                          last : bool) : void {
+        perf033_consume_argument(expr, arg)
         if (expr == null || expr.func == null) return
         var indices : array<int>
         get_clone_param_indices(expr.func, indices)
@@ -1865,7 +2595,7 @@ class PerfLintVisitor : AstVisitor {
         if (is_clone_init_call(inner)) {
             perf_warning(
                 "PERF024: argument to function annotated [clone({expr.func.arguments[arg_index].name})] is wrapped in clone_*; the callee clones internally, drop the outer clone wrap",
-                arg.at)
+                arg.at, unwrap_call_fix(inner))
             return
         }
         if (inner is ExprVar) {
@@ -1875,6 +2605,9 @@ class PerfLintVisitor : AstVisitor {
                 for (i in 0 .. length(perf024_candidates)) {
                     if (intptr(perf024_candidates[i].v) == vv_iptr) {
                         perf024_candidates[i].safe_uses++
+                        perf024_candidates[i].use = inner
+                        perf024_candidates[i].adjacent = decl_precedes(perf024_candidates[i].decl,
+                            perf024_candidates[i].depth)
                         perf024_skip_iptr = vv_iptr
                         break
                     }
@@ -1884,10 +2617,22 @@ class PerfLintVisitor : AstVisitor {
     }
 
     def check_perf032_declaration(td : TypeDeclPtr; annotations : AnnotationArgumentList; at : LineInfo) : void {
-        if (td == null || !has_annotation(annotations, "exact_size")) return
+        if (td == null || !lint_has_annotation(annotations, "exact_size")) return
         if (td.baseType != Type.tArray) {
-            perf_warning("PERF032: @exact_size does not apply to `{describe(td, false, false, false)}` - the annotation is an array contract (every resize must follow a reserve/ensure_capacity)", at)
+            perf_warning("PERF032: @exact_size does not apply to " +
+                "`{describe(td, false, false, false)}` - the annotation is an array contract " +
+                "(every resize must follow a reserve/ensure_capacity)", at,
+                perf032_fix(annotations))
         }
+    }
+
+    def perf032_fix(annotations : AnnotationArgumentList) : LintFix {
+        if (current_function != null && current_function.fromGeneric != null) return LintFix()
+        for (a in annotations) {
+            return lint_token_fix(a.at, int(a.at.line), int(a.at.column) - 1, "@exact_size ",
+                                  "") if (a.name == "exact_size")
+        }
+        return LintFix()
     }
 
     def check_perf032_sizing_call(var expr : ExprCall?) : void {
@@ -1897,7 +2642,8 @@ class PerfLintVisitor : AstVisitor {
         let origin = string(expr.func.fromGeneric != null ? expr.func.fromGeneric.name : expr.func.name)
         if (is_explicit_capacity_call(origin)) {
             perf032_reserved |> insert(describe(dest))
-        } elif ((origin == "resize" || origin == "resize_no_init") && is_annotated_dest(dest, "exact_size")) {
+        } elif ((origin == "resize" || origin == "resize_no_init")
+                && is_annotated_dest(dest, DestMark.exact_size)) {
             if (!key_exists(perf032_reserved, describe(dest))) {
                 perf_warning("PERF032: {origin} on the @exact_size array `{describe(dest)}` with no reserve/ensure_capacity earlier in this function - an unreserved resize rounds capacity up to the next power of two, and past max_unreserved_size it panics, only when the big input arrives; reserve(need) or ensure_capacity(need) first, or size it through a helper that does", expr.at)
             }
@@ -1906,15 +2652,14 @@ class PerfLintVisitor : AstVisitor {
 
     def override preVisitExprCall(var expr : ExprCall?) : void {
         if (expr.func == null) return
+        perf018_count_opaque_call(!expr.func.flags.builtIn)
         check_perf020_redundant_cast(expr)
         check_perf032_sizing_call(expr)
         if (expr.name == "add_ptr_ref" && !empty(perf023_candidates)) {
             perf023_splice_depth++
         }
         if (in_deferred == 0 && length(expr.arguments) == 1
-                && (expr.name == "_::finalize" || expr.func.name == "finalize"
-                    || expr.func.name |> starts_with("builtin`finalize`")
-                    || expr.func.name |> starts_with("builtin`finalize_dim`"))) {
+                && is_delete_lowering(expr)) {
             perf030_mark_released(expr.arguments[0])
         }
         if (in_closure > 0) return
@@ -1928,6 +2673,12 @@ class PerfLintVisitor : AstVisitor {
         if (in_while_cond && expr.func.name == "length" && expr.func._module.name == "strings") {
             in_length_while_call++
         }
+    }
+
+    def perf003_fix(expr : ExprCall?) : LintFix {
+        if (!fix_site_ok(expr, false)
+            || !lint_module_visible(current_function, "strings")) return LintFix()
+        return lint_call_fix(expr, "first_character", [lint_expr_text(expr.arguments[0])])
     }
 
     def check_perf031_slice_in_loop(var expr : ExprCall?) {
@@ -1956,14 +2707,15 @@ class PerfLintVisitor : AstVisitor {
             perf023_splice_depth--
         }
         if (expr.func.name == "character_at" && expr.func._module.name == "strings") {
-            var ecall = expr
+            let ecall = expr
             if (in_closure == 0 && loop_depth > 0 && in_character_at_call > 0) {
                 in_character_at_call--
                 current_character_at = null
             }
             if (!reported_character_at |> has_value(ecall)) {
                 if (is_character_at_zero(expr)) {
-                    perf_warning("PERF003: character_at(s, 0) can be replaced with first_character(s)", expr.at)
+                    perf_warning("PERF003: character_at(s, 0) can be replaced with " +
+                        "first_character(s)", expr.at, perf003_fix(expr))
                 } else {
                     perf_warning("PERF003: character_at is O(n) due to strlen; consider peek_data() for hot paths", expr.at)
                 }
@@ -2024,6 +2776,7 @@ class PerfLintVisitor : AstVisitor {
     }
 
     def override preVisitExprMove(expr : ExprMove?) : void {
+        perf033_consume(expr.right)
         check_perf030_move_leak(expr)
         if (in_closure > 0 || loop_depth == 0) return
         var v = find_string_var_from_expr(expr.left)
@@ -2048,7 +2801,26 @@ class PerfLintVisitor : AstVisitor {
             perf030_released |> erase(released)
             return
         }
-        perf_warning("PERF030: move-assign drops the target's old contents without release (a leak on a persistent heap); when the target can be live, delete it first; when it is fresh, fold the move into the declaration (a `cond ? a : b` init covers conditional fills); or enable force_inscope_pod so the compiler collects it", expr.at)
+        perf_warning("PERF030: move-assign drops the target's old contents without release (a " +
+            "leak on a persistent heap); when the target can be live, delete it first; when it " +
+            "is fresh, fold the move into the declaration (a `cond ? a : b` init covers " +
+            "conditional fills); or enable force_inscope_pod so the compiler collects it", expr.at,
+            perf030_fix(expr, lv))
+    }
+
+    
+    
+    def perf030_fix(expr : ExprMove?; lv : Variable?) : LintFix {
+        if (!is_statement(expr) || !fix_site_ok(expr, false) || lv.init != null
+            || length(lv.annotation) != 0 || empty(stmt_prev)) return LintFix()
+        let prev = stmt_prev |> back()
+        if (prev == null || !(prev is ExprLet)) return LintFix()
+        let decl = prev as ExprLet
+        let head = lint_expr_text(decl)
+        let rhs = lint_expr_text(expr.right)
+        if (length(decl.variables) != 1 || decl.variables[0] != lv || empty(head)
+            || empty(rhs)) return LintFix()
+        return span_fix(decl, expr, "{head} <- {rhs}")
     }
 
     def perf030_mark_released(sub : ExpressionPtr) : void {
@@ -2099,13 +2871,24 @@ class PerfLintVisitor : AstVisitor {
         return if (value == null)
         let kind = perf025_value_kind(value)
         if (kind == Perf025Kind.cast_is_noop) {
-            perf_warning("PERF025: string(...) inside string interpolation is redundant - the interpolation already converts to string; drop the cast", inner.at)
+            perf_warning("PERF025: string(...) inside string interpolation is redundant - the " +
+                "interpolation already converts to string; drop the cast", inner.at,
+                perf025_fix(elem))
         } elif (kind == Perf025Kind.cast_changes_radix) {
             perf_warning("PERF025: string(...) inside string interpolation is redundant; drop the cast - unsigned values interpolate as hex by default, so use the '\{x:d\}' format tag to keep decimal output", inner.at)
         }
     }
 
-    def override preVisitExprVar(expr : ExprVar?) : void {
+    
+    
+    def perf025_fix(elem : Expression? const) : LintFix {
+        let call = peel_ref2value(elem)
+        let text = lint_expr_text(sole_argument(call))
+        if (empty(text) || !fix_site_ok(call, false)) return LintFix()
+        return lint_replace_fix(call, find(text, ":") >= 0 ? "({text})" : text)
+    }
+
+    def override preVisitExprVar(var expr : ExprVar?) : void {
         if (!empty(perf023_candidates)) {
             let vv = expr.variable
             if (vv != null) {
@@ -2113,6 +2896,9 @@ class PerfLintVisitor : AstVisitor {
                     if (perf023_candidates[i].v == vv) {
                         if (perf023_splice_depth > 0) {
                             perf023_candidates[i].safe_uses++
+                            perf023_candidates[i].use = expr
+                            perf023_candidates[i].adjacent = decl_precedes(
+                                perf023_candidates[i].decl, perf023_candidates[i].depth)
                         } else {
                             perf023_candidates[i].disqualified = true
                         }
@@ -2137,6 +2923,7 @@ class PerfLintVisitor : AstVisitor {
                 }
             }
         }
+        perf018_count_ref(expr.variable)
         if (in_closure > 0) return
         let v = expr.variable
         perf018_on_var(v)
@@ -2158,20 +2945,45 @@ class PerfLintVisitor : AstVisitor {
         }
     }
 
-    def hot_file_of(at : LineInfo) : string {
-        return at.fileInfo != null ? "{at.fileInfo.name}" : ""
-    }
+    def hot_file_of(at : LineInfo) : string => at.fileInfo != null ? "{at.fileInfo.name}" : ""
 
-    def hot_visit_key(fn_hash : uint64; anchor : ExpressionPtr) : uint64 {
-        return fn_hash * 1099511628211ul + intptr(anchor)
+    def hot_visit_key(fn_hash : uint64; anchor : ExpressionPtr) : uint64 =>
+        fn_hash * 1099511628211ul + intptr(anchor)
+
+    def override preVisitExprAddr(var expr : ExprAddr?) : void {
+        return if (expr.func == null || expr._type == null)
+        fn_values_by_type[hot_fn_type_key(expr._type)] |> push(expr.func)
     }
 
     def hot_ensure_summary(var fn : Function?; var hc : HotCache) {
         let h = fn.getMangledNameHash
         return if (key_exists(hc.sinks_span_by_fn, h))
         var scan = new HotBodyScan()
+        if (fn.body != null) {
+            scan.fn_body = fn.body
+            var blk = fn.body as ExprBlock
+            if (fn.flags.isClassMethod && length(blk.list) == 1 && blk.list[0] is ExprWith) {
+                scan.method_with = blk.list[0]
+                scan.method_with_body = (blk.list[0] as ExprWith).body
+            }
+        }
+        if (is_finalizer_name(string(fn.name)) && !empty(fn.arguments)) {
+            scan.self_param = fn.arguments[0]
+        }
         make_visitor(*scan) $(adapter) {
             visit(fn, adapter)
+        }
+        for (inv in scan.invokes) {
+            var stored = unsafe(fn_values_by_type?[inv.type_key])
+            continue if (stored == null)
+            scan.edges |> reserve(length(scan.edges) + length(*stored))
+            for (f in *stored) {
+                continue if (!implements_member(f, inv.member))
+                var fnp = f
+                scan.edges |> push(HotEdge(fn = fnp, caller_site = inv.site,
+                                           frees_self = inv.frees_self))
+                scan->check_invoked_params(inv.site as ExprInvoke, fnp)
+            }
         }
         hc.sinks_span_by_fn |> insert(h, int2(length(hc.sinks_all), length(scan.sinks)))
         hc.sinks_all |> push_from(scan.sinks)
@@ -2203,7 +3015,7 @@ class PerfLintVisitor : AstVisitor {
         var parts : array<string>
         var pi = fi
         while (pi >= 0) {
-            var pf = frames[pi].fn
+            let pf = frames[pi].fn
             parts |> push(string(pf.fromGeneric != null ? pf.fromGeneric.name : pf.name))
             pi = frames[pi].parent
         }
@@ -2219,8 +3031,16 @@ class PerfLintVisitor : AstVisitor {
         }
         delete parts
         let esc = "[cold_path] on the callee, // nolint on the line, or DAS_LINT_DISABLE for a whole run"
-        let esc_alloc = "@scratch on the destination field if it is a reused buffer, {esc}"
-        if (sink.bit.perf026_alloc) {
+        let esc_alloc = ("@scratch on the destination field if it is a reused buffer " +
+            "(@pool if it owns what it holds across calls), {esc}")
+        if (sink.unmarked_arg) {
+            perf_warning("PERF026: {sink.what} on a hot path, via {chain}{sink_pos}, " +
+                "but is not declared reused itself - the callee's sizing of that parameter " +
+                "is exempt only for a reused buffer, so here it allocates. Pass a reused " +
+                "buffer here, or hoist this one to persistent storage: a mark goes on a field, " +
+                "a global, or this function's own parameter - @scratch, or @pool if it owns " +
+                "what it holds across calls. To allow it: {esc}", at)
+        } elif (sink.bit.perf026_alloc) {
             perf_warning("PERF026: {sink.what} allocates or frees on a hot path, via {chain}{sink_pos}; hoist it out of the hot path. To allow it: {esc_alloc}", at)
         } elif (sink.bit.perf027_env) {
             perf_warning("PERF027: {sink.what} reads the environment on a hot path, via {chain}{sink_pos}; getenv allocates a string in the context heap on every call - read it once at init and cache the value. To allow it: {esc}", at)
@@ -2245,6 +3065,7 @@ class PerfLintVisitor : AstVisitor {
             let h = cur.fn.getMangledNameHash
             let ss = hc.sinks_span_by_fn[h]
             for (si in range(ss.x, ss.x + ss.y)) {
+                continue if (cur.reused_self && hc.sinks_all[si].frees_self)
                 hot_report(frames, ci, hc.sinks_all[si], want, root_file)
             }
             let es = hc.edges_span_by_fn[h]
@@ -2253,12 +3074,16 @@ class PerfLintVisitor : AstVisitor {
                 continue if (callee == null || callee.body == null || callee.flags.builtIn
                              || callee.moreFlags.isTemplate || callee.moreFlags.stub
                              || is_cold_path(callee))
+                var reused_self = hc.edges_all[ei].reused_delete
+                reused_self ||= cur.reused_self && hc.edges_all[ei].frees_self
                 var site = hc.edges_all[ei].caller_site
                 var anchor = hot_file_of(site.at) == root_file ? site : cur.nearest_root_file_site
-                let key = hot_visit_key(callee.getMangledNameHash, anchor)
+                let fn_key = callee.getMangledNameHash ^ (reused_self ? 0x9e3779b97f4a7c15ul : 0ul)
+                let key = hot_visit_key(fn_key, anchor)
                 continue if (key_exists(visited, key))
                 visited |> insert(key)
-                frames |> push(HotFrame(fn = callee, parent = ci, site = site, nearest_root_file_site = anchor))
+                frames |> push(HotFrame(fn = callee, parent = ci, site = site,
+                                        nearest_root_file_site = anchor, reused_self = reused_self))
             }
         }
         delete frames

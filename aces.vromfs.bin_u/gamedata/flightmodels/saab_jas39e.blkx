@@ -3061,7 +3061,6 @@
             0.5,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "rwr",
@@ -3083,10 +3082,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 1
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromShell": true,
               "turretIdx": 0
             }
           ]
@@ -3098,7 +3099,6 @@
             1.0,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "radar",
@@ -3120,10 +3120,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -3505,6 +3507,14 @@
         "blk": "gamedata/flightModels/weaponPresets/saab_jas39e_rockets_rb_74m_bol.blk"
       },
       {
+        "name": "saab_jas39e_rockets_rb_98",
+        "blk": "gamedata/flightModels/weaponPresets/saab_jas39e_rockets_rb_98.blk"
+      },
+      {
+        "name": "saab_jas39e_rockets_rb_98_bol",
+        "blk": "gamedata/flightModels/weaponPresets/saab_jas39e_rockets_rb_98_bol.blk"
+      },
+      {
         "name": "saab_jas39e_rockets_rb_99",
         "blk": "gamedata/flightModels/weaponPresets/saab_jas39e_rockets_rb_99.blk"
       },
@@ -3789,18 +3799,34 @@
         "index": 1,
         "tier": 11,
         "order": 1,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "rb74m_default",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/swd_rb74m_default.blk",
-            "emitter": "rb74_001",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "rb74m_default",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb74m_default.blk",
+              "emitter": "rb74_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {},
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
+              "emitter": "rb74_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       },
       {
         "index": 2,
@@ -3820,6 +3846,25 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/swd_rb74m.blk",
+              "emitter": "rb74_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_002",
+                "pylon_1"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
               "emitter": "rb74_002",
               "bullets": 1,
               "external": true,
@@ -3872,6 +3917,38 @@
                 "reqModification": "swd_rb74m",
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/swd_rb74m_bol_pod.blk",
+                "emitter": "rb74_002",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_ltc_pod",
+            "name": "rb98_bol",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_002_bol_451",
+                "pylon_1"
+              ]
+            },
+            "Weapon": [
+              {
+                "reqModification": "uk_ltc_bol",
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_bol.blk",
+                "emitter": "emtr_flare3",
+                "bullets": 160,
+                "external": true,
+                "separate": false,
+                "mass": 12.0,
+                "bulletsCartridge": 1
+              },
+              {
+                "reqModification": "swd_rb98",
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
                 "emitter": "rb74_002",
                 "bullets": 1,
                 "external": true,
@@ -4088,7 +4165,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_001",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {
@@ -4330,6 +4408,25 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_003",
+                "pylon_2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
+              "emitter": "rb74_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "ltc",
             "name": "bol_pod",
             "reqModification": "uk_ltc_bol",
@@ -4375,6 +4472,38 @@
                 "reqModification": "swd_rb74m",
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/swd_rb74m_bol_pod.blk",
+                "emitter": "rb74_003",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_ltc_pod",
+            "name": "rb98_bol",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_003_bol_451",
+                "pylon_2"
+              ]
+            },
+            "Weapon": [
+              {
+                "reqModification": "uk_ltc_bol",
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_bol.blk",
+                "emitter": "emtr_flare5",
+                "bullets": 160,
+                "external": true,
+                "separate": false,
+                "mass": 12.0,
+                "bulletsCartridge": 1
+              },
+              {
+                "reqModification": "swd_rb98",
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
                 "emitter": "rb74_003",
                 "bullets": 1,
                 "external": true,
@@ -4591,7 +4720,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_002",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {
@@ -7913,6 +8043,25 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_004",
+                "pylon_4"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
+              "emitter": "rb74_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "ltc",
             "name": "bol_pod",
             "reqModification": "uk_ltc_bol",
@@ -7958,6 +8107,38 @@
                 "reqModification": "swd_rb74m",
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/swd_rb74m_bol_pod.blk",
+                "emitter": "rb74_004",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_ltc_pod",
+            "name": "rb98_bol",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_004_bol_451",
+                "pylon_4"
+              ]
+            },
+            "Weapon": [
+              {
+                "reqModification": "uk_ltc_bol",
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_bol.blk",
+                "emitter": "emtr_flare6",
+                "bullets": 160,
+                "external": true,
+                "separate": false,
+                "mass": 12.0,
+                "bulletsCartridge": 1
+              },
+              {
+                "reqModification": "swd_rb98",
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
                 "emitter": "rb74_004",
                 "bullets": 1,
                 "external": true,
@@ -8174,7 +8355,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_003",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {
@@ -8562,6 +8744,25 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_005",
+                "pylon_5"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
+              "emitter": "rb74_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "ltc",
             "name": "bol_pod",
             "reqModification": "uk_ltc_bol",
@@ -8607,6 +8808,38 @@
                 "reqModification": "swd_rb74m",
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/swd_rb74m_bol_pod.blk",
+                "emitter": "rb74_005",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_ltc_pod",
+            "name": "rb98_bol",
+            "ShowNodes": {
+              "node": [
+                "lavett_74_005_bol_451",
+                "pylon_5"
+              ]
+            },
+            "Weapon": [
+              {
+                "reqModification": "uk_ltc_bol",
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_bol.blk",
+                "emitter": "emtr_flare4",
+                "bullets": 160,
+                "external": true,
+                "separate": false,
+                "mass": 12.0,
+                "bulletsCartridge": 1
+              },
+              {
+                "reqModification": "swd_rb98",
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
                 "emitter": "rb74_005",
                 "bullets": 1,
                 "external": true,
@@ -8823,7 +9056,8 @@
               "bullets": 1,
               "emitter": "alkan_tsc_004",
               "external": true,
-              "separate": true
+              "separate": true,
+              "machLimit": 1.01
             }
           },
           {
@@ -9044,18 +9278,34 @@
         "index": 10,
         "tier": 1,
         "order": 2,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "rb74m_default",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/swd_rb74m_default.blk",
-            "emitter": "rb74_006",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "rb74m_default",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb74m_default.blk",
+              "emitter": "rb74_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "rb98",
+            "reqModification": "swd_rb98",
+            "ShowNodes": {},
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/swd_rb98.blk",
+              "emitter": "rb74_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       }
     ]
   },
@@ -10090,16 +10340,21 @@
       "modClass": "armor",
       "invertEnableLogic": false
     },
+    "asm": {
+      "modClass": "weapon",
+      "tier": 1
+    },
     "akan_85_air_targets": {},
     "akan_85_ground_targets": {},
     "akan_85_armor_targets": {},
     "akan_85_stealth": {},
     "akan_85_belt_pack": {
-      "tier": 1
+      "prevModification": "asm",
+      "tier": 2
     },
     "akan_85_new_gun": {
       "reqModification": "akan_85_belt_pack",
-      "tier": 2
+      "tier": 3
     },
     "us_jdam": {
       "modClass": "weapon",
@@ -10139,22 +10394,22 @@
       "modClass": "weapon",
       "tier": 4
     },
-    "asm": {
-      "modClass": "weapon",
-      "tier": 1
-    },
     "swd_rb74m": {
-      "prevModification": "asm",
-      "tier": 2,
+      "tier": 1,
       "modClass": "weapon"
     },
     "swd_rb99": {
-      "tier": 3,
+      "tier": 2,
       "modClass": "weapon",
       "reqModification": "swd_rb74m"
     },
     "us_aim_120c": {
       "reqModification": "swd_rb99",
+      "tier": 3,
+      "modClass": "weapon"
+    },
+    "swd_rb98": {
+      "reqModification": "us_aim_120c",
       "tier": 4,
       "modClass": "weapon"
     }

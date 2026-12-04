@@ -2,6 +2,8 @@ options gen2
 options indenting = 4
 options strict_smart_pointers = true
 options unsafe_table_lookup = false
+options no_aliasing = false
+options no_global_variables = false
 
 module cpp_gen public
 
@@ -185,13 +187,13 @@ def is_str(jso, str) {
 
 def with_object(var jso; field; blk : block<(var val : table<string; JsonValue?>) : void>) {
     
-    assert(jso[field] is _object)
+    verify(jso[field] is _object)
     invoke(blk, jso[field] as _object)
 }
 
 def with_array(var jso; field; blk : block<(var val : array<JsonValue?>) : void>) {
     
-    assert(jso[field] is _array)
+    verify(jso[field] is _array)
     invoke(blk, jso[field] as _array)
 }
 
@@ -878,7 +880,7 @@ def getFunctions(df, df_method : FILE const?) {
 
     fprint(df_method, "// ------------\n// methods \n// ------------\n\n")
     for (st in values(ast.structs)) {
-        var all_met : table<string; int>
+        var inscope all_met : table<string; int>
         for (fn in st.methods) {
             all_met[fn.name] ++
         }
@@ -1153,7 +1155,7 @@ def genDefineConstants(fnames : array<string>; prefix : string) {
                     panic("can't open {fname}")
                 }
                 let data = fread(f)
-                var dup : table<string; bool>
+                var inscope dup : table<string; bool>
                 searchAndGenConst(reg_def_hex, "uint32_t", "u", data, dup, hf)
                 searchAndGenConst(reg_def_dec, "int32_t", "", data, dup, hf)
                 searchAndGenConst(reg_def_UINT8, const_uint8_type, "u", data, dup, hf)

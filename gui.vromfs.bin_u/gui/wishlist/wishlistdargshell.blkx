@@ -1,0 +1,79 @@
+{
+  "root": {
+    "tdiv": [
+      {
+        "id": "modal_tooltip_parent"
+      },
+      {
+        "behaviour": "darg",
+        "position": "root",
+        "pos": "0, 0",
+        "size": "sw, sh"
+      },
+      {
+        "position": "root",
+        "input-transparent": "yes",
+        "tooltipObj": {
+          "id": "darg_generic_tooltip",
+          "position": "root",
+          "input-transparent": "yes",
+          "display": "hide"
+        }
+      }
+    ],
+    "chatPopupNest": {
+      "id": "chatPopupNest",
+      "position": "absolute",
+      "pos": "1@bw + 0.5@rw-w-0.55@titleLogoPlateWidth, @topBarHeight"
+    },
+    "gamercard_div": {
+      "gamercard": {
+        "BottomMenuPanel": {
+          "rowSeparator": {},
+          "tdiv": {
+            "height": "ph",
+            "position": "absolute",
+            "pos": "pw-w, 0.5ph-0.5h",
+            "voiceChatWidgetNest": {
+              "isClanOnly": "no",
+              "blockSeparator": [
+                {
+                  "display": "hide"
+                },
+                {
+                  "display": "hide"
+                }
+              ],
+              "emptyVoiceChat": {
+                "tooltip": "#clan/voice_chat/widget",
+                "usertalk": {
+                  "id": "voice_chat_no_activity",
+                  "type": "noTalk",
+                  "fade": "in",
+                  "height-end": "1",
+                  "_size-timer": "0",
+                  "img": {
+                    "color-factor": "255",
+                    "inacive": "yes",
+                    "position": "relative"
+                  },
+                  "activeText": {
+                    "text": "...",
+                    "color-factor": "255",
+                    "position": "relative"
+                  }
+                }
+              },
+              "voiceChatWidgetContainer": {
+                "isSmall": "no",
+                "voiceChatWidget": {
+                  "value": "{\"viewId\": \"VOICE_CHAT\"}"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -17,9 +17,10 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "dagor.workcycle" import defer
-from "%rGui/dagui/units.nut" import cssConst, px
+from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/text.nut" import mkText, mulAlpha
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
 import "%rGui/components/button.nut" as button
@@ -41,6 +42,8 @@ let rowH = cssConst("optContainerHeight")
 let rowPitch = rowH + blockInterval
 let edgePad = cssConst("optContainerCellEdgePadding")
 let sepMargin = cssConst("optCellSeparatorMargin")
+
+let labelRightPad = sepMargin + px("1*@scrn_tgt/100.0")
 let tablePad = cssConst("tablePad")
 let comboH = cssConst("comboOptContainerHeight")
 let bottomPanelH = cssConst("bottomMenuPanelHeight")
@@ -51,7 +54,6 @@ let sliderH = px("@sliderHeight + 2@sliderIncHeight")
 let defValueTextW = px("32@sf/@pf")
 let warningIconGap = px("6@sf/@pf")
 let rowButtonH = rowH - 4 * dpPx
-let separatorH = (0.75 * rowH).tointeger()
 let controlX = dpPx + sepMargin
 let controlW = @(cellW) cellW - tablePad - edgePad - sepMargin
 let navAnchorPad = blockInterval
@@ -66,7 +68,7 @@ let headerCells = @(title) [
     vplace = ALIGN_CENTER
   }
   {
-    size = [flex(), 2 * dpPx]
+    size = [FLEX, 2 * dpPx]
     vplace = ALIGN_BOTTOM
     rendObj = ROBJ_SOLID
     color = cssColors.separatorBlockColor
@@ -75,9 +77,9 @@ let headerCells = @(title) [
 
 let rowLabel = @(text, color, ovr = {}) mkText(text, fontNormal, color, { vplace = ALIGN_CENTER }.__update(ovr))
 
-let separator = @(alpha) @() {
+let separator = @(alpha, height) @() {
   watch = alpha
-  size = [dpPx, separatorH]
+  size = [dpPx, height]
   vplace = ALIGN_CENTER
   rendObj = ROBJ_SOLID
   color = mulAlpha(cssColors.separatorBlockColor, alpha.get())
@@ -168,10 +170,10 @@ function optionsBarValuePosX(p, items, value) {
   return controlX + ((clamp(value ?? 0, 0, count - 1) + 0.5) * controlW(p.width) / count).tointeger()
 }
 
-function scrollToRow(offset, viewH, idx) {
-  let top = idx * rowPitch
+function scrollToRow(offset, viewH, idx, pitch = rowPitch) {
+  let top = idx * pitch
   let off = offset.get()
-  let next = top < off ? top : top + rowPitch > off + viewH ? top + rowPitch - viewH : off
+  let next = top < off ? top : top + pitch > off + viewH ? top + pitch - viewH : off
   if (next != off)
     offset.set(next)
 }
@@ -179,15 +181,15 @@ function scrollToRow(offset, viewH, idx) {
 
 let mkListXmb = @() XmbContainer({ wrap = false, isViewport = true })
 
-let mkRowNav = @(anchorX, keepInView) {
-  size = flex()
+let mkRowNav = @(anchorX, keepInView, h) {
+  size = FLEX
   behavior = Behaviors.ProcessPointingInput
   xmbNode = XmbNode({ onFocus = keepInView })
-  cursorNavAnchor = [anchorX, rowH / 2]
+  cursorNavAnchor = [anchorX, h / 2]
 }
 
-function mkOptionsBarRowNav(valueXPos, keepInView, cursorFollow) {
-  let navBase = mkRowNav(0, keepInView) 
+function mkOptionsBarRowNav(valueXPos, keepInView, cursorFollow, h) {
+  let navBase = mkRowNav(0, keepInView, h) 
   let key = {}
   
   let moveCursorToValue = @() move_mouse_cursor(key, false)
@@ -199,7 +201,7 @@ function mkOptionsBarRowNav(valueXPos, keepInView, cursorFollow) {
   }
   let onAttach = @() valueXPos.subscribe(onChangeValue)
   let onDetach = @() valueXPos.unsubscribe(onChangeValue)
-  return @() navBase.__merge({ watch = valueXPos, key, onAttach, onDetach, cursorNavAnchor = [valueXPos.get(), rowH / 2] })
+  return @() navBase.__merge({ watch = valueXPos, key, onAttach, onDetach, cursorNavAnchor = [valueXPos.get(), h / 2] })
 }
 
 let rowBox = @(tableW, isLit, isHeader, ovr) {
@@ -212,19 +214,19 @@ let rowBox = @(tableW, isLit, isHeader, ovr) {
 }.__update(ovr)
 
 let changedRow = freeze({
-  size = flex()
+  size = FLEX
   margin = [blockInterval, 0]
   rendObj = ROBJ_SOLID
   color = cssColors.rowHoverBackgroundColor
 })
 
-let changedMarker = freeze({
-  size = [miniIconSize, miniIconSize]
+let changedMarker = @() {
+  size = miniIconSize
   margin = miniIconSize
   image = Picture($"ui/gameuiskin#controls_help_point.svg:{miniIconSize}:{miniIconSize}:K")
   rendObj = ROBJ_IMAGE
   color = cssColors.activeTextColor
-})
+}
 
 function rowLabelBox(row, labelColor, width, isLabelLeft) {
   let warningIcon = !(row?.hasWarningIcon ?? false) ? null : { size = iconSize, margin = [0, warningIconGap, 0, 0],
@@ -232,7 +234,7 @@ function rowLabelBox(row, labelColor, width, isLabelLeft) {
   return @() {
     watch = labelColor
     pos = [edgePad, 0]
-    size = [width - edgePad, rowH]
+    size = [width - edgePad - (isLabelLeft ? 0 : labelRightPad), FLEX]
     halign = isLabelLeft ? ALIGN_LEFT : ALIGN_RIGHT
     valign = ALIGN_CENTER
     flow = FLOW_HORIZONTAL
@@ -247,8 +249,9 @@ function optionRow(ctx, row, tableW) {
   let itemId = row?.itemId ?? id
   let item = ctx.itemW(itemId)
   let shownW = Computed(@() item.get()?.shown ?? true)
+  let h = ctx?.rowH ?? rowH
   if (isHeader) {
-    let header = rowBox(tableW, false, true, { children = headerCells(row.label) })
+    let header = rowBox(tableW, false, true, { size = [tableW, h], children = headerCells(row.label) })
     return @() { watch = shownW, children = shownW.get() ? header : null }
   }
   let { activeRowIdW } = ctx
@@ -280,12 +283,12 @@ function optionRow(ctx, row, tableW) {
     width = min(cellW, ctx?.rightMaxW ?? cellW)
     text = Computed(@() control?.text ?? item.get()?.value)
     onClick = @() ctx.onButton(row)
-    onHover = ctx?.onValueHover == null ? null : @(idx) ctx.onValueHover(row, idx)
+    onHover = ctx?.onValueHover == null ? null : @(idx, _rect = null) ctx.onValueHover(row, idx)
     onNavStep = function() { cursorFollow.isPending = true }
   })
   
   let shape = Computed(@() { items = item.get()?.items ?? control?.items ?? const [], isLocked = item.get()?.isLocked ?? false })
-  let sep = separator(alpha)
+  let sep = separator(alpha, roundPx(0.75 * h))
   let lockSign = !hasStateMarks ? null
     : {
         size = lockIconSize
@@ -298,19 +301,19 @@ function optionRow(ctx, row, tableW) {
   let controls = @() {
     watch = shape
     pos = [leftW, 0]
-    size = [cellW, flex()]
+    size = [cellW, FLEX]
     children = [sep]
       .extend(customCell ?? (controlP == null ? [] : controlComps(controlP.__merge({ items = shape.get().items }))))
       .append(shape.get().isLocked ? lockSign : null)
   }
   let blockerSf = Watched(0)
   let blockerKey = $"{id}_disabled"
-  let onBlockerState = withHint(blockerSf, blockerKey, @() item.get()?.disabledTooltip)
-  let onBlockerDetach = tooltipDetach(blockerSf, blockerKey)
+  let onBlockerState = withHint(blockerSf, blockerKey, @() item.get()?.disabledTooltip, S_HOVER)
+  let onBlockerDetach = tooltipDetach(blockerSf, blockerKey, S_HOVER)
   let blocker = @() {
     watch = isEnabled
     key = blockerKey
-    size = flex()
+    size = FLEX
     behavior = isEnabled.get() ? null : Behaviors.Button
     onElemState = onBlockerState
     onDetach = onBlockerDetach
@@ -319,25 +322,26 @@ function optionRow(ctx, row, tableW) {
   let nav = control == null
     ? null
     : hasFixedCursorAnchor(control.kind)
-      ? mkRowNav(leftW + controlAnchorX(control.kind, controlP?.width ?? cellW), keepInView)
+      ? mkRowNav(leftW + controlAnchorX(control.kind, controlP?.width ?? cellW), keepInView, h)
       : mkOptionsBarRowNav(Computed(@() leftW + optionsBarValuePosX(controlP, shape.get().items, item.get()?.value)),
-        keepInView, cursorFollow)
+        keepInView, cursorFollow, h)
   let hasRowChanged = !hasStateMarks ? null : Computed(@() item.get()?.hasChangedRow ?? false)
   let marker = hasRowChanged == null ? null
     : @() {
         watch = hasRowChanged
-        size = const [pw(50), flex()]
+        size = const [pw(50), FLEX]
         children = hasRowChanged.get() ? changedRow : null
       }
   let labelBox = rowLabelBox(row, labelColor, leftW, ctx.isLabelLeft)
 
   let hint = row?.hint ?? ""
   let hintSf = Watched(0)
-  let showHint = hint == "" ? null : withHint(hintSf, id, @() hint)
-  let hideHint = hint == "" ? null : tooltipDetach(hintSf, id)
+  let showHint = hint == "" ? null : withHint(hintSf, id, @() hint, S_HOVER)
+  let hideHint = hint == "" ? null : tooltipDetach(hintSf, id, S_HOVER)
   let rowElem = @() rowBox(tableW, isLit.get(), false, {
     watch = isLit
     key = id
+    size = [tableW, h]
     function onElemState(s) {
       let wasHover = navActive.get()
       sf.set(s)
@@ -370,11 +374,12 @@ const NAV_ROWS_AROUND_VIEW = 2
 
 let mkRowsList = @(rowsW, ctx) function(innerW, offset, viewH) {
   let xmbNode = mkListXmb()
+  let pitch = (ctx?.rowH ?? rowH) + blockInterval
   let rowCtx = ctx.__merge({ keepInView = @(rowId)
-    scrollToRow(offset, viewH, rowsW.get().findindex(@(r) r.id == rowId) ?? 0) })
+    scrollToRow(offset, viewH, rowsW.get().findindex(@(r) r.id == rowId) ?? 0, pitch) })
   let firstIdxW = Computed(@() max(0,
-    (min(offset.get(), rowsW.get().len() * rowPitch - viewH) / rowPitch).tointeger() - NAV_ROWS_AROUND_VIEW))
-  let builtCount = viewH / rowPitch + 2 + 2 * NAV_ROWS_AROUND_VIEW
+    (min(offset.get(), rowsW.get().len() * pitch - viewH) / pitch).tointeger() - NAV_ROWS_AROUND_VIEW))
+  let builtCount = viewH / pitch + 2 + 2 * NAV_ROWS_AROUND_VIEW
   
   local builtFor = null
   local built = {}
@@ -394,7 +399,7 @@ let mkRowsList = @(rowsW, ctx) function(innerW, offset, viewH) {
       size = [innerW, SIZE_TO_CONTENT]
       flow = FLOW_VERTICAL
       xmbNode
-      children = [{ size = [innerW, first * rowPitch] }]
+      children = [{ size = [innerW, first * pitch] }]
         .extend(rowsW.get().slice(first, first + builtCount).map(getRow)) 
     }
   }
@@ -411,6 +416,7 @@ return freeze({
   headerCells
   rowLabel
   separator
+  valueNav
   scrollToRow
   mkListXmb
   rowBox

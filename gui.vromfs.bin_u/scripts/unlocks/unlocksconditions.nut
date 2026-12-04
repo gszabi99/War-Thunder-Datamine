@@ -226,7 +226,7 @@ let getMRankRangeText = @(range) getRangeTextByPoint2(range, {
 
 function getUnlockConditions(modeBlk) {
   return modeBlk
-    ? (modeBlk % "condition").extend(modeBlk % "hostCondition").extend(modeBlk % "visualCondition")
+    ? modeBlk.getAllByName("condition").extend(modeBlk.getAllByName("hostCondition")).extend(modeBlk.getAllByName("visualCondition"))
     : []
 }
 
@@ -258,8 +258,8 @@ function getMultipliersTable(blk) {
   let mulTable = {}
   if (detailedMultiplierModesList.indexof(blk?.type ?? "") != null) {
     const NUM_MISSION_TYPES = 9
-    let forceShowMulModes = blk % "forceShowMulMode"
-    let forceHideMulModes = blk % "forceHideMulMode"
+    let forceShowMulModes = blk.getAllByName("forceShowMulMode")
+    let forceHideMulModes = blk.getAllByName("forceHideMulMode")
     for (local i = 0; i < NUM_MISSION_TYPES; i++) {
       let mulMode = blk?[$"mulMode{i}"] ?? 1.0
       if ((mulMode != 1.0 || forceShowMulModes.contains(i))&& !forceHideMulModes.contains(i)) {
@@ -285,7 +285,7 @@ function loadMainProgressCondition(blk) {
   res.num <- blk?.rewardNum ?? blk?.num
 
   if ("customUnlockableList" in blk)
-    res.values = blk.customUnlockableList % "unlock"
+    res.values = blk.customUnlockableList.getAllByName("unlock")
 
   res.hasCustomUnlockableList <- (res.values != null && res.values.len() > 0)
 
@@ -295,7 +295,7 @@ function loadMainProgressCondition(blk) {
   if (isBitModeType(modeType)) {
     res.compareOR <- blk?.compareOR ?? false
     if (!res.hasCustomUnlockableList)
-      res.values = blk % bitModesList[modeType]
+      res.values = blk.getAllByName(bitModesList[modeType])
     if (blk?.num == null)
       res.num = res.values.len()
   }
@@ -311,7 +311,7 @@ function loadMainProgressCondition(blk) {
     res.values = res.values ?? []
     let isUnlockStageCount = modeType == "unlockStageCount"
     if (!res.hasCustomUnlockableList)
-      foreach (unlockId in (blk % "unlock")) {
+      foreach (unlockId in blk.getAllByName("unlock")) {
         let unlock = getUnlockById(unlockId)
         if (unlock == null) {
           let debugUnlockData = blk?.unlock ?? toString(blk)
@@ -324,7 +324,7 @@ function loadMainProgressCondition(blk) {
           continue
         }
 
-        let values = ("mode" in unlock) ? unlock.mode % "unlock" : []
+        let values = ("mode" in unlock) ? unlock.mode.getAllByName("unlock") : []
         if (values.len() == 0)
           res.values.append(unlock.id)
         else
@@ -361,7 +361,7 @@ function loadParamsConditions(blk) {
     res.append(createCondition("country", blk.country))
 
   if (blk?.unitClass != null) {
-    let cond = blk % "unitClass"
+    let cond = blk.getAllByName("unitClass")
     if (blk?.type == "char_crew_level_float" || blk?.type == "char_crew_level_count_float") {
       let shipCondIdx = cond.indexof("ship")
       if (shipCondIdx != null) {
@@ -467,7 +467,7 @@ function loadCondition(blk, unlockBlk) {
   let res = createCondition(t)
 
   if (t == "weaponType") {
-    let weaponArray = (blk % "weapon")
+    let weaponArray = blk.getAllByName("weapon")
     if (weaponArray.contains("unguided_bomb") && weaponArray.contains("guided_bomb")) {
       weaponArray.remove(weaponArray.indexof("unguided_bomb"))
       weaponArray.remove(weaponArray.indexof("guided_bomb"))
@@ -476,9 +476,9 @@ function loadCondition(blk, unlockBlk) {
     res.values = weaponArray
   }
   else if (t == "location")
-    res.values = (blk % "location")
+    res.values = blk.getAllByName("location")
   else if (t == "operationMap")
-    res.values = (blk % "operationMap")
+    res.values = blk.getAllByName("operationMap")
   else if (t == "activity")
     res.values = getDiffTextArrayByPoint3(blk?.percent, "%s%%")
   else if (t == "online" || t == "worldWar") {
@@ -487,9 +487,9 @@ function loadCondition(blk, unlockBlk) {
   }
   else if (t == "gameModeInfoString") {
     res.name <- blk?.name
-    let hideValues = blk % "hideValue"
+    let hideValues = blk.getAllByName("hideValue")
     res.hideValues <- hideValues
-    res.values = (blk % "value").filter(@(v) hideValues.indexof(v) == null)
+    res.values = blk.getAllByName("value").filter(@(v) hideValues.indexof(v) == null)
 
     if (blk?.locParamName)
       res.locParamName <- blk.locParamName
@@ -505,7 +505,7 @@ function loadCondition(blk, unlockBlk) {
     res.season <- unlockBlk?.battlePassSeason ?? -1
   }
   else if (t == "eventMode") {
-    res.values = (blk % "event_name")
+    res.values = blk.getAllByName("event_name")
     if (res.values.len())
       res.type = "events"
     else {
@@ -518,17 +518,17 @@ function loadCondition(blk, unlockBlk) {
     }
   }
   else if (t == "playerUnit" || t == "offenderUnit" || t == "targetUnit")
-    res.values = (blk % "class")
+    res.values = blk.getAllByName("class")
   else if (t == "playerType" || t == "targetType" || t == "offenderType") {
-    res.values = (blk % "unitType")
-    res.values.extend(blk % "unitClass")
+    res.values = blk.getAllByName("unitType")
+    res.values.extend(blk.getAllByName("unitClass"))
   }
   else if (t == "playerExpClass")
-    res.values = (blk % "class")
+    res.values = blk.getAllByName("class")
   else if (t == "playerTag" || t == "offenderTag" || t == "targetTag")
-    res.values = (blk % "tag")
+    res.values = blk.getAllByName("tag")
   else if (t == "playerCountry")
-    res.values = (blk % "country")
+    res.values = blk.getAllByName("country")
   else if (t == "playerUnitRank" || t == "offenderUnitRank") {
     let range = Point2(blk?.minRank ?? 0, blk?.maxRank ?? 0)
     let rangeForEvent = Point2(blk?.minRankForEvent ?? range.x, blk?.maxRankForEvent ?? range.y)
@@ -563,7 +563,7 @@ function loadCondition(blk, unlockBlk) {
   else if (t == "char_mission_completed")
     res.values = blk?.name ?? ""
   else if (t == "difficulty") {
-    res.values = blk % "difficulty"
+    res.values = blk.getAllByName("difficulty")
     res.exact <- blk?.exact ?? false
   }
   else if (t == "minStat") {
@@ -591,7 +591,7 @@ function loadCondition(blk, unlockBlk) {
   }
   else if (t == "missionPostfix") {
     res.values = []
-    let values = blk % "postfix"
+    let values = blk.getAllByName("postfix")
     foreach (val in values)
       u.appendOnce(regExpNumericEnding.replace("", val), res.values)
     res.locGroup <- (blk?.allowed ?? true) ? "missionPostfixAllowed" : "missionPostfixProhibited"
@@ -599,20 +599,20 @@ function loadCondition(blk, unlockBlk) {
       res.locValuePrefix <- blk.locValuePrefix
   }
   else if (t == "mission")
-    res.values = (blk % "mission")
+    res.values = blk.getAllByName("mission")
   else if (t == "tournamentMode")
-    res.values = (blk % "mode")
+    res.values = blk.getAllByName("mode")
   else if (t == "missionType") {
     res.values = []
-    let values = blk % "missionType"
+    let values = blk.getAllByName("missionType")
     foreach (modeInt in values)
       res.values.append(getDiffNameByInt(modeInt))
   }
   else if (t == "missionEnvironment") {
-    res.values = (blk % "environment")
+    res.values = blk.getAllByName("environment")
   }
   else if (t == "char_personal_unlock")
-    res.values = blk % "personalUnlocksType"
+    res.values = blk.getAllByName("personalUnlocksType")
   else if (t == "offenderIsSupportGun")
     res.values = ["actionBarItem/artillery_target"]
   else if (t == "offenderIsStealthBelt")
@@ -660,7 +660,7 @@ function loadCondition(blk, unlockBlk) {
     }
   }
   else if (t == "bulletModName")
-    res.values = (blk % "name")
+    res.values = blk.getAllByName("name")
   else if (t == "inCapturedZone") {
     res.type = "additional"
     let zoneType = (blk?.any ?? false) ? "any"

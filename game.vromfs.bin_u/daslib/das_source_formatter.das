@@ -114,9 +114,8 @@ def isUtf8Bom(text : array<uint8>&) : bool {
 }
 
 
-def eq(ctx : FormatterCtx; index : int; s : string const implicit) {
-    return (index < 0 || index >= length(ctx.tokens)) ? false : ctx.tokens[index].str == s
-}
+def eq(ctx : FormatterCtx; index : int; s : string const implicit) =>
+    (index < 0 || index >= length(ctx.tokens)) ? false : ctx.tokens[index].str == s
 
 
 def eq(ctx : FormatterCtx; index : int; s0, s1 : string const implicit) {
@@ -137,9 +136,8 @@ def eq(ctx : FormatterCtx; index : int; s0, s1, s2, s3 : string const implicit) 
 }
 
 
-def new_line_before(ctx : FormatterCtx; index : int) {
-    return (index <= 1 || index >= length(ctx.tokens)) ? true : ctx.tokens[index].newLines > 0
-}
+def new_line_before(ctx : FormatterCtx; index : int) =>
+    (index <= 1 || index >= length(ctx.tokens)) ? true : ctx.tokens[index].newLines > 0
 
 
 def next_char(var ctx : FormatterCtx) {
@@ -518,7 +516,6 @@ def mark_tokens_as_type(var ctx : FormatterCtx; i : int) {
 }
 
 
-
 def mark_tokens_as_type_inside_angle(var ctx : FormatterCtx; i : int) {
     var pc : ParenCounter
     for (j in range(i, length(ctx.tokens))) {
@@ -571,6 +568,14 @@ def have_formatter_token(ctx : FormatterCtx; command : string) {
     return false
 }
 
+
+def private prev_non_comment_token(ctx : FormatterCtx; i : int) : int {
+    var j = i - 1
+    while (j >= 0 && ctx.tokens[j].tokenType == TokenType.COMMENT) {
+        j--
+    }
+    return j
+}
 
 def private mark_type_after_separator(var ctx : FormatterCtx; i, j : int) : void {
     let colonPos = ctx |> search_token_in_line(j, ctx |> eq(i, "typedef") ? "=" : ":")
@@ -705,16 +710,21 @@ def mark_token_context(var ctx : FormatterCtx) {
         }
 
         if (ctx |> eq(pos + 1, ":")) {
-            ctx |> mark_tokens_as_type(i + 2)
+            ctx |> mark_tokens_as_type(pos + 2)
         } elif (ctx |> eq(pos + 1, "(")) {
             let beginParams = pos + 1;
             ctx.tokens[beginParams].dontAddSpacesAround = true;
             let endParams = ctx |> find_pair_paren(pos + 1);
+            var pc : ParenCounter
             for (j in range(beginParams, endParams + 1)) {
+                ctx |> update_paren(j, pc)
                 ctx.tokens[j].isInFunctionParam = need_in_func_param;
-                if (j - 1 == beginParams || ctx |> eq(j - 1, ";") || ctx |> eq(j - 1, ",")) {
+                let prev = ctx |> prev_non_comment_token(j)
+                let inParamList = pc.paren == 1 && pc.square == 0 && pc.curly == 0
+                if (inParamList && (prev == beginParams || ctx |> eq(prev, ";", ","))) {
                     let colonPos = ctx |> search_token_in_line(j, ":");
-                    if (colonPos > 0) {
+                    let assignPos = ctx |> search_token_in_line(j, "=")
+                    if (colonPos > 0 && (assignPos <= 0 || assignPos > colonPos)) {
                         ctx |> mark_tokens_as_type(colonPos + 1);
                     }
                 }
@@ -995,7 +1005,9 @@ def fmt_function_call_param_paren_call(var ctx : FormatterCtx) {
 def fmt_spaces_around_operators(var ctx : FormatterCtx) {
     for (i in range(1, length(ctx.tokens) - 1)) {
         if (!empty(ctx.tokens[i].str)) {
-            if (is_unary(ctx, i) && !new_line_before(ctx, i)) {
+            let signGlues = ((ctx |> eq(i, "-") || ctx |> eq(i, "+"))
+                && starts_with(ctx.tokens[i + 1].str, ctx.tokens[i].str))
+            if (is_unary(ctx, i) && !new_line_before(ctx, i) && !signGlues) {
                 ctx |> remove_space_before(i + 1)
             }
             if (ctx |> need_space_only_before(i) && !is_unary(ctx, i)) {
@@ -1007,6 +1019,15 @@ def fmt_spaces_around_operators(var ctx : FormatterCtx) {
     }
 }
 
+
+let match_keywords <- fixed_array("match", "static_match")
+
+def is_match_keyword_with_arms(ctx : FormatterCtx; i : int) : bool {
+    
+    if (match_keywords |> find_index(ctx.tokens[i].str) < 0 || !(ctx |> eq(i + 1, "(")) || new_line_before(ctx, i + 1)) return false
+    let closingParen = ctx |> find_pair_paren(i + 1)
+    return closingParen > i + 1 && closingParen + 1 < length(ctx.tokens) && ctx |> eq(closingParen + 1, "\{")
+}
 
 let space_after_keywords <- fixed_array("if", "elif", "while", "switch", "with",
         "yield", "catch", "static_if", "static_elif", "for", "in")
@@ -1022,6 +1043,8 @@ def fmt_space_after_keyword(var ctx : FormatterCtx) {
             if (!new_line_before(ctx, i + 1)) {
                 ctx |> add_space_before(i + 1)
             }
+        } elif (is_match_keyword_with_arms(ctx, i)) {
+            ctx |> add_space_before(i + 1)
         }
         if (ctx.tokens[i].str == "return" && !empty(ctx.tokens[i + 1].str)) {
             if (!new_line_before(ctx, i + 1)) {
@@ -1187,11 +1210,96 @@ def do_format_parsed(var ctx : FormatterCtx) {
 }
 
 
+struct private WrapSpot {
+    col : int
+    depth : int
+    inner : int
+    group : int
+}
+
+def private break_line(var ctx : FormatterCtx; first : int; spots : array<WrapSpot>; width, max_line_length, cont : int) {
+    var breaks : array<int2>
+    var shift = 0
+    var start = 0
+    while (width - shift > max_line_length) {
+        var best = -1
+        for (i in range(start + 1, length(spots))) {
+            break if (spots[i].col - shift - ctx.tokens[first + i].spaces > max_line_length)
+            let inner = spots[i].inner
+            continue if (spots[i].depth < 0 || (spots[i].depth > 0 && inner >= 0 && spots[inner].group > 0 && spots[inner].group < 40))
+            if (best < 0 || spots[i].depth <= spots[best].depth) {
+                best = i
+            }
+            break if (spots[i].depth == 0)
+        }
+        return if (best < 0)
+        let align = spots[best].inner >= start ? spots[spots[best].inner].col + 1 - shift : -1
+        let to = (spots[best].depth > 0 && spots[best].inner < 0 ? ctx.tokens[first].spaces
+            : spots[best].depth == 0 || align < 0 || align > max_line_length - 30 ? cont : align)
+        breaks |> push(int2(first + best, to))
+        shift = spots[best].col - to
+        start = best
+    }
+    for (b in breaks) {
+        ctx.tokens[b.x].newLines = 1
+        ctx.tokens[b.x].spaces = b.y
+    }
+}
+
+def private wrap_tokens(var ctx : FormatterCtx; max_line_length : int) {
+    let step = ctx.indenting != 0 ? ctx.indenting : 4
+    var opens : array<int>
+    var first = 0
+    while (first < length(ctx.tokens)) {
+        var inscope spots : array<WrapSpot>
+        var col = 0
+        var skip = false
+        var k = first
+        while (k < length(ctx.tokens) && (k == first || ctx.tokens[k].newLines == 0)) {
+            assume t = ctx.tokens[k]
+            skip = skip || t.dontFormat || t.tokenType == TokenType.COMMENT || find(t.str, "\n") >= 0
+            col += t.spaces
+            let inner = empty(opens) ? -1 : back(opens)
+            let arrow = ctx |> eq(k - 1, "=>") && !(inner >= 0 && ctx |> eq(inner, "\{"))
+            let legal = arrow || (inner >= 0 && !(ctx |> eq(inner, "\{"))
+                && (ctx |> eq(k - 1, "(", "[", ",", ";") || ctx |> eq(k, "||", "&&")))
+            spots |> push(WrapSpot(col = col, depth = legal ? (arrow ? 0 : length(opens)) : -1, inner = inner >= first ? inner - first : -1))
+            col += length(t.str)
+            if (ctx |> eq(k, "(", "[", "\{")) {
+                opens |> push(k)
+            } elif (ctx |> eq(k, ")", "]", "\}") && !empty(opens)) {
+                if (back(opens) >= first) {
+                    spots[back(opens) - first].group = col - spots[back(opens) - first].col
+                }
+                opens |> pop()
+            }
+            k++
+        }
+        if (!skip && col > max_line_length) {
+            ctx |> break_line(first, spots, col, max_line_length, ctx.tokens[first].spaces + step)
+        }
+        first = k
+    }
+}
+
+def public wrap_long_lines(source : string; max_line_length : int) : string {
+    var inscope ctx : FormatterCtx
+    ctx.data <- [for (c in source); uint8(c)]
+    ctx.data |> push(0u8)
+    ctx |> parse_all_tokens()
+    ctx |> process_formatter_tokens()
+    return source if (max_line_length <= 0 || ctx |> have_formatter_token("ignore-file"))
+    ctx |> mark_token_context()
+    ctx |> wrap_tokens(max_line_length)
+    return generate_source(ctx)
+}
+
+
 def public format_source_string(file_data : string const& implicit) : string {
     
     var inscope ctx : FormatterCtx
     ctx.data <- [ for (c in file_data); uint8(c) ]
-    ctx.data |> push(uint8(0))
+    ctx.data |> push(0u8)
     ctx |> do_format()
     return generate_source(ctx)
 }
@@ -1199,7 +1307,7 @@ def public format_source_string(file_data : string const& implicit) : string {
 
 def format_source(var ctx : FormatterCtx; file_data : array<uint8> const& implicit) : string {
     ctx.data := file_data
-    ctx.data |> push(uint8(0))
+    ctx.data |> push(0u8)
     ctx |> do_format()
     return generate_source(ctx)
 }
@@ -1225,9 +1333,8 @@ def private is_kept_comment(s : string) : bool {
 }
 
 
-def private opens_kept_block(s : string) : bool {
-    return is_kept_comment(s) && !(s |> starts_with("//fmt:"))
-}
+def private opens_kept_block(s : string) : bool =>
+    is_kept_comment(s) && !(s |> starts_with("//fmt:"))
 
 
 def private strip_comment_tokens(var ctx : FormatterCtx) {
@@ -1280,19 +1387,22 @@ def private strip_comment_tokens(var ctx : FormatterCtx) {
 }
 
 
-def public format_source(file_data : array<uint8> const& implicit; strip_comments : bool) : string {
+def public format_source(file_data : array<uint8> const& implicit; strip_comments : bool; max_line_length : int = 0) : string {
     
     
     
     var inscope ctx : FormatterCtx
     ctx.data := file_data
-    ctx.data |> push(uint8(0))
+    ctx.data |> push(0u8)
     ctx |> parse_all_tokens()
     ctx |> process_formatter_tokens()
     if (strip_comments && !(ctx |> have_formatter_token("ignore-file"))) {
         ctx |> strip_comment_tokens()
     }
     ctx |> do_format_parsed()
+    if (max_line_length > 0 && !(ctx |> have_formatter_token("ignore-file"))) {
+        ctx |> wrap_tokens(max_line_length)
+    }
     return generate_source(ctx)
 }
 

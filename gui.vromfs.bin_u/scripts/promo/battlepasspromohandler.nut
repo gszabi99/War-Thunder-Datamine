@@ -43,7 +43,7 @@ let BattlePassPromoHandler = class (BaseGuiHandlerWT) {
   }
 
   function initScreen() {
-    base.initScreen()
+    BaseGuiHandlerWT.initScreen.call(this)
     let timer = this.scene.findObject("expired_timer")
     timer.setUserData(this)
     this.updateExpiredTime(timer, 0)

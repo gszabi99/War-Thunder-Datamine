@@ -1,7 +1,36 @@
 {
-  "scope_exps3_collimator_image": {
-    "_use": "collimator_moa_image",
+  "collimator_moa_plain_filling": {
     "_tags": "render",
+    "collimator_moa_image__border_min": 0.1,
+    "collimator_moa_image__border_scale": 0.925,
+    "collimator_moa_image__use_noise": true,
+    "collimator_moa_image__noise_min_intensity": 40.0,
+    "collimator_moa_image__light_noise_thinness": 0.0,
+    "collimator_moa_image__light_noise_intensity_scale": 10.0,
+    "collimator_moa_image__static_noise_uv_scale": 0.1,
+    "collimator_moa_image__static_noise_add": 0.0,
+    "collimator_moa_image__static_noise_scale": 0.6,
+    "collimator_moa_image__dynamic_noise_uv_scale": 17.0,
+    "collimator_moa_image__dynamic_noise_sub_scale": 0.95,
+    "collimator_moa_image__dynamic_noise_scale": 2.0,
+    "collimator_moa_image__dynamic_noise_add": 0.0,
+    "collimator_moa_image__dynamic_noise_speed": [
+      0.0,
+      0.0
+    ]
+  },
+  "scope_exps3_collimator_image": {
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
+    "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {
@@ -173,8 +202,17 @@
     }
   },
   "scope_2moa_dot_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": {
         "type": "circle",
@@ -187,8 +225,17 @@
     }
   },
   "scope_4moa_dot_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": {
         "type": "circle",
@@ -201,8 +248,17 @@
     }
   },
   "scope_rk_06_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {
@@ -253,8 +309,17 @@
     }
   },
   "scope_1p63_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      0.0,
+      1.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {
@@ -312,8 +377,17 @@
     }
   },
   "scope_1p87_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {
@@ -424,8 +498,17 @@
     }
   },
   "scope_ekp_8_18_cobra_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {
@@ -456,8 +539,17 @@
     }
   },
   "scope_vzor_collimator_image": {
-    "_use": "collimator_moa_image",
+    "_use": [
+      "collimator_moa_image",
+      "collimator_moa_plain_filling"
+    ],
     "_tags": "render",
+    "collimator_moa_image__color": [
+      1.0,
+      0.0,
+      0.0,
+      0.8
+    ],
     "collimator_moa_image__shapes:array": {
       "shape:object": [
         {

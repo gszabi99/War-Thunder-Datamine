@@ -46,11 +46,20 @@ function mpChatInputChanged(_) {
 }
 
 eventbus_subscribe("setHasEnableChatMode", @(v) hasEnableChatMode.set(v.hasEnableChatMode))
-eventbus_subscribe("setInputEnable", @(v) inputEnable.set(v.value))
 eventbus_subscribe("hudChatModeIdUpdate", @(v) hudChatState.modeId.set(v.modeId))
 eventbus_subscribe("mpChatPushMessage", mpChatPushMessage)
 eventbus_subscribe("mpChatInputChanged", mpChatInputChanged)
 eventbus_subscribe("mpChatClear", @(_) mpChatClear())
+local replaceCount = 0
+let messageKey = @(m) $"{m.time}|{m.text}"
+
+eventbus_subscribe("mpChatReplace", function(p) {
+  replaceCount++
+  let replaced = {}
+  foreach (m in p.messages)
+    replaced[messageKey(m)] <- true
+  hudLog.set([...hudLog.get().filter(@(m) messageKey(m) not in replaced), ...p.messages].sortby("time"))
+})
 
 interopGet({
   stateTable = hudChatState
@@ -58,4 +67,4 @@ interopGet({
   postfix = "Update"
 })
 
-return freeze(hudChatState.__merge({pushSystemMessage}))
+return freeze(hudChatState.__merge({ pushSystemMessage, getReplaceCount = @() replaceCount }))

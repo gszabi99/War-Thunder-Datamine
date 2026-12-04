@@ -28,39 +28,6 @@ emptyButton {
   behaviour:button;
 }
 
-menu_button {
-  behaviour:button;
-  re-type:9rect;
-  left:50%pw-50%w;
-  position:relative;
-  height:@mainMenuButtonHeight;
-  min-width:pw;
-  padding:40@sf/@pf, 3@sf/@pf;
-  background-image:#ui/gameuiskin#bottom_bar_straight;
-  background-color:@transparent;
-  font:@fontMedium;
-  color:@commonMenuButtonColor;
-  text-align:center;
-  snd_click:click;
-  mouse-pointer-centering:50, 80;
-  css-hier-invalidate:current;
-}
-
-menu_button[selected=yes]
-{
-  color:@hoverMenuButtonColor;
-  background-color:#1E1E1E1E;
-}
-
-menu_button:hover {
-  color:@hoverMenuButtonColor;
-  background-color:#48484848;
-}
-
-menu_button:pushed {
-  color:@pushedMenuButtonColor;
-}
-
 underline {
   width:pw;
   height:(@sf/@pf) $max 1;

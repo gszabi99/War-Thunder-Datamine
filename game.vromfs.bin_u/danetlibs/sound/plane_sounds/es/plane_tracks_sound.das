@@ -5,6 +5,7 @@ require soundEvent
 require soundSystem
 require sound_utils.modules.sound_player_common
 require gameLibs.pufd_events.pufd_events
+require vehicle_sounds.modules.vehicle_sound_occlusion_common
 
 
 def vertical_speed(velocity : float3; grav_dir : float3) : float
@@ -16,8 +17,9 @@ def horizontal_speed_sq(velocity : float3; grav_dir : float3) : float
   return length_sq(velocity - dot(velocity, grav_dir) * grav_dir)
 
 
-[es(tag=sound, after=(vehicle_phys_es, sound_control_update, sound_begin_update_es, vehicle_sound_speed_update, vehicle_sound_phys_state_update_es), before=sound_end_update_es)]
+[es(tag=sound, after=(vehicle_phys_es, sound_control_update, sound_begin_update_es, vehicle_sound_speed_update, vehicle_sound_phys_state_update_es), before=sound_end_update_es, REQUIRE=vehicle_sound_occlusion__blob)]
 def plane_tracks_sound(evt : ParallelUpdateFrameDelayed;
+                       eid : EntityId;
                        vehicle_sound_phys_state__isOnGround : bool;
                        is_watched_sound : bool;
                        sound_tags : Object;
@@ -25,8 +27,7 @@ def plane_tracks_sound(evt : ParallelUpdateFrameDelayed;
                        plane_tracks_sound__speedThresholds : float2;
                        var plane_tracks_sound__event : SoundEvent&;
                        vehicle_sound_speed_state__linearVelocity : float3;
-                       transform : float3x4;
-                       vehicle_sound_occlusion__blob : SoundOcclusionBlob&)
+                       transform : float3x4)
 
   assume contact = vehicle_sound_phys_state__isOnGround
   assume velocity = vehicle_sound_speed_state__linearVelocity
@@ -41,7 +42,7 @@ def plane_tracks_sound(evt : ParallelUpdateFrameDelayed;
     event |> abandon()
     if event.enabled
       event |> reset(play_path(plane_tracks_sound__path, sound_tags, is_watched_sound, transform[3], false))
-      attach_to_blob(event, vehicle_sound_occlusion__blob)
+      attach_to_vehicle_blob(event, eid)
   if event.enabled
     set_pos(event, transform[3])
     set_var(event, "speed", sqrt(speedSq))
@@ -53,8 +54,9 @@ def plane_tracks_sound_reset(evt : Event;
   plane_tracks_sound__event |> abandon_play_or()
 
 
-[es(tag=sound, after=(vehicle_phys_es, sound_control_update, sound_begin_update_es, vehicle_sound_speed_update, vehicle_sound_phys_state_update_es), before=sound_end_update_es)]
+[es(tag=sound, after=(vehicle_phys_es, sound_control_update, sound_begin_update_es, vehicle_sound_speed_update, vehicle_sound_phys_state_update_es), before=sound_end_update_es, REQUIRE=vehicle_sound_occlusion__blob)]
 def plane_tracks_touchdown_sound(evt : ParallelUpdateFrameDelayed;
+                                 eid : EntityId;
                                  vehicle_sound_phys_state__isOnGround : bool;
                                  vehicle_sound_phys_state__gravityDir : float3;
                                  is_watched_sound : bool;
@@ -70,8 +72,7 @@ def plane_tracks_touchdown_sound(evt : ParallelUpdateFrameDelayed;
                                  var plane_tracks_touchdown_sound__cooldownOnAppear : float&;
                                  plane_tracks_touchdown_sound__startDelay : float;
                                  vehicle_sound_speed_state__linearVelocity : float3;
-                                 transform : float3x4;
-                                 vehicle_sound_occlusion__blob : SoundOcclusionBlob&)
+                                 transform : float3x4)
 
   if vehicle_sound_phys_state__isOnGround
     plane_tracks_touchdown_sound__contactAt = evt.curTime
@@ -90,7 +91,7 @@ def plane_tracks_touchdown_sound(evt : ParallelUpdateFrameDelayed;
       if evt.curTime >= plane_tracks_touchdown_sound__startAt
         if plane_tracks_touchdown_sound__maxForce > plane_tracks_touchdown_sound__forceToParam.x
           var handle = play_path(plane_tracks_touchdown_sound__path, sound_tags, is_watched_sound, transform[3], false)
-          attach_to_blob(handle, vehicle_sound_occlusion__blob)
+          attach_to_vehicle_blob(handle, eid)
           handle |> set_var("force", cvt(plane_tracks_touchdown_sound__maxForce, plane_tracks_touchdown_sound__forceToParam.x, plane_tracks_touchdown_sound__forceToParam.y, 0., 1.))
           handle |> set_var("speed", sqrt(plane_tracks_touchdown_sound__maxSpeedSq))
           handle |> abandon()

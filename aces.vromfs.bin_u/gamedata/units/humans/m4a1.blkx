@@ -155,6 +155,7 @@
     1.3,
     1.0
   ],
+  "limitHipLeanMoveSpeed": false,
   "aimSpeed": 10.0,
   "beforeJumpDelay": 0.1,
   "beforeJumpCrouchHeight": 1.0,
@@ -205,9 +206,9 @@
     }
   },
   "standState": {
-    "walkSpeed": 2.6,
-    "runSpeed": 3.65,
-    "sprintSpeed": 6.75,
+    "walkSpeed": 3.05,
+    "runSpeed": 3.1,
+    "sprintSpeed": 5.6,
     "rotateAngles": [
       -60.0,
       60.0
@@ -873,6 +874,15 @@
             "reqModification": "machinegun_reapr"
           },
           {
+            "name": "amr_mcmillan_tac_50",
+            "ecsTemplate": "mcmillan_tac_50_gun",
+            "inventoryItemEcsTemplate": "mcmillan_tac_50_magazine",
+            "inventoryItemNum": 1,
+            "PresetGunMod": {
+              "ecsGunModTemplateName": "scope_leupold_mark_4_variable"
+            }
+          },
+          {
             "name": "pslr_1_default",
             "ecsTemplate": "pslr_1_default_gun",
             "inventoryItemEcsTemplate": "rpg_7_pg_7vl_rocket_item",
@@ -950,19 +960,19 @@
     "preset": [
       {
         "name": "m4a1_default",
-        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_assault_preset_1.blk"
+        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_support_preset_1.blk"
       },
       {
         "name": "m4a1_preset_2",
-        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_assault_preset_2.blk"
+        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_support_preset_2.blk"
       },
       {
         "name": "m4a1_preset_3",
-        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_assault_preset_3.blk"
+        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_support_preset_3.blk"
       },
       {
-        "name": "m4a1_preset_4",
-        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_assault_preset_4.blk"
+        "name": "m4a1_preset_5",
+        "blk": "gamedata/units/humans/weaponPresets/presetsSolo/usa_class_support_preset_5.blk"
       }
     ]
   },

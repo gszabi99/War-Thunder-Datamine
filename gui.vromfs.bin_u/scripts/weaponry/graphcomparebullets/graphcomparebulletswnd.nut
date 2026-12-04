@@ -1,24 +1,19 @@
-from "dagor.workcycle" import defer
-import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/weaponry/shellSelectOptions/shellSelectOptionsHandler.nut" import loadShellSelectOptionsHandler
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/daguiUtil.nut" import enableObjsByTable
 from "%scripts/weaponry/graphCompareBullets/bulletsGraphState.nut" import getBulletCacheSaveId
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
+from "%appGlobals/weaponry/graphCompareBulletsState.nut" import setGraphCompareBulletsField, resetGraphCompareBulletsScreen
 from "eventbus" import eventbus_send
 from "dagor.time" import get_time_msec
-from "%sqstd/string.nut" import cutPrefix
-from "dagor.workcycle" import setTimeout, clearTimer
+from "dagor.workcycle" import defer, setTimeout, clearTimer
 from "%sqstd/math.nut" import round_by_value
 from "%sqstd/time.nut" import secondsToMilliseconds, millisecondsToSeconds
 from "%scripts/dagui_library.nut" import *
 
 let bulletsBallisticOptions = require("%scripts/weaponry/graphCompareBullets/bulletsBallisticOptions.nut")
 let { graphColorList } = require("%scripts/weaponry/graphCompareBullets/bulletsGraphState.nut")
-
 
 const MAX_PLAY_VALUE = 1000
 
@@ -54,29 +49,34 @@ function getStartPlayingTime(curPlayValue, maxPlayTimeMs) {
   return curTimeMs - getPlayTimeMs(curPlayValue, maxPlayTimeMs)
 }
 
+let secondsText = @(ms) $"{round_by_value(millisecondsToSeconds(ms), 0.1)} {loc("measureUnits/seconds")}"
+
+function mkShotSettingRow(setting) {
+  let { id = null, locId = null, value = null } = setting
+  if (setting?.isHeader ?? false)
+    return { kind = "header", label = "".concat(loc(locId), loc("ui/colon")) }
+  if ("values" in setting)
+    return { kind = "mode", id, idx = setting.values.indexof(value), items = setting.values.map(setting.getItemText) }
+  let { minValue, maxValue, step, getValueText } = setting
+  return { kind = "slider", id, label = loc(locId), valueText = getValueText(value), value, minValue, maxValue, step }
+}
+
 let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
-  sceneBlkName = "%gui/weaponry/bulletsBallisticParametersWnd.blk"
-  widgetsList = [
-    {
-      widgetId = DargWidgets.BULLETS_GRAPH
-      placeholderId = "graph_nest"
-    }
-  ]
+  sceneBlkName = "%gui/weaponry/graphCompareBulletsDargShell.blk"
   pagesConfig = null
   unit = null
   ammoName = null
   shotSettings = null
   canBeComparedBulletsByUnitType = null
 
-  optionsHandler = null
   updateBulletsGraphDealyedTimer = null
 
   curBullet = null
   compareBulletsList = null
 
   curPage = null
-  curSubPageIdx = null
+  curSubPageIdx = 0
   cacheForPages = null
   hasRequestGraphData = false
 
@@ -88,124 +88,49 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
   structure = null
   bulletsFilter = null
 
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "graphCompareBullets" }]
+
   function initScreen() {
+    resetGraphCompareBulletsScreen()
     this.compareBulletsList = []
-    this.cacheForPages = {}
-
-    let optionsHandler = loadShellSelectOptionsHandler({
-      scene            = this.scene.findObject("options_list_nest")
-      unit             = this.unit
-      ammoName         = this.ammoName
-      optionsList      = bulletsBallisticOptions
-      onChangeOptionCb = Callback(this.onChangeOption, this)
-      goBackCb         = Callback(this.goBack, this)
-      structure        = this.structure
-      bulletsFilter    = this.bulletsFilter
-    })
-
-    this.registerSubHandler(optionsHandler)
-    this.optionsHandler = optionsHandler.weakref()
+    this.cacheForPages = this.pagesConfig.reduce(@(res, page) res.$rawset(page.cacheDataId, {}), {})
+    bulletsBallisticOptions.setParams(this.unit, this.ammoName)
+    bulletsBallisticOptions.init(this.structure, this.bulletsFilter)
     this.curBullet = bulletsBallisticOptions.BULLET.value
+    setGraphCompareBulletsField("pages", this.pagesConfig.map(@(page) loc(page.locId)))
+    this.updateOptions()
     this.updateButtons()
-    this.fillTabs()
+    this.onChangePage(0)
     if (this.applySelectedOptionAfterInit)
       defer(function() { this?.onAddBulletForCompare() }.bindenv(this))
   }
 
-  function fillTabs() {
-    let pagesCount = this.pagesConfig.len()
-    let tabs = []
-    foreach (idx, page in this.pagesConfig) {
-      let { id, locId, cacheDataId } = page
-      this.cacheForPages[cacheDataId] <- {}
-      tabs.append({
-        id
-        tabName = loc(locId)
-        navImagesText = getNavigationImagesText(idx, pagesCount)
-      })
-    }
-    let data = handyman.renderCached("%gui/frameHeaderTabs.tpl", { tabs })
-    let tabsObj = this.scene.findObject("tabs_list")
-    this.guiScene.replaceContentFromText(tabsObj, data, data.len(), this)
-    tabsObj.setValue(0)
+  function onDestroy() {
+    clearTimer(this.updateBulletsGraphDealyedTimer)
+    hideDargTooltip(this)
   }
 
-  function fillSubTabs() {
-    let { subPages = [] } = this.curPage
-    let hasSubPages = subPages.len() > 0
-    let subPagesNestObj = showObjById("sub_pages_list_nest", hasSubPages, this.scene)
-    if (!hasSubPages)
-      return
+  updateOptions = @() setGraphCompareBulletsField("options", bulletsBallisticOptions.getView())
 
-    let radioButtons = subPages.map(@(v) {
-      id = v.id
-      text = loc(v.locId)
-    })
-    let data = handyman.renderCached("%gui/commonParts/radiobutton.tpl", { radiobutton = radioButtons })
-    let subPagesObj = subPagesNestObj.findObject("sub_pages_list")
-    this.guiScene.replaceContentFromText(subPagesObj, data, data.len(), this)
-    subPagesObj.setValue(this.curSubPageIdx ?? 0)
-  }
-
-  function onChangePage(obj) {
-    let value = obj.getValue()
-    if (value < 0 || value >= obj.childrenCount())
-      return
-
-    let newPageId = obj.getChild(value).id
-    let newPage = this.pagesConfig.findvalue(@(v) v.id == newPageId)
-    if (!newPage || newPage == this.curPage)
+  function onChangePage(idx) {
+    let newPage = this.pagesConfig?[idx]
+    if (newPage == null || newPage == this.curPage)
       return
 
     this.curPage = newPage
-    this.updateShotSetting()
-    this.fillSubTabs()
+    setGraphCompareBulletsField("pageIdx", idx)
+    setGraphCompareBulletsField("subPages", (newPage?.subPages ?? []).map(@(v) loc(v.locId)))
+    this.updateShotSettings()
     this.initPlayerPanel()
-    this.guiScene.applyPendingChanges(false)
     this.updateBulletsGraphData()
   }
 
-  function updateShotSetting() {
-    let hasShotSetting = this.curPage?.hasShotSetting ?? false
-    let settingsObj = showObjById("shot_settings", hasShotSetting, this.scene)
-    if (!hasShotSetting)
-      return
-
-    if (settingsObj.childrenCount() == 0)
-      this.fillShotSettings(settingsObj)
-
-    this.updateShotSettingsVisibility(settingsObj)
-  }
-
-  function fillShotSettings(settingsObj) {
-    let rows = []
-    foreach (option in this.shotSettings) {
-      let { id = null, locId = null, getControlMarkup = null, getValueText = null,
-        value = null, isHeader = false } = option
-
-      let title = locId == null ? null : loc(locId)
-      rows.append({
-        id
-        name = isHeader ? "".concat(title, loc("ui/colon")) : title
-        option = getControlMarkup?(option)
-        valueText = getValueText?(value)
-        valueWidth = "0.3pw"
-        hasValueInHeader = !isHeader
-      })
-    }
-    let data = handyman.renderCached("%gui/options/verticalOptions.tpl", { rows })
-    this.guiScene.replaceContentFromText(settingsObj, data, data.len(), this)
-  }
-
-  function updateShotSettingsVisibility(shotSettingsObj = null) {
-    let settingsObj = shotSettingsObj ?? this.scene.findObject("shot_settings")
+  function updateShotSettings() {
     let settings = getShotSettingsValues(this.shotSettings)
-    foreach (option in this.shotSettings) {
-      let { id = null, isVisible = null } = option
-      if (id == null || isVisible == null)
-        continue
-      showObjById($"tr_{id}", isVisible(settings), settingsObj)
-    }
+    let rows = !(this.curPage?.hasShotSetting ?? false) ? []
+      : this.shotSettings.filter(@(s) s?.isVisible(settings) ?? true).map(mkShotSettingRow)
+    setGraphCompareBulletsField("shotSettings", rows)
   }
 
   function requestGraphDataImpl() {
@@ -226,17 +151,13 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
       @(bullet) needActualize(cacheList?[getBulletCacheSaveId(bullet)], settings, bullet))
     if (bulletForRequest != null) {
       this.hasRequestGraphData = true
-      this.showGraphRequestProgress(true)
+      setGraphCompareBulletsField("isRequesting", true)
       requestGraphData(bulletForRequest, settings, handlerCb)
       return
     }
 
-    this.showGraphRequestProgress(false)
+    setGraphCompareBulletsField("isRequesting", false)
     this.updateBulletsGraphDataImpl(getGraphDataFromCache(this.compareBulletsList, this.cacheForPages[cacheDataId]))
-  }
-
-  function showGraphRequestProgress(show) {
-    showObjById("graph_reques_progress", show, this.scene)
   }
 
   function requestGraphData() {
@@ -259,37 +180,24 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
     this.requestGraphData()
   }
 
+  function getPlayerData() {
+    let { maxPlayTimeMs, curPlayValue, startPlayingTimeMs } = this
+    return { maxPlayTimeMs, curPlayTimeMs = getPlayTimeMs(curPlayValue, maxPlayTimeMs), startPlayingTimeMs }
+  }
+
   function updateBulletsGraphDataImpl(graphParams) {
     let { hasPlayerPanel = false } = this.curPage
     this.maxPlayTimeMs = hasPlayerPanel ? getMaxFlightTimeMs(graphParams) : 0
     if (hasPlayerPanel)
       this.updatePlayerPanel()
-    let hasBulletsToCompare = this.compareBulletsList.len() > 0
-    let graphObj = this.scene.findObject("graph_nest")
-    showObjById("empty_graph_nest_text", !hasBulletsToCompare, graphObj)
-    let graphData = {
-      graphId = this.curPage?.subPages[this.curSubPageIdx].id ?? this.curPage.id
-      graphSize = graphObj.getSize()
-      graphParams
-    }
-    let graphPlayerData = {
-      maxPlayTimeMs       = this.maxPlayTimeMs
-      curPlayTimeMs       = getPlayTimeMs(this.curPlayValue, this.maxPlayTimeMs)
-      startPlayingTimeMs  = this.startPlayingTimeMs
-    }
-    eventbus_send("update_bullets_graph_state", { graphData, graphPlayerData })
+    let graphId = this.curPage?.subPages?[this.curSubPageIdx].id ?? this.curPage.id
+    eventbus_send("update_bullets_graph_state", { graphData = { graphId, graphParams },
+      graphPlayerData = this.getPlayerData() })
   }
 
   function updateGraphPlayerData() {
-    let { hasPlayerPanel = false } = this.curPage
-    if (!hasPlayerPanel)
-      return
-    let graphPlayerData = {
-      maxPlayTimeMs      = this.maxPlayTimeMs
-      curPlayTimeMs      = getPlayTimeMs(this.curPlayValue, this.maxPlayTimeMs)
-      startPlayingTimeMs = this.startPlayingTimeMs
-    }
-    eventbus_send("update_bullets_graph_state", { graphPlayerData })
+    if (this.curPage?.hasPlayerPanel ?? false)
+      eventbus_send("update_bullets_graph_state", { graphPlayerData = this.getPlayerData() })
   }
 
   function updateBulletsGraphDataDelayed() {
@@ -301,53 +209,28 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
   function initPlayerPanel() {
     this.curPlayValue = 0
     this.startPlayingTimeMs = 0
-    let { hasPlayerPanel = false } = this.curPage
-    let playerPanelObj = showObjById("player_panel", hasPlayerPanel, this.scene)
-    playerPanelObj.setUserData(hasPlayerPanel ? this : null)
-    if (!hasPlayerPanel)
-      return
-
+    this.scene.findObject("player_timer").setUserData((this.curPage?.hasPlayerPanel ?? false) ? this : null)
     this.updatePlayerPanel()
   }
 
-  function updatePlayBtnImg() {
-    let playObj = this.scene.findObject("btn_play")
-    playObj.findObject("icon")["background-image"] = this.startPlayingTimeMs > 0
-      ? "#ui/gameuiskin#replay_pause.svg"
-      : "#ui/gameuiskin#replay_play.svg"
-  }
-
   function updatePlayerPanel() {
-    this.updatePlayBtnImg()
-    let hasPlayTime = this.maxPlayTimeMs > 0
-    this.scene.findObject("txt_replay_time_total").setValue(!hasPlayTime ? loc("ui/not_applicable")
-      : $"{round_by_value(millisecondsToSeconds(this.maxPlayTimeMs), 0.1)} {loc("measureUnits/seconds")}")
-    this.scene.findObject("timeline_progress").enable(hasPlayTime)
-    this.updatePlayerPanelCurTime()
-  }
-
-  function updatePlayerPanelCurTime() {
-    let isPlayEnd = this.curPlayValue >= MAX_PLAY_VALUE
-    if (isPlayEnd && this.startPlayingTimeMs > 0) {
+    if (!(this.curPage?.hasPlayerPanel ?? false)) {
+      setGraphCompareBulletsField("player", null)
+      return
+    }
+    let { maxPlayTimeMs, curPlayValue } = this
+    let isPlayEnd = curPlayValue >= MAX_PLAY_VALUE
+    if (isPlayEnd)
       this.startPlayingTimeMs = 0
-      this.updatePlayBtnImg()
-    }
-
-    let hasPlayTime = this.maxPlayTimeMs > 0
-    this.scene.findObject("btn_backward").enable(this.curPlayValue > 0)
-    this.scene.findObject("btn_play").enable(hasPlayTime && !isPlayEnd)
-    this.scene.findObject("btn_forward").enable(hasPlayTime && !isPlayEnd)
-    local curTimeText = loc("ui/not_applicable")
-    if (hasPlayTime) {
-      let curTimeSec = millisecondsToSeconds(getPlayTimeMs(this.curPlayValue, this.maxPlayTimeMs))
-      curTimeText = $"{round_by_value(curTimeSec, 0.1)} {loc("measureUnits/seconds")}"
-    }
-    this.scene.findObject("txt_replay_time_current").setValue(curTimeText)
-
-    let progressObj = this.scene.findObject("timeline_progress")
-    let progressValue = progressObj.getValue()
-    if (progressValue != this.curPlayValue)
-      progressObj.setValue(this.curPlayValue)
+    let hasPlayTime = maxPlayTimeMs > 0
+    setGraphCompareBulletsField("player", {
+      hasPlayTime
+      isPlayEnd
+      isPlaying = this.startPlayingTimeMs > 0
+      value = curPlayValue
+      totalText = hasPlayTime ? secondsText(maxPlayTimeMs) : loc("ui/not_applicable")
+      curText = hasPlayTime ? secondsText(getPlayTimeMs(curPlayValue, maxPlayTimeMs)) : loc("ui/not_applicable")
+    })
   }
 
   hasBulletInBulletsList = @(bullet) this.compareBulletsList.findvalue(@(v) isSameBullets(v, bullet)) != null
@@ -369,11 +252,19 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
     this.updateButtons()
   }
 
-  function updateButtons() {
-    let canAddBullet = this.canAddCurBullet()
-    let addBtnObj = this.scene.findObject("btn_add_bullet_for_compare")
-    addBtnObj.inactiveColor = canAddBullet ? "no" : "yes"
+  function selectOption(id, idx) {
+    bulletsBallisticOptions.setValueIdx(id, idx)
+    this.onChangeOption()
+    this.updateOptions()
   }
+
+  function applyNameFilter(text) {
+    bulletsBallisticOptions.applyNameFilter(text)
+    this.onChangeOption()
+    this.updateOptions()
+  }
+
+  updateButtons = @() setGraphCompareBulletsField("canAddBullet", this.canAddCurBullet())
 
   function onAddBulletForCompare() {
     if (bulletsBallisticOptions.BULLET.values.len() == 0) {
@@ -403,179 +294,94 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
     }
 
     this.compareBulletsList.append(this.curBullet)
+    this.updateBulletsList()
+  }
+
+  function updateBulletsList() {
+    setGraphCompareBulletsField("bullets", this.compareBulletsList.map(@(b, idx) {
+      name = b.locName
+      color = graphColorList[idx].int
+      iconLayers = b.iconLayers
+      tooltipId = b.tooltipId
+    }))
     this.updateBulletsGraphData()
     this.updateButtons()
-    let lastBulletIdx = this.compareBulletsList.len() - 1
-    this.updateBulletMarginInList(lastBulletIdx - 1)
-    this.updateBulletInList(lastBulletIdx)
-  }
-
-  function getBulletObj(idx) {
-    let bulletsListObj = this.scene.findObject("bullets_list")
-    if (bulletsListObj.childrenCount() > idx)
-      return bulletsListObj.getChild(idx)
-
-    return bulletsListObj.getChild(idx - 1).getClone(bulletsListObj, this)
-  }
-
-  function updateBulletMarginInList(idx, obj = null) {
-    if (idx < 0)
-      return
-    obj = obj ?? this.getBulletObj(idx)
-    let isLastIdx = idx == (this.compareBulletsList.len() - 1)
-    obj["margin-right"] = isLastIdx ? 0 : "1@weaponFramePadding"
-  }
-
-  function updateBulletInList(idx) {
-    let obj = this.getBulletObj(idx)
-    let bulletData = this.compareBulletsList?[idx]
-    let isShow = !!bulletData
-    obj.show(isShow)
-    if (!isShow)
-      return
-
-    let deleteBtnObj = obj.findObject("delete_btn")
-    deleteBtnObj.holderId = idx.tostring()
-    this.updateBulletMarginInList(idx, obj)
-    obj.findObject("bullet_name").setValue(bulletData.locName)
-    obj.findObject("graph_legend").graphColor = graphColorList[idx].hex
-    let isTooltipByHold = showConsoleButtons.get()
-    let { tooltipId } = bulletData
-    let descObj = obj.findObject("bullet_desc")
-    descObj.title = isTooltipByHold ? "" : "$tooltipObj"
-    descObj.tooltipId = isTooltipByHold ? tooltipId : ""
-    obj.findObject("tooltip_nest").tooltipId = bulletData.tooltipId
-    let layeredIcon = handyman.renderCached("%gui/weaponry/bullets.tpl", bulletData.layeredIconData)
-    this.guiScene.replaceContentFromText(obj.findObject("bullet_icon"), layeredIcon, layeredIcon.len(), this)
   }
 
   function removeCachesForBullet(bullet) {
     let cacheId = getBulletCacheSaveId(bullet)
-    foreach (page in this.pagesConfig) {
-      let { cacheDataId = "" } = page
-      let cacheList = this.cacheForPages[cacheDataId]
-      if (cacheId not in cacheList)
-        continue
-      cacheList.$rawdelete(cacheId)
-    }
+    foreach (cacheList in this.cacheForPages)
+      if (cacheId in cacheList)
+        cacheList.$rawdelete(cacheId)
   }
 
-  function onDeleteBullet(obj) {
-    let bulletIdx = obj.holderId.tointeger()
-    if (bulletIdx not in this.compareBulletsList)
+  function onDeleteBullet(idx) {
+    if (idx not in this.compareBulletsList)
       return
 
-    let curVisibleBulletCount = this.compareBulletsList.len()
-    let bullet = this.compareBulletsList.remove(bulletIdx)
-    this.removeCachesForBullet(bullet)
-    this.updateBulletMarginInList(bulletIdx - 1)
-    for (local idx = bulletIdx; idx < curVisibleBulletCount; idx++)
-      this.updateBulletInList(idx)
-
-    this.updateBulletsGraphData()
-    this.updateButtons()
+    this.removeCachesForBullet(this.compareBulletsList.remove(idx))
+    this.updateBulletsList()
   }
 
   getShotSettingById = @(id) this.shotSettings?.findvalue(@(v) v?.id == id)
 
-  onButtonInc = @(obj) this.onProgressButton(obj, true)
-  onButtonDec = @(obj) this.onProgressButton(obj, false)
-  function onProgressButton(obj, isIncrement) {
-    if (!obj?.isValid())
-      return
-    let optionId = cutPrefix(obj.getParent().id, "container_", "")
-    let option = this.getShotSettingById(optionId)
-    if (option == null)
-      return
-    let value = option.value + (isIncrement ? option.step : -option.step)
-    this.scene.findObject(option.id).setValue(value)
-  }
-
-  function onChangeSliderValue(obj) {
-    let option = this.getShotSettingById(obj.id)
+  function onChangeShotSetting(id, value) {
+    let option = this.getShotSettingById(id)
     if (option == null)
       return
 
-    let newValue = obj.getValue()
-    if (option.value == newValue)
-      return
-
-    option.value = newValue
-    let parentObj = obj.getParent().getParent()
-    parentObj.findObject($"value_{option.id}").setValue(option.getValueText(newValue))
-    enableObjsByTable(parentObj, {
-      buttonInc = option.value < option.maxValue
-      buttonDec = option.value > option.minValue
-    })
-    this.updateBulletsGraphDataDelayed()
-  }
-
-  function onChangeShotSettingMode(obj) {
-    let containerObj = obj.getParent()
-    let option = this.getShotSettingById(containerObj.id)
-    if (option == null)
-      return
-
-    let idx = obj.holderId.tointeger()
-    let newValue = option.values?[idx]
+    let isMode = "values" in option
+    let newValue = isMode ? option.values?[value] : clamp(value, option.minValue, option.maxValue)
     if (newValue == null || option.value == newValue)
       return
 
     option.value = newValue
-    for (local i = 0; i < containerObj.childrenCount(); i++)
-      containerObj.getChild(i).selected = i == idx ? "yes" : "no"
-    this.updateShotSettingsVisibility()
+    this.updateShotSettings()
+    if (isMode)
+      this.updateBulletsGraphData()
+    else
+      this.updateBulletsGraphDataDelayed()
+  }
+
+  function onChangeSubPage(idx) {
+    if (idx == this.curSubPageIdx || (this.curPage?.subPages?[idx] == null))
+      return
+
+    this.curSubPageIdx = idx
+    setGraphCompareBulletsField("subPageIdx", idx)
     this.updateBulletsGraphData()
   }
 
-  function onChangeSubPage(obj) {
-    let { subPages = null } = this.curPage
-    if (subPages == null)
-      return
-
-    let value = obj.getValue()
-    if (value < 0 || value >= obj.childrenCount())
-      return
-
-    let newSubPageId = obj.getChild(value).id
-    let newSubPageIdx = subPages.findindex(@(v) v.id == newSubPageId)
-    if (newSubPageIdx == null || newSubPageIdx == this.curSubPageIdx)
-      return
-
-    this.curSubPageIdx = newSubPageIdx
-    this.updateBulletsGraphData()
+  function onPlayerUpdate() {
+    this.updatePlayerPanel()
+    this.updateGraphPlayerData()
   }
 
   function onBtnBackward() {
     this.curPlayValue = 0
     if (this.startPlayingTimeMs != 0)
       this.startPlayingTimeMs = get_time_msec()
-    this.updatePlayerPanelCurTime()
-    this.updateGraphPlayerData()
+    this.onPlayerUpdate()
   }
 
   function onBtnForward() {
     this.curPlayValue = MAX_PLAY_VALUE
-    this.updatePlayerPanelCurTime()
-    this.updateGraphPlayerData()
+    this.onPlayerUpdate()
   }
 
   function onBtnPlayToggle() {
     this.startPlayingTimeMs = this.startPlayingTimeMs > 0 ? 0
       : getStartPlayingTime(this.curPlayValue, this.maxPlayTimeMs)
-    this.updatePlayBtnImg()
-    this.updateGraphPlayerData()
+    this.onPlayerUpdate()
   }
 
-  function onChangeTimelineValue(sliderObj) {
-    let newValue = sliderObj.getValue()
-    if (newValue == this.curPlayValue)
+  function onChangeTimelineValue(value) {
+    if (value == this.curPlayValue)
       return
-    this.curPlayValue = newValue
+    this.curPlayValue = value
     if (this.startPlayingTimeMs != 0)
       this.startPlayingTimeMs = getStartPlayingTime(this.curPlayValue, this.maxPlayTimeMs)
-    this.updatePlayerPanelCurTime()
-    this.updateGraphPlayerData()
+    this.onPlayerUpdate()
   }
 
   function onUpdatePlayerPanelByTimer(_obj, _dt) {
@@ -585,11 +391,28 @@ let GraphCompareBulletsWnd = class (BaseGuiHandlerWT) {
     let curPlayTime = get_time_msec() - this.startPlayingTimeMs
     this.curPlayValue = this.maxPlayTimeMs == 0 ? 0
       : min(curPlayTime * MAX_PLAY_VALUE / this.maxPlayTimeMs, MAX_PLAY_VALUE)
-    this.updatePlayerPanelCurTime()
+    this.updatePlayerPanel()
   }
 }
 
 register_gui_handler("GraphCompareBulletsWnd", GraphCompareBulletsWnd)
+
+subscribeScreenActions("graphCompareBullets.action", GraphCompareBulletsWnd, {
+  page = @(h, p) h.onChangePage(p.idx)
+  subPage = @(h, p) h.onChangeSubPage(p.idx)
+  option = @(h, p) h.selectOption(p.id, p.idx)
+  filter = @(h, p) h.applyNameFilter(p.text)
+  add = @(h, _) h.onAddBulletForCompare()
+  remove = @(h, p) h.onDeleteBullet(p.idx)
+  shot = @(h, p) h.onChangeShotSetting(p.id, p.value)
+  playBack = @(h, _) h.onBtnBackward()
+  playToggle = @(h, _) h.onBtnPlayToggle()
+  playForward = @(h, _) h.onBtnForward()
+  timeline = @(h, p) h.onChangeTimelineValue(p.value)
+  back = @(h, _) h.goBack()
+}.map(whenNoModals).__update({
+  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p?.rect)
+}))
 
 return freeze({
   GraphCompareBulletsWnd

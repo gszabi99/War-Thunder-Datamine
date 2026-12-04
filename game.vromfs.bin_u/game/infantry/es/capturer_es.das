@@ -1,16 +1,8 @@
 require ecs
 require ecs.common
 require Unit
+require Mission
 require %appGame.infantry.es.team_common
-
-def find_zone_by_id(id : int)
-  var zoneEid = INVALID_ENTITY_ID
-  find_query() <| $ [es(REQUIRE=teamPresence)] (eid : EntityId; capture_zone__zoneId : int)
-    if capture_zone__zoneId != id
-      return false
-    zoneEid = eid
-    return true
-  return zoneEid
 
 def add_capturer(zone_eid : EntityId;
                  visitor : EntityId;
@@ -154,7 +146,7 @@ def capturer_es(info : UpdateStageInfoAct;
     remove_capturer(prevCapZoneEid, eid, team)
     return
 
-  let capZoneEid = find_zone_by_id(capZone.id)
+  let capZoneEid = get_capture_zone_proxy_eid(capZone.id)
   push(capturer__capZonesIn, capZoneEid)
   if capZoneEid != prevCapZoneEid
     remove_capturer(prevCapZoneEid, eid, team)

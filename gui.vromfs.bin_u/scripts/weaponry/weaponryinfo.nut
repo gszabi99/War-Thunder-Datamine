@@ -454,7 +454,7 @@ function mergeGameModeRestrictions(dst, src) {
     let srcModeBlk = src.getBlock(i)
     let modeKey = srcModeBlk.getBlockName()
     if (dst.getBlockByName(modeKey) == null)
-      dst[modeKey] <- srcModeBlk
+      dst.addNewBlock(modeKey).setFrom(srcModeBlk)
     else if ((srcModeBlk?.minRank ?? 0) > (dst[modeKey]?.minRank ?? 0))
       dst[modeKey].minRank = srcModeBlk.minRank
   }
@@ -606,7 +606,7 @@ function getWpcostWeaponReqModification(unit, weaponName) {
   if (wpcostWeapons != null) {
     let weaponBlk = wpcostWeapons?[weaponName]
     if (weaponBlk != null) {
-      let wpcostReqMod = weaponBlk % "reqModification"
+      let wpcostReqMod = weaponBlk.getAllByName("reqModification")
       res = wpcostReqMod.len() ? wpcostReqMod : null
     }
   }
@@ -615,10 +615,10 @@ function getWpcostWeaponReqModification(unit, weaponName) {
 }
 
 function getPresetWeaponReqModification(preset, weapon) {
-  let presetReqMod = preset % "reqModification"
+  let presetReqMod = preset.getAllByName("reqModification")
   if (presetReqMod.len())
     return presetReqMod
-  let weaponReqMod = weapon % "reqModification"
+  let weaponReqMod = weapon.getAllByName("reqModification")
   return weaponReqMod.len() ? weaponReqMod : null
 }
 
@@ -626,9 +626,9 @@ function getWeaponMrankReqModificationFromUnitBlk(unit, weaponBlkPath) {
   let unitBlk = getFullUnitBlk(unit.name)
   let weaponSlots = unitBlk?.WeaponSlots
   if (weaponSlots != null)
-    foreach (slot in (weaponSlots % "WeaponSlot"))
-      foreach (preset in (slot % "WeaponPreset"))
-        foreach (pWeapon in (preset % "Weapon"))
+    foreach (slot in weaponSlots.getAllByName("WeaponSlot"))
+      foreach (preset in slot.getAllByName("WeaponPreset"))
+        foreach (pWeapon in preset.getAllByName("Weapon"))
           if (getWeaponBlkParams(unit.name, pWeapon.blk).weaponBlkPath == weaponBlkPath) {
             let reqMod = getPresetWeaponReqModification(preset, pWeapon)
             if (reqMod != null)
@@ -639,7 +639,7 @@ function getWeaponMrankReqModificationFromUnitBlk(unit, weaponBlkPath) {
       .findvalue(@(w) getWeaponBlkParams(unit.name, w.blk).weaponBlkPath == weaponBlkPath)
     if (presetWeapon == null)
       continue
-    let presetReqMod = preset % "reqModification"
+    let presetReqMod = preset.getAllByName("reqModification")
     if (presetReqMod.len())
       return presetReqMod
     let reqMod = toMrankReqModifications(presetWeapon?.reqModification)
@@ -844,11 +844,11 @@ function addWeaponsFromBlk(weapons, weaponsArr, unit, weaponsFilterFunc = null, 
       weapons.hasSweepRange = true
 
     if (wConf)
-      foreach (wc in (wConf % "Weapon"))
+      foreach (wc in wConf.getAllByName("Weapon"))
         if (weaponBlkPath.tolower() == wc.blk.tolower()) {
           item.iconType <- wc?.iconType
           item.amountPerTier <- wc?.amountPerTier
-          foreach (t in (wc % "tier"))
+          foreach (t in wc.getAllByName("tier"))
             item.tiers[t.idx] <- {
               amountPerTier = t?.amountPerTier
               iconType = t?.iconType
@@ -870,7 +870,7 @@ function addWeaponsFromBlk(weapons, weaponsArr, unit, weaponsFilterFunc = null, 
         reqModification = weapon?.reqModification
         additionalMassKg
       }
-      foreach (dependentWeapon in (weapon % "dependentWeaponPreset")) {
+      foreach (dependentWeapon in weapon.getAllByName("dependentWeaponPreset")) {
         let dependentWeapons = item.dependentWeaponPreset?[dependentWeapon.preset] ?? []
         item.dependentWeaponPreset[dependentWeapon.preset] <- dependentWeapons.append({
           slot = dependentWeapon.slot
@@ -878,7 +878,7 @@ function addWeaponsFromBlk(weapons, weaponsArr, unit, weaponsFilterFunc = null, 
           reqForTier = weapon.tier
         })
       }
-      foreach (bannedWeapon in (weapon % "bannedWeaponPreset")) {
+      foreach (bannedWeapon in weapon.getAllByName("bannedWeaponPreset")) {
         let bannedWeapons = item.bannedWeaponPreset?[bannedWeapon.preset] ?? []
         item.bannedWeaponPreset[bannedWeapon.preset] <- bannedWeapons.append({
           slot = bannedWeapon.slot

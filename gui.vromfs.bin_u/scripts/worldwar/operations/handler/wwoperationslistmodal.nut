@@ -323,7 +323,7 @@ let WwOperationsListModal = class (BaseGuiHandlerWT) {
   }
 
   function onModalWndDestroy() {
-    base.onModalWndDestroy()
+    BaseGuiHandlerWT.onModalWndDestroy.call(this)
     ww_stop_preview()
     setDeveloperMode(false)
   }

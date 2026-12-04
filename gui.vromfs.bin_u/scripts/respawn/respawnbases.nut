@@ -6,7 +6,8 @@ import "%sqstd/ecs.nut" as ecs
 from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler
 from "mission" import get_current_mission_name, get_mp_local_team
 from "eventbus" import eventbus_subscribe
-from "guiRespawn" import getFullRespawnBasesList, is_respawnbase_selectable, getSavedRespawnBaseForSlot, getRespawnBaseZoneId
+from "guiRespawn" import getFullRespawnBasesList, is_respawnbase_selectable, getSavedRespawnBaseForSlot, getRespawnBaseZoneId,
+  getCaptureZoneProxyEid, getCaptureZoneName, getHqRespawnBaseTeam
 from "gameplayBinding" import isInFlight
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
@@ -34,12 +35,93 @@ function getSupplySpawnCost(unit) {
   return costs?[unit.name] ?? costs?[unit.expClass.getExpClass()] ?? costs?.default
 }
 
+let strongpointSuppliesQuery = ecs.SqQuery("respawnBasesStrongpointSuppliesQuery", {
+  comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["capzone_strongpoint__settlementZoneId", ecs.TYPE_INT],
+    ["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST]]
+})
+
+let canPaySpawn = @(comp, spawnCost) comp.supply_node__points >= (spawnCost ?? comp.supply_node__spawnCost)
+
+let supplyNodeQuery = ecs.SqQuery("respawnBasesSupplyNodeQuery", {
+  comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["capzone__owningTeam", ecs.TYPE_INT],
+    ["supply_node__hasBaseLink", ecs.TYPE_BOOL]]
+})
+
+let attackedStrongpointQuery = ecs.SqQuery("respawnBasesAttackedStrongpointQuery", {
+  comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["capzone__owningTeam", ecs.TYPE_INT],
+    ["capzone_strongpoint__settlementZoneId", ecs.TYPE_INT], ["garrison__underAttack", ecs.TYPE_BOOL]]
+})
+
+
+function getAttackedStrongpointNames(zoneId, team) {
+  let res = []
+  attackedStrongpointQuery(function(_, comp) {
+    if (comp.garrison__underAttack && comp.capzone__owningTeam == team
+        && (comp.capture_zone__zoneId == zoneId || comp.capzone_strongpoint__settlementZoneId == zoneId))
+      res.append(getCaptureZoneName(comp.capture_zone__zoneId))
+  })
+  return res
+}
+
+
+function findStrongpointPayer(strongpoint, spawnCost) {
+  let settlementZoneId = strongpoint.capzone_strongpoint__settlementZoneId
+  local payer = null
+  local payerPoints = -1
+  foreach (settlementEid in strongpoint.supply_node__nearestSettlementEids.getAll()) {
+    local canOwnSettlementPay = false
+    supplyNodesQuery(settlementEid, function(_, comp) {
+      if (!canPaySpawn(comp, spawnCost))
+        return
+      canOwnSettlementPay = comp.capture_zone__zoneId == settlementZoneId
+      if (comp.supply_node__points > payerPoints) {
+        payer = settlementEid
+        payerPoints = comp.supply_node__points
+      }
+    })
+    if (canOwnSettlementPay)
+      return settlementEid
+  }
+  return payer
+}
+
+let supplyDepotQuery = ecs.SqQuery("respawnBasesSupplyDepotQuery", {
+  comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["supply_node__hasBaseLink", ecs.TYPE_BOOL],
+    ["supply_node__points", ecs.TYPE_INT], ["supply_node__maxPoints", ecs.TYPE_INT],
+    ["supply_node__pointsPerMinute", ecs.TYPE_INT], ["supply_node__spawnCost", ecs.TYPE_INT]]
+})
+
+let supplyBaseQuery = ecs.SqQuery("respawnBasesSupplyBaseQuery", {
+  comps_ro = [["team", ecs.TYPE_INT]]
+  comps_rq = ["supplyBase"]
+})
+
+let zoneSpawnProxyQuery = ecs.SqQuery("respawnBasesZoneSpawnProxyQuery", {
+  comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["capzone__hasEnemyInside", ecs.TYPE_BOOL],
+    ["dynamic_respawn__prevPositions", ecs.TYPE_POINT3_LIST]]
+  comps_rq = ["infantry_spawn_zone_proxy"]
+  comps_no = ["vehicle_spawn_proxy"]
+})
+
+let heroSupplyTransportQuery = ecs.SqQuery("respawnBasesHeroSupplyTransportQuery", {
+  comps_rq = ["heroVehicle", "supplyTransport"]
+})
+
+let mobileSpawnVehicleQuery = ecs.SqQuery("respawnBasesMobileSpawnVehicleQuery", {
+  comps_ro = [["vehicle_spawn__count", ecs.TYPE_INT], ["vehicle_spawn__limit", ecs.TYPE_INT]]
+})
+
 function getZoneSpawnStates(spawnCost) {
   let res = {}
   supplyNodesQuery(function(_, comp) {
     res[comp.capture_zone__zoneId] <- {
-      hasEnoughSupplies = comp.supply_node__points >= (spawnCost ?? comp.supply_node__spawnCost)
+      hasEnoughSupplies = canPaySpawn(comp, spawnCost)
       strongpointsHeld = comp.sectored_capzone__strongpointsHeld
+    }
+  })
+  strongpointSuppliesQuery(function(_, comp) {
+    res[comp.capture_zone__zoneId] <- {
+      hasEnoughSupplies = findStrongpointPayer(comp, spawnCost) != null
     }
   })
   return res
@@ -47,6 +129,125 @@ function getZoneSpawnStates(spawnCost) {
 
 
 let isBaseForTeam = @(baseTeam, localTeam) baseTeam == localTeam || baseTeam == MP_TEAM_NEUTRAL
+
+let getSupplyNodeEid = @(zoneId) supplyNodeQuery(getCaptureZoneProxyEid(zoneId), @(eid, _) eid) ?? ecs.INVALID_ENTITY_ID
+
+let getSupplyDepot = @(eid) supplyDepotQuery(eid, @(_, comp) {
+  zoneId = comp.capture_zone__zoneId
+  hasBaseLink = comp.supply_node__hasBaseLink
+  points = comp.supply_node__points
+  maxPoints = comp.supply_node__maxPoints
+  perMinute = comp.supply_node__pointsPerMinute
+  spawnCost = comp.supply_node__spawnCost
+})
+
+function getStrongpointPayerDepot(eid, unitCost) {
+  let payerEid = strongpointSuppliesQuery(eid, @(_, comp) findStrongpointPayer(comp, unitCost) ?? findStrongpointPayer(comp, 0))
+  return payerEid != null ? getSupplyDepot(payerEid) : null
+}
+
+let mkSupplySpawnState = @(cost, reasonLocId) { cost, reasonLocId }
+
+
+function getZoneSupplySpawnState(zoneId, depot, unit, localTeam) {
+  
+  let hasEnemyInside = !(unit?.isHuman() ?? true) ? null
+    : zoneSpawnProxyQuery(@(_, comp) (comp.capture_zone__zoneId == zoneId
+        && comp.dynamic_respawn__prevPositions.getAll().len() > 0) ? comp.capzone__hasEnemyInside : null)
+  if (hasEnemyInside != null)
+    return mkSupplySpawnState(0, hasEnemyInside ? "supply/map/respawnEnemyInside" : null)
+
+  local hasBase = false
+  local hasBaseForUnit = false
+  foreach (rbConfig in getFullRespawnBasesList()) {
+    let { id, team } = rbConfig
+    if (!isBaseForTeam(team, localTeam) || getRespawnBaseZoneId(id) != zoneId)
+      continue
+    hasBase = true
+    if (is_respawnbase_selectable(id)) {
+      hasBaseForUnit = true
+      break
+    }
+  }
+  if (!hasBase)
+    return null
+  if (!hasBaseForUnit)
+    return mkSupplySpawnState(0, "supply/map/respawnNotForUnit")
+  let unitCost = unit != null ? getSupplySpawnCost(unit) : null
+  let { hasEnoughSupplies = true, strongpointsHeld = true } = getZoneSpawnStates(unitCost)?[zoneId] ?? {}
+  let reasonLocId = !strongpointsHeld ? "multiplayer/strongpointsNotHeldForSpawn"
+    : !hasEnoughSupplies ? "multiplayer/notEnoughSuppliesForSpawn"
+    : null
+  return mkSupplySpawnState(unitCost ?? depot?.spawnCost ?? 0, reasonLocId)
+}
+
+function mkHqSpawnState(team, spawnId = null) {
+  local canSpawnUnit = spawnId != null && is_respawnbase_selectable(spawnId)
+  if (spawnId == null) {
+    let hqSpawns = getFullRespawnBasesList().filter(@(rb) getHqRespawnBaseTeam(rb.id) == team)
+    if (hqSpawns.len() == 0)
+      return null
+    canSpawnUnit = hqSpawns.findvalue(@(rb) is_respawnbase_selectable(rb.id)) != null
+  }
+  return { ...mkSupplySpawnState(0, canSpawnUnit ? null : "supply/map/respawnNotForUnit"),
+    isFree = true, depot = { isBase = true } }
+}
+
+function getHqSpawnTooltip(spawnId) {
+  let team = getHqRespawnBaseTeam(spawnId)
+  if (team < 0)
+    return null
+  return { isBase = true, respawn = team == get_mp_local_team() ? mkHqSpawnState(team, spawnId) : null }
+}
+
+function getSupplyPointTooltip(eid, unit, isRespawn) {
+  let localTeam = get_mp_local_team()
+  let baseTeam = supplyBaseQuery(eid, @(_, comp) comp.team)
+  if (baseTeam != null)
+    return { isBase = true, respawn = baseTeam == localTeam ? mkHqSpawnState(baseTeam) : null }
+
+  let node = supplyNodeQuery(eid, @(_, comp) {
+    zoneId = comp.capture_zone__zoneId
+    team = comp.capzone__owningTeam
+    hasBaseLink = comp.supply_node__hasBaseLink
+  })
+  if (node == null)
+    return null
+
+  let res = { isBase = false, zoneName = getCaptureZoneName(node.zoneId) }
+  if (node.team != localTeam)
+    return res
+  let ownDepot = getSupplyDepot(eid)
+  let depot = ownDepot ?? getStrongpointPayerDepot(eid, unit != null ? getSupplySpawnCost(unit) : null)
+  local respawn = getZoneSupplySpawnState(node.zoneId, depot, unit, localTeam)
+  if ((respawn?.cost ?? 0) > 0 && depot != null)
+    respawn = { ...respawn, depot = {
+      name = getCaptureZoneName(depot.zoneId)
+      points = depot.points
+      maxPoints = depot.maxPoints
+      perMinute = depot.hasBaseLink ? depot.perMinute : null
+    } }
+  return {
+    ...res
+    hasBaseLink = node.hasBaseLink
+    attackedZoneNames = getAttackedStrongpointNames(node.zoneId, localTeam)
+    stock = (ownDepot == null || respawn?.depot != null) ? null : {
+      points = ownDepot.points
+      maxPoints = ownDepot.maxPoints
+      perMinute = node.hasBaseLink ? ownDepot.perMinute : null
+    }
+    respawn
+    showDeliveryReward = !isRespawn && ownDepot != null && (heroSupplyTransportQuery(@(_eid, _comp) true) ?? false)
+  }
+}
+
+let getMobileSpawnTooltip = @(vehicleEid, unit) mobileSpawnVehicleQuery(vehicleEid, @(_, comp) {
+  mobileSpawn = {
+    spawnsLeft = comp.vehicle_spawn__limit - comp.vehicle_spawn__count
+    limit = comp.vehicle_spawn__limit
+    reasonLocId = (unit?.isHuman() ?? true) ? null : "supply/map/respawnNotForUnit"
+  }
+})
 
 local respawnBases = {
   MAP_ID_NOTHING = -1
@@ -213,5 +414,9 @@ eventbus_subscribe("on_sign_out", @(_) savedRespawnBases = null)
 
 respawnBases.isPerBaseDelayRow <- isPerBaseDelayRow
 respawnBases.isBaseForTeam <- isBaseForTeam
+respawnBases.getSupplyNodeEid <- getSupplyNodeEid
+respawnBases.getSupplyPointTooltip <- getSupplyPointTooltip
+respawnBases.getHqSpawnTooltip <- getHqSpawnTooltip
+respawnBases.getMobileSpawnTooltip <- getMobileSpawnTooltip
 
 return respawnBases

@@ -2,7 +2,7 @@ from "dagor.workcycle" import defer
 import "%sqStdLibs/helpers/u.nut" as u
 import "controllerState" as controllerState
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/controls/controlsBackupManager.nut" import ControlsBackupManager
+from "%scripts/controls/controlsBackupManager.nut" import ControlsBackupManager, openControlsBackups
 from "%scripts/genericOptions.nut" import GenericOptions
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, handlersManager
@@ -20,7 +20,8 @@ from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_HELPERS_MODE, USEROPT_CONTROLS_PRESET, USEROPT_MOUSE_USAGE, USEROPT_MOUSE_USAGE_NO_AIM
 from "%scripts/controls/controlsVisual.nut" import remapAxisName
-from "%scripts/controls/startControls.nut" import switchControlsMode, gui_start_controls_type_choice
+from "%scripts/controls/startControls.nut" import switchControlsMode
+from "%scripts/controls/controlsType.nut" import openControlTypeModal
 from "%scripts/controls/input/button.nut" import Button
 from "%scripts/controls/input/combination.nut" import Combination
 from "%scripts/controls/input/axis.nut" import Axis
@@ -33,11 +34,12 @@ from "%scripts/controls/controlsState.nut" import getCurControlsPreset, isPreset
 from "%scripts/controls/shortcutsList/shortcutsList.nut" import getShortcutById
 from "%scripts/controls/controlsManager.nut" import restoreHardcodedKeys, isLastLoadControlsSucceeded
 from "%scripts/controls/controlsTypeUtils.nut" import applyJoyPresetXchange
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, subscribe_handler, removeAllListenersByEnv
+from "chard" import save_profile
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
 from "%appGlobals/controls/controlsScreenState.nut" import controlsScreen, controlsItems, setControlsScreenField,
   setControlsItem, resetControlsScreen
-from "%scripts/dargScreenBridge.nut" import locText, mkControlObj, subscribeScreenActions
+from "%scripts/dargScreenBridge.nut" import locText, mkControlObj, subscribeScreenActions, whenNoModals
 from "%scripts/controls/controlRowsView.nut" import mkViewRows
 from "string" import format
 from "globalEnv" import ControlHelpersMode, setControlHelpersMode
@@ -53,9 +55,13 @@ from "%scripts/dagui_natives.nut" import set_current_controls, import_current_la
 from "gameOptions" import *
 from "types" import Function
 from "%scripts/controls/activeInputDevice.nut" import locByInputDevice
+from "gameplayBinding" import isInFlight
+from "%scripts/fileDialog/dargFileDialog.nut" import openDargFileDialog
 
 let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
 let { FileDialog } = require("%scripts/fileDialog/fileDialog.nut")
+
+let openFileDialog = @(params) isInFlight() ? openDargFileDialog(params) : loadHandler(FileDialog, params)
 let shortcutsAxisListModule = require("%scripts/controls/shortcutsList/shortcutsAxis.nut")
 let { unitClassType } = require("%scripts/unit/unitClassType.nut")
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
@@ -152,11 +158,9 @@ function resetDefaultControlSettings() {
 }
 
 
-let Hotkeys = class (GenericOptions) {
-  wndType = handlerType.BASE
-  sceneBlkName = "%gui/controlsDargShell.blk"
-  sceneNavBlkName = null
 
+let HotkeysModel = class {
+  owner = null
   filterValues = null
   filterObjId = null
   filter = null
@@ -193,16 +197,27 @@ let Hotkeys = class (GenericOptions) {
 
   curShortcut = null
 
-  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "controls" }]
+  constructor(owner) {
+    this.owner = owner
+  }
+
+  isValid = @() this.owner.isValid()
+  hasModals = @() this.owner.scene.getModalCounter() > 0
+  closeWnd = @() this.owner.closeWnd()
+
+  
+  function msgBox(id, text, buttons, defBtn, options = {}) {
+    let model = this
+    let bind = @(b) type(b?[1]) == "function" ? [b[0], b[1].bindenv(model)].extend(b.slice(2)) : b
+    let cancel = options?.cancel_fn
+    let boundOptions = cancel == null ? options : options.__merge({ cancel_fn = cancel.bindenv(model) })
+    return this.owner.msgBox(id, text, buttons.map(bind), defBtn, boundOptions)
+  }
 
   function initScreen() {
+    subscribe_handler(this)
     resetControlsScreen()
     this.shownControlKinds = {}
-    setBreadcrumbGoBackParams(this)
-    this.mainOptionsMode = getGuiOptionsMode()
-    setGuiOptionsMode(OPTIONS_MODE_GAMEPLAY)
-
-    this.scene.findObject("hotkeys_update").setUserData(this)
 
     this.shortcuts = []
     this.shortcutNames = []
@@ -212,13 +227,9 @@ let Hotkeys = class (GenericOptions) {
     this.initMainParams()
 
     if (!fetch_devices_inited_once())
-      gui_start_controls_type_choice()
+      openControlTypeModal(this.owner)
 
     setControlsScreenField("backSceneName", getBackSceneName())
-  }
-
-  function onDestroy() {
-    closeAxisSetup()
   }
 
   function onSwitchModeButton() {
@@ -437,7 +448,7 @@ let Hotkeys = class (GenericOptions) {
   }
 
   function doControlsGroupChange(forceUpdate = false) {
-    if (!checkObj(this.scene))
+    if (!this.isValid())
       return
 
     local groupId = this.getControlGroupTabIdx()
@@ -1222,12 +1233,13 @@ let Hotkeys = class (GenericOptions) {
   }
 
   function doApply() {
-    if (!checkObj(this.scene))
+    if (!this.isValid())
       return
 
     this.applyApproved = true
     this.saveShortcutsAndAxes()
-    this.save(false)
+    save_profile(false)
+    this.afterSave()
     this.backAfterSave = true
   }
 
@@ -1253,7 +1265,7 @@ let Hotkeys = class (GenericOptions) {
 
     this.changeControlsMode = value
     if (value)
-      this.backSceneParams = { eventbusName = "gui_start_controls_console" }
+      this.owner.backSceneParams = { eventbusName = "gui_start_controls_console" }
     switchControlsMode(value)
   }
 
@@ -1263,11 +1275,6 @@ let Hotkeys = class (GenericOptions) {
 
   function onApply() {
     this.doApply()
-  }
-
-  function closeWnd() {
-    this.restoreMainOptions()
-    base.goBack()
   }
 
   function afterSave() {
@@ -1386,7 +1393,7 @@ let Hotkeys = class (GenericOptions) {
   function onControlsHelp() {
     this.backAfterSave = false
     this.doApply()
-    gui_modal_help(false, HELP_CONTENT_SET.CONTROLS)
+    gui_modal_help(HELP_CONTENT_SET.CONTROLS)
   }
 
   function onControlsWizard() {
@@ -1425,7 +1432,7 @@ let Hotkeys = class (GenericOptions) {
     if (!this.isValid()) 
       return
     this.updateCurPresetForExport()
-    ControlsBackupManager.open()
+    openControlsBackups()
   }
 
   function onExportToFile() {
@@ -1434,7 +1441,7 @@ let Hotkeys = class (GenericOptions) {
     this.updateCurPresetForExport()
 
     if (this.isScriptOpenFileDialogAllowed()) {
-      loadHandler(FileDialog, {
+      openFileDialog({
         isSaveFile = true
         dirPath = get_save_load_path()
         pathTag = "controls"
@@ -1455,7 +1462,7 @@ let Hotkeys = class (GenericOptions) {
 
   function onImportFromFile() {
     if (this.isScriptOpenFileDialogAllowed()) {
-      loadHandler(FileDialog, {
+      openFileDialog({
         isSaveFile = false
         dirPath = get_save_load_path()
         pathTag = "controls"
@@ -1516,9 +1523,48 @@ let Hotkeys = class (GenericOptions) {
     return visibilityMap
   }
 }
+
+let Hotkeys = class (GenericOptions) {
+  wndType = handlerType.BASE
+  sceneBlkName = "%gui/controlsDargShell.blk"
+  sceneNavBlkName = null
+  
+  needVoiceChat = false
+  model = null
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "controls" }]
+
+  function initScreen() {
+    setBreadcrumbGoBackParams(this)
+    this.mainOptionsMode = getGuiOptionsMode()
+    setGuiOptionsMode(OPTIONS_MODE_GAMEPLAY)
+    this.scene.findObject("hotkeys_update").setUserData(this)
+    this.model = HotkeysModel(this)
+    this.model.initScreen()
+  }
+
+  function onDestroy() {
+    closeAxisSetup()
+  }
+
+  function onSceneDetach() {
+    removeAllListenersByEnv(this)
+    if (this.model != null)
+      removeAllListenersByEnv(this.model)
+  }
+
+  onUpdate = @(obj, dt) this.model.onUpdate(obj, dt)
+  goBack = @() this.model.goBack()
+
+  function closeWnd() {
+    this.restoreMainOptions()
+    GenericOptions.goBack.call(this)
+  }
+}
 register_gui_handler("Hotkeys", Hotkeys)
 
-subscribeScreenActions("controlsScreen.action", Hotkeys, {
+let toModel = @(action) @(h, p) action(h.model, p)
+let controlsScreenActions = {
   function button(h, p) {
     let method = METHOD_BY_BUTTON?[p.id]
     if (method != null)
@@ -1529,20 +1575,23 @@ subscribeScreenActions("controlsScreen.action", Hotkeys, {
   helpersFilter = @(h, p) h.setHelpersFilterIdx(p.idx)
   groupTab = @(h, p) h.onGroupTab(p.idx)
   navItem = @(h, p) h.onNavItem(p.idx)
-  search = @(h, p) h.setSearchText(p.text)
   searchCancel = @(h, _) h.onSearchCancel()
   shortcutClick = @(h, p) h.onShortcutClick(p.rowIdx, p.byGamepad)
   shortcutDblClick = @(h, p) h.onShortcutDblClick(p.rowIdx)
+}.map(@(action) whenNoModals(toModel(action))).__update({
+  
+  search = @(h, p) h.setSearchText(p.text)
   shortcutHover = @(h, p) h.onScHover({ scId = p.rowIdx })
   shortcutUnhover = @(h, p) h.onScUnHover({ scId = p.rowIdx })
-})
+}.map(toModel))
+subscribeScreenActions("controlsScreen.action", Hotkeys, controlsScreenActions)
 
 function onControllerEvent() {
-  handlersManager.findHandlerClassInScene(Hotkeys)?.updateButtons()
+  handlersManager.findHandlerClassInScene(Hotkeys)?.model?.updateButtons()
 }
 
 controllerState.add_event_handler(onControllerEvent)
 
 on_module_unload(@(_) controllerState.remove_event_handler(onControllerEvent))
 
-return freeze({ Hotkeys })
+return freeze({ Hotkeys, HotkeysModel, controlsScreenActions })

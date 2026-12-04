@@ -74,24 +74,34 @@ class VisualLog : Log
 class GetTime : BehNodeAdapter
   toParam : int = -1
   addRange : float2 = float2(0.0)
+  addParam : int = -1
 
   def override loadFromBlk(var data : DataBlock) : void
     toParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "to", ""), 0.0)
     addRange = datablock_getPoint2(data, "addRange", float2(0.0))
+    if datablock_find_param(data, "addParam") >= 0
+      addParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "addParam", ""), 0.0)
 
   def override update(dt : float) : EBehResult
-    owner.blackBoard |> set(toParam, float(get_sync_time() + rnd_float(addRange.x, addRange.y)))
+    var timeVal = get_sync_time()
+    timeVal += rnd_float(addRange.x, addRange.y)
+    if addParam >= 0
+      timeVal += owner.blackBoard |> datablock_getReal(addParam)
+    owner.blackBoard |> set(toParam, float(timeVal))
     return EBehResult.ER_SUCCESS
 
 [beh_node(name="checkAtTime")]
 class CheckAtTime : BehNodeAdapter
   timeParam : int = -1
+  timeToParam : int = -1
   timeRange : float2 = float2(0.0, 1.0)
   lessThan : bool = false
   moreThan : bool = false
 
   def override loadFromBlk(var data : DataBlock) : void
     timeParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "timeParam", ""), 0.0)
+    if datablock_find_param(data, "timeToParam") >= 0
+      timeToParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "timeToParam", ""), 0.0)
     timeRange = datablock_getPoint2(data, "range", timeRange)
     lessThan = datablock_getBool(data, "lessThan", lessThan)
     moreThan = datablock_getBool(data, "moreThan", moreThan)
@@ -99,6 +109,9 @@ class CheckAtTime : BehNodeAdapter
   def override update(dt : float) : EBehResult
     let curTime = float(get_sync_time())
     let atTime = owner.blackBoard |> datablock_getReal(timeParam)
+    if timeToParam >= 0
+      let toTime = owner.blackBoard |> datablock_getReal(timeToParam)
+      return curTime >= atTime && curTime <= toTime ? EBehResult.ER_SUCCESS : EBehResult.ER_FAILED
     if lessThan
       return curTime < atTime ? EBehResult.ER_SUCCESS : EBehResult.ER_FAILED
     if moreThan

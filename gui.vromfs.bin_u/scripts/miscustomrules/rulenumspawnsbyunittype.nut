@@ -191,7 +191,7 @@ let NumSpawnsByUnitType = class (RuleBase) {
   }
 
   function calcFullUnitLimitsData(_isTeamMine = true) {
-    let res = base.calcFullUnitLimitsData()
+    let res = RuleBase.calcFullUnitLimitsData.call(this)
 
     local stateData = this.getMyStateBlk()
     if (u.isEmpty(stateData))

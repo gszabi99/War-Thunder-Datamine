@@ -36,11 +36,11 @@ let UniversalSpareApplyWnd = class (ItemsListWndBase) {
     this.sliderObj = this.scene.findObject("amount_slider")
     this.amountTextObj = this.scene.findObject("amount_text")
 
-    base.initScreen()
+    ItemsListWndBase.initScreen.call(this)
   }
 
   function setCurItem(item) {
-    base.setCurItem(item)
+    ItemsListWndBase.setCurItem.call(this, item)
     this.updateAmountSlider()
   }
 
@@ -68,7 +68,7 @@ let UniversalSpareApplyWnd = class (ItemsListWndBase) {
   }
 
   function onTimer(obj, dt) {
-    base.onTimer(obj, dt)
+    ItemsListWndBase.onTimer.call(this, obj, dt)
     this.updateAmountSlider()
   }
 

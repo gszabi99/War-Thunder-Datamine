@@ -22,31 +22,35 @@ let mkGraphParams = @(penetrationData) PENETRATION_ANGLES.map(@(angle, idx) {
 })
 
 let penetrationDataCache = {}
+let pendingCallbacks = {}
 local activeBulletId = null
+let getGraphKey = @(bullet) $"{getBulletCacheSaveId(bullet)}:{bullet.esUnitType}"
 
-function sendGraphParams(penetrationData) {
-  eventbus_send("update_bullets_penetration_graph_state", { graphData = { graphParams = mkGraphParams(penetrationData) } })
-}
-
-function onPenetrationDataReceived(bulletId, res) {
-  let { penetrationData = [] } = res
-  penetrationDataCache[bulletId] <- penetrationData
-  if (activeBulletId != bulletId)
-    return
-  sendGraphParams(penetrationData)
-}
-
-function requestTooltipPenetrationGraphData(bullet) {
-  let bulletId = getBulletCacheSaveId(bullet)
-  activeBulletId = bulletId
-
+function requestPenetrationGraphData(bullet, onData) {
+  let bulletId = getGraphKey(bullet)
   let cached = penetrationDataCache?[bulletId]
-  if (cached != null) {
-    sendGraphParams(cached)
+  if (cached != null)
+    return onData(mkGraphParams(cached))
+  if (bulletId in pendingCallbacks) {
+    pendingCallbacks[bulletId].append(onData)
     return
   }
 
-  requestArmorPenetrationData(bullet, null, @(res) onPenetrationDataReceived(bulletId, res))
+  pendingCallbacks[bulletId] <- [onData]
+  requestArmorPenetrationData(bullet, null, function(res) {
+    let { penetrationData = [] } = res
+    penetrationDataCache[bulletId] <- penetrationData
+    let graphParams = mkGraphParams(penetrationData)
+    foreach (callback in pendingCallbacks.$rawdelete(bulletId))
+      callback(graphParams)
+  })
+}
+
+function requestTooltipPenetrationGraphData(bullet) {
+  let bulletId = getGraphKey(bullet)
+  activeBulletId = bulletId
+  requestPenetrationGraphData(bullet, @(graphParams) activeBulletId == bulletId
+    ? eventbus_send("update_bullets_penetration_graph_state", { graphData = { graphParams } }) : null)
 }
 
 function clearActivePenetrationGraphRequest() {
@@ -54,6 +58,7 @@ function clearActivePenetrationGraphRequest() {
 }
 
 return freeze({
+  requestPenetrationGraphData
   requestTooltipPenetrationGraphData
   clearActivePenetrationGraphRequest
 })

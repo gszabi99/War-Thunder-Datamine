@@ -17,6 +17,8 @@ let { shopCountriesList } = require("%scripts/shop/shopCountriesList.nut")
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
 let { crewSpecTypes } = require("%scripts/crew/crewSpecType.nut")
 
+const SKILL_PARAMS_TOOLTIP_NO_PARAMS_WIDTH = "680@sf/@pf"
+
 function getSkillCategoryName(skillCategory) {
   return loc($"crewSkillCategory/{skillCategory.categoryName}", skillCategory.categoryName)
 }
@@ -74,13 +76,17 @@ function getSelectedCrewData() {
   return getCrew(crewCountryId, crewIdInCountry)
 }
 
-function fitSkillParamsTooltipWidth(infoWnd) {
-  let tblObj = infoWnd.findObject("skill_params_tbl")
-  let width = tblObj.getSize()[0]
-  if (width != 0) {
-    let tooltipPaddingX = to_pixels("@frameMediumPadding")
-    infoWnd.findObject("skill_params_tooltip").width = width + 2 * tooltipPaddingX
-  }
+function fitSkillCategoryTooltipWidth(infoWnd) {
+  let width = infoWnd.findObject("skill_params_tbl").getSize()[0]
+  if (width == 0)
+    return
+  let tooltipPaddingX = to_pixels("@frameMediumPadding")
+  infoWnd.findObject("skill_params_tooltip")["width"] = width + 2 * tooltipPaddingX
+}
+
+function fitCrewSkillTooltipWidth(infoWnd) {
+  if (infoWnd.findObject("skill_params_tbl").getSize()[0] == 0)
+    infoWnd.findObject("skill_params_tooltip")["width"] = SKILL_PARAMS_TOOLTIP_NO_PARAMS_WIDTH
 }
 
 addTooltipTypes({
@@ -106,28 +112,8 @@ addTooltipTypes({
       let view = getSkillCategoryTooltipView(skillCategory, unitInfo.crewUnitType, crew, unitInfo.unit)
       let data = handyman.renderCached("%gui/crew/crewSkillParametersTooltip.tpl", view)
       infoWnd.getScene().replaceContentFromText(infoWnd, data, data.len(), handler)
-      fitSkillParamsTooltipWidth(infoWnd)
+      fitSkillCategoryTooltipWidth(infoWnd)
       return true
-    }
-  }
-
-  CREW_SPECIALIZATION = { 
-    getTooltipId = function(crewId, unitName = "", specTypeCode = -1, _p3 = null) {
-      return this._buildId(crewId, { unitName = unitName, specTypeCode = specTypeCode })
-    }
-    getTooltipContent = function(crewIdStr, params) {
-      let crew = getCrewById(to_integer_safe(crewIdStr, -1))
-      let unit = getAircraftByName((params?.unitName ?? ""))
-      if (!unit)
-        return ""
-
-      local specType = getCrewSpecTypeByCode((params?.specTypeCode ?? -1))
-      if (specType == crewSpecTypes.UNKNOWN)
-        specType = getSpecTypeByCrewAndUnit(crew, unit)
-      if (specType == crewSpecTypes.UNKNOWN)
-        return ""
-
-      return specType.getTooltipContent(crew, unit)
     }
   }
 
@@ -174,7 +160,7 @@ addTooltipTypes({
         crew, difficulty, memberName, skillName, unitInfo.crewUnitType, unitInfo.unit)
       let data = handyman.renderCached("%gui/crew/crewSkillParametersTooltip.tpl", view)
       infoWnd.getScene().replaceContentFromText(infoWnd, data, data.len(), handler)
-      fitSkillParamsTooltipWidth(infoWnd)
+      fitCrewSkillTooltipWidth(infoWnd)
       return true
     }
   }

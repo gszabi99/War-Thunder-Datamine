@@ -18,7 +18,7 @@ function getChatObject(scene) {
   let guiScene = get_gui_scene()
   local chatObj = scene ? scene.findObject("menuChat_scene") : guiScene["menuChat_scene"]
   if (!chatObj) {
-    guiScene.appendWithBlk(scene ? scene : "", "tdiv { id:t='menuChat_scene' }")
+    guiScene.appendWithBlk(scene ?? guiScene.getRoot(), "tdiv { id:t='menuChat_scene' }")
     chatObj = scene ? scene.findObject("menuChat_scene") : guiScene["menuChat_scene"]
   }
   return chatObj

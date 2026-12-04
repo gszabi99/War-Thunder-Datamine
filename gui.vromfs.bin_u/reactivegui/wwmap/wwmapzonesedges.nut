@@ -53,7 +53,7 @@ function reorderZones(zones, highlightedFlag) {
     }
   }
 
-  highlighted.sortby(@(a) a.order)
+  highlighted.sortby("order")
   return [].extend(outlined, highlighted, ordinary)
 }
 

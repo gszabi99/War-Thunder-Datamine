@@ -15,11 +15,14 @@ struct InteractableVisitor
   [unused_argument(btn)] def interactButton(var btn : InteractableButton&)
     pass
 
+  [unused_argument(elem_id, elem, add_padding)] def saveElementAabb(elem_id : int; elem : InteractableCanvasEll &; add_padding : float = 0.0)
+    pass
 
 struct DrawVisitor : InteractableVisitor
   ctx : GuiContext?
   rdata : ElemRenderData const?
   rstate : RenderState const?
+  elementsAabb : table<int; float4> // x, y, w, h
 
   def DrawVisitor(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const)
     self.ctx = unsafe(addr(ctx))
@@ -32,6 +35,11 @@ struct DrawVisitor : InteractableVisitor
       if is_interactable_canvas_debug_enabled()
         obj.drawDebug(*self.ctx, *self.rdata, *self.rstate)
 
+  def override saveElementAabb(elem_id : int; elem : InteractableCanvasEll&; add_padding : float = 0.0)
+    let padding = float2(add_padding)
+    let topLeft = min(elem.pos, elem.pos + elem.size) - padding
+    let size = abs(elem.size) + padding * 2.0
+    elementsAabb[elem_id] = float4(topLeft.x, topLeft.y, size.x, size.y)
 
 struct ClickVisitor : InteractableVisitor
   pos : float2 = float2(0.0)

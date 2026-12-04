@@ -1,12 +1,9 @@
 import "%scripts/time.nut" as time
-import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/hud/hudBattleLog.nut" import isValidKillLogMsg, getKillLogMsgText
 from "%scripts/money.nut" import Cost
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_HUD_VISIBLE_REWARDS_MSG, USEROPT_SHOW_MESSAGE_MISSILE_EVADE
-from "%scripts/sqDagui/guiBhv/bhvAnim.nut" import create_ObjMoveToOBj
 from "%scripts/missions/missionsUtils.nut" import isMissionExtr
 from "%scripts/options/options.nut" import get_gui_option_in_mode
 from "%scripts/hud/killerCardUtils.nut" import getKillerCardView, isKillerCardData
@@ -14,7 +11,7 @@ from "%scripts/user/usersInfoManager.nut" import getUserInfo
 from "%scripts/hud/hudState.nut" import isPlayerAlive
 from "%sqStdLibs/helpers/enums.nut" import enumsAddTypes
 from "guiMission" import GO_NONE, GO_FAIL, GO_WIN, GO_EARLY, GO_WAITING_FOR_RESULT, MISSION_CAPTURED_ZONE, MISSION_TEAM_LEAD_ZONE
-from "dagor.time" import get_time_msec
+from "dagor.workcycle" import resetTimeout
 from "mission" import get_game_mode, get_game_type, get_mplayer_by_id
 from "hudState" import getHudUnitType
 from "%globalScripts/gameTypeConsts.nut" import *
@@ -23,16 +20,15 @@ from "%globalScripts/gameModeNativeConsts.nut" import *
 from "hudMessages" import *
 from "%globalScripts/expEventConsts.nut" import *
 from "%scripts/hud/hudConsts.nut" import REWARD_PRIORITY, HUD_VIS_PART
-from "%appGlobals/hud/hudMessageStacks.nut" import killFeed, tankNotifications, shipNotifications, playerDamage
+from "%appGlobals/hud/hudMessageStacks.nut" import killFeed, tankNotifications, shipNotifications, playerDamage, missionResult,
+  zoneCaptures, raceStanding, raceTimeMessages, mainNotifications, deathReasons
+from "%appGlobals/hud/topCenterState.nut" import rewardMessage, killerCard, REWARD_SHOW_SEC
+from "%appGlobals/hud/capZonesSectorState.nut" import capturingCapZoneSector
+
 
 let { g_hud_vis_mode } = require("%scripts/hud/hudVisMode.nut")
 let { g_hud_reward_message } = require("%scripts/hud/hudRewardMessage.nut")
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
-
-
-let heightPID = dagui_propid_add_name_id("height")
-
-
 
 let g_hud_messages = {
   types = []
@@ -44,38 +40,15 @@ let misResultsMap = {
   [ GO_EARLY ] = "MISSION_IN_PROGRESS",
   [ GO_WAITING_FOR_RESULT ] = "FINALIZING",
 }
+const raceRowIds = ["leader", "beforePlayer", "player", "afterPlayer"]
 
 g_hud_messages.template <- {
-  nestId = ""
-  nest = null
-  messagesMax = 0
-  showSec = 0
-  stack = null 
+  stack = null
   messageEvent = ""
   hudEvents = null
 
-  scene = null
-  guiScene = null
-  timers = null
-
-  setScene = function(inScene, inTimers) {
-    this.scene = inScene
-    this.guiScene = this.scene.getScene()
-    this.timers = inTimers
-    this.nest = this.scene.findObject(this.nestId)
-  }
-  reinit  = @(inScene, inTimers) this.setScene(inScene, inTimers)
-  clearStack    = @() this.stack.clear()
-  onMessage     = function() {}
-  removeMessage = function(inMessage) {
-    foreach (idx, message in this.stack)
-      if (inMessage == message)
-        return this.stack.remove(idx)
-  }
-
-  findMessageById = function(id) {
-    return u.search(this.stack,  function(m) { return (m.messageData?.id ?? -1) == id })
-  }
+  clearStack = @() null
+  onMessage = function() {}
 
   subscribeHudEvents = function() {
     g_hud_event_manager.subscribe(this.messageEvent, this.onMessage, this)
@@ -83,156 +56,25 @@ g_hud_messages.template <- {
       foreach (name, func in this.hudEvents)
         g_hud_event_manager.subscribe(name, func, this)
   }
-
-  getCleanUpId = @(_total) 0
-
-  cleanUp = function() {
-    if (this.stack.len() < this.messagesMax)
-      return
-
-    let lastId = this.getCleanUpId(this.stack.len())
-    let obj = this.stack[lastId].obj
-    if (checkObj(obj)) {
-      if (obj.isVisible())
-        this.stack[lastId].obj.remove = "yes"
-      else
-        obj.getScene().destroyElement(obj)
-    }
-    if (this.stack[lastId].timer)
-      this.timers.removeTimer(this.stack[lastId].timer)
-    this.stack.remove(lastId)
-  }
 }
 
 enumsAddTypes(g_hud_messages, {
   MAIN_NOTIFICATIONS = {
-    nestId = "hud_message_center_main_notification"
-    messagesMax = 2
-    showSec = 8
     messageEvent = "HudMessage"
-
-    getCleanUpId = @(total) total - 1
 
     onMessage = function(messageData) {
       if (messageData.type != HUD_MSG_OBJECTIVE)
         return
-
-      let curMsg = this.findMessageById(messageData.id)
-      if (curMsg)
-        this.updateMessage(curMsg, messageData)
+      let { id, text = "", show = true, alwaysShow = false } = messageData
+      
+      let msgId = id == -1 ? "noId" : id
+      if (show)
+        mainNotifications.push(text, msgId, alwaysShow)
       else
-        this.createMessage(messageData)
+        mainNotifications.hide(msgId)
     }
 
-    getMsgObjId = function(messageData) {
-      return $"main_msg_{messageData.id}"
-    }
-
-    createMessage = function(messageData) {
-      if (!(messageData?.show ?? true))
-        return
-
-      this.cleanUp()
-      let mainMessage = {
-        obj         = null
-        messageData = messageData
-        timer       = null
-        needShowAfterReinit = false
-      }
-      this.stack.insert(0, mainMessage)
-
-      if (!checkObj(this.nest)) {
-        this.stack[0].needShowAfterReinit <- true
-        return
-      }
-
-      this.showNest(true)
-      let view = {
-        id = this.getMsgObjId(messageData)
-        text = messageData.text
-      }
-      let blk = handyman.renderCached("%gui/hud/messageStack/mainCenterMessage.tpl", view)
-      this.guiScene.prependWithBlk(this.nest, blk, this)
-      mainMessage.obj = this.nest.getChild(0)
-
-      if (this.nest.isVisible()) {
-        mainMessage.obj["height-end"] = mainMessage.obj.getSize()[1]
-        mainMessage.obj.setIntProp(heightPID, 0)
-        mainMessage.obj.slideDown = "yes"
-        this.guiScene.setUpdatesEnabled(true, true)
-      }
-
-      if (!(mainMessage.messageData?.alwaysShow ?? false))
-        this.setDestroyTimer(mainMessage)
-    }
-
-    updateMessage = function(message, messageData) {
-      if (!(messageData?.show ?? true)) {
-        this.animatedRemoveMessage(message)
-        return
-      }
-
-      let msgObj = message.obj
-      if (!checkObj(msgObj)) {
-        this.removeMessage(message)
-        this.createMessage(messageData)
-        return
-      }
-
-      message.messageData = messageData
-      message.needShowAfterReinit <- false
-      msgObj.findObject("text").setValue(messageData.text)
-      msgObj.state = "old"
-      if ((message.messageData?.alwaysShow ?? false)) {
-        if (message.timer)
-          message.timer.destroy()
-      }
-      else if (!message.timer)
-        this.setDestroyTimer(message)
-    }
-
-    showNest = function(show) {
-      if (checkObj(this.nest))
-        this.nest.show(show)
-    }
-
-    setDestroyTimer = function(message) {
-      message.timer = this.timers.addTimer(this.showSec,
-        (@() this.animatedRemoveMessage(message)).bindenv(this)).weakref()
-    }
-
-    animatedRemoveMessage = function(message) {
-      this.removeMessage(message)
-      this.onNotificationRemoved(message.obj)
-      if (checkObj(message.obj))
-        message.obj.remove = "yes"
-    }
-
-    onNotificationRemoved = function(_obj) {
-      if (this.stack.len() || !checkObj(this.nest))
-        return
-
-      this.timers.addTimer(0.5, function () {
-        if (this.stack.len() == 0)
-          this.showNest(false)
-      }.bindenv(this))
-    }
-
-    reinit = function (inScene, inTimers) {
-      this.setScene(inScene, inTimers)
-      if (!checkObj(this.nest))
-        return
-      foreach (message in this.stack) {
-        if (message.needShowAfterReinit)
-          this.updateMessage(message, message.messageData)
-      }
-    }
-    clearStack = function () {
-      this.stack.clear()
-      if (!checkObj(this.nest))
-        return
-      this.nest.deleteChildren()
-    }
+    clearStack = @() mainNotifications.clear()
   }
 
   TANK_HUD_NOTIFICATION = {
@@ -300,91 +142,53 @@ enumsAddTypes(g_hud_messages, {
   }
 
   ZONE_CAPTURE = {
-    nestId = "hud_message_zone_capture_notification"
-    showSec = 3
-    messagesMax = 2
     messageEvent = "zoneCapturingEvent"
 
-    getCleanUpId = @(total) total - 1
-
     onMessage = function (eventData) {
+      let { zoneName = "", captureProgress = 0, presenceCount = null } = eventData
+      let isHeroZoneEvent = !("isMyTeam" in eventData) || eventData?.isHeroInZone
+      if (isHeroZoneEvent) {
+        let prev = capturingCapZoneSector.get()
+        let isCompletion = eventData.eventId == MISSION_CAPTURED_ZONE
+          || eventData.eventId == MISSION_TEAM_LEAD_ZONE
+        let isSectorSource = presenceCount != null
+        let isStrongpointMarker = !isSectorSource
+          && prev != null
+          && prev?.numCapturersTeamA == null
+          && prev?.numCapturersTeamB == null
+        capturingCapZoneSector.set({
+          zoneName
+          captureProgress
+          numCapturersTeamA = presenceCount?[1]
+          numCapturersTeamB = presenceCount?[2]
+          captureCompletedSeq = isCompletion && (isSectorSource || isStrongpointMarker)
+            ? (prev?.captureCompletedSeq ?? 0) + 1
+            : (prev?.captureCompletedSeq ?? 0)
+        })
+      }
+
       if (eventData.isHeroAction
         && eventData.eventId != MISSION_CAPTURED_ZONE
         && eventData.eventId != MISSION_TEAM_LEAD_ZONE)
         return
 
-      this.cleanUp()
-      this.addNotification(eventData)
-    }
-
-    addNotification = function (eventData) {
-      if (!checkObj(g_hud_messages.ZONE_CAPTURE.nest))
-        return
       if (!g_hud_vis_mode.getCurMode().isPartVisible(HUD_VIS_PART.CAPTURE_ZONE_INFO))
         return
 
-      let message = this.createMessage(eventData)
-      let view = {
-        text = eventData.text
-        team = eventData.isMyTeam ? "ally" : "enemy"
-      }
-
-      this.createSceneObjectForMessage(view, message)
-
-      this.setAnimationStartValues(message)
-      this.setTimer(message)
-    }
-
-    createMessage = function (eventData) {
-      let message = {
-        obj         = null
-        messageData = eventData
-        timer       = null
-      }
-      this.stack.insert(0, message)
-      return this.stack[0]
-    }
-
-    setTimer = function (message) {
-      if (message.timer)
-        this.timers.setTimerTime(message.timer, this.showSec)
-      else
-        message.timer = this.timers.addTimer(this.showSec,
-          function () {
-            if (checkObj(message.obj))
-              message.obj.remove = "yes"
-            this.removeMessage(message)
-          }.bindenv(this)).weakref()
-    }
-
-    function createSceneObjectForMessage(view, message) {
-      let blk = handyman.renderCached("%gui/hud/messageStack/zoneCaptureNotification.tpl", view)
-      this.guiScene.prependWithBlk(this.nest, blk, this)
-      message.obj = this.nest.getChild(0)
-    }
-
-    function setAnimationStartValues(message) {
-      if (!this.nest.isVisible() || !checkObj(message.obj))
+      if ("isMyTeam" not in eventData || "text" not in eventData)
         return
 
-      message.obj["height-end"] = message.obj.getSize()[1]
-      message.obj.setIntProp(heightPID, 0)
-      message.obj.slideDown = "yes"
-      this.guiScene.setUpdatesEnabled(true, true)
+      let teamColor = get_main_gui_scene().getConstantValue(eventData.isMyTeam ? "hudColorBlue" : "hudColorRed")
+      zoneCaptures.push(colorize(teamColor, eventData.text))
     }
 
-    function clearStack() {
-      this.stack.clear()
-      if (!this.nest?.isValid())
-        return
-      this.nest.deleteChildren()
+    clearStack = function() {
+      zoneCaptures.clear()
+      capturingCapZoneSector.set({})
     }
   }
 
   REWARDS = {
-    nestId = "hud_messages_reward_messages"
-    messagesMax = 5
-    showSec = 2
     messageEvent = "InBattleReward"
     hudEvents = {
       ReinitHud        = @(_ed) this.clearRewardMessage()
@@ -392,20 +196,10 @@ enumsAddTypes(g_hud_messages, {
 
     rewardWp = 0.0
     rewardXp = 0.0
-    rewardClearTimer = null
     curRewardPriority = REWARD_PRIORITY.noPriority
-
-    _animTimerPid = dagui_propid_add_name_id("_transp-timer")
-
-    reinit = function (inScene, inTimers) {
-      this.setScene(inScene, inTimers)
-      this.timers.removeTimer(this.rewardClearTimer)
-      this.clearRewardMessage()
-    }
+    lastRewardId = 0
 
     onMessage = function (messageData) {
-      if (!checkObj(g_hud_messages.REWARDS.nest))
-        return
       if (!get_gui_option_in_mode(USEROPT_HUD_VISIBLE_REWARDS_MSG, OPTIONS_MODE_GAMEPLAY, true))
         return
       if (messageData?.messageCode == EXP_EVENT_MISSILE_EVADE
@@ -413,208 +207,95 @@ enumsAddTypes(g_hud_messages, {
         return
       if (messageData?.messageCode == EXP_EVENT_HIT && [HUD_UNIT_TYPE.SHIP, HUD_UNIT_TYPE.SHIP_EX].contains(getHudUnitType()))
         return
-      let isSeries = this.curRewardPriority != REWARD_PRIORITY.noPriority
+      let prev = rewardMessage.get()
       this.rewardWp += messageData.warpoints
       this.rewardXp += messageData.experience
 
-      let newPriority = g_hud_reward_message.getMessageByCode(messageData.messageCode).priority
-      if (newPriority >= this.curRewardPriority) {
-        this.curRewardPriority = newPriority
-        this.showNewRewardMessage(messageData)
+      let rewardType = g_hud_reward_message.getMessageByCode(messageData.messageCode)
+      local text = prev?.text
+      local viewClass = prev?.viewClass
+      if (rewardType.priority >= this.curRewardPriority) {
+        this.curRewardPriority = rewardType.priority
+        let { warpoints, counter, expClass = null, messageModifier = null } = messageData
+        text = rewardType.getText(warpoints, counter, expClass, messageModifier)
+        viewClass = rewardType.getViewClass(warpoints)
       }
-
-      this.updateRewardValue(isSeries)
-
-      if (this.rewardClearTimer)
-        this.timers.setTimerTime(this.rewardClearTimer, this.showSec)
-      else
-        this.rewardClearTimer = this.timers.addTimer(this.showSec, this.clearRewardMessage.bindenv(this)).weakref()
-    }
-
-    showNewRewardMessage = function (newRewardMessage) {
-      let messageObj = showObjById("reward_message", true, this.nest)
-      let textObj = messageObj.findObject("reward_message_text")
-      let rewardType = g_hud_reward_message.getMessageByCode(newRewardMessage.messageCode)
-
-      textObj.setValue(rewardType.getText(newRewardMessage.warpoints, newRewardMessage.counter, newRewardMessage?.expClass, newRewardMessage?.messageModifier))
-      textObj.view_class = rewardType.getViewClass(newRewardMessage.warpoints)
-
-      messageObj.setFloatProp(this._animTimerPid, 0.0)
+      let total = Cost(this.roundRewardValue(this.rewardWp), 0, this.roundRewardValue(this.rewardXp))
+      this.lastRewardId++
+      rewardMessage.set({ id = this.lastRewardId, text, viewClass, total = total.getUncoloredText(), isSeries = prev != null })
+      resetTimeout(REWARD_SHOW_SEC, this.clearRewardMessage.bindenv(this), "hudRewardMessageClear")
     }
 
     roundRewardValue = @(val) val > 10 ? (val.tointeger() / 10 * 10) : val.tointeger()
 
-    updateRewardValue = function (isSeries) {
-      let reward = Cost(this.roundRewardValue(this.rewardWp), 0, this.roundRewardValue(this.rewardXp))
-      this.nest.findObject("reward_message").setFloatProp(this._animTimerPid, 0.0)
-      this.nest.findObject("reward_total").setValue(reward.getUncoloredText())
-
-      if (isSeries)
-        this.nest.findObject("reward_value_container")._blink = "yes"
-    }
-
     clearRewardMessage = function () {
-      if (checkObj(this.nest)) {
-        showObjById("reward_message", false, this.nest)
-        this.nest.findObject("reward_message_text").setValue("")
-        this.nest.findObject("reward_message_text").view_class = ""
-        this.nest.findObject("reward_total").setValue("")
-        this.nest.findObject("reward_value_container")._blink = "no"
-      }
+      rewardMessage.set(null)
       this.curRewardPriority = REWARD_PRIORITY.noPriority
       this.rewardWp = 0.0
       this.rewardXp = 0.0
-      this.timers.removeTimer(this.rewardClearTimer)
-      this.rewardClearTimer = null
     }
   }
 
   RACE_SEGMENT_UPDATE = {
-    nestId = "hud_messages_race_messages"
-    eventName = "RaceSegmentUpdate"
     messageEvent = "RaceSegmentUpdate"
+    clearStack = @() raceStanding.set(null)
 
     onMessage = function (eventData) {
-      if (!checkObj(this.nest) || !(get_game_type() & GT_RACE))
-        return
+      if ((get_game_type() & GT_RACE) && g_hud_vis_mode.getCurMode().isPartVisible(HUD_VIS_PART.RACE_INFO))
+        raceStanding.set(this.getStanding(eventData))
+    }
 
-      if (!g_hud_vis_mode.getCurMode().isPartVisible(HUD_VIS_PART.RACE_INFO))
-        return
-
-      let statusObj = this.nest.findObject("race_status")
-      if (checkObj(statusObj)) {
-        let text = [loc("HUD_RACE_FINISH")]
-        if (!eventData.isRaceFinishedByPlayer) {
-          text.clear()
-          text.append(loc("HUD_RACE_CHECKPOINT"), " ",
-            eventData.passedCheckpointsInLap, loc("ui/slash"),
-            eventData.checkpointsPerLap, "  ",
-            loc("HUD_RACE_LAP"), " ",
-            eventData.currentLap, loc("ui/slash"), eventData.totalLaps
-          )
-        }
-        statusObj.setValue("".join(text))
-      }
-
-      let playerTime = ((eventData?.player ?? {})?.time ?? 0.0)
-
-      foreach (blockName in ["beforePlayer", "leader", "afterPlayer", "player"]) {
-        let textBlockObj = this.nest.findObject(blockName)
-        if (!checkObj(textBlockObj))
+    getStanding = function (eventData) {
+      let status = eventData.isRaceFinishedByPlayer ? loc("HUD_RACE_FINISH")
+        : "".concat(loc("HUD_RACE_CHECKPOINT"), " ",
+            eventData.passedCheckpointsInLap, loc("ui/slash"), eventData.checkpointsPerLap, "  ",
+            loc("HUD_RACE_LAP"), " ", eventData.currentLap, loc("ui/slash"), eventData.totalLaps)
+      let playerTime = eventData.player.time
+      let rows = []
+      foreach (id in raceRowIds) {
+        let data = eventData?[id]
+        if (data == null)
           continue
-
-        let data = eventData?[blockName]
-        let showBlock = data != null
-        textBlockObj.show(showBlock)
-        if (showBlock) {
-          foreach (param, value in data) {
-            if (param == "isPlayer")
-              textBlockObj.isPlayer = value ? "yes" : "no"
-            else {
-              let textObj = textBlockObj.findObject(param)
-              if (!checkObj(textObj))
-                continue
-
-              local text = value
-              if (param == "time") {
-                local prefix = ""
-                let isPlayerBlock = blockName != "player"
-                local adjustedTime = value
-                if (isPlayerBlock) {
-                  adjustedTime -= playerTime
-                  if (adjustedTime > 0)
-                    prefix = loc("keysPlus")
-                }
-                text = "".concat(prefix, time.preciseSecondsToString(adjustedTime, isPlayerBlock))
-              }
-              else if (param == "place")
-                text = value > 0 ? value.tostring() : ""
-              else if (param == "name")
-                text = getPlayerName(text)
-
-              textObj.setValue(text)
-            }
-          }
-        }
+        let isPlayerRow = id == "player"
+        let { place, name } = data
+        let shownTime = isPlayerRow ? data.time : data.time - playerTime
+        rows.append({
+          id
+          time = "".concat(!isPlayerRow && shownTime > 0 ? loc("keysPlus") : "",
+            time.preciseSecondsToString(shownTime, !isPlayerRow))
+          place = place > 0 ? place.tostring() : ""
+          name = getPlayerName(name)
+        })
       }
+      return { status, rows }
     }
   }
 
   RACE_TIME_UPDATE = {
-    nestId = "hud_messages_race_bonus_time"
     messageEvent = "RaceTimeUpdate"
-    showSec = 6
-    messagesMax = 1
+    clearStack = @() raceTimeMessages.clear()
 
     onMessage = function (messageData) {
-      if (!checkObj(this.nest) || !(get_game_type() & GT_RACE))
+      if (!(get_game_type() & GT_RACE) || !g_hud_vis_mode.getCurMode().isPartVisible(HUD_VIS_PART.RACE_INFO))
         return
-
-      if (!g_hud_vis_mode.getCurMode().isPartVisible(HUD_VIS_PART.RACE_INFO))
-        return
-
-      this.addMessage(messageData)
-    }
-
-    updatePlayerPlaceAnimation = function(nestObj, animationValue) {
-      if (!checkObj(nestObj))
-        return
-
-      foreach (objName in ["time"])
-        nestObj.findObject(objName)["wink"] = animationValue
-    }
-
-    addMessage = function (messageData) {
-      this.cleanUp()
-      let message = {
-        timer = null
-        messageData = messageData
-        obj = null
-      }
-      this.stack.append(message)
-      let deltaTime = messageData.deltaTime
-      let view = {
-        text = loc(deltaTime > 0 ? "hints/penalty_time" : "hints/bonus_time", { timeSec = deltaTime })
-      }
-      let blk = handyman.renderCached("%gui/hud/messageStack/playerDamageMessage.tpl", view)
-      this.guiScene.appendWithBlk(this.nest, blk, blk.len(), this)
-      message.obj = this.nest.getChild(this.nest.childrenCount() - 1)
-
-      if (this.nest.isVisible()) {
-        message.obj["height-end"] = message.obj.getSize()[1]
-        message.obj.setIntProp(heightPID, 0)
-        message.obj.slideDown = "yes"
-        this.guiScene.setUpdatesEnabled(true, true)
-      }
-
-      let racePlaceNest = this.scene.findObject("hud_messages_race_messages")
-      local playerPlaceObj = null
-      if (checkObj(racePlaceNest))
-        playerPlaceObj = racePlaceNest.findObject("player")
-      this.updatePlayerPlaceAnimation(playerPlaceObj, "fast")
-
-      message.timer = this.timers.addTimer(this.showSec, function () {
-        if (checkObj(message.obj))
-          message.obj.remove = "yes"
-        this.updatePlayerPlaceAnimation(playerPlaceObj, "no")
-        this.removeMessage(message)
-      }.bindenv(this)).weakref()
+      let { deltaTime } = messageData
+      raceTimeMessages.push(loc(deltaTime > 0 ? "hints/penalty_time" : "hints/bonus_time", { timeSec = deltaTime }))
     }
   }
 
   MISSION_RESULT = {
-    nestId = "hud_message_center_mission_result"
     messageEvent = "MissionResult"
     hudEvents = {
-      MissionContinue = @(_ed) this.destroy()
+      MissionContinue = @(_ed) missionResult.set(null)
     }
 
-    clearStack = function () { this.stack = {} }
+    clearStack = function () {
+      this.stack = {}
+      missionResult.set(null)
+    }
 
     onMessage = function (eventData) {
-      if (!checkObj(this.nest)
-          || get_game_mode() == GM_TEST_FLIGHT
-          || isMissionExtr())
+      if (get_game_mode() == GM_TEST_FLIGHT || isMissionExtr())
         return
 
       let oldResultIdx = (this.stack?.resultIdx ?? GO_NONE)
@@ -639,157 +320,53 @@ enumsAddTypes(g_hud_messages, {
       if (place >= 0 && total >= 0)
         text = "".concat(text, "\n", loc("HUD_RACE_PLACE", { place, total }))
 
-      this.stack = {
-        text
-        resultIdx
-        useMoveOut = resultIdx == GO_WIN || resultIdx == GO_FAIL
-      }
-
-      let blk = handyman.renderCached("%gui/hud/messageStack/missionResultMessage.tpl", this.stack)
-      this.guiScene.replaceContentFromText(this.nest, blk, blk.len(), this)
-
-      let objTarget = this.nest.findObject("mission_result_box")
-      if (!checkObj(objTarget))
-        return
-      objTarget.show(true)
-
-      if (this.stack.useMoveOut && this.nest.isVisible()) { 
-        let objStart = this.scene.findObject("mission_result_box_start")
-        create_ObjMoveToOBj(this.scene, objStart, objTarget, { time = 0.5, bhvFunc = "elasticSmall" })
-      }
+      this.stack = { resultIdx }
+      missionResult.set({ text, isMoveIn = resultIdx == GO_WIN || resultIdx == GO_FAIL })
     }
 
     getMissionResultLocId = function (resultNum, _checkResending, noLives) {
       if (noLives)
         return "MF_NoAttempts"
 
-      return misResultsMap?[resultNum] ?? (this.stack?.result ?? "")
-    }
-
-    destroy = function() {
-      if (!checkObj(this.nest))
-        return
-      let msgObj = this.nest.findObject("mission_result_box")
-      if (!checkObj(msgObj))
-        return
-
-      msgObj["_transp-timer"] = "1"
-      msgObj["color-factor"] = "255"
-      msgObj["move_out"] = "yes"
-      msgObj["anim_transparency"] = "yes"
+      return misResultsMap?[resultNum] ?? ""
     }
   }
 
   HUD_DEATH_REASON_MESSAGE = {
-    nestId = "hud_messages_death_reason_notification"
-    showSec = 5
-    messagesMax = 2
     messageEvent = "HudMessage"
     hudEvents = {
-      HudMessageHide = @(_ed) this.destroy()
+      HudMessageHide = @(_ed) deathReasons.clear()
     }
 
     onMessage = function (messageData) {
       if (messageData.type != HUD_MSG_UNDER_RADAR && messageData.type != HUD_MSG_DEATH_REASON)
         return
-      if (!checkObj(this.nest))
-        return
-
-      let oldMessage = this.findMessageById(messageData.id)
-      if (oldMessage)
-        this.refreshMessage(messageData, oldMessage)
-      else
-        this.addMessage(messageData)
-    }
-
-    hasKillerInfo = @(messageData) messageData.id == -1  
-
-    addMessage = function (messageData, timestamp = null, needAnimations = true) {
-      this.cleanUp()
       if (this.hasKillerInfo(messageData)) {
         let killerInfo = g_hud_messages.KILLER_INFO
         if (killerInfo.killerCardView) {
           killerInfo.showKillerCard()
           return
         }
-        if (checkObj(killerInfo.nest) && killerInfo.nest.isVisible())
+        if (killerCard.get() != null)
           return
       }
-      let message = {
-        timer = null
-        timestamp = timestamp || get_time_msec()
-        messageData = messageData
-        obj = null
-      }
-      this.stack.append(message)
-      let view = {
-        text = messageData.text
-      }
-      let blk = handyman.renderCached("%gui/hud/messageStack/deathReasonMessage.tpl", view)
-      this.guiScene.appendWithBlk(this.nest, blk, blk.len(), this)
-      message.obj = this.nest.getChild(this.nest.childrenCount() - 1)
-
-      if (this.nest.isVisible() && needAnimations) {
-        message.obj["height-end"] = message.obj.getSize()[1]
-        message.obj.setIntProp(heightPID, 0)
-        message.obj.slideDown = "yes"
-        this.guiScene.setUpdatesEnabled(true, true)
-      }
-
-      let timeToShow = timestamp
-       ? this.showSec - (get_time_msec() - timestamp) / 1000.0
-       : this.showSec
-
-      message.timer = this.timers.addTimer(timeToShow, function () {
-        if (checkObj(message.obj))
-          message.obj.remove = "yes"
-        this.removeMessage(message)
-      }.bindenv(this)).weakref()
+      deathReasons.push(messageData.text, this.hasKillerInfo(messageData) ? "killerInfo" : messageData.id)
     }
 
-    refreshMessage = function (messageData, message) {
-      let shouldUpdateText = message.messageData.text != messageData.text
-      message.messageData = messageData
-      if (message.timer)
-        this.timers.setTimerTime(message.timer, this.showSec)
-      if (shouldUpdateText && checkObj(message.obj))
-        message.obj.findObject("text").setValue(messageData.text)
-    }
-
-    clearStack = function () {}
-
-    destroy = function () {
-      this.stack.clear()
-      if (!checkObj(this.nest))
-        return
-      this.nest.deleteChildren()
-    }
-
-    reinit = function (inScene, inTimers) {
-      this.setScene(inScene, inTimers)
-      if (!checkObj(this.nest))
-        return
-      this.nest.deleteChildren()
-
-      let timeDelete = get_time_msec() - this.showSec * 1000
-      let oldStack = this.stack
-      this.stack = []
-
-      foreach (message in oldStack)
-        if (message.timestamp > timeDelete)
-          this.addMessage(message.messageData, message.timestamp, false)
-    }
+    hasKillerInfo = @(messageData) messageData.id == -1  
   }
 
   KILLER_INFO = {
-    nestId = "hud_message_killer_card"
     messageEvent = "HudMessage"
     killerCardView = null
 
     hudEvents = {
-      HudMessageHide = @(_ed) this.hideCard()
+      
+      HudMessageHide = @(_ed) killerCard.set(null)
       LocalPlayerAlive  = @(_ed) this.destroy()
     }
+
+    clearStack = @() killerCard.set(null)
 
     function onMessage(messageData) {
       if (messageData.type != HUD_MSG_MULTIPLAYER_DMG)
@@ -804,37 +381,15 @@ enumsAddTypes(g_hud_messages, {
     }
 
     function showKillerCard() {
-      if (!this.nest?.isValid())
-        return
-      let markup = handyman.renderCached("%gui/hud/killerInfoCard.tpl", this.killerCardView)
-      this.guiScene.replaceContentFromText(this.nest, markup, markup.len(), this)
-      this.nest.show(true)
-      this.guiScene.applyPendingChanges(false)
-      let cardObj = this.nest.findObject("killer_card")
-      let unitInfo = cardObj.findObject("unit_info")
-      cardObj.width = cardObj.getSize()[0]
-      unitInfo.width = unitInfo.getSize()[0]
+      killerCard.set(this.killerCardView)
       this.killerCardView = null
-    }
-
-    
-    
-    
-    function hideCard() {
-      if (this.nest?.isValid()) {
-        this.nest.deleteChildren()
-        this.nest.show(false)
-      }
     }
 
     function destroy() {
       this.killerCardView = null
-      this.hideCard()
+      killerCard.set(null)
     }
   }
-},
-function() {
-  this.stack = []
 })
 
 return {

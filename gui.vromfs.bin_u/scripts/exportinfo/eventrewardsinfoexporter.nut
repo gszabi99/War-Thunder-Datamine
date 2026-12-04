@@ -36,9 +36,9 @@ function isSuitable(unlock) {
 
   let mode = unlock?.mode
   if(mode != null) {
-    if((mode % "condition").findindex(@(v) v?.type == "battlepassSeason") != null)
+    if(mode.getAllByName("condition").findindex(@(v) v?.type == "battlepassSeason") != null)
       return false
-    if((mode % "hostCondition").findindex(@(v) v?.type == "battlepassSeason") != null)
+    if(mode.getAllByName("hostCondition").findindex(@(v) v?.type == "battlepassSeason") != null)
       return false
   }
   return true

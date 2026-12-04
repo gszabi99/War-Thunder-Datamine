@@ -154,6 +154,11 @@ def mining_wall_planting_on_update(info : UpdateStageInfoAct;
   if distance_sq(human__aimTm[3], human_mining_wall__reqPlantingPos) >= square(human_mining_wall__plantingMaxDist + human_mining_wall__bufferDistance)
     return
 
+  let wallMined = find_query() <| $ [es(REQUIRE=wallBomb)] (wall_bomb__wallEid : EntityId)
+    return wall_bomb__wallEid == human_mining_wall__wallEid
+  if wallMined
+    return
+
   var itemContainer = getRW_ecs_EidList(eid, "itemContainer")
   query(human_mining_wall__bombEid) <| $ [es] (wall_bomb__placeableTemplate : string; wall_bomb__explosionDelay : float)
     let bombIdx = find_index(*itemContainer, human_mining_wall__bombEid)
@@ -171,6 +176,12 @@ def mining_wall_planting_on_update(info : UpdateStageInfoAct;
       set(init, "wall_bomb_planted__ownerEid", eid)
       set(init, "wall_bomb_planted__explosionAtTime", get_sync_time() + wall_bomb__explosionDelay)
       set(init, "wall_bomb__wallEid", human_mining_wall__wallEid)
+
+    query() <| $ [es] (human_mining_wall__wallEid aka planter_human_mining_wall__wallEid : EntityId;
+                       var human_mining_wall__plantingStartTime aka planter_human_mining_wall__plantingStartTime : float&;
+                       var human_mining_wall__plantingEndTime aka planter_human_mining_wall__plantingEndTime : float&)
+      if planter_human_mining_wall__wallEid == human_mining_wall__wallEid
+        stop_mining_wall_planting(planter_human_mining_wall__plantingStartTime, planter_human_mining_wall__plantingEndTime)
 
 [es(tag=server, on_appear)]
 def mining_wall_bomb_planted_ai_reaction(evt : Event;
@@ -196,27 +207,39 @@ def mining_wall_update_plant_animation(evt : Event;
       set(init, "game_effect__attachedTo", eid)
 
 
+[es(tag=server, on_appear)]
+def wall_bomb_planted_set_wall_impulse(evt : Event;
+                                       transform aka bomb_transform : float3x4;
+                                       wall_bomb__explosionImpulseMult : float;
+                                       wall_bomb__wallEid : EntityId)
+  query(wall_bomb__wallEid) <| $ [es] (transform aka wall_transform : float3x4;
+                                       var ri_extra__impulseOnDestruction : float3&;
+                                       var ri_extra__impulsePosOnDestruction : float3&)
+    var impulse = wall_transform[3] - bomb_transform[3]
+    impulse.y = 0.f
+    ri_extra__impulseOnDestruction = wall_bomb__explosionImpulseMult * normalize(impulse)
+    ri_extra__impulsePosOnDestruction = bomb_transform[3]
+
+
 [es(tag=server, no_order)]
 def wall_bomb_update_explosion_timer(info : UpdateStageInfoAct;
                                      eid : EntityId;
-                                     transform aka wall_transform : float3x4;
+                                     transform : float3x4;
                                      wall_bomb__shellActivator : string;
-                                     wall_bomb__explosionImpulseMult : float;
                                      wall_bomb__wallEid : EntityId;
                                      wall_bomb_planted__ownerEid : EntityId;
                                      wall_bomb_planted__explosionAtTime : float)
   if info.curTime >= wall_bomb_planted__explosionAtTime
-    query(wall_bomb__wallEid) <| $ [es] (transform aka bomb_transform : float3x4;
-                                         ri_extra : RiExtraComponent;
+    query(wall_bomb__wallEid) <| $ [es] (ri_extra : RiExtraComponent;
+                                         ri_extra__impulseOnDestruction : float3;
+                                         ri_extra__impulsePosOnDestruction : float3;
                                          var destr_ri__nextTemplate : das_string&)
       let templ = getTemplateByName(string(destr_ri__nextTemplate))
       if templ != null
         let nextTemplate = getTemplateComponent(*templ, "destr_ri__nextTemplate") ?? ""
         if nextTemplate != ""
           destr_ri__nextTemplate := nextTemplate
-      var impulse = bomb_transform[3] - wall_transform[3]
-      impulse.y = 0.f
-      damage_ri_on_server(ri_extra.handle, FLT_MAX, wall_transform[3], wall_bomb__explosionImpulseMult * normalize(impulse), get_sync_time(), eid)
+      damage_ri_on_server(ri_extra.handle, FLT_MAX, ri_extra__impulsePosOnDestruction, ri_extra__impulseOnDestruction, get_sync_time(), eid)
 
     destroyEntity(eid)
     createEntity(wall_bomb__shellActivator) <| $(init)

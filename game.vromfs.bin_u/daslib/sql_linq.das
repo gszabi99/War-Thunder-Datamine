@@ -111,6 +111,7 @@ def to_sql_literal(value : auto(TT)) : string {
     static_if (typeinfo is_enum(value)) {
         return "{int(value)}"
     } static_elif (typeinfo is_bitfield(value)) {
+        
         return "{uint64(value)}"
     } else {
         concept_assert(false, "to_sql_literal: unsupported type for `_create_view` body inlining. Define `def to_sql_literal(v : YourType) : string` in YourType's module.")
@@ -126,8 +127,6 @@ let private INT_MAX_PHASE : int = int(0x7fffffff)
 
 
 
-let private PHASE_SOURCE     : int = 0
-let private PHASE_JOIN       : int = 1
 let private PHASE_WHERE      : int = 2
 let private PHASE_GROUP_BY   : int = 3
 let private PHASE_DISTINCT   : int = 3
@@ -137,7 +136,6 @@ let private PHASE_SELECT     : int = 5
 let private PHASE_ORDER_BY   : int = 5
 let private PHASE_SKIP       : int = 7
 let private PHASE_TAKE       : int = 8
-let private PHASE_TERMINAL   : int = 9
 
 enum private Materializer {
     Array
@@ -247,8 +245,8 @@ struct private SqlQuery {
     hadError    : bool
     lastError   : string
     inlineConstants : bool
-    innerSql       : string
-    innerBindExprs : array<ExpressionPtr>
+    fromSubquerySql       : string
+    fromSubqueryBinds : array<ExpressionPtr>
     minPhaseSeen   : int = INT_MAX_PHASE
     fromRowType    : TypeDeclPtr
 }
@@ -286,7 +284,7 @@ def private push_inline_lit(var out : array<SqlFrag>; e : ExpressionPtr) {
     out |> push(SqlFrag(inline_lit = clone_expression(e)))
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-in-band-markers")]
 def private fold_to_builder(var frags : array<SqlFrag>; providerIdx : int; at : LineInfo;
                             var sqlExpr : ExpressionPtr&;
                             var bindExprs : array<ExpressionPtr>) {
@@ -340,7 +338,7 @@ def private sql_to_frags(sql : string; var orderedBinds : array<ExpressionPtr>; 
     sql_to_frags_ex(sql, orderedBinds, noInlineIds, out)
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-in-band-markers")]
 def private sql_to_frags_ex(sql : string;
                             var orderedBinds : array<ExpressionPtr>;
                             var orderedInlineIds : array<ExpressionPtr>;
@@ -391,7 +389,7 @@ def private source_alias_for_idx(q : SqlQuery; idx : int) : string {
     return q.joins[idx - 1].alias
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-multi-q-lowering")]
 def private source_rootType_for_idx(var q : SqlQuery&; idx : int) : TypeDeclPtr {
     if (idx == 0) {
         if (q.rootType == null && q.fromRowType != null) return q.fromRowType
@@ -412,6 +410,7 @@ def private source_rootType_for_alias(var q : SqlQuery&; alias : string) : TypeD
     return q.rootType
 }
 
+
 [macro_function]
 def private column_sql_for_alias(alias : string; rootT : TypeDeclPtr; field : string) : string {
     if (is_fts_rank_field(rootT, field)) return "rank"
@@ -423,7 +422,7 @@ def private column_sql_for_alias(alias : string; rootT : TypeDeclPtr; field : st
 [macro_function]
 def private is_fts_rank_field(rootT : TypeDeclPtr; fieldName : string) : bool {
     if (rootT == null || rootT.structType == null) return false
-    var st = rootT.structType
+    let st = rootT.structType
     for (field in st.fields) {
         if (field.name == fieldName) {
             for (annDecl in field.annotation) {
@@ -458,7 +457,7 @@ def private lookup_arg_source(q : SqlQuery; argName : string) : int {
     return -1
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-join-projection-snapshot")]
 def private find_projection_alias(q : SqlQuery; name : string) : int {
     let n = length(q.joinProjRecordNames)
     for (i in range(n)) {
@@ -478,7 +477,7 @@ def private projection_alias_list(q : SqlQuery) : string {
     }
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-join-projection-snapshot")]
 def private render_projection_alias_sql(var q : SqlQuery&; aliasIdx : int) : string {
     if (!empty(q.joinSelectColSqlFragments[aliasIdx])) return q.joinSelectColSqlFragments[aliasIdx]
     let alias = q.joinSelectColAliases[aliasIdx]
@@ -488,7 +487,7 @@ def private render_projection_alias_sql(var q : SqlQuery&; aliasIdx : int) : str
 }
 
 [macro_function]
-def private call_resolved_name(var call : ExprCall?) : string {
+def private call_resolved_name(call : ExprCall?) : string {
     if (call == null || call.func == null) return ""
     if (call.func.fromGeneric != null) return string(call.func.fromGeneric.name)
     return string(call.func.name)
@@ -577,7 +576,7 @@ def private is_nullable_column_ref(var node : ExpressionPtr; var q : SqlQuery&) 
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-distinct-by-wrap")]
 def private build_distinct_by_inner_subquery(q : SqlQuery; pkField : string; useMax : bool) : string {
     let sqlK = field_to_column_name(q.rootType, q.distinctByCol)
     let pkCol = field_to_column_name(q.rootType, pkField)
@@ -615,7 +614,7 @@ def private finalize_distinct_by_count_wrap(var q : SqlQuery&; isLong : bool; pr
         q.hadError = true
         return
     }
-    q.innerSql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
+    q.fromSubquerySql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
     q.fromRowType = q.rootType
     q.whereSql = predSql
     q.aggregateExpr = "COUNT(*)"
@@ -635,7 +634,7 @@ def private finalize_distinct_by_aggregate_wrap(var q : SqlQuery&; sqlOp : strin
         q.hadError = true
         return
     }
-    q.innerSql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
+    q.fromSubquerySql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
     q.fromRowType = q.rootType
     q.aggregateExpr = "{sqlOp}(\"{sqlCol}\")"
     q.aggregateType = aggregateType
@@ -651,7 +650,7 @@ def private finalize_distinct_by_passthrough_wrap(var q : SqlQuery&; prog : Prog
         q.hadError = true
         return
     }
-    q.innerSql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
+    q.fromSubquerySql = build_distinct_by_inner_subquery(q, pkField, q.distinctByLast)
     q.fromRowType = q.rootType
 }
 
@@ -663,7 +662,7 @@ def private check_distinct_by_passthrough_gating(var q : SqlQuery&; prog : Progr
         q.hadError = true
         return false
     }
-    if (!empty(q.innerSql) || !empty(q.innerBindExprs)) {
+    if (!empty(q.fromSubquerySql) || !empty(q.fromSubqueryBinds)) {
         macro_error(prog, at, "_sql: chain operators that phase-divert before `_distinct_by(K)` (e.g. `take(N) |> _distinct_by(K)` or `skip(N) |> _distinct_by(K)`) are not yet supported - restructure so `_distinct_by` sits directly above the source (e.g. `_distinct_by(K) |> take(N)` for cap-after-distinct semantics)")
         q.hadError = true
         return false
@@ -671,7 +670,7 @@ def private check_distinct_by_passthrough_gating(var q : SqlQuery&; prog : Progr
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-distinct-by-wrap")]
 def private maybe_finalize_distinct_by_passthrough(var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {
     if (empty(q.distinctByCol) || q.proj == ProjectionShape.Aggregate) return true
     if (!check_distinct_by_passthrough_gating(q, prog, at)) return false
@@ -679,7 +678,7 @@ def private maybe_finalize_distinct_by_passthrough(var q : SqlQuery&; prog : Pro
     return !q.hadError
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-distinct-by-wrap")]
 def private peel_column_aggregate(var node : ExpressionPtr; var q : SqlQuery&;
                                   linqName : string; sqlOp : string; promote_to_double : bool;
                                   prog : ProgramPtr; at : LineInfo) : bool {
@@ -747,7 +746,7 @@ def private try_peel_distinct_by_field(var node : ExpressionPtr; var distinctSou
         q.hadError = true
         return ""
     }
-    var blk = (lam as ExprMakeBlock)._block as ExprBlock
+    let blk = (lam as ExprMakeBlock)._block as ExprBlock
     if (blk == null || blk.arguments |> length != 1) {
         macro_error(prog, at, "_sql: _distinct_by key lambda must take exactly one argument")
         q.hadError = true
@@ -778,7 +777,7 @@ def private try_peel_distinct_by_field(var node : ExpressionPtr; var distinctSou
     return fieldName
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-distinct-by-wrap")]
 def private peel_count_terminal(var node : ExpressionPtr; var q : SqlQuery&;
                                 linqName : string; isLong : bool;
                                 prog : ProgramPtr; at : LineInfo) : bool {
@@ -860,7 +859,7 @@ def private extract_key_selector_field(var keyLambda : ExpressionPtr; expectedAr
     return fieldName
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-multi-q-lowering")]
 def private snapshot_q_to_subquery_wrap(var q : SqlQuery&; prog : ProgramPtr; at : LineInfo;   
                                         fillPassthrough : bool = false; keepLimitInner : bool = false) : bool {
     
@@ -931,9 +930,9 @@ def private snapshot_q_to_subquery_wrap(var q : SqlQuery&; prog : ProgramPtr; at
     var savedDb = q.dbExpr
     let savedInView = q.inView
     let savedHadError = q.hadError
-    let innerSql = build_sql_string(q, true)
-    var innerBinds : array<ExpressionPtr>
-    collect_query_binds(q, innerBinds)
+    let fromSubquerySql = build_sql_string(q, true)
+    var fromSubqueryBinds : array<ExpressionPtr>
+    collect_query_binds(q, fromSubqueryBinds)
     var projType = inner_projection_type(q, at)
     q.rootType = null
     q.projectedRowType = null
@@ -985,8 +984,8 @@ def private snapshot_q_to_subquery_wrap(var q : SqlQuery&; prog : ProgramPtr; at
     q.argSourceIdx |> clear
     q.upsertMode = false
     q.minPhaseSeen = INT_MAX_PHASE
-    q.innerSql = innerSql
-    q.innerBindExprs <- innerBinds
+    q.fromSubquerySql = fromSubquerySql
+    q.fromSubqueryBinds <- fromSubqueryBinds
     q.fromRowType = projType
     q.dbExpr = savedDb
     q.inView = savedInView
@@ -1015,7 +1014,7 @@ def private snapshot_q_to_subquery_wrap(var q : SqlQuery&; prog : ProgramPtr; at
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-multi-q-lowering")]
 def private maybe_wrap_take_before_aggregate(var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {
     if (q.proj != ProjectionShape.Aggregate || (q.limitBindExpr == null && q.offsetBindExpr == null)) return true
     return snapshot_q_to_subquery_wrap(q, prog, at, [keepLimitInner = true])
@@ -1055,7 +1054,7 @@ def private apply_passthrough_projection(var q : SqlQuery&; projType : TypeDeclP
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-column-resolution")]
 def private process_join_call(var jCall : ExprCall?; var q : SqlQuery&;   
                               kind : JoinKind; prog : ProgramPtr; at : LineInfo) : bool {
     if (q.seenJoin) {
@@ -1148,8 +1147,7 @@ def private process_join_call(var jCall : ExprCall?; var q : SqlQuery&;
     
     let needsRhsWrapForPreservedSide = ((kind == JoinKind.Right || kind == JoinKind.FullOuter)
                                         && !empty(subQ.whereSql))
-    var rhsTableName : string
-    var rhsRightWhereSql : string
+    var rhsTableName, rhsRightWhereSql : string
     var rhsTableSqlIsRaw = false
     if (needsRhsWrapForPreservedSide) {
         
@@ -1239,7 +1237,7 @@ def private process_join_call(var jCall : ExprCall?; var q : SqlQuery&;
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-column-resolution")]
 def private process_cross_join_call(var jCall : ExprCall?; var q : SqlQuery&;   
                                     prog : ProgramPtr; at : LineInfo) : bool {
     if (q.seenJoin) {
@@ -1372,13 +1370,13 @@ def private collect_query_binds(var q : SqlQuery&; var out : array<ExpressionPtr
     
     
     
-    var total = length(q.projBindExprs) + length(q.innerBindExprs) + length(q.bindExprs) + length(q.havingBindExprs) + length(q.setOpRhsBinds) + 2
+    var total = length(q.projBindExprs) + length(q.fromSubqueryBinds) + length(q.bindExprs) + length(q.havingBindExprs) + length(q.setOpRhsBinds) + 2
     for (j in q.joins) {
         total += length(j.rightOnBindExprs)
     }
     out |> reserve(out |> length + total)
     out |> push_from(q.projBindExprs)
-    out |> push_from(q.innerBindExprs)
+    out |> push_from(q.fromSubqueryBinds)
     for (j in q.joins) {
         out |> push_from(j.rightOnBindExprs)
     }
@@ -1428,7 +1426,7 @@ def private fromrow_alias_list(rowT : TypeDeclPtr) : string {
 
 
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-whole-source-projection")]
 def private inner_projection_type(var inner : SqlQuery&; at : LineInfo) : TypeDeclPtr {
     if (inner.proj == ProjectionShape.FullRow) {
         return inner.projectedRowType != null ? inner.projectedRowType : inner.rootType
@@ -1460,7 +1458,7 @@ def private inner_projection_type(var inner : SqlQuery&; at : LineInfo) : TypeDe
     return inner.rootType
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-multi-q-lowering")]
 def private divert_to_inner(var node : ExpressionPtr; var q : SqlQuery&;
                             prog : ProgramPtr; at : LineInfo) : bool {
     var subQ = SqlQuery(inView = q.inView)
@@ -1482,11 +1480,11 @@ def private divert_to_inner(var node : ExpressionPtr; var q : SqlQuery&;
     }
     
     
-    let innerSql = build_sql_string(subQ, true)
-    var innerBinds : array<ExpressionPtr>
-    collect_query_binds(subQ, innerBinds)
-    q.innerSql = innerSql
-    q.innerBindExprs <- innerBinds
+    let fromSubquerySql = build_sql_string(subQ, true)
+    var fromSubqueryBinds : array<ExpressionPtr>
+    collect_query_binds(subQ, fromSubqueryBinds)
+    q.fromSubquerySql = fromSubquerySql
+    q.fromSubqueryBinds <- fromSubqueryBinds
     q.fromRowType = inner_projection_type(subQ, at)
     if (empty(q.tableName)) {
         q.tableName = subQ.tableName
@@ -1521,7 +1519,7 @@ def private divert_to_inner(var node : ExpressionPtr; var q : SqlQuery&;
 
 
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-eval-phases")]
 def private maybe_divert(var q : SqlQuery&; my_phase : int; var node : ExpressionPtr;
                          prog : ProgramPtr; at : LineInfo;
                          max_outer_phase : int = INT_MAX_PHASE) : int {
@@ -1531,7 +1529,7 @@ def private maybe_divert(var q : SqlQuery&; my_phase : int; var node : Expressio
     return 0
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-chain-peel-order")]
 def private peel_to_array_terminal(var node : ExpressionPtr) : ExpressionPtr {
     var inner : ExpressionPtr
     if (qmatch(node, _to_array($e(inner))).matched) return inner
@@ -1540,7 +1538,7 @@ def private peel_to_array_terminal(var node : ExpressionPtr) : ExpressionPtr {
     return null
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-chain-peel-order")]
 def private analyze_chain(var node : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {   
     if (node == null) {
         macro_error(prog, at, "_sql: empty chain")
@@ -1654,7 +1652,7 @@ def private analyze_chain(var node : ExpressionPtr; var q : SqlQuery&; prog : Pr
         }
     }
     {
-        var dbCall = match_call_in_linq(node, "distinct_by")
+        let dbCall = match_call_in_linq(node, "distinct_by")
         if (dbCall != null) {
             let dr = maybe_divert(q, PHASE_DISTINCT, node, prog, at)
             if (dr != 0) return dr > 0
@@ -1949,6 +1947,7 @@ def private analyze_chain(var node : ExpressionPtr; var q : SqlQuery&; prog : Pr
             let preHadLimit = q.limitBindExpr != null
             let preHadOffset = q.offsetBindExpr != null
             if (!analyze_chain(soCall.arguments[0], q, prog, at)) return false
+            
             if (q.seenOrderBy && !preSeenOrderBy) {
                 macro_error(prog, at, "_sql: set-op LHS cannot use `_order_by` (apply to the combined set-op result instead)")
                 return false
@@ -2011,7 +2010,7 @@ def private analyze_chain(var node : ExpressionPtr; var q : SqlQuery&; prog : Pr
         if (cxCall != null) return process_cross_join_call(cxCall, q, prog, at)
     }
     {
-        var smCall = match_call_in_linq(node, "select_many_pair")
+        let smCall = match_call_in_linq(node, "select_many_pair")
         if (smCall != null) {
             macro_error(prog, at, "_sql: correlated `from ... from x in <expr>` (SelectMany over a SQL source) is not translatable to SQL - the inner collection is a per-row value, not a `[sql_table]`. Use an explicit `join` on a related table, or materialize the SQL rows with `to_array()` first and flatten in memory.")
             return false
@@ -2054,8 +2053,7 @@ def private try_join_null_probe(var node : ExpressionPtr; q : SqlQuery;
     if (srcIdx < 0) return ""
     unsafe {
         let spec & = q.joins[length(q.joins) - 1]
-        var probeAlias : string
-        var sqlCol : string
+        var probeAlias, sqlCol : string
         if (spec.kind == JoinKind.Left && srcIdx == 1) {
             probeAlias = spec.alias
             sqlCol = field_to_column_name(spec.rootType, spec.rightCol)
@@ -2207,7 +2205,7 @@ def private resolve_proj_arg_to_source(q : SqlQuery; argName : string; prog : Pr
     return idx
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-bind-order")]
 def private analyze_projection(var body : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {
     let beforeBinds = length(q.bindExprs)
     let ok = analyze_projection_impl(body, q, prog, at)
@@ -2221,7 +2219,7 @@ def private analyze_projection(var body : ExpressionPtr; var q : SqlQuery&; prog
     return ok
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-whole-source-projection")]
 def private analyze_projection_impl(var body : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {   
     if (body == null) {
         macro_error(prog, at, "_sql: _select: missing projection")
@@ -2320,7 +2318,7 @@ def private analyze_projection_impl(var body : ExpressionPtr; var q : SqlQuery&;
     }
     if (body is ExprMakeTuple) {
         var mkTup = body as ExprMakeTuple
-        var tupT = mkTup._type
+        let tupT = mkTup._type
         if (tupT != null && tupT.baseType == Type.tTuple
                 && !empty(tupT.argNames)
                 && length(mkTup.values) == length(tupT.argNames)) {
@@ -2565,7 +2563,7 @@ def private try_translate_global_aggregate(var node : ExpressionPtr; rowsArgName
             macro_error(prog, at, "_sql: `_aggregate` {fname} selector has unexpected shape")
             return true
         }
-        var selectorBlock = (selector as ExprMakeBlock)._block as ExprBlock
+        let selectorBlock = (selector as ExprMakeBlock)._block as ExprBlock
         if (selectorBlock == null || selectorBlock.arguments |> length != 1) {
             macro_error(prog, at, "_sql: `_aggregate` {fname} selector must take exactly one row argument")
             return true
@@ -2634,7 +2632,7 @@ def private analyze_global_aggregate_projection(var aggregateLambda : Expression
         macro_error(prog, at, "_sql: `_aggregate` expects a one-argument block returning a named tuple")
         return false
     }
-    var aggregateBlock = (aggregateLambda as ExprMakeBlock)._block as ExprBlock
+    let aggregateBlock = (aggregateLambda as ExprMakeBlock)._block as ExprBlock
     if (aggregateBlock == null || aggregateBlock.arguments |> length != 1) {
         macro_error(prog, at, "_sql: `_aggregate` block must take exactly one rowset argument")
         return false
@@ -2649,7 +2647,7 @@ def private analyze_global_aggregate_projection(var aggregateLambda : Expression
         return false
     }
     var mkTup = body as ExprMakeTuple
-    var tupT = mkTup._type
+    let tupT = mkTup._type
     if (tupT == null || tupT.baseType != Type.tTuple
             || empty(tupT.argNames)
             || length(tupT.argNames) != length(mkTup.values)) {
@@ -2683,7 +2681,7 @@ def private analyze_global_aggregate_projection(var aggregateLambda : Expression
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-group-first-row")]
 def private is_first_of_group_call(var node : ExpressionPtr) : bool {
     var n = node
     if (n is ExprRef2Value) {
@@ -2700,7 +2698,7 @@ def private is_first_of_group_call(var node : ExpressionPtr) : bool {
     return qmatch(call.arguments[0], _._1).matched
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-group-first-row")]
 def private analyze_grouped_projection(var body : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {   
     if (body == null) {
         macro_error(prog, at, "_sql: _select after _group_by: missing projection")
@@ -2718,7 +2716,7 @@ def private analyze_grouped_projection(var body : ExpressionPtr; var q : SqlQuer
         return false
     }
     var mkTup = body as ExprMakeTuple
-    var tupT = mkTup._type
+    let tupT = mkTup._type
     if (tupT == null || tupT.baseType != Type.tTuple
             || empty(tupT.argNames)
             || length(tupT.argNames) != length(mkTup.values)) {
@@ -2838,7 +2836,7 @@ def private analyze_grouped_projection(var body : ExpressionPtr; var q : SqlQuer
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-in-band-markers")]
 def private collect_one_order_key(var val : ExpressionPtr; var q : SqlQuery&; direction : string; prog : ProgramPtr; at : LineInfo) : bool {
     var fieldName : string
     if (qmatch(val, _.$f(fieldName)).matched) {
@@ -2877,6 +2875,7 @@ def private collect_one_order_key(var val : ExpressionPtr; var q : SqlQuery&; di
     return false
 }
 
+[arch(at="ARCHITECTURE_SQL_LINQ.md#sql-group-keys")]
 def private collect_order_keys(var body : ExpressionPtr; var q : SqlQuery&; direction : string; prog : ProgramPtr; at : LineInfo) : bool {   
     if (body == null) {
         macro_error(prog, at, "_sql: _order_by: missing key expression")
@@ -2948,6 +2947,7 @@ def private collect_order_keys(var body : ExpressionPtr; var q : SqlQuery&; dire
     return collect_one_order_key(body, q, direction, prog, at)
 }
 
+
 def private collect_order_by_keys(var body : ExpressionPtr; var q : SqlQuery&; descMask : uint; prog : ProgramPtr; at : LineInfo) : bool {
     if (body == null) {
         macro_error(prog, at, "_sql: _order_by_keys: missing key expression")
@@ -2978,7 +2978,7 @@ def private collect_order_by_keys(var body : ExpressionPtr; var q : SqlQuery&; d
     return collect_one_order_key(body, q, dir, prog, at)
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-inlined-key-constants")]
 def private render_inlined_key_sql(var body : ExpressionPtr; var q : SqlQuery&; ctx : string; prog : ProgramPtr; at : LineInfo) : string {
     let savedInlineFlag = q.inlineConstants
     let beforeBinds = length(q.bindExprs)
@@ -2995,7 +2995,7 @@ def private render_inlined_key_sql(var body : ExpressionPtr; var q : SqlQuery&; 
     return frag
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-group-keys")]
 def private push_group_key(var entry : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : bool {
     var fieldName : string
     if (qmatch(entry, _.$f(fieldName)).matched) {
@@ -3084,10 +3084,10 @@ def private pred_fail(var q : SqlQuery&; prog : ProgramPtr; at : LineInfo; msg :
 }
 
 [macro_function]
-def private is_string_typed(e : ExpressionPtr) : bool {
-    return e != null && e._type != null && e._type.baseType == Type.tString
-}
+def private is_string_typed(e : ExpressionPtr) : bool =>
+    e != null && e._type != null && e._type.baseType == Type.tString
 
+[arch(at="ARCHITECTURE_SQL_LINQ.md#sql-column-resolution")]
 def private mentions_source_arg(node : ExpressionPtr; q : SqlQuery; asReceiver : bool = false) : bool {    
     if (node == null) return false
     if (node is ExprRef2Value) {
@@ -3155,6 +3155,7 @@ def private pred_to_sql_boolctx(var node : ExpressionPtr; var q : SqlQuery&; pro
     return s
 }
 
+[arch(at="ARCHITECTURE_SQL_LINQ.md#sql-column-resolution")]
 def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : string {   
     if (node == null) return pred_fail(q, prog, at, "_sql: _where: null sub-expression")
     if (node is ExprRef2Value) {
@@ -3169,7 +3170,7 @@ def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : Prog
                 let iname = string(icall.name)
                 let iargc = user_arg_count(icall)
                 if (iname == "contains" && iargc == 2) {
-                    var firstT = icall.arguments[0]._type
+                    let firstT = icall.arguments[0]._type
                     if (firstT != null && (firstT.isIterator || firstT.isGoodArrayType)) {
                         let xSql = pred_to_sql(icall.arguments[1], q, prog, at)
                         return "" if (q.hadError)
@@ -3199,13 +3200,11 @@ def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : Prog
         }
     }
     {
-        var lhs : ExpressionPtr
-        var rhs : ExpressionPtr
+        var lhs, rhs : ExpressionPtr
         if (qmatch(node, $e(lhs) && $e(rhs)).matched) return "({pred_to_sql_boolctx(lhs, q, prog, at)}) AND ({pred_to_sql_boolctx(rhs, q, prog, at)})"
     }
     {
-        var lhs : ExpressionPtr
-        var rhs : ExpressionPtr
+        var lhs, rhs : ExpressionPtr
         if (qmatch(node, $e(lhs) || $e(rhs)).matched) return "({pred_to_sql_boolctx(lhs, q, prog, at)}) OR ({pred_to_sql_boolctx(rhs, q, prog, at)})"
     }
     {
@@ -3241,6 +3240,7 @@ def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : Prog
     {
         var lhs, rhs : ExpressionPtr
         if (qmatch(node, $e(lhs) + $e(rhs)).matched) {
+            
             let op = (is_string_typed(node) || is_string_typed(lhs) || is_string_typed(rhs)) ? "||" : "+"
             return "({pred_to_sql(lhs, q, prog, at)}) {op} ({pred_to_sql(rhs, q, prog, at)})"
         }
@@ -3261,6 +3261,7 @@ def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : Prog
         var lhs, rhs : ExpressionPtr
         if (qmatch(node, $e(lhs) % $e(rhs)).matched) return "({pred_to_sql(lhs, q, prog, at)}) % ({pred_to_sql(rhs, q, prog, at)})"
     }
+    
     if (node is ExprOp2) {
         var op2 = node as ExprOp2
         let opName = string(op2.op)
@@ -3312,6 +3313,7 @@ def private pred_to_sql(var node : ExpressionPtr; var q : SqlQuery&; prog : Prog
                     if (has_field_annotation(srcType, colName, "sql_blob")) return pred_fail(q, prog, at, "_sql: cannot descend into @sql_blob column '{colName}'; filter in daslang after round-trip, or use raw SQL")
                     if (has_field_annotation(srcType, colName, "sql_json")) {
                         let jsonPath <- reversed_json_path(chain)
+                        
                         let leaf = resolve_nested_field_type(srcType, colName, jsonPath)
                         if (leaf == null) return pred_fail(q, prog, at, "_sql: JSON path on @sql_json column '{colName}' walks into a field that isn't a struct/tuple member at depth {length(jsonPath)}")
                         return render_json_extract(q.providerIdx, srcType, source_alias_for_idx(q, srcIdx), colName, jsonPath)
@@ -3616,6 +3618,7 @@ def private analyze_subquery_with_pred(var subqExpr : ExpressionPtr; var predLam
     return sql
 }
 
+
 let private WORKHORSE_CAST_SQL : table<string; string> <- {
     "int"    => "INTEGER", "int64"  => "INTEGER", "int8"  => "INTEGER", "int16" => "INTEGER",
     "uint"   => "INTEGER", "uint64" => "INTEGER", "uint8" => "INTEGER", "uint16" => "INTEGER",
@@ -3623,7 +3626,7 @@ let private WORKHORSE_CAST_SQL : table<string; string> <- {
     "string" => "TEXT"
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-membership-lowering")]
 def private fn_call_to_sql(var call : ExprCall?; var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : string {   
     if (call == null) return ""
     var fname : string
@@ -3671,7 +3674,7 @@ def private fn_call_to_sql(var call : ExprCall?; var q : SqlQuery&; prog : Progr
         return ciLike ? "{lhs} GLOB ?" : "{lhs} LIKE ? ESCAPE '\\'"
     }
     if (fname == "contains" && argc == 2) {
-        var firstT = call.arguments[0]._type
+        let firstT = call.arguments[0]._type
         if (firstT != null && (firstT.isIterator || firstT.isGoodArrayType)) {
         } else {
             let lhs = pred_to_sql(call.arguments[0], q, prog, at)
@@ -3731,6 +3734,7 @@ def private fn_call_to_sql(var call : ExprCall?; var q : SqlQuery&; prog : Progr
     }
     let castType = WORKHORSE_CAST_SQL?[fname] ?? ""
     if (!empty(castType)) {
+        
         var lowerable = argc == 1
         if (!lowerable && fname == "string" && argc == 2) {
             let hexArg = call.arguments[1]
@@ -3742,6 +3746,7 @@ def private fn_call_to_sql(var call : ExprCall?; var q : SqlQuery&; prog : Progr
             return "CAST({inner} AS {castType})"
         }
     }
+    
     if (fname == "is_some" && argc == 1) {
         var argName : string
         let nullProbe = try_join_null_probe(call.arguments[0], q, argName, true)
@@ -3768,7 +3773,7 @@ def private fn_call_to_sql(var call : ExprCall?; var q : SqlQuery&; prog : Progr
     if (fname == "contains" && argc == 2) {
         let xSql = pred_to_sql(call.arguments[1], q, prog, at)
         return "" if (q.hadError)
-        var firstT = call.arguments[0]._type
+        let firstT = call.arguments[0]._type
         if (firstT != null && firstT.isGoodArrayType
                 && !looks_like_subquery_chain(call.arguments[0])) return emit_in_collection_json_bridge(call.arguments[0], q, xSql, false, false)
         var binds : array<ExpressionPtr>
@@ -3897,17 +3902,17 @@ def private is_none_call(node : ExpressionPtr) : bool {
         let c = peeled as ExprCall
         let cname = string(c.name)
         if (cname == "none") return true
+        
         return cname |> find("option") >= 0 && cname |> find("none") >= 0
     }
     return false
 }
 
 [macro_function]
-def private next_bind_placeholder(bytes : array<uint8> const implicit; from : int) : int {
-    return next_placeholder(bytes, from)._0
-}
+def private next_bind_placeholder(bytes : array<uint8> const implicit; from : int) : int =>
+    next_placeholder(bytes, from)._0
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-in-band-markers")]
 def private next_placeholder(bytes : array<uint8> const implicit; from : int) : tuple<int; uint8> {
     let n = length(bytes)
     var i = from
@@ -3928,7 +3933,7 @@ def private next_placeholder(bytes : array<uint8> const implicit; from : int) : 
         }
         i++
     }
-    return (-1, uint8(0))
+    return (-1, 0u8)
 }
 
 [macro_function]
@@ -3937,16 +3942,17 @@ def private fill_default_columns(var q : SqlQuery&; rootT : TypeDeclPtr; prog : 
         macro_error(prog, at, "_sql: select_from(type<T>): T must be a struct (got {describe(rootT)})")
         return
     }
-    var st = rootT.structType
+    let st = rootT.structType
     for (field in st.fields) {
         q.selectCols |> push(string(field.name))
     }
 }
 
+
 [macro_function]
 def private sql_table_name_from_type(rootT : TypeDeclPtr) : string {
     if (rootT == null || rootT.structType == null) return ""
-    var st = rootT.structType
+    let st = rootT.structType
     for (annDecl in st.annotations) {
         if (annDecl.annotation.name == "sql_table"
                 || annDecl.annotation.name == "sql_view"
@@ -4049,9 +4055,9 @@ def private build_sql_select(var q : SqlQuery&; force_aliases : bool = false) : 
             }
         }
         if (q.seenJoin) {
-            if (!empty(q.innerSql)) {
+            if (!empty(q.fromSubquerySql)) {
                 w |> write(" FROM (")
-                w |> write(q.innerSql)
+                w |> write(q.fromSubquerySql)
                 w |> write(") AS \"")
                 w |> write(q.rootAlias)
                 w |> write("\"")
@@ -4063,6 +4069,7 @@ def private build_sql_select(var q : SqlQuery&; force_aliases : bool = false) : 
                 w |> write("\"")
             }
             for (j in q.joins) {
+                
                 if (j.kind == JoinKind.Inner) {
                     w |> write(" INNER JOIN ")
                 } elif (j.kind == JoinKind.Left) {
@@ -4102,9 +4109,9 @@ def private build_sql_select(var q : SqlQuery&; force_aliases : bool = false) : 
                     }
                 }
             }
-        } elif (!empty(q.innerSql)) {
+        } elif (!empty(q.fromSubquerySql)) {
             w |> write(" FROM (")
-            w |> write(q.innerSql)
+            w |> write(q.fromSubquerySql)
             w |> write(") AS \"t0\"")
         } else {
             w |> write(" FROM \"")
@@ -4179,7 +4186,7 @@ def private build_order_limit_tail(q : SqlQuery) : string {
 class private SqlTextMacro : AstCallMacro {
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 1, prog, call.at, "_sql_text expects one argument: a chain expression")
-        var argT = call.arguments[0]._type
+        let argT = call.arguments[0]._type
         macro_verify(argT != null, prog, call.at, "_sql_text: chain argument is not inferred yet")
         macro_verify(!argT.isAutoOrAlias, prog, call.at, "_sql_text: chain type is auto/alias after inference")
         normalize_single_source_arg_names(call.arguments[0])
@@ -4230,7 +4237,7 @@ class private SqlCreateViewMacro : AstCallMacro {
                 break
             }
         }
-        var argChainT = call.arguments[2]._type
+        let argChainT = call.arguments[2]._type
         macro_verify(argChainT != null, prog, call.at, "_create_view: chain argument is not inferred yet")
         macro_verify(!argChainT.isAutoOrAlias, prog, call.at, "_create_view: chain type is auto/alias after inference")
         normalize_single_source_arg_names(call.arguments[2])
@@ -4404,16 +4411,14 @@ def private emit_pragma_or_vacuum(prog : ProgramPtr; var call : ExprCallMacro?;
 
 [call_macro(name="_sql_pragma")]
 class private SqlPragmaMacro : AstCallMacro {
-    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
-        return emit_pragma_or_vacuum(prog, call, true)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? =>
+        emit_pragma_or_vacuum(prog, call, true)
 }
 
 [call_macro(name="_sql_vacuum_into")]
 class private SqlVacuumIntoMacro : AstCallMacro {
-    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
-        return emit_pragma_or_vacuum(prog, call, false)
-    }
+    def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? =>
+        emit_pragma_or_vacuum(prog, call, false)
 }
 
 [macro_function]
@@ -4436,7 +4441,7 @@ def private lookup_struct_field_type(rootT : TypeDeclPtr; fieldName : string) : 
 [macro_function]
 def private has_field_annotation(rootT : TypeDeclPtr; fieldName : string; annoName : string) : bool {
     if (rootT == null || rootT.structType == null) return false
-    var st = rootT.structType
+    let st = rootT.structType
     for (field in st.fields) {
         if (field.name == fieldName) {
             let v = find_arg(field.annotation, annoName)
@@ -4450,7 +4455,7 @@ def private has_field_annotation(rootT : TypeDeclPtr; fieldName : string; annoNa
 def private find_field_annotation_string(rootT : TypeDeclPtr; fieldName : string;
                                          annoName : string; defaultV : string) : string {
     if (rootT == null || rootT.structType == null) return defaultV
-    var st = rootT.structType
+    let st = rootT.structType
     for (field in st.fields) {
         if (field.name == fieldName) {
             let v = find_arg(field.annotation, annoName)
@@ -4462,9 +4467,8 @@ def private find_field_annotation_string(rootT : TypeDeclPtr; fieldName : string
 }
 
 [macro_function]
-def private field_to_column_name(rootT : TypeDeclPtr; fieldName : string) : string {
-    return find_field_annotation_string(rootT, fieldName, "sql_column", fieldName)
-}
+def private field_to_column_name(rootT : TypeDeclPtr; fieldName : string) : string =>
+    find_field_annotation_string(rootT, fieldName, "sql_column", fieldName)
 
 [macro_function]
 def private find_single_pk_field(rootT : TypeDeclPtr; prog : ProgramPtr; at : LineInfo) : string {
@@ -4529,7 +4533,7 @@ def private resolve_nested_field_type(rootT : TypeDeclPtr; colName : string; jso
     return cur
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-group-first-row")]
 def private build_row_make_struct(var rowT : TypeDeclPtr; baseCol : int; at : LineInfo) : ExpressionPtr {
     var mkStruct = new ExprMakeStruct(at = at, makeType = clone_type(rowT))
     var mkS = new MakeStruct(uninitialized)
@@ -4549,7 +4553,7 @@ def private build_row_make_struct(var rowT : TypeDeclPtr; baseCol : int; at : Li
     return mkStruct
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-whole-source-projection")]
 def private build_row_builder(var q : SqlQuery&; prog : ProgramPtr; at : LineInfo) : ExpressionPtr {
     if (q.proj == ProjectionShape.Aggregate) {
         let colIdx = 0
@@ -4662,7 +4666,7 @@ def private normalize_chain_blocks(var node : ExpressionPtr) {
     if (!empty(call.arguments)) { normalize_chain_blocks(call.arguments[0]) }
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-single-source-arg-names")]
 def private normalize_single_source_arg_names(var node : ExpressionPtr) {
     if (chain_has_multi_source(node)) return
     normalize_chain_blocks(node)
@@ -4679,7 +4683,7 @@ def private reject_bare_group_by(q : SqlQuery; prog : ProgramPtr; at : LineInfo)
 
 [macro_function]
 def private emit_sql_macro_body(prog : ProgramPtr; var call : ExprCallMacro?; isTry : bool) : ExpressionPtr {
-    var argT = call.arguments[0]._type
+    let argT = call.arguments[0]._type
     macro_verify(argT != null, prog, call.at, "_sql/_try_sql: chain argument is not inferred yet")
     macro_verify(!argT.isAutoOrAlias, prog, call.at, "_sql/_try_sql: chain type is auto/alias after inference")
     normalize_single_source_arg_names(call.arguments[0])
@@ -4744,7 +4748,7 @@ class private TrySqlMacro : AstCallMacro {
 
 [macro_function]
 def private emit_each_sql_macro_body(prog : ProgramPtr; var call : ExprCallMacro?) : ExpressionPtr {
-    var argT = call.arguments[0]._type
+    let argT = call.arguments[0]._type
     macro_verify(argT != null, prog, call.at, "_each_sql: chain argument is not inferred yet")
     macro_verify(!argT.isAutoOrAlias, prog, call.at, "_each_sql: chain type is auto/alias after inference")
     normalize_single_source_arg_names(call.arguments[0])
@@ -4754,6 +4758,7 @@ def private emit_each_sql_macro_body(prog : ProgramPtr; var call : ExprCallMacro
         macro_error(prog, call.at, "_each_sql: chain ends in `_to_array()` - _each_sql streams rows lazily; drop the terminal, or switch to `_sql(...)` for materialization")
         return null
     }
+    
     if (q.proj == ProjectionShape.Aggregate) {
         macro_error(prog, call.at, "_each_sql: chain ends in an aggregate (_count/_sum/_avg/_min/_max) - aggregates collapse to one scalar; iteration is degenerate. Use `_sql(...)` for the scalar value, or drop the aggregate to iterate over rows.")
         return null
@@ -4787,6 +4792,7 @@ def private emit_each_sql_macro_body(prog : ProgramPtr; var call : ExprCallMacro
     let prov = sql_provider_at(q.providerIdx)
     var stmtT = invoke(prov.makeStmtType)
     var stmtTC = invoke(prov.makeStmtTypeConst)
+    
     var res = qmacro(_::run_each_select($e(dbExpr), $e(sqlExpr),
         $(var _sql_stmt : $t(stmtT)) {
             $b(bind_stmts)
@@ -4804,7 +4810,7 @@ class private EachSqlMacro : AstCallMacro {
     }
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-bind-order")]
 def private analyze_set_clause(var setExpr : ExpressionPtr; var q : SqlQuery&;   
                                var setSqlClauses : array<string>&;
                                var setBindExprs : array<ExpressionPtr>&;
@@ -4826,7 +4832,7 @@ def private analyze_set_clause(var setExpr : ExpressionPtr; var q : SqlQuery&;
         macro_error(prog, at, "_sql_update: set clause is empty - UPDATE with no columns is invalid SQL. Pass at least one (Col=expr) pair.")
         return false
     }
-    var tupT = mkTup._type
+    let tupT = mkTup._type
     var recordNames : array<string>
     if (tupT != null && tupT.baseType == Type.tTuple
             && length(tupT.argNames) == length(mkTup.values)) {
@@ -4850,7 +4856,7 @@ def private analyze_set_clause(var setExpr : ExpressionPtr; var q : SqlQuery&;
         }
     }
     if (q.rootType != null && q.rootType.structType != null) {
-        var st = q.rootType.structType
+        let st = q.rootType.structType
         var seenCols : table<string; bool>
         for (colName in recordNames) {
             if (key_exists(seenCols, colName)) {
@@ -4898,7 +4904,7 @@ def private analyze_set_clause(var setExpr : ExpressionPtr; var q : SqlQuery&;
 [macro_function]
 def private build_returning_clause(rootT : TypeDeclPtr) : string {
     if (rootT == null || rootT.structType == null) return ""
-    var st = rootT.structType
+    let st = rootT.structType
     return build_string() $(var w) {
         w |> write(" RETURNING ")
         var first = true
@@ -4939,7 +4945,7 @@ def private emit_dml_call(var dbE : ExpressionPtr; var sqlExpr : ExpressionPtr;
     return res
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-bind-order")]
 def private emit_update_body(prog : ProgramPtr; var call : ExprCallMacro?;
                              var rootT : TypeDeclPtr;
                              isTry : bool; isReturning : bool) : ExpressionPtr {
@@ -5077,15 +5083,13 @@ def private validate_outer_args(prog : ProgramPtr; var call : ExprCallMacro?; va
 }
 
 class private OuterArgZeroMacro : AstCallMacro {
-    def override canVisitArgument(call : ExprCallMacro?; argIndex : int) : bool {
-        return argIndex == 0
-    }
+    [arch(at="ARCHITECTURE_SQL_LINQ.md#sql-dml-raw-args")]
+    def override canVisitArgument(call : ExprCallMacro?; argIndex : int) : bool => argIndex == 0
 }
 
 class private OuterArgTwoMacro : AstCallMacro {
-    def override canVisitArgument(call : ExprCallMacro?; argIndex : int) : bool {
-        return argIndex < 2
-    }
+    [arch(at="ARCHITECTURE_SQL_LINQ.md#sql-dml-raw-args")]
+    def override canVisitArgument(call : ExprCallMacro?; argIndex : int) : bool => argIndex < 2
 }
 
 [call_macro(name="_sql_update")]
@@ -5241,7 +5245,7 @@ def private validate_conflict_cols(rootT : TypeDeclPtr; conflictCols : array<str
         macro_error(prog, at, "_sql_upsert: row type has no struct (got {describe(rootT)})")
         return false
     }
-    var st = rootT.structType
+    let st = rootT.structType
     for (col in conflictCols) {
         var found = false
         for (f in st.fields) {
@@ -5258,7 +5262,7 @@ def private validate_conflict_cols(rootT : TypeDeclPtr; conflictCols : array<str
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-dml-raw-args")]
 def private analyze_upsert_set_clause(var setExpr : ExpressionPtr; var rootT : TypeDeclPtr; tableName : string;   
                                       providerIdx : int;
                                       var setSqlClauses : array<string>&;
@@ -5281,7 +5285,7 @@ def private analyze_upsert_set_clause(var setExpr : ExpressionPtr; var rootT : T
         macro_error(prog, at, "_sql_upsert: do_update is empty - pass at least one (Col=expr) pair")
         return false
     }
-    var tupT = mkTup._type
+    let tupT = mkTup._type
     var recordNames : array<string>
     if (tupT != null && tupT.baseType == Type.tTuple
             && length(tupT.argNames) == length(mkTup.values)) {
@@ -5299,7 +5303,7 @@ def private analyze_upsert_set_clause(var setExpr : ExpressionPtr; var rootT : T
         }
     }
     if (rootT != null && rootT.structType != null) {
-        var st = rootT.structType
+        let st = rootT.structType
         var seenCols : table<string; bool>
         for (colName in recordNames) {
             if (key_exists(seenCols, colName)) {
@@ -5426,7 +5430,7 @@ def private emit_upsert_variant(var dbE : ExpressionPtr; var rootT : TypeDeclPtr
     return emit_dml_call(dbE, sqlExpr, bindStmts, isTry, isReturning, rootT, provIdx, at)
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_SQL_LINQ.md#sql-upsert-pk-dispatch")]
 def private emit_upsert_body(prog : ProgramPtr; var call : ExprCallMacro?;
                              var rootT : TypeDeclPtr;
                              isTry : bool; isReturning : bool) : ExpressionPtr {

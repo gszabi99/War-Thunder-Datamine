@@ -27,7 +27,6 @@ local PopupFilterWidget = class (BaseGuiHandlerWT) {
   btnWidth             = null
   btnHeight            = null
   btnTitle             = null
-  visualStyle          = null
   popupFilterWnd       = null
   closeAsPopup         = true
   isShowCountFilters   = true
@@ -45,7 +44,6 @@ local PopupFilterWidget = class (BaseGuiHandlerWT) {
       btnName = this.btnName == "" ? null
         : this.btnName ?? "Y"
       btnWidth = this.btnWidth
-      visualStyle = this.visualStyle
       btnTitle = this.btnTitle
       hasBtnIcon = this.hasBtnIcon
       on_click = "onShowFilterBtnClick"
@@ -78,7 +76,6 @@ local PopupFilterWidget = class (BaseGuiHandlerWT) {
         btnTitle = this.btnTitle
         btnName = this.btnName ?? "Y"
         btnWidth = this.btnWidth
-        visualStyle = this.visualStyle
         btnPosition = this.scene.findObject("filter_button").getPosRC()
         btnHeight = to_pixels("1@buttonHeight")
         popupAlign = this.popupAlign ?? "bottom"

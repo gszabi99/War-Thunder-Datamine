@@ -1,7 +1,3 @@
-keyDiv {
-  behaviour:bhvHelpFrame;
-}
-
 controlsHelpFrame {
   padding:5*@sf/@pf_outdated, 2*@sf/@pf_outdated;
   border:yes;  border-color:@commonTextColor;
@@ -9,89 +5,11 @@ controlsHelpFrame {
   css-hier-invalidate:yes;
 }
 
-controlsHelpFrame[verticalFlow=yes] {
-  flow:vertical;
-}
-
-controlsHelpFrame[verticalFlow=yes] > keyDiv {
-  left:0.5pw-0.5w;
-  position:relative;
-}
-
-controlsHelpFrame[verticalFlow=no] > keyDiv {
-  margin-right:0.01@sf;
-}
-
 controlsHelpFrame > textareaNoTab {
   max-width:pw;
   width:pw;
   text-align:left;
   font:@fontTiny;
-}
-controlsHelpFrame[verticalFlow=yes] > textareaNoTab {
-  text-align:center;
-}
-controlsHelpFrame[verticalFlow=no] > textareaNoTab {
-  width:fw;
-  top:0.5ph-0.5h;
-  position:relative;
-}
-
-controlsHelpFrame.inFrame {
-  background-color:@transparent;
-}
-
-controlsHelpFrame > tdiv > line {
-  border:yes;
-  border-color:@commonTextColor;
-  width:pw;
-  overflow:hidden;
-}
-
-controlsHelpFrame keyboardButton {
-  height:0.7@kbh;
-  min-width:0.7@kbh;
-}
-
-controlsHelpFrame combination[hasActivationTypeImg=yes] > combinationBackground > keyboardButton {
-  height:0.56@kbh;
-  min-width:0.56@kbh;
-}
-
-controlsHelpFrame combination[hasActivationTypeImg=yes] > combinationBackground {
-  background-image:#ui/gameuiskin#hotkey_combo_bg.svg;
-  padding:0.07@kbh;
-}
-
-controlsHelpFrame activationTypeImg {
-  size: 0.63@kbh, 0.63@kbh;
-}
-
-controlsHelpFrame keyboardButtonText {
-  font:@fontNormal;
-}
-
-controlsHelpFrame combination > combinationBackground > textareaNoTab {
-  font: @fontMedium;
-  margin: 0.5@blockInterval, 0;
-}
-
-controlsHelpFrame gamepadButton,
-controlsHelpFrame shortcutAxis {
-  size: 0.9@kbh, 0.9@kbh;
-}
-
-controlsHelpFrame combination[hasActivationTypeImg=yes] > combinationBackground > gamepadButton,
-controlsHelpFrame combination[hasActivationTypeImg=yes] > combinationBackground > shortcutAxis {
-  size: 0.72@kbh, 0.72@kbh;
-}
-
-controlsHelpText {
-  re-type:text;
-  background-color:@transparent;
-  tabStop:no;
-  font:@fontSmall;
-  color:@white;
 }
 
 controlsHelpTextArea {
@@ -109,10 +27,6 @@ controlsHelpTextArea {
 
 hangarHelpDiv > controlsHelpTextArea{
   background-color:@shadeBackgroundColor2;
-}
-
-controlsHelpPoint {
-  size:1@dp, 1@dp;
 }
 
 helpLine, helpLineDot {
@@ -135,55 +49,6 @@ helpLine > shadow {
   pos:1@helpLineShadowOffset, 1@helpLineShadowOffset;
   position:absolute;
   background-color:@helpLineShadowColor;
-  input-transparent:yes;
-}
-
-controlsHelpBtn {
-  re-type:9rect;
-  background-image:#ui/gameuiskin#key;
-  background-color:@keyBgColor;
-  background-position:4;
-  background-repeat:expand;
-  border:yes;
-
-  color:@hotkeyColor;
-  padding:2*@sf/@pf_outdated;
-  margin:0,3*@sf/@pf_outdated;
-  height:0.8@kbh;
-  min-width:0.8@kbh;
-  min-height:0.8@kbh;
-  position:relative;
-  input-transparent:yes;
-}
-
-controlsHelpMouseBtn {
-  background-color:@white;
-  margin:0,3*@sf/@pf_outdated;
-  height:0.9@kbh;
-  width:0.708h;
-  input-transparent:yes;
-}
-
-controlsHelpJoystickBtn {
-  background-repeat:aspect-ratio;
-  background-color:@white;
-  margin:0,3*@sf/@pf_outdated;
-  height:0.9@kbh;
-  width:1.0h-6*@sf/@pf_outdated;
-  min-height:0.9@kbh;
-  position:relative;
-  input-transparent:yes;
-}
-
-controlsHelpHint {
-  behaviour:textArea;
-  re-type:textarea;
-  color:@activeTextColor;
-  font:@fontNormal;
-  text-align:left;
-  top:ph/2-h/2;
-  position:relative;
-  margin:10*@sf/@pf_outdated, 0;
   input-transparent:yes;
 }
 
@@ -243,39 +108,4 @@ controlsHelpPs4Bubble img, controlsHelpPs4Bubble > tdiv > img {
   size:40@sf/@pf, 40@sf/@pf;
   background-svg-size:40@sf/@pf, 40@sf/@pf;
   pos:8@sf/@pf, ph/2-h/2;
-}
-
-textareaNoTab[controlsHelp=yes] {
-  min-width:35%pw;
-  font:@fontTiny;
-  color:@commonTextColor;
-  width:fw;
-  text-align:center;
-}
-
-textareaNoTab[fcsHud=yes] {
-  padding:3*@sf/@pf_outdated, 0;
-  font:@fontTiny;
-  color:@black;
-  text-shade:"smooth:24";
-  text-shade-x:0;
-  text-shade-y:0;
-  text-shade-color:@white;
-}
-
-textareaNoTab[fcsHud=yes][isValue=yes] {
-  text-shade-color:#CC000000;
-}
-
-textarea[controlsHelpTitle=yes] {
-  width:35%pw;
-  position:absolute;
-  font:@fontTiny;
-  color:@white;
-}
-
-controlsHelpTextArea > frameColoredLabel {
-  position:absolute;
-  width:pw;
-  height:3*@sf/@pf;
 }

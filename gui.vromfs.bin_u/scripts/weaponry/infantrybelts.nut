@@ -30,10 +30,10 @@ function getUnitAmmoBelts(unitName) {
   if (weaponSlotsBlk == null)
     return res
 
-  foreach (ammunitionBlk in (weaponSlotsBlk % "Ammunition")) {
+  foreach (ammunitionBlk in weaponSlotsBlk.getAllByName("Ammunition")) {
     if ((ammunitionBlk?.index ?? -1) != 0)
       continue
-    foreach (setBlk in (ammunitionBlk % "AmmunitionSet")) {
+    foreach (setBlk in ammunitionBlk.getAllByName("AmmunitionSet")) {
       let reqModification = setBlk?.reqModification ?? ""
       res.append({
         id = reqModification != "" ? reqModification : infantryDefaultBeltName

@@ -1,7 +1,7 @@
-from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID
 from "%sqStdLibs/helpers/u.nut" import appendOnce
 from "%scripts/dagui_library.nut" import *
 from "guiTacticalMap" import TacticalMapIconType
+from "%appGlobals/respawn/respawnScreenState.nut" import RESET_ID, SELECT_ALL_ID
 
 let { IT_Fighter, IT_Bomber, IT_Assault, IT_LightTank, IT_MediumTank, IT_HeavyTank, IT_TankDestroyer,
   IT_Tracked, IT_SPAA, IT_Airdefence, IT_Structure, IT_AmmoStorage, IT_FuelStorage, IT_TankStorage,
@@ -30,10 +30,8 @@ let unitTypesData = [
 ]
 
 let getUpdatedUnitTypes = @(side) unitTypesData.map(@(v, idx) {
-  idx
   text = v.name
   types = v.types
-  value = idx
   id = $"{side}_{idx}"
 })
 
@@ -61,14 +59,12 @@ let filterTypes = filterNames.reduce(function(res, value) {
 
 function getTacticalMapMarksFiltersView() {
   return filterNames.map(function(filterName) {
-      let { title = "", fillFunction, selectedArr } = filterName
+      let { name, title = "", fillFunction, selectedArr } = filterName
       let referenceArr = fillFunction()
-      let view = { checkbox = [], title }
+      let view = { checkbox = [], title = loc(title), typeName = name }
       foreach (key, inst in referenceArr)
         view.checkbox.append({
           id = inst.id
-          idx = inst.idx
-          image = inst?.image
           text = loc(inst.text)
           value = selectedArr.contains(key)
         })

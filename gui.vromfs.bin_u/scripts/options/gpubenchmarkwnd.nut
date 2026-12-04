@@ -148,7 +148,7 @@ local class GpuBenchmarkWnd (BaseGuiHandlerWT) {
   function goBack() {
     this.hasInitedGraphicsAutodetect = false
     closeGraphicsAutodetect()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 

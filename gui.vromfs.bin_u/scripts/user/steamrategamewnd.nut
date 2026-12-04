@@ -41,15 +41,15 @@ let SteamRateGame = class (BaseGuiHandlerWT) {
     this.onApplyFunc?(true)
     openUrl(format(loc("url/steamstore/item"), steam_get_app_id().tostring()))
   }
-  onEventDestroyEmbeddedBrowser = @(_p) base.goBack()
+  onEventDestroyEmbeddedBrowser = @(_p) BaseGuiHandlerWT.goBack.call(this)
   onEventSteamOverlayStateChanged = function(p) {
     if (!p.active)
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
   }
 
   goBack = function() {
     this.onApplyFunc?(false)
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 register_gui_handler("SteamRateGame", SteamRateGame)

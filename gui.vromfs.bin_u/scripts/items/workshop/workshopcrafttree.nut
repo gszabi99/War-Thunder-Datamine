@@ -22,7 +22,7 @@ let DEFAULT_BRANCH_CONFIG = {
 
 function getHeaderItems(branchBlk) {
   let headerItems = branchBlk?.headerItems
-  return headerItems != null ? (headerItems % "headerItem") : []
+  return headerItems != null ? headerItems.getAllByName("headerItem") : []
 }
 
 function getArrowConfigByItems(item, reqItem) {
@@ -84,7 +84,7 @@ function generateRows(branchBlk, treeRows, treeBlk) {
   let resourcesInColumn = {} 
   local reqItemsWithDownOutArrows = {}
   let bodyIdx = branchBlk?.bodyItemIdx ?? 0
-  let hasItemBackground = ((treeBlk % "bodyTiledBackImage")?[bodyIdx] ?? "") == ""
+  let hasItemBackground = (treeBlk.getAllByName("bodyTiledBackImage")?[bodyIdx] ?? "") == ""
   let itemsIdList = {}
   if (treeRows.len() < bodyIdx + 1)
     treeRows.resize(bodyIdx + 1, array(0, null))
@@ -102,7 +102,7 @@ function generateRows(branchBlk, treeRows, treeBlk) {
       let endPosY = iBlk.posXYTo.y.tointeger()
       minPosX = min(minPosX ?? posX, posX)
       maxPosX = max(maxPosX ?? endPosX, endPosX)
-      let reqItems = getReqItemsArray(iBlk % "reqItemExistsForDisplaying")
+      let reqItems = getReqItemsArray(iBlk.getAllByName("reqItemExistsForDisplaying"))
       itemsIdList.__update(reqItems.fullItemsIdList)
       textBlocks.append({
         posX = posX - 1
@@ -112,7 +112,7 @@ function generateRows(branchBlk, treeRows, treeBlk) {
         sizeX = endPosX - posX + 1
         sizeY = endPosY - posY + 1
         bodyIdx = bodyIdx
-        texts = iBlk % "text"
+        texts = iBlk.getAllByName("text")
         reqItemExistsForDisplaying = reqItems.itemsIdArray
         valign = iBlk?.valign
         halign = iBlk?.halign
@@ -130,7 +130,7 @@ function generateRows(branchBlk, treeRows, treeBlk) {
       conectionInRowText = branchBlk?.conectionInRowText ?? "+"
       posXY = iBlk.posXY
       showResources = iBlk?.showResources ?? false
-      reqItems = (iBlk % "reqItem").map(@(itemId)itemId.tointeger())
+      reqItems = iBlk.getAllByName("reqItem").map(@(itemId)itemId.tointeger())
       reqItemForDisplaying = []
       reqItemExistsForDisplaying = []
       reqItemForIdentification = []
@@ -142,7 +142,7 @@ function generateRows(branchBlk, treeRows, treeBlk) {
 
     foreach (reqListId in ["reqItemForCrafting", "reqItemForDisplaying",
       "reqItemExistsForDisplaying", "reqItemForIdentification"]) {
-      let reqItems = getReqItemsArray(iBlk % reqListId)
+      let reqItems = getReqItemsArray(iBlk.getAllByName(reqListId))
       itemsIdList.__update(reqItems.fullItemsIdList)
       itemConfig[reqListId] = reqItems.itemsIdArray
     }
@@ -249,7 +249,7 @@ function getAllowableResources(resourcesBlk, resourcesName) {
     return null
 
   let allowableResources = {}
-  foreach (res in (resourcesBlk % resourcesName))
+  foreach (res in resourcesBlk.getAllByName(resourcesName))
     allowableResources[to_integer_safe(res, res, false)] <- true
 
   return allowableResources
@@ -270,7 +270,7 @@ function getCraftResult(treeBlk) {
 function generateTreeConfig(blk) {
   let branches = []
   local treeRowsByBodies = []
-  foreach (branchBlk in blk % "treeBlock") {
+  foreach (branchBlk in blk.getAllByName("treeBlock")) {
     let configByBranch = generateRows(branchBlk, treeRowsByBodies, blk)
     treeRowsByBodies = configByBranch.treeRows
     branches.append(DEFAULT_BRANCH_CONFIG.__merge(configByBranch.branch))
@@ -284,9 +284,9 @@ function generateTreeConfig(blk) {
   if (craftResult != null)
     craftTreeItemsList[craftResult.id] <- true
 
-  let bodyItemsTitles = blk % "bodyItemsTitle"
-  let bodyTiledBackImage = blk % "bodyTiledBackImage"
-  let allowableResources = blk % "allowableResources"
+  let bodyItemsTitles = blk.getAllByName("bodyItemsTitle")
+  let bodyTiledBackImage = blk.getAllByName("bodyTiledBackImage")
+  let allowableResources = blk.getAllByName("allowableResources")
   local hasHeaderItems = false
   let bodiesConfig = []
   foreach (_idx, branch in branches) {

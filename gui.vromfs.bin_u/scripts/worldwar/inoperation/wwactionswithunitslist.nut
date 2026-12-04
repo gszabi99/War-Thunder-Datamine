@@ -84,7 +84,7 @@ function getFakeUnitsArray(blk) {
   let resArray = []
   let loadingBlk = DataBlock()
   loadingBlk.changeBlockName("fake_infantry")
-  loadingBlk.count <- blk.fakeInfantry
+  loadingBlk.addParam("count", blk.fakeInfantry)
   let fakeUnit = WwUnit(loadingBlk)
   if (fakeUnit.isValid())
     resArray.append(fakeUnit)

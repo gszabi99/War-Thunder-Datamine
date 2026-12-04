@@ -6,7 +6,6 @@
   "armorFragmentsPierceThreshold": 90.0,
   "cumulativeAirArmor": 100.0,
   "explosionOffset": 0.01,
-  "minCaliberForSlopeEffect": 29.0,
   "maxArmorEffectiveScale": 20.0,
   "waterArmorThicknessEquivalent": 40.0,
   "waterToAirDistanceEquivalent": 800.0,
@@ -32,6 +31,7 @@
   "minRicochetProbThresholdForTest": 0.1,
   "maxRicochetProbThresholdForTest": 0.6,
   "armorResistance": 1900.0,
+  "armorDensity": 7700.0,
   "secondaryShatterWithoutPenetration": [
     20.0,
     5.0,
@@ -57,6 +57,7 @@
   "boilerSplashDamageType": "explosion",
   "defaultCaliberToArmorForGuiPenetrationTable": 1.25,
   "simpleCriticalDamageTester": true,
+  "nnCriticalDamageTesterModelDir": "crit_nn/trees_argmax",
   "massKineticRange": 7.0,
   "massKineticHitPowerK": 0.00001,
   "massKineticArmorPowerK": 0.0001,
@@ -74,6 +75,7 @@
   "hitCameraShotFreqThreshold": 0.9,
   "hitCameraCaliberThreshold": 0.015,
   "hitCameraShatterThreshold": 0.005,
+  "hitCameraApsInterception": false,
   "showDestroyedPartTime": 2.0,
   "showHitToDestroyedPartTime": 0.0,
   "penetrationTestDepth": 1.0,
@@ -4286,6 +4288,27 @@
       "decorRotate": 0.7,
       "wheelCutProbability": 0.25,
       "damageToImpulse": 75.0,
+      "decorDamageToSpeed": [
+        10.0,
+        500.0,
+        4.0,
+        15.0
+      ],
+      "fxName": "fire_trails_dstr_smal",
+      "fxCount": 2
+    },
+    "structure": {
+      "decorCutDamage": 30.0,
+      "decorMass": 15.0,
+      "decorSpeed": [
+        12.0,
+        35.0
+      ],
+      "decorCutProbability": 0.5,
+      "decorRotate": 0.7,
+      "wheelCutProbability": 0.25,
+      "damageToImpulse": 0.0,
+      "kineticDamageToImpulse": 0.0,
       "decorDamageToSpeed": [
         10.0,
         500.0,

@@ -15,7 +15,7 @@ def is_repair_with_mods_availabile(repair_state : uint) : bool
   ) && !get_flag(repair_state, RepairState.REPAIR_WITHOUT_MODS_ONLY))
 
 
-def can_repair_part(dmData : DamageModelData; part_id : PartId; part_state : uint; part_hp : float4; repair_system_repair_hp_multiplier : float; repair_with_mods_available : bool;
+def can_repair_part(dmData : DvmState; part_id : PartId; part_state : uint; part_hp : float4; repair_system_repair_hp_multiplier : float; repair_with_mods_available : bool;
                     under_water : bool; full_repair : bool)
   if !(get_flag(part_state, DmPartRepairState.ALLOW_REPAIR) &&
        (!get_flag(part_state, DmPartRepairState.MOD_REQUIRED) || repair_with_mods_available) &&
@@ -64,21 +64,21 @@ def can_stop_repair(repair_state : uint; remaining_repair_time : float) : bool
   return !get_flag(repair_state, RepairState.REPAIR_WITHOUT_MODS_ONLY) && remaining_repair_time > 0.0f
 
 
-def get_part_repair_hp(dmData : DamageModelData; part_id : PartId) : float
+def get_part_repair_hp(dmData : DvmState; part_id : PartId) : float
   return get_part_hp(dmData, part_id)
 
 
-def dm_get_part_hp_prop(dmData : DamageModelData; part_id : PartId) : float
+def dm_get_part_hp_prop(dmData : DvmState; part_id : PartId) : float
   return get_part_hp_prop_value(dmData, part_id)
 
 
-def get_part_needed_hp(dmData : DamageModelData; part_id : PartId; var part_hp : float4&; repair_system_repair_hp_multiplier : float)
+def get_part_needed_hp(dmData : DvmState; part_id : PartId; var part_hp : float4&; repair_system_repair_hp_multiplier : float)
   if part_hp.y <= 0.0f
     part_hp.y = dm_get_part_hp_prop(dmData, part_id)
   return part_hp.y * repair_system_repair_hp_multiplier * part_hp.z
 
 
-def get_part_current_hp(dmData : DamageModelData; part_id : PartId; part_state : uint; part_hp : float4)
+def get_part_current_hp(dmData : DvmState; part_id : PartId; part_state : uint; part_hp : float4)
   if !get_flag(part_state, DmPartRepairState.IN_PROGRESS)
     return get_part_hp(dmData, part_id)
   return part_hp.x

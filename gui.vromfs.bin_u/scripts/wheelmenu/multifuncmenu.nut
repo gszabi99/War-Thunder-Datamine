@@ -1,105 +1,105 @@
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/wheelmenu/wheelmenu.nut" import wheelMenuHandler
-from "%scripts/wheelmenu/multifuncMenuTools.nut" import openMfm, getMfmSectionTitle, getMfmHandler
-from "controls" import emulateShortcut, isXInputDevice
+from "%scripts/wheelmenu/multifuncMenuTools.nut" import makeMfmSection, getMfmSectionTitle
+from "%scripts/controls/controlsCompatibility.nut" import joystickGetCurSettings
+from "%appGlobals/hud/wheelMenuState.nut" import mfmView, chooseVehicleView, setWheelMenuView, closeCurWheelmenu
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/clientState/clientStates.nut" import isInBattleState
+from "unit" import get_player_unit_name
+from "hudState" import getHudUnitType
+from "controls" import isXInputDevice
 from "eventbus" import eventbus_subscribe, eventbus_send
-from "scriptRespondent" import registerRespondent
+from "dagor.workcycle" import deferOnce
 from "%scripts/dagui_library.nut" import *
 
 let cfg = require("%scripts/wheelmenu/multifuncmenuCfg.nut")
+let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
+let path = []
+local menu = []
 
+function isMouseEnabled() {
+  let joyParams = joystickGetCurSettings()
+  return joyParams.useMouseForVoiceMessage || joyParams.useJoystickMouseForVoiceMessage
+}
 
-register_gui_handler("multifuncMenuHandler", class (wheelMenuHandler) {
-  wndControlsAllowMaskWhenActive = CtrlsInGui.CTRL_IN_MULTIFUNC_MENU
-                                 | CtrlsInGui.CTRL_ALLOW_WHEEL_MENU
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
-                                 | CtrlsInGui.CTRL_ALLOW_VEHICLE_JOY
-                                 | CtrlsInGui.CTRL_ALLOW_MP_STATISTICS
+function publish() {
+  let sectionId = path.len() > 0 ? path.top() : null
+  setWheelMenuView(mfmView, sectionId == null ? null : {
+    sectionId
+    title = getMfmSectionTitle(cfg[sectionId])
+    items = menu.map(@(item) item?.view)
+    isMouseEnabled = isMouseEnabled()
+    isShaded = isXInputDevice()
+  })
+}
 
-  wndControlsAllowMaskWhenInactive = CtrlsInGui.CTRL_ALLOW_FULL
-
-  mfmDescription = null
-  curSectionId = null
-  path = null
-
-  function initScreen() {
-    if (this.mfmDescription == null) { 
-      this.showScene(false)
-      return
-    }
-    base.initScreen()
-
-    this.path = this.path ?? []
-    this.path.append(this.curSectionId)
-
-    this.updateCaption()
-  }
-
-  function updateCaption() {
-    let objCaption = this.scene.findObject("wheel_menu_category")
-    let text = getMfmSectionTitle(this.mfmDescription[this.curSectionId])
-    objCaption.setValue(colorize("hudGreenTextColor", text))
-  }
-
-  function toggleShortcut(shortcutId) {
-    if (isXInputDevice())
-      this.switchControlsAllowMask(this.wndControlsAllowMaskWhenInactive)
-
-    emulateShortcut(shortcutId)
-
-    if (isXInputDevice() && this.isActive)
-      this.switchControlsAllowMask(this.wndControlsAllowMaskWhenActive)
-  }
-
-  function gotoPrevMenuOrQuit() {
-    if (this.path.len() == 0)
-      return
-
-    let escapingSectionId = this.path.pop()
-    this.mfmDescription[escapingSectionId]?.onExit()
-
-    if (this.path.len() > 0)
-      openMfm(this.mfmDescription, this.path.pop(), false)
-    else
-      this.quit()
-  }
-
-  function gotoSection(sectionId) {
-    openMfm(this.mfmDescription, sectionId)
-  }
-
-  function quit() {
-    if (this.isActive) {
-      for (local i = 0; i < this.path.len(); i++)
-        this.mfmDescription[this.path[i]]?.onExit()
-      this.path.clear()
-      this.showScene(false)
-      eventbus_send("onMultifuncMenuClosed")
-    }
-  }
-})
-
-
-
-eventbus_subscribe("on_multifunc_menu_request", function on_multifunc_menu_request(evt) {
-  let isShow = evt.show
-  if (isShow) {
-    let curSection = evt?.curSection
-    return openMfm(cfg, curSection)
-  }
-  getMfmHandler()?.quit()
-})
-
-
-function onMultifuncMenuItemSelected(btnIdx, isDown) {
-  getMfmHandler()?.onShortcutSelectCallback(btnIdx, isDown)
+function openSection(sectionId, isForward = true) {
+  let unitId = get_player_unit_name()
+  if (cfg?[sectionId] == null || !(cfg[sectionId]?.enable(unitId) ?? true))
+    return false
+  menu = makeMfmSection(cfg, sectionId, unitId, getHudUnitType())
+  path.append(sectionId)
+  publish()
+  if (isForward)
+    cfg[sectionId]?.onEnter()
   return true
 }
 
-registerRespondent("onMultifuncMenuItemSelectedNative", onMultifuncMenuItemSelected)
+function quit() {
+  if (path.len() == 0 && mfmView.get() == null)
+    return
+  foreach (sectionId in path)
+    cfg[sectionId]?.onExit()
+  path.clear()
+  menu = []
+  publish()
+  eventbus_send("onMultifuncMenuClosed")
+}
 
-eventbus_subscribe("on_multifunc_menu_activate_item", function on_multifunc_menu_activate_item(...) {
-  getMfmHandler()?.onActivateItemCallback()
+function back() {
+  if (path.len() <= 1)
+    return quit()
+  cfg[path.pop()]?.onExit()
+  openSection(path.pop(), false)
+}
+
+function refresh() {
+  if (path.len() == 0)
+    return
+  menu = makeMfmSection(cfg, path.top(), get_player_unit_name(), getHudUnitType())
+  publish()
+}
+
+function apply(index) {
+  let item = menu?[index]
+  if (item == null)
+    return back()
+  if (item.sectionId != null)
+    return openSection(item.sectionId)
+  if (item.shortcutId != null)
+    eventbus_send("mfmToggleShortcut", { shortcutId = item.shortcutId })
+  else
+    item.action?()
+  if (item.closeOnAction)
+    quit()
+}
+
+let onRefreshEvent = @(_) deferOnce(refresh)
+foreach (section in cfg)
+  foreach (item in section?.items ?? [])
+    if (type(item) == "table" && item?.eventName != null)
+      eventbus_subscribe(item.eventName, onRefreshEvent)
+
+eventbus_subscribe("on_multifunc_menu_request", function(evt) {
+  
+  if (!evt.show || chooseVehicleView.get() != null)
+    return quit()
+  if (path.len() == 0)
+    closeCurWheelmenu()
+  openSection(evt?.curSection ?? $"root_{getHudUnitType()}")
 })
+eventbus_subscribe("mfmApply", @(evt) apply(evt.index))
+addListenersWithoutEnv({
+  HudEventManagerReset = @(_) g_hud_event_manager.subscribe("LocalPlayerDead", @(_) quit())
+  HudTypeSwitched = @(_) quit()
+})
+isInBattleState.subscribe(@(v) v ? null : quit())

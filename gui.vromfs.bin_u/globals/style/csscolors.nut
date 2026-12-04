@@ -181,6 +181,8 @@ return const {
   currencyGCColor = 0xFFF1F1D6
   premiumColor = 0xFFB19B62
   fixedAxisColor = 0xFF22F011
+  universalSpareColor = 0xFFF2BA3D
+  worldWarIconColor = 0xFFFFFFFF
 
   activeMenuButtonBGColor = 0x00000000
 
@@ -570,7 +572,6 @@ return const {
   mouseKeyColor = 0xFF000000
 
   rowHoverBackgroundColor = 0x18181818
-  rowChangedBackgroundColor = 0x0E0E0E0E
   rowFocusBackgroundColor = 0x332C2C2C
   rowFocusForegroundColor = 0xC6AEAEAE
 
@@ -643,7 +644,6 @@ return const {
   awsBorderColor = 0x6F000000
   awsHoveredBorderColor = 0x6F6F6F6F
   awsSelectedBorderColor = 0xFFFFFFFF
-  awsLabelColor = 0xFFFFFFFF
 
   apsBgColor = 0xCC1B2027
   apsBorderColor = 0x6F000000

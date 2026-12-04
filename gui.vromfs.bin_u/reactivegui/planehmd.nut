@@ -6,6 +6,7 @@ import "%rGui/planeHmds/hmdIhadss.nut" as hmdIhadss
 import "%rGui/planeHmds/hmdCobraHmd.nut" as hmdCobraHmd
 import "%rGui/planeHmds/hmdScorpionHmcs.nut" as hmdScorpionHmcs
 import "%rGui/planeHmds/hmdTopOwl.nut" as hmdTopOwl
+import "%rGui/planeHmds/hmdTopSight.nut" as hmdTopSight
 import "%rGui/planeHmds/hmdStrikerHmd.nut" as hmdStrikerHmd
 import "%rGui/planeHmds/hmdStrikerHss.nut" as hmdStrikerHss
 import "%rGui/planeHmds/hmdTargo.nut" as hmdTargo
@@ -39,6 +40,13 @@ let hmdKaiser = createScriptComponent("%rGui/planeHmds/hmdKaiser.das", {
 let hmdMig35 = createScriptComponent("%rGui/planeHmds/hmdMig35.das", {
   fontId = Fonts.hud
 })
+let hmdT = createScriptComponent("%rGui/planeHmds/hmdT.das", {
+  fontId = Fonts.hud
+})
+let hmdHmdsGen3 = createScriptComponent("%rGui/planeHmds/hmdHmdsGen3.das", {
+  fontId = Fonts.hud
+  flatscreenMagnification = 1.5
+})
 
 let hmdSetting = Watched({
   isShel = false,
@@ -52,6 +60,7 @@ let hmdSetting = Watched({
   isStrikerHmd = false,
   isScorpionHmcs = false,
   isTopOwl = false,
+  isTopSight = false,
   isStrikerHss = false,
   isScorpionHmd = false,
   isF106 = false,
@@ -63,6 +72,9 @@ let hmdSetting = Watched({
   isTkxGen1 = false,
   isKaiser = false,
   isMig35 = false,
+  isT = false,
+  isHmdsGen3 = false,
+  ilsInHmdPanelBlk = null,
 })
 
 function hmdSettingsUpd(blk) {
@@ -77,6 +89,7 @@ function hmdSettingsUpd(blk) {
     isCobraHmd = blk.getBool("hmdCobraHmd", false),
     isScorpionHmcs = blk.getBool("hmdScorpionHmcs", false),
     isTopOwl = blk.getBool("hmdTopOwl", false),
+    isTopSight = blk.getBool("hmdTopSight", false),
     isStrikerHmd = blk.getBool("hmdStrikerHmd", false),
     isStrikerHss = blk.getBool("hmdStrikerHss", false),
     isScorpionHmd = blk.getBool("hmdScorpionHmd", false),
@@ -89,13 +102,17 @@ function hmdSettingsUpd(blk) {
     isTkxGen1 = blk.getBool("hmdTkxGen1", false),
     isKaiser = blk.getBool("hmdKaiser", false),
     isMig35 = blk.getBool("hmdMig35", false),
+    isT = blk.getBool("hmdT", false),
+    isHmdsGen3 = blk.getBool("hmdHmdsGen3", false),
+    ilsInHmdPanelBlk = blk.getBlockByName("cockpit")?.getBlockByName("ilsInHmdPanel"),
   })
 }
 
 let isVisible = Computed(@() (HmdVisibleAAM.get() || HmdSensorVisible.get() || HmdVisible.get()) && !HmdBlockIls.get())
 let planeHmd = @(width, height) function() {
-  let { isShel, isSura, isVtas, isJhmcsGen1, isDashGen3, isIhadss, isMetric, isCobraHmd, isScorpionHmcs, isTopOwl, isStrikerHmd, isStrikerHss,
-    isScorpionHmd, isF106, isAh56, isHssReticle, isTargo, isJhmcsGen2, isZ10, isTkxGen1, isKaiser, isMig35} = hmdSetting.get()
+  let { isShel, isSura, isVtas, isJhmcsGen1, isDashGen3, isIhadss, isMetric, isCobraHmd, isScorpionHmcs, isTopOwl, isTopSight, isStrikerHmd, isStrikerHss,
+    isScorpionHmd, isF106, isAh56, isHssReticle, isTargo, isJhmcsGen2, isZ10, isTkxGen1, isKaiser, isMig35, isT, isHmdsGen3,
+    ilsInHmdPanelBlk} = hmdSetting.get()
   return {
     watch = [hmdSetting, isVisible]
     children = isVisible.get() ? [
@@ -108,6 +125,7 @@ let planeHmd = @(width, height) function() {
       (isCobraHmd ? hmdCobraHmd(width, height, isMetric) : null),
       (isScorpionHmcs ? hmdScorpionHmcs(width, height) : null),
       (isTopOwl ? hmdTopOwl(width, height) : null),
+      (isTopSight ? hmdTopSight(width, height, isMetric) : null),
       (isStrikerHmd ? hmdStrikerHmd(width, height) : null),
       (isStrikerHss ? hmdStrikerHss(width, height) : null),
       (isScorpionHmd ? hmdScorpionHmd(width, height) : null),
@@ -120,6 +138,8 @@ let planeHmd = @(width, height) function() {
       (isTkxGen1 ? hmdTkxGen1(width, height) : null),
       (isKaiser ? hmdKaiser(width, height) : null),
       (isMig35 ? hmdMig35(width, height) : null),
+      (isT ? hmdT(width, height) : null),
+      (isHmdsGen3 ? hmdHmdsGen3(width, height).__update({ ilsInHmdPanelBlk }) : null),
     ] : null
   }
 }

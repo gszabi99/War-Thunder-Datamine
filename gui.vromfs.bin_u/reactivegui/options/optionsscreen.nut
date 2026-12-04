@@ -16,6 +16,7 @@ import "%rGui/components/scrollBox.nut" as scrollBox
 import "%rGui/options/systemOptionsPage.nut" as systemOptionsPage
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
+from "%rGui/gamercard/gamercard.nut" import mkGamercardBottom
 
 
 
@@ -63,7 +64,7 @@ function hotkeyCell(opt, width, alpha) {
   let shortcutItem = itemW(opt.shortcutTextareaId)
   let shortcutText = @(_sf, _isEnabled, _textColor) @() {
     watch = shortcutItem
-    size = [btnW, flex()]
+    size = [btnW, FLEX]
     halign = ALIGN_CENTER
     valign = ALIGN_CENTER
     children = rowLabel(shortcutItem.get()?.value ?? "", cssColors.buttonFontColor)
@@ -75,9 +76,10 @@ function hotkeyCell(opt, width, alpha) {
     gap = blockInterval
     children = [
       button({ id = opt.shortcutTextareaId, size = [btnW, rowButtonH], minWidth = 0, margin = 0, skipDirPadNav = true,
-        alpha, content = shortcutText, tooltip = @() opt.tip }, @() callWnd(opt.onAssignFnName))
+        alpha, content = shortcutText, tooltip = @() opt.tip, tooltipHoverFlag = S_HOVER }, @() callWnd(opt.onAssignFnName))
       button({ id = $"{opt.shortcutTextareaId}_reset", text = loc("mainmenu/btnReset"), size = [btnW, rowButtonH],
-        minWidth = 0, margin = 0, skipDirPadNav = true, alpha, tooltip = @() opt.resetTip }, @() callWnd(opt.onResetFnName))
+        minWidth = 0, margin = 0, skipDirPadNav = true, alpha, tooltip = @() opt.resetTip, tooltipHoverFlag = S_HOVER },
+        @() callWnd(opt.onResetFnName))
     ]
   }]
 }
@@ -112,7 +114,7 @@ let tabs = @() {
 
 let navigation = @() {
   watch = navItemsW
-  size = const [SIZE_TO_CONTENT, flex()]
+  size = FLEX_V
   children = navigationPanel({ panelWidth = navPanelWidth, headerHeight = "1@buttonHeight", items = navItemsW.get() },
     curNavIdxW, @(idx) sendAction("selectNav", { idx }))
 }
@@ -121,7 +123,7 @@ let searchItem = itemW("search_container")
 let searchComp = searchBox(searchTextW, @(text) sendAction("search", { text }), @() sendAction("searchCancel"))
 let searchBlock = @() {
   watch = searchItem
-  size = const [flex(), SIZE_TO_CONTENT]
+  size = FLEX_H
   children = (searchItem.get()?.shown ?? false) ? searchComp : null
 }
 
@@ -230,11 +232,11 @@ function infoPanel(listW) {
   let textW = panelW - 2 * infoPadding[1] - px("10@sf/@pf")
   return @() {
     watch = [infoW, isInfoOnTheRightW]
-    size = [panelW, flex()]
+    size = [panelW, FLEX]
     hplace = ALIGN_RIGHT
     padding = infoPadding
     children = infoW.get() == null || !isInfoOnTheRightW.get() ? null : {
-      size = flex()
+      size = FLEX
       flow = FLOW_VERTICAL
       gap = 3 * blockInterval
       padding = infoTextPadding
@@ -260,7 +262,7 @@ function infoPanel(listW) {
 }
 
 let content = {
-  size = flex()
+  size = FLEX
   flow = FLOW_HORIZONTAL
   children = [
     navigation
@@ -269,10 +271,10 @@ let content = {
       let listH = contentH - ((searchItem.get()?.shown ?? false) ? searchBoxH : 0)
       return {
         watch = [navItemsW, searchItem, isSysoptPageW]
-        size = [listW, flex()]
+        size = [listW, FLEX]
         children = [
           {
-            size = flex()
+            size = FLEX
             flow = FLOW_VERTICAL
             children = [searchBlock, isSysoptPageW.get()
               ? systemOptionsPage(rowCtx, sendAction, infoListWidth(listW), listH)
@@ -294,7 +296,7 @@ function navText(id, defText) {
   }
 }
 
-return wndFrame({
+let frame = @() wndFrame({
   title = loc("mainmenu/btnSessionSettings")
   backSceneName = backSceneNameW
   onBack = @() callWnd("goBack")
@@ -315,3 +317,5 @@ return wndFrame({
     textButton("btn_apply", loc("mainmenu/btnClose"), JB.B)
   ]
 })
+
+return { size = FLEX, children = [frame, @() mkGamercardBottom()] }

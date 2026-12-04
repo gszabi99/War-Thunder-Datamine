@@ -6,9 +6,10 @@ from "%scripts/ranksAllowed.nut" import isRanksAllowed
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, canOpenBattleDargModal
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/clientState/clientStates.nut" import isInMenu
+from "gameplayBinding" import isInFlight
 from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
 from "%scripts/chat/chatStates.nut" import hasMenuChat
 from "%scripts/onlineShop/url.nut" import openUrl
@@ -28,6 +29,7 @@ from "%scripts/queue/queueManager.nut" import checkQueueAndStart
 from "%scripts/contacts/contacts.nut" import getContact, fillContactTooltip
 from "%scripts/modalInfo/modalInfoActions.nut" import doAction
 from "%scripts/convertExp/convertExp.nut" import openConvertExpModalWnd
+from "%scripts/invites/invites.nut" import openInviteWnd
 from "%scripts/modalInfo/modalInfo.nut" import destroyModalInfo
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
@@ -39,11 +41,11 @@ from "dagor.time" import get_time_msec
 from "guiOptions" import setGuiOptionsMode, getGuiOptionsMode
 from "mission" import set_game_mode, get_game_mode
 from "dagor.workcycle" import defer
-from "%scripts/dagui_natives.nut" import save_online_single_job, set_auto_refill, is_online_available, periodic_task_register, get_auto_refill, update_entitlements, is_mouse_last_time_used
+from "%scripts/dagui_natives.nut" import is_online_available, periodic_task_register, update_entitlements, is_mouse_last_time_used
   , gchat_is_enabled, periodic_task_unregister
 from "%scripts/dagui_library.nut" import *
-from "%scripts/weaponry/weaponryConsts.nut" import SAVE_WEAPON_JOB_DIGIT
-from "app" import is_dev_version
+from "%scripts/slotbar/slotbarAutoRefill.nut" import setSlotbarAutoRefill, AUTO_REFILL_IDS
+from "app" import is_dev_version, isInOfflineMode
 from "hudState" import is_hud_visible
 from "types" import Table
 from "%scripts/gamercard/fillGamercard.nut" import fillGamercard as fillGamercardImpl
@@ -81,7 +83,6 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
 
   squadWidgetHandlerWeak = null
   squadWidgetNestObjId = "gamercard_squad_widget"
-  voiceChatWidgetNestObjId = "base_voice_chat_widget"
 
   rightSectionHandlerWeak = null
 
@@ -112,7 +113,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   canInitVoiceChatWithSquadWidget = false
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    BaseGuiHandler.constructor.call(this, gui_scene, params)
 
     this.setWndGameMode()
     this.setWndOptionsMode()
@@ -120,7 +121,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
 
   function init() {
     this.fillGamercard()
-    base.init()
+    BaseGuiHandler.init.call(this)
   }
 
   function getNavbarMarkup() {
@@ -159,10 +160,6 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   function initVoiceChatWidget() {
     if (this.canInitVoiceChatWithSquadWidget || this.squadWidgetHandlerWeak == null)
       handlersManager.initVoiceChatWidget(this)
-  }
-
-  function updateVoiceChatWidget(shouldShow) {
-    showObjById(this.voiceChatWidgetNestObjId, shouldShow, this.scene)
   }
 
   function initRightSection() {
@@ -251,7 +248,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
     this.task.gm <- get_game_mode()
 
     this.taskId = update_entitlements()
-    if (is_dev_version() && this.taskId < 0)
+    if ((is_dev_version() || isInOfflineMode()) && this.taskId < 0)
       this.goForward(start_func)
     else {
       let taskOptions = {
@@ -342,10 +339,17 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   }
 
   function onUserLog(_obj) {
-    loadHandler(get_gui_handler("UserLogHandler"))
+    if (!isInFlight())
+      return loadHandler(get_gui_handler("UserLogHandler"))
+
+    broadcastEvent("BattleUserLogToggle", { caller = this })
   }
 
   function onProfile(_obj) {
+    
+    
+    if (isInFlight())
+      return canOpenBattleDargModal() ? broadcastEvent("BattleProfileOpen") : null
     let canShowReward = isInMenu.get() && getManualUnlocks().len() >= 1
     let params = canShowReward ? {
       initialSheet = "UnlockAchievement"
@@ -369,12 +373,19 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   }
 
   function switchChatWindow() {
-    if (gchat_is_enabled() && hasMenuChat.get())
+    if (!gchat_is_enabled() || !hasMenuChat.get())
+      return
+    if (isInFlight())
+      eventbus_send("menuChat.open", { toggle = true })
+    else
       broadcastEvent("ChatSwitchObject", { scene = this.scene })
   }
 
   function onSwitchContacts() {
-    switchContactsObj(this.scene, this)
+    if (isInFlight())
+      broadcastEvent("OpenBattleContacts", { owner = this })
+    else
+      switchContactsObj(this.scene, this)
   }
   function onGC_contacts(_obj) {
     if (!isContactsWindowActive())
@@ -382,9 +393,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
 
     this.onSwitchContacts()
   }
-  function onGC_invites(_obj) {
-    loadHandler(get_gui_handler("InvitesWnd"))
-  }
+  onGC_invites = @(_obj) openInviteWnd()
   function onInviteSquad(_obj) {
     eventbus_send("guiStartSearchSquadPlayer")
   }
@@ -410,19 +419,9 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   function onSlotsChangeAutoRefill(obj) {
     if (this.slotbarWeak?.slotbarOninit ?? false)
       return
-    let mode = obj.id == "slots-autorepair" ? 0
-      : obj.id == "slots-autoweapon" ? 1
-      : -1
-
-    if (mode == -1)
-      return
-
-    local value = obj.getValue()
-    if (value == get_auto_refill(mode))
-      return
-    set_auto_refill(mode, value)
-    addTask(save_online_single_job(SAVE_WEAPON_JOB_DIGIT), { showProgressBox = true })
-    broadcastEvent("AutorefillChanged", { id = obj.id, value })
+    let mode = AUTO_REFILL_IDS.indexof(obj.id)
+    if (mode != null)
+      setSlotbarAutoRefill(mode, obj.getValue())
   }
 
   function onShowCountriesCustomizationWnd(_obj) {
@@ -587,23 +586,6 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
     SecondsUpdater(obj.findObject("queue_tooltip_root"), function(obj_, _params) {
       obj_.findObject("text").setValue(getQueuesInfoText())
     })
-  }
-
-  function onProjectawardTooltipOpen(obj) {
-    if (!checkObj(obj))
-      return
-    let img = obj?.img ?? ""
-    let title = obj?.title ?? ""
-    let desc = obj?.desc ?? ""
-
-    this.guiScene.replaceContent(obj, "%gui/customization/decalTooltip.blk", this)
-    obj.findObject("header").setValue(title)
-    obj.findObject("description").setValue(desc)
-    let imgObj = obj.findObject("image")
-    imgObj["background-image"] = img
-    let picDiv = imgObj.getParent()
-    picDiv["size"] = "128*@sf/@pf_outdated, 128*@sf/@pf_outdated"
-    picDiv.show(true)
   }
 
   function onFaq()             { openUrl(getCurCircuitOverride("faqURL", loc("url/faq"))) }
@@ -792,7 +774,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
   }
 
   function onModalWndDestroy() {
-    base.onModalWndDestroy()
+    BaseGuiHandler.onModalWndDestroy.call(this)
     broadcastEvent("ChatCheckScene")
   }
 
@@ -807,7 +789,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
     if (is_hud_visible())
       this.onShowHud()
 
-    base.onSceneActivate(show)
+    BaseGuiHandler.onSceneActivate.call(this, show)
   }
 
   function getControlsAllowMask() {

@@ -1,0 +1,445 @@
+{
+  "Weapon": [
+    {
+      "trigger": "gunner5",
+      "triggerGroup": "rockets",
+      "blk": "gamedata/weapons/navalModels_weapons/320mm_mk108_weapon_alfa_rocket_launcher.blk",
+      "weaponType": "rockets",
+      "emitter": "bone_rocket_01",
+      "flash": "emtr_gun_flame_08",
+      "useEmitter": true,
+      "barrelDP": "auxiliary_caliber_gun_01_dm",
+      "breechDP": "auxiliary_caliber_gun_01_dm",
+      "useGunnerTargetingQuality": false,
+      "defaultYaw": 0.0,
+      "defaultPitch": 0.0,
+      "speedYaw": 25.0,
+      "speedPitch": 25.0,
+      "fireConeAngle": 1.0,
+      "bullets": 22,
+      "allowableDelta": 1.0,
+      "ChainfireTime": 60.0,
+      "DelayAfterShoot": 0.0,
+      "AttackMaxRadius": 20000.0,
+      "randomAngle": 0.0,
+      "accuracyAir": 0.85,
+      "accuracyGnd": 0.7,
+      "errMeasureVel": 4.0,
+      "errTargettingOn100kmph": 0.09,
+      "errMeasureVelFast": 3.0,
+      "errMeasureVelFwdShift": 0.5,
+      "errMeasureVelDir": 1.0,
+      "errTargetting": 0.1,
+      "turret": {
+        "head": "auxiliary_caliber_turret_01",
+        "gun": "auxiliary_caliber_gun_01",
+        "gunnerDm": "auxiliary_caliber_turret_01_dm"
+      },
+      "limits": {
+        "yaw": [
+          -180.0,
+          180.0
+        ],
+        "pitch": [
+          0.0,
+          85.0
+        ]
+      },
+      "limitsTable": {
+        "lim1": [
+          -180.0,
+          -160.0,
+          45.0,
+          85.0
+        ],
+        "lim2": [
+          -160.0,
+          -144.0,
+          40.0,
+          85.0
+        ],
+        "lim3": [
+          -144.0,
+          -130.0,
+          35.0,
+          85.0
+        ],
+        "lim4": [
+          -130.0,
+          -16.0,
+          0.0,
+          85.0
+        ],
+        "lim5": [
+          -16.0,
+          16.0,
+          10.0,
+          85.0
+        ],
+        "lim6": [
+          16.0,
+          130.0,
+          0.0,
+          85.0
+        ],
+        "lim7": [
+          130.0,
+          144.0,
+          35.0,
+          85.0
+        ],
+        "lim8": [
+          144.0,
+          162.0,
+          40.0,
+          85.0
+        ],
+        "lim9": [
+          162.0,
+          180.0,
+          45.0,
+          85.0
+        ]
+      },
+      "gunStabilizer": {
+        "hasVerticalGunFreeMode": true,
+        "hasHorizontal": true,
+        "horizontalOmegaMult": 1.0,
+        "horizontalSpeedLimitKPH": 125.0,
+        "hasVertical": true,
+        "verticalOmegaMult": 1.0,
+        "verticalSpeedLimitKPH": 125.0,
+        "errorKPHToDegrees": {
+          "row": [
+            [
+              5.0,
+              0.01
+            ],
+            [
+              70.0,
+              0.05
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "trigger": "gunner6",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_533mm_21in_mark16_mod1_torpedo.blk",
+      "emitter": "bone_torpedo_01",
+      "bullets": 8,
+      "useEmitter": true,
+      "emitterGenRange": [
+        1,
+        4
+      ],
+      "emitterGenFmt": "bone_torpedo_%02d",
+      "ammoDpGenFmt": "torpedo_%02d_dm",
+      "barrelDP": "tt_01_dm",
+      "brokenBarrelAllowShoot": false,
+      "startFx": "start_torpedo",
+      "startFxOffset": [
+        4.0,
+        0.0,
+        0.0
+      ],
+      "startSpeed": 20.0,
+      "useStartSpeed": true,
+      "allowableDelta": 40.0,
+      "enableCourseCorrection": false,
+      "turret": {
+        "head": "tt_head_01",
+        "gun": "tt_01",
+        "gunnerDm": "tt_01_dm"
+      },
+      "limits": {
+        "yaw": [
+          -115.0,
+          115.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      },
+      "limitsDeadzone": {
+        "yaw": [
+          -60.0,
+          60.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner7",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_483mm_19in_mk32_torpedo.blk",
+      "emitter": "bone_torpedo_06",
+      "bullets": 4,
+      "useEmitter": true,
+      "launchAnimVar": "anim_launch_torpedo_01",
+      "animLaunchTime": 1.3,
+      "launchTime": 0.16,
+      "barrelDP": "tt_03_dm",
+      "breechDP": "torpedo_06_dm",
+      "brokenBarrelAllowShoot": false,
+      "startSpeed": 7.0,
+      "startDir": [
+        0.0,
+        -1.0,
+        15.0
+      ],
+      "useStartSpeed": true,
+      "enableCourseCorrection": true,
+      "allowableDelta": 180.0,
+      "hideIfBroken": false,
+      "allowIndependentRestockByDifficulty": true,
+      "turret": {
+        "head": "tt_head_03",
+        "gun": "tt_03"
+      },
+      "limits": {
+        "yaw": [
+          0.0,
+          0.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner8",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_483mm_19in_mk32_torpedo.blk",
+      "emitter": "bone_torpedo_05",
+      "bullets": 4,
+      "useEmitter": true,
+      "launchAnimVar": "anim_launch_torpedo_02",
+      "animLaunchTime": 1.3,
+      "launchTime": 0.16,
+      "barrelDP": "tt_02_dm",
+      "breechDP": "torpedo_05_dm",
+      "brokenBarrelAllowShoot": false,
+      "startSpeed": 7.0,
+      "startDir": [
+        0.0,
+        -1.0,
+        -15.0
+      ],
+      "useStartSpeed": true,
+      "enableCourseCorrection": true,
+      "allowableDelta": 180.0,
+      "hideIfBroken": false,
+      "allowIndependentRestockByDifficulty": true,
+      "turret": {
+        "head": "tt_head_02",
+        "gun": "tt_02"
+      },
+      "limits": {
+        "yaw": [
+          0.0,
+          0.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner9",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/bomb_uk_hedgehog.blk",
+      "emitter": "bone_bomb_01",
+      "bullets": 24,
+      "external": true,
+      "dropSpeed": 55.0,
+      "skipAxisEmitterCheck": true,
+      "useEmitter": true,
+      "emitterGenRange": [
+        1,
+        24
+      ],
+      "emitterGenFmt": "bone_bomb_%02d",
+      "ammoDpGenFmt": "depth_charge_%02d_dm",
+      "barrelDP": "depth_charge_mount_02_dm",
+      "brokenBarrelAllowShoot": false,
+      "allowableDelta": 15.0,
+      "turret": {
+        "head": "body",
+        "gun": "depth_charge_mount_02"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner10",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/bomb_uk_hedgehog.blk",
+      "emitter": "bone_bomb_25",
+      "bullets": 24,
+      "external": true,
+      "dropSpeed": 55.0,
+      "skipAxisEmitterCheck": true,
+      "useEmitter": true,
+      "emitterGenRange": [
+        25,
+        48
+      ],
+      "emitterGenFmt": "bone_bomb_%02d",
+      "ammoDpGenFmt": "depth_charge_%02d_dm",
+      "barrelDP": "depth_charge_mount_01_dm",
+      "brokenBarrelAllowShoot": false,
+      "allowableDelta": 15.0,
+      "turret": {
+        "head": "body",
+        "gun": "depth_charge_mount_01"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner11",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/depth_charge_mk_6_mortar.blk",
+      "emitter": "bone_bomb_49",
+      "bullets": 4,
+      "external": true,
+      "dropSpeed": 20.0,
+      "useEmitter": true,
+      "barrelDP": "depth_charge_mount_03_dm",
+      "brokenBarrelAllowShoot": false,
+      "ammoDP": "depth_charge_49_dm",
+      "allowableDelta": 50.0,
+      "turret": {
+        "head": "turret_06",
+        "gun": "gun_06"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner12",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/depth_charge_mk_6_mortar.blk",
+      "emitter": "bone_bomb_50",
+      "bullets": 4,
+      "external": true,
+      "dropSpeed": 20.0,
+      "useEmitter": true,
+      "barrelDP": "depth_charge_mount_03_dm",
+      "brokenBarrelAllowShoot": false,
+      "ammoDP": "depth_charge_50_dm",
+      "allowableDelta": 50.0,
+      "turret": {
+        "head": "turret_07",
+        "gun": "gun_07"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner13",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/depth_charge_mk_6_mortar.blk",
+      "emitter": "bone_bomb_51",
+      "bullets": 4,
+      "external": true,
+      "dropSpeed": 20.0,
+      "useEmitter": true,
+      "barrelDP": "depth_charge_mount_04_dm",
+      "brokenBarrelAllowShoot": false,
+      "ammoDP": "depth_charge_51_dm",
+      "allowableDelta": 50.0,
+      "turret": {
+        "head": "turret_08",
+        "gun": "gun_08"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner14",
+      "triggerGroup": "mortar",
+      "weaponType": "bombs",
+      "blk": "gamedata/weapons/bombguns/depth_charge_mk_6_mortar.blk",
+      "emitter": "bone_bomb_52",
+      "bullets": 4,
+      "external": true,
+      "dropSpeed": 20.0,
+      "useEmitter": true,
+      "barrelDP": "depth_charge_mount_04_dm",
+      "brokenBarrelAllowShoot": false,
+      "ammoDP": "depth_charge_52_dm",
+      "allowableDelta": 50.0,
+      "turret": {
+        "head": "turret_09",
+        "gun": "gun_09"
+      },
+      "limits": {
+        "yaw": [
+          -0.0,
+          0.0
+        ],
+        "pitch": [
+          -0.0,
+          0.0
+        ]
+      }
+    }
+  ]
+}

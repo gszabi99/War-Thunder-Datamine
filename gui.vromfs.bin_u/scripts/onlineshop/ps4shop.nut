@@ -19,7 +19,7 @@ register_gui_handler("Ps4Shop", class (IngameConsoleStore) {
   function initScreen() {
     if (this.canDisplayStoreContents()) {
       psnStore.show_icon(psnStore.IconPosition.LEFT)
-      base.initScreen()
+      IngameConsoleStore.initScreen.call(this)
       statsd.send_counter("sq.ingame_store.contents", 1, { callsite = "init_screen", status = "ok" })
       return
     }

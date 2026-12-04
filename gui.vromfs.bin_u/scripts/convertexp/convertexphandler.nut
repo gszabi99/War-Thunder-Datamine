@@ -230,7 +230,7 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
 
     this.unitTypesList = unitTypes.types
       .filter(@(t) t.isVisibleInShop())
-      .sortby(@(a) a.visualSortOrder)
+      .sortby("visualSortOrder")
 
     let view = { items = [] }
     foreach (_idx, unitType in this.unitTypesList)

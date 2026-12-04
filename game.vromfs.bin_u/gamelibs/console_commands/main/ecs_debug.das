@@ -555,13 +555,26 @@ def serialize_entity_filtered_compact_blk(eid : uint; file_name : string; value_
   let e = EntityId(eid)
   write_text_file(unquote_console_arg(file_name), entity_to_filtered_compact_blk_text(e, getEntityTemplateName(e), unquote_console_arg(value_filter), 10, dump_struct_fields))
 
+[console_cmd(name="ecs.serialize_all_entities_blk")]
+def serialize_all_entities_blk(file_name : string)
+  open_text_file(unquote_console_arg(file_name)) <| $(f)
+    let noComponents : array<string>
+    var annotations : table<string; BasicStructureAnnotation?>
+    ecs_dynamic_query(noComponents, noComponents) <| $(eid : EntityId)
+      df_write(f, entity_to_blk_text(eid, annotations, true))
+
 
 def private write_text_file(file_name, text : string)
+  open_text_file(file_name) <| $(f)
+    df_write(f, text)
+
+
+def private open_text_file(file_name : string; blk : block<(f : DagFile const?) : void>)
   df_open(file_name, DF_WRITE) <| $(f)
     if f == null
       console_print("Can't open '{file_name}' for writing")
       return
-    df_write(f, text)
+    invoke(blk, f)
 
 
 

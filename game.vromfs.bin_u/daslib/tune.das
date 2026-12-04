@@ -58,6 +58,14 @@ class private TuneShell : AstFunctionAnnotation {
             return true
         }
     }
+    def override patch(var func : FunctionPtr; var group : ModuleGroup;
+                       var args : AnnotationArgumentList; progArgs : AnnotationArgumentList;
+                       var errors : das_string; var astChanged : bool&) : bool {
+        static_if (typeinfo module_exists(llvm_tune)) {
+            tune_carry_annotations(func)
+        }
+        return true
+    }
 }
 
 [structure_macro(name = "tune_scope")]
@@ -141,8 +149,10 @@ def private tune_status_rows() : array<tuple<fname : string; suffix : string; so
         var inscope st <- tune_status()
         rows |> reserve(length(st))
         for (s in st) {
-            let active = !empty(s.klass) && (tune_fat_mask() & tune_fat_class_bit(s.klass)) != 0
-            rows |> push((fname = s.fname, suffix = s.suffix, source = s.source, klass = s.klass, active = active))
+            let active = (s.klass != CpuClass.none &&
+                (tune_fat_mask() & tune_fat_class_bit(s.klass)) != 0)
+            rows |> push((fname = s.fname, suffix = s.suffix, source = s.source,
+                klass = cpu_class_name(s.klass), active = active))
         }
     }
     return <- rows

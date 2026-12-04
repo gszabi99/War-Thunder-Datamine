@@ -4,7 +4,7 @@ import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/chat/chatStates.nut" import isChatEnableWithPlayer, hasMenuChat
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/contacts/contactsChecks.nut" import isPlayerInContacts
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/clans/clanActions.nut" import approvePlayerRequest, rejectPlayerRequest, blacklistAction
 from "%scripts/clans/clanModalHelpers.nut" import requestOpenComplainWnd
 from "%scripts/clans/clanInfo.nut" import getMyClanRights

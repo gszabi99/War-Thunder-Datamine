@@ -1,4 +1,5 @@
 require ecs
+require app
 require math.base
 require PhysVars
 require HumanPhys
@@ -20,7 +21,6 @@ def human_weap_anim_init(evt : Event;
                          var human_weap_anim__throwProgressVarId : int&;
                          var human_weap_anim__isSecondScopeActiveVarId : int&;
                          var human_weap_anim__aimStateVarId : int&;
-                         var human_weap_anim__grenadeThrowDirectionVarId : int&;
                          var phys_vars : PhysVars)
   human_weap_anim__boltActionVarId = registerVar(phys_vars, "bolt_action", 0.0)
   human_weap_anim__reloadVarId = registerVar(phys_vars, "reload_progress", 0.0)
@@ -29,14 +29,6 @@ def human_weap_anim_init(evt : Event;
   human_weap_anim__throwProgressVarId = registerVar(phys_vars, "throw_progress", 0.0)
   human_weap_anim__isSecondScopeActiveVarId = registerVar(phys_vars, "is_second_scope_active", 0.f)
   human_weap_anim__aimStateVarId = registerVar(phys_vars, "aim_state", 0.0)
-  human_weap_anim__grenadeThrowDirectionVarId = registerVar(phys_vars, "grenade_throw_direction", 0.0)
-
-[es(tag=gameClient, on_appear, track=human_weap__grenadeThrowDirection, after=human_weap_anim_init)]
-def grenade_throw_direction_update(evt : Event;
-                                   human_weap__grenadeThrowDirection : float;
-                                   human_weap_anim__grenadeThrowDirectionVarId : int;
-                                   var phys_vars : PhysVars)
-  phys_vars |> setVar(human_weap_anim__grenadeThrowDirectionVarId, human_weap__grenadeThrowDirection)
 
 [es(track=human_weap__currentScope, on_appear, after=human_weap_anim_init)]
 def set_second_scope_phys_var(evt : Event;
@@ -81,11 +73,14 @@ def human_weap_anim_es(info : ParallelUpdateFrameDelayed;
                        animchar__visible : bool = true;
                        animchar__updatable : bool = true;
                        hero : Tag const?;
+                       phys__tickRate : int = 1;
                        var phys_vars : PhysVars;
                        var reloadProgress : float&;
                        var boltActionProgress : float&;
                        var isGunManualLoadMode : bool&)
   if !animchar__visible || !animchar__updatable
+    return
+  if phys__tickRate == 0 && is_dedicated()
     return
   let curSlot = (human_weap__throwMode
                 ? int(HUWeaponSlots.EWS_GRENADE)

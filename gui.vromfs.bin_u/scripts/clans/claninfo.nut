@@ -62,7 +62,7 @@ function requestListCb(data) {
 }
 
 function requestError(requestBlk) {
-  foreach (id in (requestBlk.body % "clanId"))
+  foreach (id in requestBlk.body.getAllByName("clanId"))
     cachedList[id].isInUpdate = false
 }
 

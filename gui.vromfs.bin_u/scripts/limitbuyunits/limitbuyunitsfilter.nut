@@ -117,7 +117,7 @@ function getFiltersView() {
           value = selectedArr.indexof(key) != null
         })
 
-      view.checkbox.sortby(@(a) a.idx)
+      view.checkbox.sortby("idx")
       return view
     })
 }

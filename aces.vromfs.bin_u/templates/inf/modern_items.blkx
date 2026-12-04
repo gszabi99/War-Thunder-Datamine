@@ -170,6 +170,11 @@
         0.0,
         0.0
       ],
+      "discarded_item_ragdoll__throwOmega": [
+        0.0,
+        0.0,
+        0.0
+      ],
       "discarded_item_ragdoll__groundOffset": 0.0,
       "discarded_item_ragdoll__bodyId": 0,
       "discarded_item_ragdoll__bodyToRoot": [
@@ -663,7 +668,8 @@
   },
   "heal_anim_item": {
     "item__healAnimEnumValue": -1,
-    "item__healTargetAnimEnumValue": -1
+    "item__healTargetAnimEnumValue": -1,
+    "item__highTierHealAnimEnumValue": -1
   },
   "item_in_use": {
     "_use": [
@@ -714,6 +720,9 @@
     "item__healTargetAnimEnumName": "first_aid_revive",
     "item__selfUseVisEntityTemplateName": "medbandage_roll_in_use",
     "item__targetUseVisEntityTemplateName": "medbandage_roll_in_use",
+    "item__highTierHealAnimEnumName": "first_aid_auto_injector",
+    "item__highTierUseVisEntityTemplateName": "auto_injector_in_use",
+    "item__highTierUseTime": 2.0,
     "item__iconYaw": 180.0,
     "using_item_sound__path:shared:object": {
       "_tags": "sound",
@@ -750,9 +759,11 @@
     "item__useTimeToTarget": 1.5,
     "item__downedTimeMultiplier": 3.0,
     "item__healAnimEnumName": "first_aid_bandage",
+    "item__highTierHealAnimEnumName": "first_aid_bandage",
     "item__healTargetAnimEnumName": "first_aid_revive",
     "item__selfUseVisEntityTemplateName": "medbandage_roll_in_use",
     "item__targetUseVisEntityTemplateName": "medbandage_roll_in_use",
+    "item__highTierUseVisEntityTemplateName": "tourniquet_in_use",
     "item__iconYaw": 180.0,
     "using_item_sound__path:shared:object": {
       "_tags": "sound",
@@ -1291,6 +1302,10 @@
     "medic_box__isOpen": true,
     "useful_box__maxUseCount": 99999
   },
+  "scene_placed_paid_ammunition_box_item": {
+    "_use": "scene_placed_portable_ammunition_box_item",
+    "paid_box__price": 10
+  },
   "ammo_box_item": {
     "_use": [
       "placed_portable_ammunition_box_item",
@@ -1438,6 +1453,10 @@
     "_use": "placed_portable_explosives_box_item",
     "medic_box__isOpen": true,
     "useful_box__maxUseCount": 99999
+  },
+  "scene_placed_paid_explosives_box_item": {
+    "_use": "scene_placed_portable_explosives_box_item",
+    "paid_box__price": 10
   },
   "explosives_box_item": {
     "_use": [
@@ -1805,7 +1824,7 @@
       "item_gun",
       "m16"
     ],
-    "collres__res": "m_16_collision"
+    "collres__res": "m16_collision"
   },
   "m16a2_gun_item": {
     "_use": [
@@ -1834,5 +1853,12 @@
       "m21_sws"
     ],
     "collres__res": "m21_sws_collision"
+  },
+  "pkm_gun_item": {
+    "_use": [
+      "item_gun",
+      "pkm"
+    ],
+    "collres__res": "pkm_collision"
   }
 }

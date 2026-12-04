@@ -15,7 +15,7 @@ function getSkillBonusTooltipText(eventName) {
     return ""
   let icon = loc("currency/researchPoints/sign/colored")
 
-  local text = "".concat(loc("debrifieng/SkillBonusHintTitle"))
+  local text = loc("debrifieng/SkillBonusHintTitle")
   foreach ( bonus in bonuses ) {
     let isBonusForKills = bonus?.kills != null
     let hintLoc = isBonusForKills ? "debrifieng/SkillBonusHintKills" : "debrifieng/SkillBonusHintDamage"

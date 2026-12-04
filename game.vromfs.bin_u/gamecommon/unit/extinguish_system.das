@@ -227,7 +227,7 @@ def extinguish_system_init_mod_handle_es(evt : EventUnitInitModification;
     return
 
   var unit = unit__ref.unit
-  var gm = as_gm(unit)
+  let gm = as_gm(unit)
   assert(gm != null)
   if gm == null
     return

@@ -6,9 +6,14 @@
 
 
 
+
+
+
+
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, roundPx
-from "%rGui/components/text.nut" import mkText, mulAlpha, pictureName
+from "%rGui/components/text.nut" import mkText, mulAlpha, pictureName, mkIconPicture
 from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, removeModalWindow
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
 from "%rGui/components/commonBg.nut" import toColor
@@ -17,6 +22,7 @@ import "%rGui/control/gui_buttons.nut" as JB
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 from "%rGui/ctrlsState.nut" import showConsoleButtons
+from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
 from "%rGui/style/screenState.nut" import safeAreaSizeMenu
 
 let soundWt = require_optional("sound_wt")
@@ -26,13 +32,14 @@ let dpPx = cssConst("dp")
 let btnW = cssConst("comboBtnWidth")
 let btnH = cssConst("comboBtnHeight")
 let smallIconSize = cssConst("cIco")
+let countrySize = [smallIconSize, roundPx(0.66 * smallIconSize)]
 let optPadX = cssConst("comboOptionPadding")
 let blockInterval = cssConst("blockInterval")
 
 let svgSize = cssConst("buttonImgSvgHeight")
 let arrowW = roundPx(btnH / 0.55)
 
-function hueBlock(color, size) {
+function hueBlock(color, size, image = null) {
   return {
     size
     margin = [0, 3 * dpPx, 0, 0]
@@ -41,6 +48,9 @@ function hueBlock(color, size) {
     fillColor = toColor($"#{color}")
     borderColor = cssColors.grayOptionColor
     borderWidth = dpPx
+    padding = dpPx
+    children = image == null ? null
+      : { size = FLEX, rendObj = ROBJ_IMAGE, image = Picture($"{pictureName(image)}:{size[0]}:{size[1]}:P") }
   }
 }
 
@@ -48,23 +58,25 @@ function optionContent(o, textColor, height) {
   let innerH = height - 2 * dpPx
   let children = []
   foreach (img in o?.images ?? []) {
-    let iconSize = img?.iconType == "small" ? smallIconSize : height - dpPx
+    let isCountry = img?.iconType == "country_small"
+    let size = isCountry ? countrySize : img?.iconType == "small" ? smallIconSize : height - dpPx
     children.append({
-      size = iconSize
+      size
+      vplace = isCountry ? ALIGN_CENTER : null
       margin = img?.imageNoMargin ? 0 : [0, blockInterval, 0, 0]
       rendObj = ROBJ_IMAGE
-      image = Picture($"{pictureName(img.image)}:{iconSize}:{iconSize}:K")
+      image = isCountry ? mkIconPicture(img.image, size[0], size[1]) : mkIconPicture(img.image, size)
       keepAspect = KEEP_ASPECT_FIT
     })
   }
   if (o?.hueColor != null)
-    children.append(hueBlock(o.hueColor, [3 * innerH + 6 * dpPx, innerH - 6]))
+    children.append(hueBlock(o.hueColor, [3 * innerH + 6 * dpPx, innerH - 6], o?.imageInHueBlock))
   foreach (c in o?.smallHueColor ?? [])
     children.append(hueBlock(c.color, [innerH, innerH - 6]))
   if ((o?.text ?? "") != "")
-    children.append(mkText(o.text, font, textColor, { vplace = ALIGN_CENTER, fontSize = o?.fontSize }))
+    children.append(mkText(o.text, o?.font ?? font, textColor, { vplace = ALIGN_CENTER, fontSize = o?.fontSize }))
   return {
-    size = [flex(), height]
+    size = [FLEX, height]
     padding = [dpPx, optPadX]
     flow = FLOW_HORIZONTAL
     clipChildren = true
@@ -72,7 +84,7 @@ function optionContent(o, textColor, height) {
   }
 }
 
-function listOption(o, idx, key, isCurrent, height, onSelect, onHover, keepInView) {
+function listOption(o, idx, key, isCurrent, height, onSelect, onHover, onUnhover, keepInView) {
   let sf = Watched(0)
   let xmbNode = XmbNode({ onFocus = @() keepInView(idx) })
   let isEnabled = o?.enabled ?? true
@@ -87,7 +99,7 @@ function listOption(o, idx, key, isCurrent, height, onSelect, onHover, keepInVie
   return @() {
     watch = sf
     key
-    size = [flex(), height]
+    size = [FLEX, height]
     margin = [dpPx, 0, 0, 0]
     rendObj = ROBJ_SOLID
     color = isCurrent ? cssColors.comboSelOptionColor
@@ -98,9 +110,10 @@ function listOption(o, idx, key, isCurrent, height, onSelect, onHover, keepInVie
     onElemState
     onAttach = isCurrent ? onAttach : null
     onDetach
-    onHover = onHover == null ? null : @(on) on ? onHover(idx) : null
+    onHover = onHover == null && onUnhover == null ? null : @(on, evt) on ? onHover?(idx, evt.targetRect) : onUnhover?()
     onClick = isEnabled ? @() onSelect(idx) : null
     children = optionContent(o, !isEnabled ? 0xFF000000
+        : o?.isDim ? cssColors.disabledTextColor
         : isCurrent ? cssColors.comboExpandedSelTextColor
         : (sf.get() & S_HOVER) ? cssColors.comboExpandedHoverTextColor
         : cssColors.comboExpandedTextColor,
@@ -113,7 +126,7 @@ function comboBox(p, state = null, onChange = null, size = null) {
   let options = p?.options ?? []
   let value = state ?? Watched(options.findindex(@(o) o?.selected) ?? 0)
   let sf = Watched(0)
-  let { alpha = null, highlight = null, isEnabled = null } = p
+  let { alpha = null, highlight = null, isEnabled = null, tooltip = null } = p
   let arrowPic = Picture($"ui/gameuiskin#drop_menu_icon.svg:{svgSize}:{roundPx(svgSize * 0.55)}:K")
   let isExpanded = Watched(false)
   let popupKey = $"comboBox_{id}"
@@ -121,8 +134,13 @@ function comboBox(p, state = null, onChange = null, size = null) {
   let [w, h] = size ?? [cssConst("sliderWidth"), cssConst("baseTrHeight") - 4 * dpPx]
 
   function close() {
-    removeModalWindow(popupKey)
-    isExpanded.set(false)
+    
+    let onClose = p?.onClose ?? p?.onUnhover
+    onClose?()
+    if (isExpanded.get()) {
+      removeModalWindow(popupKey)
+      isExpanded.set(false)
+    }
   }
 
   function select(idx) {
@@ -143,7 +161,9 @@ function comboBox(p, state = null, onChange = null, size = null) {
     let spaceAbove = rect.t - areaTop
     let spaceBelow = max(0, areaBottom - rect.b)
     let openAbove = listH > spaceBelow && spaceAbove > spaceBelow
-    let popupH = min(listH, openAbove ? spaceAbove : spaceBelow)
+    let rowStep = h + dpPx
+    let space = openAbove ? spaceAbove : spaceBelow
+    let popupH = listH <= space ? listH : max(1, (space / rowStep).tointeger()) * rowStep
     let scrollOffsY = Watched(0)
     function keepInView(idx) {
       let top = idx * (h + dpPx)
@@ -158,12 +178,14 @@ function comboBox(p, state = null, onChange = null, size = null) {
       flow = FLOW_VERTICAL
       xmbNode = XmbContainer({ wrap = false })
       children = options.map(@(o, idx) listOption(o, idx, $"{popupKey}_{idx}", idx == value.get(), h, select,
-        p?.onHover, keepInView))
+        p?.onHover, p?.onUnhover, keepInView))
     }
     addModalWindow({
       key = popupKey
       onClick = close
-      hotkeys = [["Esc | {0}".subst(JB.B)]]
+      onAttach = p?.onListAttach
+      onDetach = p?.onListDetach
+      hotkeys = [["^Esc | {0}".subst(JB.B)]]
       children = {
         pos = [rect.l, openAbove ? rect.t - popupH : rect.b]
         rendObj = ROBJ_SOLID
@@ -174,8 +196,17 @@ function comboBox(p, state = null, onChange = null, size = null) {
     })
   }
 
+  let onElemState = tooltip == null ? @(s) sf.set(s) : withHint(sf, id, @() tooltip)
+  let hideTooltip = tooltip == null ? null : tooltipDetach(sf, id)
+  function onDetach() {
+    close()
+    hideTooltip?()
+  }
   let hotkeys = p?.hotkey == null ? null : [[$"^{p.hotkey}"]]
-  let watch = [value, sf, isExpanded, alpha, highlight, isEnabled]
+  let onHover = options.len() != 1 || !p?.hoverSingleOption ? null
+    : @(on, evt) on ? p?.onHover?(0, evt.targetRect) : p?.onUnhover?()
+  let focusFrame = mkFocusFrame()
+  let watch = [value, sf, isExpanded, alpha, highlight, isEnabled, showConsoleButtons]
   let textSize = [w - btnW, h]
   let arrowSize = [arrowW, btnH]
   let arrowMargin = [0, (btnW - arrowW) / 2]
@@ -196,8 +227,9 @@ function comboBox(p, state = null, onChange = null, size = null) {
       behavior = enabled ? Behaviors.Button : null
       skipDirPadNav = p?.skipDirPadNav
       hotkeys
-      onElemState = @(s) sf.set(s)
-      onDetach = close
+      onElemState
+      onHover
+      onDetach
       function onClick(evt) {
         soundWt?.playSound("click")
         if (!hasChoice)
@@ -209,7 +241,7 @@ function comboBox(p, state = null, onChange = null, size = null) {
       }
       children = [
         selected == null ? null : optionContent(selected,
-          !enabled ? cssColors.disabledTextColor
+          !enabled || selected?.isDim ? cssColors.disabledTextColor
             : isExpanded.get() ? cssColors.comboExpandedTextColor
             : isHighlighted ? cssColors.hoverTextColor
             : cssColors.commonTextColor,
@@ -225,6 +257,7 @@ function comboBox(p, state = null, onChange = null, size = null) {
           opacity = isHover ? 1.0 : 127 / 255.0
           transform = { rotate = isExpanded.get() ? 180 : 0 }
         }
+        isHover && showConsoleButtons.get() ? focusFrame : null
       ]
     }
   }

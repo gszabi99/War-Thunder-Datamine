@@ -33,6 +33,7 @@ require daslib/jobque_boost
 require daslib/strings_boost
 require daslib/dap
 require daslib/debug_eval
+require daslib/cmp
 
 
 let private {
@@ -128,9 +129,8 @@ def private join_path(a, path_b : string) : string {
     return fix_path(res)
 }
 
-def private fix_path(path : string) : string {
-    return path |> trim_path() |> file_name_to_uri() |> normalize_uri() |> uri_to_file_name()
-}
+def private fix_path(path : string) : string =>
+    path |> trim_path() |> file_name_to_uri() |> normalize_uri() |> uri_to_file_name()
 
 def private resolve_path(path : string; paths : array<string>) : string {
     if (path |> empty()) return path
@@ -161,7 +161,7 @@ def private resolve_path_cache(path : string; paths : array<string>; aliases : t
 
 def private bytes_hr(value : uint64) {
     if (value > uint64(1024 * 1024)) return "{float(value) / (1024f * 1024f)}mb ({int(value)})"
-    if (value > uint64(1024)) return "{float(value) / 1024f}kb ({int(value)})"
+    if (value > 1024ul) return "{float(value) / 1024f}kb ({int(value)})"
     return "{int(value)} b"
 }
 
@@ -231,7 +231,7 @@ class DAWalker : DapiDataWalker {
         if (n > 0) {
             var v & = unsafe(varsStack[n - 1])
             if (v.children == null) {
-                var ti = type_info(vi)
+                let ti = type_info(vi)
                 v.value = sprint_data_fast(pv, ti, print_flags_debug)
             }
             if (empty(v.value)) {
@@ -938,6 +938,7 @@ class private DAgent : DapiDebugAgent {
             unsafe {
                 delete server
             }
+            server = null
         }
     }
 
@@ -1128,7 +1129,7 @@ class private DAgent : DapiDebugAgent {
 
     def onPause(var ctx : Context; at : LineInfo; reason, text : string) : void {
         
-        if (at.fileInfo == null || server == null
+        if (at.fileInfo == null || server == null || server.disconnected
                 || (!waitConnection && (!server.configurationDone || !server.threadsDone))) return
         let path = "{at.fileInfo.name}" |> resolve_path_cache(workingPaths, pathAliases, pathsCache)
         log("{ctx} `{reason}` breakpoint at {path}:{int(at.line)}\n")
@@ -1158,7 +1159,7 @@ class private DAgent : DapiDebugAgent {
     [arch(at="ARCHITECTURE.md#statement-breakpoint-lookup")]
     def override onSingleStep(var ctx : Context; at : LineInfo) : void {
         
-        if (at.fileInfo == null || server == null) return
+        if (at.fileInfo == null || server == null || server.disconnected) return
 
         if (ctx.category.debugger_attached) {
             addContext(ctx)
@@ -1292,8 +1293,12 @@ class private DAgent : DapiDebugAgent {
                 server->tick()
             } else {
                 waitConnection = false
+                let exiting = server.exitRequested
                 unsafe {
                     delete server
+                }
+                if (exiting) {
+                    unsafe(fio::exit(0))
                 }
                 startServer()
             }
@@ -1311,12 +1316,12 @@ class private DAgent : DapiDebugAgent {
                 to_log(LOG_DEBUG, "dap: {report}{bytes_hr(alloc)} limit : {bytes_hr(strLimit)}\n")
             }
             if (alloc > strLimit) {
-                strLimit *= uint64(2)
+                strLimit *= 2ul
                 if (logStrMemory) {
                     to_log(LOG_DEBUG, "dap: UP string heap limit: {bytes_hr(strLimit)}\n")
                 }
-            } elif (strLimit > initialStrLimit && alloc < strLimit / uint64(2)) {
-                strLimit = strLimit / uint64(2)
+            } elif (strLimit > initialStrLimit && alloc < strLimit / 2ul) {
+                strLimit = strLimit / 2ul
                 if (logStrMemory) {
                     to_log(LOG_DEBUG, "dap: DOWN string heap limit: {bytes_hr(strLimit)}\n")
                 }
@@ -1450,11 +1455,7 @@ class private DAgent : DapiDebugAgent {
         if (idx >= 0) return false
         contexts |> emplace(DAContext(at = ctx_at(ctx), id = contextId, ctx = unsafe(addr(ctx))), 0)
         contextId++
-        contexts |> sort() $(a, b : DAContext) {
-            let aid = uint(a.ctx.category)
-            let bid = uint(b.ctx.category)
-            return aid > bid
-        }
+        contexts |> sort() <| cmp_by(-uint(_.ctx.category))
 
         if (server != null && server.threadsDone) {
             server->sendEvent("thread", JV(ThreadEvent(
@@ -1490,6 +1491,7 @@ class private DAServer : Server {
     @do_not_delete agent : DAgent?
 
     disconnected : bool = false
+    exitRequested : bool = false   
 
     current_string : array<uint8>
     toRead : int = 0
@@ -1711,20 +1713,26 @@ class private DAServer : Server {
 
     def reqDisconnect(seq : double; command : string; data : JsonValue?) {
         
+        disconnected = true
         sendSuccessResponse(seq, command, null)
         for (ctx in agent.contexts) {
+            if (agent.withInstruments && !ctx.ctx.category.debug_context && !ctx.ctx.category.debugger_tick && !ctx.ctx.category.dead) {
+                *ctx.ctx |> clear_instruments()
+            }
             ctx |> reset_debug_flags()
             ctx.continueRequested = true
         }
         delete_breakpoint_arrays(agent.breakpoints)
         agent.breakpoints |> clear()
-        disconnected = true
     }
 
     def reqTerminate(seq : double; command : string; data : JsonValue?) {
         
+        
+        
         sendSuccessResponse(seq, command, null)
-        unsafe(fio::exit(0))
+        disconnected = true
+        exitRequested = true
     }
 
     def reqSetBreakpoints(seq : double; command : string; data : JsonValue?) {
@@ -1810,7 +1818,7 @@ class private DAServer : Server {
             var setId = -1
             var hex = 0ul
             if (b.enabled) {
-                var parts <- b.dataId |> split(",")
+                var inscope parts <- b.dataId |> split(",")
                 let ctxHex = to_uint64(parts[0], true)
                 hex = to_uint64(parts[1], true)
                 let size = to_int(parts[2])

@@ -34,7 +34,7 @@ function slider(p, state = null, onChange = null, size = null) {
   let frame = mkFocusFrame()
   let focusFrame = @() {
     watch = laidOutW
-    size = flex()
+    size = FLEX
     behavior = Behaviors.RecalcHandler
     onRecalcLayout = @(_initial, elem) laidOutW.set(elem.getWidth())
     children = laidOutW.get() == 0 ? null
@@ -75,11 +75,11 @@ function slider(p, state = null, onChange = null, size = null) {
           pos = [0, incH]
           rendObj = ROBJ_SOLID
           color = mulAlpha(bgColor, a)
-          children = { size = [fill, flex()], rendObj = ROBJ_SOLID, color = mulAlpha(fgColor, a) }
+          children = { size = [fill, FLEX], rendObj = ROBJ_SOLID, color = mulAlpha(fgColor, a) }
         }
         
         thumbSize == null ? null : {
-          size = [fill, flex()]
+          size = [fill, FLEX]
           children = {
             size = thumbSize
             hplace = ALIGN_RIGHT

@@ -5,6 +5,7 @@ from "%scripts/options/optionsExtNames.nut" import USEROPT_MOUSE_USAGE, USEROPT_
   , USEROPT_INVERTCAMERAY, USEROPT_INSTRUCTOR_GROUND_AVOIDANCE, USEROPT_INSTRUCTOR_GEAR_CONTROL, USEROPT_INSTRUCTOR_FLAPS_CONTROL, USEROPT_INSTRUCTOR_ENGINE_CONTROL, USEROPT_INSTRUCTOR_SIMPLE_JOY
 from "%scripts/controls/shortcutsUtils.nut" import hasMappedSecondaryWeaponSelector
 from "%scripts/controls/controlsManager.nut" import commitControls
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "globalEnv" import ControlHelpersMode
 from "gameparams" import get_game_params
 from "gameOptions" import get_option_multiplier, set_option_multiplier, get_option_int, set_option_int, OPTION_MOUSE_JOYSTICK_DEADZONE, OPTION_MOUSE_JOYSTICK_SCREENSIZE, OPTION_MOUSE_JOYSTICK_SENSITIVITY
@@ -724,6 +725,12 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_PLANE_CAMERA_CYCLE_SETTINGS"
+    type = CONTROL_TYPE.BUTTON
+    onClick = @() broadcastEvent("OpenCameraCycleSettings", { isHelicopter = false })
+    showFunc = @() hasFeature("CameraCycleOrder")
+  }
+  {
     id = "ID_CAMERA_FPS"
     checkAssign = false
     needShowInHelp = true
@@ -873,6 +880,10 @@ return [
   }
   {
     id = "ID_MFD_ZOOM_PLANE"
+    checkAssign = false
+  }
+  {
+    id = "ID_TOGGLE_MFD_WINDOW"
     checkAssign = false
   }
   {

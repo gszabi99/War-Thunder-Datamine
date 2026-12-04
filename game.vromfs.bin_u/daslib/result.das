@@ -31,11 +31,10 @@ require daslib/option public
 
 
 
-[template_tuple(T, E)]
+[template_variant(T, E)]
 struct template Result {
-    _is_ok : bool = false
-    @safe_when_uninitialized _value : T
-    @safe_when_uninitialized _error : E
+    @safe_when_uninitialized err : E
+    @safe_when_uninitialized ok : T
 }
 
 
@@ -47,14 +46,11 @@ struct template Result {
 [template(etype)]
 def ok(v : auto(TT); etype : auto(EE)) {
     typedef RT = $Result<TT -const; EE -const>
-    var r = default<RT>
-    r._is_ok = true
-    static_if (typeinfo can_copy(r._value)) {
-        r._value = v
+    static_if (typeinfo can_copy(v)) {
+        return <- RT(ok = v)
     } else {
-        r._value <- clone_to_move(v)
+        return <- RT(ok <- clone_to_move(v))
     }
-    return <- r
 }
 
 
@@ -63,7 +59,8 @@ def ok(v : auto(TT); etype : auto(EE)) {
 
 [template(etype)]
 def move_ok(var v : auto(TT); etype : auto(EE)) {
-    return <- (_is_ok = true, _value <- v, _error = default<EE>)
+    typedef RT = $Result<TT -const; EE -const>
+    return <- RT(ok <- v)
 }
 
 
@@ -75,14 +72,11 @@ def move_ok(var v : auto(TT); etype : auto(EE)) {
 [template(ttype)]
 def err(e : auto(EE); ttype : auto(TT)) {
     typedef RT = $Result<TT -const; EE -const>
-    var r = default<RT>
-    r._is_ok = false
-    static_if (typeinfo can_copy(r._error)) {
-        r._error = e
+    static_if (typeinfo can_copy(e)) {
+        return <- RT(err = e)
     } else {
-        r._error <- clone_to_move(e)
+        return <- RT(err <- clone_to_move(e))
     }
-    return <- r
 }
 
 
@@ -91,93 +85,81 @@ def err(e : auto(EE); ttype : auto(TT)) {
 
 [template(ttype)]
 def move_err(var e : auto(EE); ttype : auto(TT)) {
-    return <- (_is_ok = false, _value = default<TT>, _error <- e)
+    typedef RT = $Result<TT -const; EE -const>
+    return <- RT(err <- e)
 }
 
 
-def is_ok(r : $Result<auto(TT); auto(EE)>) : bool {
-    return r._is_ok
-}
+def is_ok(r : $Result<auto(TT); auto(EE)>) : bool => r is ok
 
 
-def is_err(r : $Result<auto(TT); auto(EE)>) : bool {
-    return !r._is_ok
-}
+def is_err(r : $Result<auto(TT); auto(EE)>) : bool => r is err
 
 
 def map(r : $Result<auto(TT); auto(EE)>; f : block<(v : TT) : auto(UU)>) {
-    var out = default<$Result<UU -const; EE -const> >
-    if (r._is_ok) {
-        out._is_ok = true
-        static_if (typeinfo can_copy(out._value)) {
-            out._value = invoke(f, r._value)
+    typedef OT = $Result<UU -const; EE -const>
+    if (r is err) {
+        static_if (typeinfo can_copy(type<EE>)) {
+            return <- OT(err = r as err)
         } else {
-            out._value <- invoke(f, r._value)
-        }
-    } else {
-        static_if (typeinfo can_copy(out._error)) {
-            out._error = r._error
-        } else {
-            out._error := r._error
+            return <- OT(err <- clone_to_move(r as err))
         }
     }
-    return <- out
+    static_if (typeinfo can_copy(type<UU>)) {
+        return <- OT(ok = invoke(f, r as ok))
+    } else {
+        return <- OT(ok <- invoke(f, r as ok))
+    }
 }
 
 
 def map_err(r : $Result<auto(TT); auto(EE)>; f : block<(e : EE) : auto(FF)>) {
-    var out = default<$Result<TT -const; FF -const> >
-    if (r._is_ok) {
-        out._is_ok = true
-        static_if (typeinfo can_copy(out._value)) {
-            out._value = r._value
+    typedef OT = $Result<TT -const; FF -const>
+    if (r is ok) {
+        static_if (typeinfo can_copy(type<TT>)) {
+            return <- OT(ok = r as ok)
         } else {
-            out._value := r._value
-        }
-    } else {
-        static_if (typeinfo can_copy(out._error)) {
-            out._error = invoke(f, r._error)
-        } else {
-            out._error <- invoke(f, r._error)
+            return <- OT(ok <- clone_to_move(r as ok))
         }
     }
-    return <- out
+    static_if (typeinfo can_copy(type<FF>)) {
+        return <- OT(err = invoke(f, r as err))
+    } else {
+        return <- OT(err <- invoke(f, r as err))
+    }
 }
 
 
 def and_then(r : $Result<auto(TT); auto(EE)>; f : block<(v : TT) : $Result<auto(UU); EE> >) {
-    if (r._is_ok) return <- invoke(f, r._value)
-    var out = default<$Result<UU -const; EE -const> >
-    static_if (typeinfo can_copy(out._error)) {
-        out._error = r._error
+    if (r is ok) return <- invoke(f, r as ok)
+    typedef OT = $Result<UU -const; EE -const>
+    static_if (typeinfo can_copy(type<EE>)) {
+        return <- OT(err = r as err)
     } else {
-        out._error := r._error
+        return <- OT(err <- clone_to_move(r as err))
     }
-    return <- out
 }
 
 
 def or_else(r : $Result<auto(TT); auto(EE)>; f : block<(e : EE) : $Result<TT; auto(FF)> >) {
-    if (!r._is_ok) return <- invoke(f, r._error)
-    var out = default<$Result<TT -const; FF -const> >
-    out._is_ok = true
-    static_if (typeinfo can_copy(out._value)) {
-        out._value = r._value
+    if (r is err) return <- invoke(f, r as err)
+    typedef OT = $Result<TT -const; FF -const>
+    static_if (typeinfo can_copy(type<TT>)) {
+        return <- OT(ok = r as ok)
     } else {
-        out._value := r._value
+        return <- OT(ok <- clone_to_move(r as ok))
     }
-    return <- out
 }
 
 
 def unwrap(r : $Result<auto(TT); auto(EE)>) : TT {
-    if (!r._is_ok) {
+    if (r is err) {
         panic("unwrap called on err")
     }
-    static_if (typeinfo can_copy(r._value)) {
-        return r._value
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r as ok
     } else {
-        return <- clone_to_move(r._value)
+        return <- clone_to_move(r as ok)
     }
 }
 
@@ -187,49 +169,52 @@ def unwrap(r : $Result<auto(TT); auto(EE)>) : TT {
 
 
 def move_unwrap(var r : $Result<auto(TT); auto(EE)>) : TT {
-    if (!r._is_ok) {
+    if (r is err) {
         panic("move_unwrap called on err")
     }
-    r._is_ok = false
-    return <- r._value
+    typedef RT = $Result<TT -const; EE -const>
+    var value <- r as ok
+    var empty : RT
+    swap(r, empty)
+    return <- value
 }
 
 
 def unwrap_or(r : $Result<auto(TT); auto(EE)>; d : TT) : TT {
-    static_if (typeinfo can_copy(r._value)) {
-        return r._is_ok ? r._value : d
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r is ok ? r as ok : d
     } else {
-        return <- clone_to_move(r._is_ok ? r._value : d)
+        return <- clone_to_move(r is ok ? r as ok : d)
     }
 }
 
 
 def unwrap_or_else(r : $Result<auto(TT); auto(EE)>; f : block<(e : EE) : TT>) : TT {
-    static_if (typeinfo can_copy(r._value)) {
-        return r._is_ok ? r._value : invoke(f, r._error)
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r is ok ? r as ok : invoke(f, r as err)
     } else {
-        return <- clone_to_move(r._is_ok ? r._value : invoke(f, r._error))
+        return <- clone_to_move(r is ok ? r as ok : invoke(f, r as err))
     }
 }
 
 
 def unwrap_or_default(r : $Result<auto(TT); auto(EE)>) : TT {
-    static_if (typeinfo can_copy(r._value)) {
-        return r._is_ok ? r._value : default<TT>
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r is ok ? r as ok : default<TT>
     } else {
-        return <- clone_to_move(r._is_ok ? r._value : default<TT>)
+        return <- clone_to_move(r is ok ? r as ok : default<TT>)
     }
 }
 
 
 def unwrap_err(r : $Result<auto(TT); auto(EE)>) : EE {
-    if (r._is_ok) {
+    if (r is ok) {
         panic("unwrap_err called on ok")
     }
-    static_if (typeinfo can_copy(r._error)) {
-        return r._error
+    static_if (typeinfo can_copy(type<EE>)) {
+        return r as err
     } else {
-        return <- clone_to_move(r._error)
+        return <- clone_to_move(r as err)
     }
 }
 
@@ -237,108 +222,92 @@ def unwrap_err(r : $Result<auto(TT); auto(EE)>) : EE {
 
 
 def move_unwrap_err(var r : $Result<auto(TT); auto(EE)>) : EE {
-    if (r._is_ok) {
+    if (r is ok) {
         panic("move_unwrap_err called on ok")
     }
-    r._is_ok = true
-    return <- r._error
+    typedef RT = $Result<TT -const; EE -const>
+    var error <- r as err
+    var value : TT -const
+    var fresh <- RT(ok <- value)
+    swap(r, fresh)
+    return <- error
 }
 
 
 
 def expect_value(r : $Result<auto(TT); auto(EE)>; msg : string) : TT {
-    if (!r._is_ok) {
+    if (r is err) {
         panic(msg)
     }
-    static_if (typeinfo can_copy(r._value)) {
-        return r._value
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r as ok
     } else {
-        return <- clone_to_move(r._value)
+        return <- clone_to_move(r as ok)
     }
 }
 
 
 def expect_err(r : $Result<auto(TT); auto(EE)>; msg : string) : EE {
-    if (r._is_ok) {
+    if (r is ok) {
         panic(msg)
     }
-    static_if (typeinfo can_copy(r._error)) {
-        return r._error
+    static_if (typeinfo can_copy(type<EE>)) {
+        return r as err
     } else {
-        return <- clone_to_move(r._error)
+        return <- clone_to_move(r as err)
     }
 }
 
 
 def if_ok(r : $Result<auto(TT); auto(EE)>; f : block<(v : TT) : void>) : void {
-    if (r._is_ok) {
-        invoke(f, r._value)
+    if (r is ok) {
+        invoke(f, r as ok)
     }
 }
 
 
 def if_err(r : $Result<auto(TT); auto(EE)>; f : block<(e : EE) : void>) : void {
-    if (!r._is_ok) {
-        invoke(f, r._error)
+    if (r is err) {
+        invoke(f, r as err)
     }
 }
 
 
 def to_option(r : $Result<auto(TT); auto(EE)>) {
-    var o = default<$Option<TT -const> >
-    if (r._is_ok) {
-        o._has_value = true
-        static_if (typeinfo can_copy(o._value)) {
-            o._value = r._value
-        } else {
-            o._value := r._value
-        }
+    if (r is err) {
+        return <- none(type<TT>)
     }
-    return <- o
+    return <- some(r as ok)
 }
 
 
 def err_to_option(r : $Result<auto(TT); auto(EE)>) {
-    var o = default<$Option<EE -const> >
-    if (!r._is_ok) {
-        o._has_value = true
-        static_if (typeinfo can_copy(o._value)) {
-            o._value = r._error
-        } else {
-            o._value := r._error
-        }
+    if (r is ok) {
+        return <- none(type<EE>)
     }
-    return <- o
+    return <- some(r as err)
 }
 
 
 def operator ??(r : $Result<auto(TT); auto(EE)>; d : TT) : TT {
-    static_if (typeinfo can_copy(r._value)) {
-        return r._is_ok ? r._value : d
+    static_if (typeinfo can_copy(type<TT>)) {
+        return r is ok ? r as ok : d
     } else {
-        return <- clone_to_move(r._is_ok ? r._value : d)
+        return <- clone_to_move(r is ok ? r as ok : d)
     }
 }
 
 
 def operator ==(a, b : $Result<auto(TT); auto(EE)> implicit) : bool {
-    if (a._is_ok != b._is_ok) return false
-    return a._is_ok ? a._value == b._value : a._error == b._error
+    if ((a is ok) != (b is ok)) return false
+    return a is ok ? (a as ok) == (b as ok) : (a as err) == (b as err)
 }
 
 
-def operator ==(r : $Result<auto(TT); auto(EE)>; v : TT) : bool {
-    return r._is_ok && r._value == v
-}
+def operator ==(r : $Result<auto(TT); auto(EE)>; v : TT) : bool => r is ok && (r as ok) == v
 
-def operator ==(v : auto(TT); r : $Result<TT; auto(EE)>) : bool {
-    return r._is_ok && r._value == v
-}
+def operator ==(v : auto(TT); r : $Result<TT; auto(EE)>) : bool => r is ok && (r as ok) == v
 
-def operator !=(r : $Result<auto(TT); auto(EE)>; v : TT) : bool {
-    return !(r == v)
-}
+def operator !=(r : $Result<auto(TT); auto(EE)>; v : TT) : bool => !(r == v)
 
-def operator !=(v : auto(TT); r : $Result<TT; auto(EE)>) : bool {
-    return !(r == v)
-}
+def operator !=(v : auto(TT); r : $Result<TT; auto(EE)>) : bool => !(r == v)

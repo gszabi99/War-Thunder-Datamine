@@ -3,9 +3,8 @@ import "%scripts/options/fxOptions.nut" as fxOptions
 import "%scripts/options/handlers/preloaderOptionsModal.nut" as preloaderOptionsModal
 import "%scripts/options/handlers/tankSightSettings.nut" as openTankSightSettings
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
-from "%scripts/genericOptions.nut" import GenericOptionsModal
+from "%scripts/options/dargOptionsModal.nut" import DargOptionsModal
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings
-from "%scripts/sqDagui/daguiUtil.nut" import removeTextareaTags
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/social/crossplay.nut" import isCrossNetworkChatEnabled
 from "%scripts/options/systemOptions.nut" import fillSystemGuiOptions, resetSystemGuiOptions, resetSystemActiveTabDiffs,
@@ -20,19 +19,20 @@ from "%scripts/utils/restartClient.nut" import canRestartClient
 from "%scripts/options/optionsUtils.nut" import isOptionReqRestartChanged, setOptionReqRestartValue
 from "%scripts/controls/controlsCompatibility.nut" import setShortcutsAndSaveControls, getShortcuts
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_PTT, USEROPT_SKIP_WEAPON_WARNING
-from "%scripts/options/optionsExt.nut" import get_option, getOptionsRows
+from "%scripts/options/optionsExt.nut" import get_option
 from "%scripts/postFxSettings.nut" import guiStartPostfxSettings
 from "%scripts/popups/popups.nut" import addPopup
 from "%scripts/chat/chatStates.nut" import chatStatesCanUseVoice
 from "%scripts/controls/assignShortcut.nut" import openAssignShortcut
 from "%scripts/options/handlers/shipHitIconsMenu.nut" import openShipHitIconsMenu
+from "%scripts/options/handlers/cameraCycleSettings.nut" import openCameraCycleSettings
 from "%scripts/promo/promoActions.nut" import addPromoAction
 from "%scripts/options/initOptions.nut" import initOptions
 from "%scripts/assistantMapQr.nut" import guiStartAssistantMapQrWindow, isAssistantMapEnabled, isAssistantMapAvailable
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, addListenersWithoutEnv
-from "%appGlobals/options/optionsScreenState.nut" import optionsScreen, optionsItems, getOptionsItem, setOptionsItem,
-  setOptionsScreenField, resetOptionsScreen
-from "%scripts/dargScreenBridge.nut" import locText, resolveColorTags, mkComboItems, mkControlObj, subscribeScreenActions
+from "%appGlobals/options/optionsScreenState.nut" import optionsScreen, optionsItems, setOptionsItem,
+  setOptionsScreenField, resetOptionsScreen, optionsScreenModel
+from "%scripts/dargScreenBridge.nut" import locText, resolveColorTags, mkComboItems, subscribeScreenActions, whenNoModals
 from "string" import format
 from "guiOptions" import set_gui_option
 from "soundOptions" import reset_volumes, toggle_test_headphones_sound, stop_test_headphones_sound
@@ -57,46 +57,10 @@ const WND_CALLS = ["goBack", "onApply", "onSystemOptionsRestartClient", "onSyste
   "onAssignInternetRadioButton", "onClearInternetRadioButton", "onAssignInternetRadioPrevButton",
   "onClearInternetRadioPrevButton", "onAssignInternetRadioNextButton", "onClearInternetRadioNextButton",
   "onAssignVoiceButton", "onClearVoiceButton"]
-
-const HOTKEY_BY_BTN_NAME = { R3 = "J:RS", X = "J:X" }
-
-let locOrDefault = @(text, defLocId) (text ?? "") != "" ? locText(text) : loc(defLocId)
 let locHotkeyOpt = @(opt) opt.__merge({ optionText = locText(opt.optionText), tip = locText(opt?.tip),
   resetTip = locText(opt?.resetTip ?? "#mainmenu/btnReset") })
 
-let controlKind = @(option) option.controlName == "list" || option.controlName == "spinner" ? "combobox"
-  : option.controlName
-
-
-function mkRowView(option) {
-  let { id, controlType, controlName } = option
-  let isHeader = controlType == optionControlType.HEADER
-  let hasTitle = controlName != "button" || (option?.showTitle ?? false)
-  return {
-    id = option.getTrId()
-    itemId = id
-    isHeader
-    label = hasTitle ? option.getTitle() : ""
-    hint = resolveColorTags(option.hint ?? "")
-    hasWarningIcon = option.hasWarningIcon
-    control = isHeader ? null : {
-      kind = controlKind(option)
-      min = option?.min ?? 0
-      max = option?.max ?? 100
-      step = option?.step ?? 5
-      hasValueText = option.needShowValueText
-      textChecked = locOrDefault(option?.textChecked, "options/yes")
-      textUnchecked = locOrDefault(option?.textUnchecked, "options/no")
-      funcName = option?.funcName
-      isDelayed = option?.delayed ?? false
-      hotkey = HOTKEY_BY_BTN_NAME?[option?.shortcut]
-    }
-  }
-}
-
-
-let toSysoptItem = @(fields) fields.map(@(v, k) k != "items" || v == null ? v
-  : mkComboItems(v).map(@(item) item.__merge({ text = removeTextareaTags(item.text) })))
+let toSysoptItem = @(fields) fields.map(@(v, k) k != "items" || v == null ? v : mkComboItems(v))
 
 
 let sysoptView = {
@@ -115,7 +79,7 @@ let sysoptView = {
   }
 }
 
-function getOptionsWndOpenParams(group, initOptionId = "") {
+function getOptionsWndOpenParams(group, initOptionId, fromFlightMenu) {
   if (isInFlight())
     initOptions()
 
@@ -131,18 +95,22 @@ function getOptionsWndOpenParams(group, initOptionId = "") {
       : loc("mainmenu/btnGameplay")
     optGroups = options
     initOptionId
+    fromFlightMenu
     wndOptionsMode = OPTIONS_MODE_GAMEPLAY
   }
 }
 
-function openOptionsWnd(group = null, initOptionId = "") {
-  return handlersManager.loadHandler(get_gui_handler("Options"), { group, initOptionId })
+function openOptionsWnd(group = null, initOptionId = "", fromFlightMenu = false) {
+  return handlersManager.loadHandler(get_gui_handler("Options"), { group, initOptionId, fromFlightMenu })
 }
 
-let Options = class (GenericOptionsModal) {
+let Options = class (DargOptionsModal) {
   wndType = handlerType.BASE
   sceneBlkName = "%gui/options/optionsDargShell.blk"
   sceneNavBlkName = null
+  screenModel = optionsScreenModel
+  
+  needVoiceChat = false
 
   optGroups = null
   curGroup = -1
@@ -157,19 +125,21 @@ let Options = class (GenericOptionsModal) {
 
   initOptionId = ""
   curTabUnitType = ""
+  fromFlightMenu = false
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, getOptionsWndOpenParams(params?.group, params?.initOptionId ?? ""))
+    DargOptionsModal.constructor.call(this, gui_scene,
+      getOptionsWndOpenParams(params?.group, params?.initOptionId ?? "", params?.fromFlightMenu ?? false))
   }
 
-  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "options" }]
+  getWidgetsList = @() [{ widgetId = this.fromFlightMenu ? DargWidgets.BATTLE : DargWidgets.SCREEN, screen = "options" }]
 
   function initScreen() {
     resetOptionsScreen()
     if (!this.optGroups)
-      base.goBack()
+      DargOptionsModal.goBack.call(this)
 
-    base.initScreen()
+    DargOptionsModal.initScreen.call(this)
     setBreadcrumbGoBackParams(this)
     setOptionsScreenField("backSceneName", getBackSceneName())
 
@@ -243,7 +213,10 @@ let Options = class (GenericOptionsModal) {
     let groupName = this.optGroups[newGroup].name
     this.setupSearch()
     this.joinEchoChannel(false)
-    handlersManager.setLastBaseHandlerStartParams({ eventbusName = "gui_start_options", params = { group = groupName } })
+    handlersManager.setLastBaseHandlerStartParams({
+      eventbusName = "gui_start_options"
+      params = { group = groupName, fromFlightMenu = this.fromFlightMenu }
+    })
   }
 
   function fillOptions(group) {
@@ -416,49 +389,14 @@ let Options = class (GenericOptionsModal) {
 
   function showOptionRow(id, show) {
     this.resetSearch()
-    base.showOptionRow(id, show)
+    DargOptionsModal.showOptionRow.call(this, id, show)
   }
-
-  showSceneItem = @(id, show) setOptionsItem(id, "shown", show)
-  enableSceneItem = @(id, isEnabled) setOptionsItem(id, "enabled", isEnabled)
-  setSceneItemValue = @(id, value) setOptionsItem(id, "value", value)
 
   function setOptionsGroupInactive(groupId, isInactive) {
     optionsScreen.mutate(@(s) s.inactiveTabs = s.inactiveTabs.__merge({ [groupId] = isInactive }))
   }
 
-  hasRow = @(id) optionsScreen.get().rows.findvalue(@(r) r.itemId == id) != null
-
-  setOptionRowShown = @(option, show) setOptionsItem(option.id, "shown", show)
-  enableOptionRow = @(option, status) setOptionsItem(option.id, "enabled", status)
-  getOptionControlValue = @(option) this.hasRow(option.id) ? getOptionsItem(option.id)?.value : null
-  isOptionsContainerShown = @(container) container.name == this.currentContainerName
-
-  function updateOptionImpl(option) {
-    if (!this.hasRow(option.id))
-      return
-    this.isOptionInUpdate = true
-    if (option.controlType == optionControlType.LIST) {
-      setOptionsItem(option.id, "items", mkComboItems(option?.items))
-      setOptionsItem(option.id, "value", option.value)
-    }
-    else
-      this.setControlValue(option.id, option.value)
-    this.isOptionInUpdate = false
-  }
-
-  updateOptionValueText = @(option, value)
-    setOptionsItem(option.id, "valueText", option.getValueLocText(value))
-
-  getControlValue = @(id) getOptionsItem(id)?.value
-
-  
-  function setControlValue(id, value) {
-    if (getOptionsItem(id)?.value == value)
-      return
-    setOptionsItem(id, "value", value)
-    this[id.startswith("sysopt_") ? "onSystemOptionChanged" : "onChangeOptionValue"](mkControlObj(this, id))
-  }
+  onControlValueChanged = @(obj) this[obj.id.startswith("sysopt_") ? "onSystemOptionChanged" : "onChangeOptionValue"](obj)
 
   function callWndFunc(funcName, isDelayed) {
     let isOptionButton = this.getCurrentOptionsList().findvalue(@(o) o?.funcName == funcName) != null
@@ -734,25 +672,8 @@ let Options = class (GenericOptionsModal) {
   }
 
   function showOptionsList(options, columnsRatio) {
-    let rows = getOptionsRows(options)
-    this.optionsContainers = [{ name = this.currentContainerName, data = rows }]
-    let items = {}
-    foreach (option in rows)
-      items[option.id] <- {
-        shown = true
-        enabled = option?.enabled ?? true
-        value = option.controlType == optionControlType.BUTTON ? locText(option?.text) : option.value
-        valueText = option.needShowValueText ? option.getValueLocText(option.value) : null
-        items = controlKind(option) == "combobox" ? mkComboItems(option?.items) : null
-      }
     this.selectedRowId = null
-    optionsScreen.mutate(@(s) s.__update({
-      rows = rows.map(mkRowView)
-      columnsRatio
-      sysopt = null
-      extraRows = null
-    }))
-    optionsItems.mutate(@(v) v.__update(items))
+    this.publishOptions(options, { columnsRatio, sysopt = null, extraRows = null })
   }
 
   function showOptionsSelectedNavigation() {
@@ -779,17 +700,24 @@ let Options = class (GenericOptionsModal) {
   onTankSightSettings = openTankSightSettings
   onDialogAddRadio = @() openAddRadioWnd()
   onShipHitIconsVisibilityClick = openShipHitIconsMenu
+  onCameraCycleSettings = @() openCameraCycleSettings({ isHelicopter = false })
+  onCameraCycleSettingsHelicopter = @() openCameraCycleSettings({ isHelicopter = true })
 
-  function onPostFxSettings(_obj) {
-    this.applyFunc = @(_) guiStartPostfxSettings()
+  function applyAndOpenGraphicsEditor(open) {
+    this.applyFunc = function(owner) {
+      owner.applyFunc = null
+      open(owner)
+    }
     this.applyOptions()
     this.joinEchoChannel(false)
   }
 
-  function onHdrSettings(_obj) {
-    this.applyFunc = @(_) fxOptions.openHdrSettings()
-    this.applyOptions()
-    this.joinEchoChannel(false)
+  onHdrSettings = @(_) this.applyAndOpenGraphicsEditor(fxOptions.openHdrSettings)
+  onPostFxSettings = @(_) this.applyAndOpenGraphicsEditor(guiStartPostfxSettings)
+
+  function setGraphicsEditorBackdropVisible(show) {
+    this.scene?.findObject("options_blur")?.show(show)
+    this.scene?.findObject("options_blur_foreground")?.show(show)
   }
 
   function onWebUiMap() {
@@ -805,13 +733,13 @@ let Options = class (GenericOptionsModal) {
 
   function fullReloadScene() {
     this.doApply()
-    base.fullReloadScene()
+    DargOptionsModal.fullReloadScene.call(this)
   }
 
   function doApply() {
     this.joinEchoChannel(false);
     stop_test_headphones_sound();
-    let result = base.doApply();
+    let result = DargOptionsModal.doApply.call(this);
 
     let group = this.curGroup == -1 ? null : this.optGroups[this.curGroup];
     if (group && ("onApplyHandler" in group) && group.onApplyHandler)
@@ -940,14 +868,15 @@ subscribeScreenActions("optionsScreen.action", Options, {
   changeValue = @(h, p) h.setControlValue(p.id, p.value)
   selectTab = @(h, p) h.selectGroup(p.idx)
   selectNav = @(h, p) h.onNavItem(p.idx)
-  search = @(h, p) h.setSearchText(p.text)
   searchCancel = @(h, _) h.onFilterEditBoxCancel()
-  hoverRow = @(h, p) h.onOptionRowHover(p.trId)
   selectRow = @(h, p) h.onRowSelect(p.trId)
   call = @(h, p) h.callWndFunc(p.funcName, p?.isDelayed ?? true)
   sysoptTab = @(h, p) h.onUnitTypeTab(p.idx)
+}.map(whenNoModals).__update({
+  search = @(h, p) h.setSearchText(p.text)
+  hoverRow = @(h, p) h.onOptionRowHover(p.trId)
   sysoptValueHover = @(_h, p) onSystemOptionValueHover(p.optId, p.idx)
-})
+}))
 
 addPromoAction("options", @(_handler, params, _obj) openOptionsWnd(params?[0], params?[1] ?? ""))
 
@@ -955,8 +884,9 @@ addListenersWithoutEnv({
   showOptionsWnd = @(p) openOptionsWnd(p?.group)
 })
 
-eventbus_subscribe("gui_start_options", @(p) openOptionsWnd(p?.group))
+eventbus_subscribe("gui_start_options", @(p) openOptionsWnd(p?.group, "", p?.fromFlightMenu ?? false))
 
 return freeze({
   openOptionsWnd
+  openFlightMenuOptionsWnd = @() openOptionsWnd(null, "", true)
 })

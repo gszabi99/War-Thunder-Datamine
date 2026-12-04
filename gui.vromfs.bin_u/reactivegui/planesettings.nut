@@ -17,19 +17,28 @@ from "%rGui/globals/ui_library.nut" import *
 
 
 
+function loadPageList(page_list_blk, blks_to_set, custom_pages_blks) {
+  if (page_list_blk == null)
+    return
+  for (local j = 0; j < page_list_blk.blockCount(); ++j) {
+    let pageBlk = page_list_blk.getBlock(j)
+    let typeStr = pageBlk.getStr("type", "")
+    if (typeStr == "custom")
+      custom_pages_blks.append(pageBlk)
+    else
+      blks_to_set[typeStr] <- pageBlk
+  }
+}
+
 function gatherPageBlksToUpdateSettings(mfdBlk) {
   let blksToSet = {}
   let customPagesBlks = []
   for (local i = 0; i < mfdBlk.blockCount(); ++i) {
     let displayBlk = mfdBlk.getBlock(i)
-    for (local j = 0; j < displayBlk.blockCount(); ++j) {
-      let pageBlk = displayBlk.getBlock(j)
-      let typeStr = pageBlk.getStr("type", "")
-      if (typeStr == "custom")
-        customPagesBlks.append(pageBlk)
-      else
-        blksToSet[typeStr] <- pageBlk
-    }
+    let pageListBlk = displayBlk.getBlockName() == "mfdScreenManager"
+      ? displayBlk.getBlockByName("pages")
+      : displayBlk
+    loadPageList(pageListBlk, blksToSet, customPagesBlks)
   }
   return { blksToSet, customPagesBlks }
 }

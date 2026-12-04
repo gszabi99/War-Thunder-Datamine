@@ -23,7 +23,7 @@ def vehicle_seats_es_enter_exit(evt : CmdUseVehicle;
                                 vehicle__isPlayerCanExit : bool = true;
                                 vehicle__isPlayerExitAutoBlocked : bool = false;
                                 vehicle__otherPlayersCanEnter = true)
-  var unit = unit__ref.unit
+  let unit = unit__ref.unit
   if !unit.isAlive || unit.isDelayed
     return
 
@@ -43,6 +43,10 @@ def vehicle_seats_es_enter_exit(evt : CmdUseVehicle;
     let canEnter = can_enter_vehicle(vehicle__isPlayerCanEnterBlocked, vehicle__isPlayerCanEnter)
     if !isInVehicle && !canEnter
       send_net_event(requester, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "hint/vehicle/lockUse"))
+      return
+
+    if !can_enter_requested_vehicle(vehicle_eid, requester, vehicle_seats__seatEids)
+      send_net_event(requester, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "vehicle/lockUse"))
       return
 
     let playerGroup = get_int64(squad_member__playerEid, "groupId") ?? int64(INVALID_SQUAD_ID)

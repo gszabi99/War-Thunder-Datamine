@@ -23,7 +23,7 @@ def sample_history_trajectory(sample_time : float;
     out_world_rot = length(historyRotations) > 0 ? quat(historyRotations[0]) : quat(currRotation)
     return
   if historyOffset < 0f
-    let interpK = 1f - sample_time / lastHistoryTime
+    let interpK = 1f + sample_time / lastHistoryTime
     out_world_pos = lerp(historyPositions[lastHistoryIdx], currPosition, float3(interpK))
     out_world_rot = slerp(quat(historyRotations[lastHistoryIdx]), quat(currRotation), interpK)
   else
@@ -37,6 +37,12 @@ def sample_history_trajectory(sample_time : float;
     assert(idx1 >= 0 && idx1 < historyLength && idx2 >= 0 && idx2 < historyLength)
     out_world_pos = lerp(historyPositions[idx1], historyPositions[idx2], float3(interpK))
     out_world_rot = slerp(quat(historyRotations[idx1]), quat(historyRotations[idx2]), interpK)
+
+def private approach_integral(v0, wish : auto; visc, t : float)
+  var delta = wish * t
+  if visc > 1e-5
+    delta += (v0 - wish) * visc * (1f - exp(-t / visc))
+  return delta
 
 def predict_future_trajectory(predict_time : float;
                               currPosition : float3;
@@ -53,17 +59,8 @@ def predict_future_trajectory(predict_time : float;
     simple_spring_damper_exact_q(worldRotation, angVelocity, *wishRotation, angularVelocityViscosity, predict_time)
     out_world_rot = quat(worldRotation)
   else
-    
-    
-    var rotAngle = wishAngularVelocity.y * predict_time
-    if angularVelocityViscosity > 1e-5
-      rotAngle += (angularVelocity.y - wishAngularVelocity.y) * angularVelocityViscosity * (1f - exp(-predict_time / angularVelocityViscosity))
+    let rotAngle = approach_integral(angularVelocity.y, wishAngularVelocity.y, angularVelocityViscosity, predict_time)
     let deltaRot = quat(float3(0, 1, 0), rotAngle)
     out_world_rot = deltaRot * quat(currRotation)
 
-  
-  
-  var deltaPos = wishLinearVelocity * predict_time
-  if linearVelocityViscosity > 1e-5
-    deltaPos += (linearVelocity - wishLinearVelocity) * linearVelocityViscosity * (1f - exp(-predict_time / linearVelocityViscosity))
-  out_world_pos = currPosition + deltaPos
+  out_world_pos = currPosition + approach_integral(linearVelocity, wishLinearVelocity, linearVelocityViscosity, predict_time)

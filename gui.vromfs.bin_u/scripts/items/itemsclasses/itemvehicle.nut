@@ -14,7 +14,7 @@ let ItemVehicle = class (ItemCouponBase) {
   unit = null
 
   function addResources() {
-    base.addResources()
+    ItemCouponBase.addResources.call(this)
     this.unit = getAircraftByName(this.metaBlk?.unit)
   }
 

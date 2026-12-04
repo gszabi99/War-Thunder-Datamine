@@ -4,6 +4,7 @@ from "%sqstd/platform.nut" import isSony, isXbox
 from "%appGlobals/clientState/platform.nut" import isPlatformShieldTv
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "eventbus" import eventbus_subscribe
+from "%appGlobals/controls/controlTypeChoiceState.nut" import controlTypeChoice
 from "%scripts/dagui_library.nut" import *
 
 const PS4_CONTROLS_MODE_ACTIVATE = "ps4ControlsAdvancedModeActivated"
@@ -37,10 +38,8 @@ function gui_start_controls() {
 }
 
 function gui_start_controls_type_choice() {
-  if (!hasFeature("ControlsDeviceChoice"))
-    return
-
-  loadHandler(get_gui_handler("ControlType"))
+  if (hasFeature("ControlsDeviceChoice") && controlTypeChoice.get() == null)
+    loadHandler(get_gui_handler("ControlType"))
 }
 
 eventbus_subscribe("gui_start_advanced_controls", gui_start_advanced_controls)

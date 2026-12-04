@@ -99,6 +99,9 @@
       },
       "ex_armor_body_05_dm": {
         "armorThickness": 165.0
+      },
+      "turret_01_top_dm": {
+        "armorThickness": 30.0
       }
     },
     "hull_RHA": {
@@ -291,9 +294,6 @@
         "armorThickness": 30.0
       },
       "turret_02_front_dm": {
-        "armorThickness": 30.0
-      },
-      "ex_armor_01_dm": {
         "armorThickness": 30.0
       }
     },
@@ -523,6 +523,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -1002,7 +1007,7 @@
   "attachables": {
     "turret_02_side_dm": false,
     "turret_02_front_dm": false,
-    "ex_armor_01_dm": false
+    "turret_01_top_dm": false
   },
   "sound": {
     "EngineName": "engine_m60_patton",
@@ -2153,6 +2158,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -2399,7 +2405,13 @@
           ]
         }
       }
-    ]
+    ],
+    "animatedBones": {
+      "node": [
+        "bone_roll_01",
+        "bone_roll_02"
+      ]
+    }
   },
   "weapon_presets": {
     "preset": {
@@ -2451,7 +2463,9 @@
     "collisionProps": {
       "cls_turret": "convex_hull",
       "cls_turret_01": "convex_hull",
-      "cls_body_01": "convex_hull"
+      "cls_body": "convex_hull",
+      "cls_body_01": "convex_hull",
+      "cls_body_02": "convex_hull"
     },
     "engine": {
       "horsePowers": 750.0,
@@ -3527,7 +3541,7 @@
       "disableModEffects": {
         "hideNodes": {
           "node": [
-            "ex_armor_01",
+            "turret_01_top",
             "ex_decor_02",
             "body_01",
             "roll_01",
@@ -3565,6 +3579,7 @@
       "modClass": "protection",
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3861,7 +3876,13 @@
                 ]
               }
             }
-          ]
+          ],
+          "animatedBones": {
+            "node": [
+              "bone_roll_01",
+              "bone_roll_02"
+            ]
+          }
         }
       }
     },
@@ -3957,5 +3978,23 @@
         "to": "isr_camo_threecolor*"
       }
     }
-  ]
+  ],
+  "physObjClsNodeActivation": {
+    "onBulldozerBlade": {
+      "clsNode": [
+        "cls_body_01",
+        "cls_body_02"
+      ],
+      "key": [
+        0.0,
+        0.5
+      ],
+      "visible": [
+        true,
+        false,
+        false,
+        true
+      ]
+    }
+  }
 }

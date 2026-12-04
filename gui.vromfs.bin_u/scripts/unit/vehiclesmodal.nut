@@ -179,7 +179,7 @@ local handlerClass = class (BaseGuiHandlerWT) {
         })
       }
 
-      view.checkbox.sortby(@(a) a.idx)
+      view.checkbox.sortby("idx")
 
       if (view.checkbox.len() > 0)
         view.checkbox[view.checkbox.len() - 1].isLastCheckBox <- true

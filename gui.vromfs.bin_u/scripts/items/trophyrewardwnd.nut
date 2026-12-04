@@ -523,7 +523,7 @@ let trophyRewardWnd = class (BaseGuiHandlerWT) {
     if (this.trophyItem && !this.checkSkipAnim())
       return
 
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function afterModalDestroy() {

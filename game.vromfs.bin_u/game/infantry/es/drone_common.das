@@ -15,8 +15,9 @@ def refill_drone_launches(soldierEid : EntityId)
     for gunEid in human_weap__gunEids
       query(gunEid) <| $ [es(REQUIRE=drone_launcher)] (drone_launcher__maxLaunches : int;
                                                        var drone_launcher__launchesRemaining : int&)
-        drone_launcher__launchesRemaining = drone_launcher__maxLaunches
-        refilled = true
+        if drone_launcher__launchesRemaining != drone_launcher__maxLaunches
+          drone_launcher__launchesRemaining = drone_launcher__maxLaunches
+          refilled = true
       if refilled
         break
   return refilled

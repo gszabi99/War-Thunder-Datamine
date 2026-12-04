@@ -83,7 +83,7 @@ enums.addTypes(battleTaskDifficulty, {
   }
 }, null, "name")
 
-battleTaskDifficulty.types.sortby(@(a) a.executeOrder)
+battleTaskDifficulty.types.sortby("executeOrder")
 
 function getDifficultyTypeByName(typeName) {
   return enums.getCachedType("name", typeName, battleTaskDifficulty.cache.byName,

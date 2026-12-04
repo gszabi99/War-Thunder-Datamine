@@ -140,7 +140,7 @@ def play_footstep(desc : Object;
     if get_option_path(path, sound_tags, is_watched_sound, pathStr)
       let raisedPos = raise_pos_above_collision(stand_state, pos, normalizedUp)
       let soundPath = apply_watched_prefix(pathStr, is_watched_sound)
-      var handle = play_desc_path(desc, "{prefix}{soundPath}", is_watched_sound, raisedPos, false)
+      var handle = play_desc_path(desc, empty(prefix) ? soundPath : "{prefix}{soundPath}", is_watched_sound, raisedPos, false)
       if step_water_depth > 0.
         set_var(handle, "depth", step_water_depth)
       if read_sound_tag("armored", sound_tags)

@@ -16,13 +16,11 @@ from "%scripts/sqDagui/daguiUtil.nut" import multiplyDaguiColorStr
 from "%globalScripts/systemConfig.nut" import getSystemConfigOption, setSystemConfigOption
 from "language" import getLocalLanguage
 from "console" import register_command
-from "%scripts/dagui_natives.nut" import periodic_task_register, copy_to_clipboard, update_objects_under_windows_state, get_exe_dir, periodic_task_unregister, reload_main_script_module
+from "%scripts/dagui_natives.nut" import periodic_task_register, copy_to_clipboard, get_exe_dir, periodic_task_unregister, reload_main_script_module
 from "%scripts/dagui_library.nut" import *
 function reload_dagui() {
   get_cur_gui_scene()?.resetGamepadMouseTarget()
-  if (!reload_main_script_module())
-    return
-  update_objects_under_windows_state(get_cur_gui_scene())
+  reload_main_script_module()
   dlog("Dagui reload requested")
 }
 

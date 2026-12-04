@@ -503,7 +503,7 @@ let WwMap = class (BaseGuiHandlerWT) {
     if (this._isGoBackInProgress)
       return
     this._isGoBackInProgress = true
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onEventMatchingConnect(_params) {
@@ -1450,7 +1450,7 @@ let WwMap = class (BaseGuiHandlerWT) {
   onEventWWHoverLostAirfieldItem = @(_) this.showSelectHint(false)
 
   function getWidgetParams(placeholderId) {
-    let { pos, size } = base.getWidgetParams(placeholderId)
+    let { pos, size } = BaseGuiHandlerWT.getWidgetParams.call(this, placeholderId)
     setWWMapParams({ pos, size })
     return { pos = const [0, 0], size = [screen_width(), screen_height()] }
   }

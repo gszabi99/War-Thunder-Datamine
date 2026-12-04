@@ -1,37 +1,43 @@
-from "dagor.workcycle" import defer
 import "%scripts/customization/contentPreset.nut" as contentPreset
 import "DataBlock" as DataBlock
 from "%scripts/missions/missionsStates.nut" import currentCampaignId, currentCampaignMission, set_mission_for_takeoff, set_mission_settings, get_mission_settings, is_user_mission, isCustomMissionFlight
 from "%scripts/squads/squadManager.nut" import g_squad_manager
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/genericOptions.nut" import GenericOptions
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponNameText
 from "%scripts/matchingRooms/matchingGameModesUtils.nut" import isGameModeCoop
 from "%scripts/missions/missionsText.nut" import loc_current_mission_desc, getWeatherLocName, locCurrentMissionName, getMissionTimeText
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/onlineInfo/clustersManagement.nut" import getClustersList
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, getSessionLobbyMaxMembersCount
-from "%scripts/options/optionsExt.nut" import create_options_container, get_option, registerOption
+from "%scripts/options/optionsExt.nut" import get_option, set_option, registerOption, getOptionsRows
+from "%scripts/dargScreenBridge.nut" import mkRowView, mkOptionItem
+from "%appGlobals/options/briefingScreenState.nut" import briefingScreen, briefingItems, getBriefingItem,
+  setBriefingItem, resetBriefingScreen, restartBriefingId
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
+from "eventbus" import eventbus_subscribe
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/missions/missionsUtils.nut" import isMissionForUnitType, isSkirmishWithKillStreaks
 from "%scripts/options/options.nut" import getOptionsMode
 from "%scripts/missions/missionsUtilsModule.nut" import getUrlOrFileMissionMetaInfo
 from "%appGlobals/ranks_common_shared.nut" import getMaxEconomicRank
 from "%sqstd/datablock.nut" import fillBlock
+from "%scripts/clientState/saveProfile.nut" import saveProfile
+from "%scripts/controls/controlsConsts.nut" import optionControlType
 from "string" import format
 from "dagor.random" import rnd
 from "guiOptions" import setGuiOptionsMode, set_gui_option
 from "mission" import is_benchmark_game_mode, get_game_mode, get_game_type
-from "guiMission" import ERT_ATTEMPTS, ERT_TACTICAL_CONTROL, get_meta_mission_info_by_gm_and_name, select_mission, select_mission_full, quit_to_debriefing
+from "guiMission" import get_meta_mission_info_by_gm_and_name, select_mission, select_mission_full, quit_to_debriefing
 from "dynamicMission" import dynamicSetTakeoffMode
 from "blkGetters" import get_current_mission_info
 from "%globalScripts/gameTypeConsts.nut" import *
-from "%scripts/dagui_natives.nut" import add_last_played, show_gui, string_to_restore_type, map_to_location
+from "%scripts/dagui_natives.nut" import add_last_played, map_to_location
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%scripts/options/optionsExtNames.nut" import *
 from "%scripts/gameModes/gameModeConsts.nut" import MAX_PLAYERS_VERSUS
+
+let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 function getMissionTypesFromMetaMissionInfo(metaInfo) {
   let types = [];
@@ -217,9 +223,10 @@ function get_mission_desc_text(missionBlk) {
   return descrAdd
 }
 
-function applyMissionOptions(optionsHandler, misBlk) {
+function applyMissionOptions(optionsHandler, misBlk, readControl = null) {
   if (!optionsHandler.isValid())
     return
+  let getControlValue = readControl ?? @(id) optionsHandler.getObj(id)?.getValue()
 
   let gm = get_game_mode()
   let gt = get_game_type()
@@ -249,8 +256,8 @@ function applyMissionOptions(optionsHandler, misBlk) {
   if (gm == GM_DYNAMIC) {
     misBlk.setStr("difficulty", get_option(USEROPT_DIFFICULTY).values[get_mission_settings().diff])
   }
-  else if (optionsHandler.getObj("difficulty") != null) {
-    set_mission_settings("diff", optionsHandler.getObj("difficulty").getValue())
+  else if (getControlValue("difficulty") != null) {
+    set_mission_settings("diff", getControlValue("difficulty"))
     misBlk.setStr("difficulty", get_option(USEROPT_DIFFICULTY).values[get_mission_settings().diff])
   }
   else
@@ -282,7 +289,7 @@ function applyMissionOptions(optionsHandler, misBlk) {
 
   value = optionsHandler.getOptValue(USEROPT_SKIN, false)
   if (value != null && (gt & GT_DYNAMIC)) {
-    let ar = get_mission_settings().missionFull.units % "armada";
+    let ar = get_mission_settings().missionFull.units.getAllByName("armada");
     for (local i = 0; i < ar.len(); i++) {
       if (ar[i].name.indexof("#player.") != null)
         ar[i].props.skin = value;
@@ -430,7 +437,7 @@ function applyMissionOptions(optionsHandler, misBlk) {
     misBlk.setBool("isBotsAllowed", true)
     misBlk.setBool("autoBalance", false)
   }
-  else if ((gm == GM_SINGLE_MISSION) && (optionsHandler.guiScene["coop_mode"] != null)) {
+  else if ((gm == GM_SINGLE_MISSION) && (getControlValue("coop_mode") != null)) {
     misBlk.setBool("isPrivate", get_mission_settings().friendOnly)
     misBlk.setBool("allowJIP", ! get_mission_settings().friendOnly)
   }
@@ -451,9 +458,9 @@ function applyMissionOptions(optionsHandler, misBlk) {
 
   foreach (opt in [USEROPT_BIT_COUNTRIES_TEAM_A, USEROPT_BIT_COUNTRIES_TEAM_B]) {
     let option = get_option(opt)
-    let obj = optionsHandler.scene.findObject(option.id)
-    if (obj)
-      set_mission_settings($"{option.sideTag}_bitmask", obj.getValue())
+    let mask = getControlValue(option.id)
+    if (mask != null)
+      set_mission_settings($"{option.sideTag}_bitmask", mask)
   }
 
   value = optionsHandler.getOptValue(USEROPT_BIT_UNIT_TYPES, false)
@@ -516,140 +523,134 @@ function applyMissionOptions(optionsHandler, misBlk) {
     select_mission(misBlk, false)
 }
 
-let Briefing = class (GenericOptions) {
-  sceneBlkName = "%gui/briefing.blk"
-  sceneNavBlkName = "%gui/navBriefing.blk"
+function initRestartBriefing() {
+  resetBriefingScreen()
+  let gm = get_game_mode()
+  setGuiOptionsMode(getOptionsMode(gm))
 
-  function initScreen() {
-    base.initScreen()
-    let gm = get_game_mode()
-    setGuiOptionsMode(getOptionsMode(gm))
+  let missionName = currentCampaignMission.get()
+  if (currentCampaignId.get() == null || missionName == null)
+    return null
 
-    let campaignName = currentCampaignId.get()
-    this.missionName = currentCampaignMission.get()
+  let baseMissionBlk = get_meta_mission_info_by_gm_and_name(gm, missionName)
+  if (baseMissionBlk == null)
+    return null
 
-    if (campaignName == null || this.missionName == null)
-      return
+  let missionBlk = DataBlock()
+  missionBlk.setFrom(baseMissionBlk)
 
-    let baseMissionBlk = get_meta_mission_info_by_gm_and_name(gm, this.missionName)
-    if (baseMissionBlk == null)
-      return
+  if (gm != GM_SINGLE_MISSION || !missionBlk.getBool("gt_cooperative", false) || is_user_mission(missionBlk))
+    set_mission_settings("coop", false)
 
-    this.missionBlk = DataBlock()
-    this.missionBlk.setFrom(baseMissionBlk)
+  missionBlk.setBool("gt_cooperative", get_mission_settings().coop)
+  missionBlk.setInt("_gameMode", gm)
+  if (gm == GM_DYNAMIC && missionBlk.getStr("restoreType", "attempts") == "tactical control")
+    missionBlk.setStr("restoreType", "attempts")
 
-    if (gm == GM_EVENT)
-      set_mission_settings("coop", true)
-    else if ((gm != GM_SINGLE_MISSION) && (gm != GM_USER_MISSION) && (gm != GM_BUILDER))
-      set_mission_settings("coop", false)
-    else if (gm == GM_SINGLE_MISSION) {
-      if (!this.missionBlk.getBool("gt_cooperative", false) || is_user_mission(this.missionBlk))
-        set_mission_settings("coop", false)
-    }
-    
+  missionBlk.setBool("isLimitedFuel", get_mission_settings().isLimitedFuel)
+  missionBlk.setBool("isLimitedAmmo", get_mission_settings().isLimitedAmmo)
 
-    this.missionBlk.setBool("gt_cooperative", get_mission_settings().coop)
-    this.missionBlk.setInt("_gameMode", gm)
-    if (gm == GM_DYNAMIC || gm == GM_BUILDER)
-      if (this.missionBlk.getStr("restoreType", "attempts") == "tactical control")
-        this.missionBlk.setStr("restoreType", "attempts");
+  select_mission(missionBlk, false);
 
-    if (this.isRestart) { 
-      this.missionBlk.setBool("isLimitedFuel", get_mission_settings().isLimitedFuel)
-      this.missionBlk.setBool("isLimitedAmmo", get_mission_settings().isLimitedAmmo)
-    }
+  let gt = get_game_type(); 
 
-    select_mission(this.missionBlk, false);
+  log(format("[BRIEFING] mode %d, type %d, mission %s", gm, gt, missionName))
 
-    let gt = get_game_type(); 
+  local desc = loc_current_mission_desc()
+  let aircraft = missionBlk.getStr("player_class", "")
+  unitNameForWeapons.set(aircraft)
 
-    log(format("[BRIEFING] mode %d, type %d, mission %s", gm, gt, this.missionName))
+  set_mission_settings("name", missionName)
+  set_mission_settings("postfix", null)
+  set_mission_settings("aircraft", aircraft)
+  set_mission_settings("weapon", missionBlk.getStr("player_weapons", ""))
+  set_mission_settings("players", 4)
 
-    let title = locCurrentMissionName()
-    local desc = loc_current_mission_desc()
-    this.picture = this.missionBlk.getStr("backgroundImage", "")
-    this.restoreType = string_to_restore_type(this.missionBlk.getStr("restoreType", "attempts"))
-    this.isTakeOff = this.missionBlk.getBool("optionalTakeOff", false)
-    this.isOnline = this.missionBlk.getBool("isOnline", false)
+  let descrAdd = get_mission_desc_text(missionBlk)
+  if (descrAdd != "")
+    desc = "".concat(desc, (desc.len() ? "\n\n" : ""), descrAdd)
 
-    let aircraft = this.missionBlk.getStr("player_class", "")
-    unitNameForWeapons.set(aircraft)
+  let rows = getOptionsRows(getBriefingOptions(gm, gt, missionBlk))
+  let items = {}
+  foreach (option in rows)
+    items[option.id] <- mkOptionItem(option)
+  briefingItems.set(items)
+  briefingScreen.set({ title = locCurrentMissionName(), desc, rows = rows.map(mkRowView) })
+  return { missionBlk, rows }
+}
 
-    set_mission_settings("name", this.missionName)
-    set_mission_settings("postfix", null)
-    set_mission_settings("aircraft", aircraft)
-    set_mission_settings("weapon", this.missionBlk.getStr("player_weapons", ""))
-    set_mission_settings("players", 4)
+const RESTART_EVENT = "gui_start_briefing_restart"
+let flightMenuStartParams = freeze({ handlerName = "BattleBase", params = { holderRoute = "flightMenu" } })
+local restartBriefing = null
+local lastRestartBriefingId = 0
 
-    let descrAdd = get_mission_desc_text(this.missionBlk)
-    if (descrAdd != "")
-      desc = "".concat(desc, (desc.len() ? "\n\n" : ""), descrAdd)
+function closeRestartBriefing(_ = null) {
+  let active = restartBriefing
+  if (active == null)
+    return
+  restartBriefing = null
+  restartBriefingId.set(null)
+  if (handlersManager.getActiveBaseHandler() == active.owner
+      && handlersManager.getLastBaseHandlerStartParams()?.eventbusName == RESTART_EVENT)
+    handlersManager.setLastBaseHandlerStartParams(active.back)
+}
 
-    this.scene.findObject("mission_title").setValue(title)
-    this.scene.findObject("mission_desc").setValue(desc)
+let getBriefingValue = @(id) getBriefingItem(id)?.value
+function getBriefingOptionValue(optType, useDefault = true) {
+  let option = get_option(optType)
+  let selected = getBriefingValue(option.id)
+  if (selected == null && !useDefault)
+    return null
+  let value = selected ?? option.value
+  return option.controlType == optionControlType.LIST ? option.values[value] : value
+}
 
-    this.optionsContainers = []
-
-    let optionItems = getBriefingOptions(gm, gt, this.missionBlk)
-    let container = create_options_container("briefing_options", optionItems, true)
-    this.guiScene.replaceContentFromText(this.scene.findObject("optionslist"), container.tbl, container.tbl.len(), this)
-    if (optionItems.len() > 0) {
-      let listObj = showObjById("optionslist", true, this.scene)
-      listObj.height = $"{optionItems.len()}*@baseTrHeight" 
-    }
-    this.optionsContainers.append(container.descr)
-
-    if (this.restoreType == ERT_TACTICAL_CONTROL) {
-      showObjById("attempts", false, this.scene)
-      showObjById("lbl_attempts", false, this.scene)
-    }
-
-    if (this.isRestart)
-      showObjById("btn_back", false, this.scene)
+function openRestartBriefing(owner, onApply) {
+  if (restartBriefing != null)
+    return
+  broadcastEvent("CloseBattleDargModals")
+  let savedStart = handlersManager.getLastBaseHandlerStartParams()
+  let back = savedStart?.params.holderRoute == "flightMenu" ? savedStart : flightMenuStartParams
+  restartBriefing = {
+    owner
+    back
+    onApply
+    mission = initRestartBriefing()
+    getOptValue = getBriefingOptionValue
+    isValid = @() restartBriefing == this && this.owner == handlersManager.getActiveBaseHandler()
   }
+  if (restartBriefing.mission == null)
+    setBriefingItem("btn_select", "shown", false)
+  handlersManager.setLastBaseHandlerStartParams({ eventbusName = RESTART_EVENT })
+  restartBriefingId.set(++lastRestartBriefingId)
+}
 
-  function onApply(_obj) {
-    applyMissionOptions(this, this.missionBlk)
-    this.onFinalApply2()
-  }
+addListenersWithoutEnv({
+  CloseBattleDargModals = closeRestartBriefing
+  GuiSceneCleared = closeRestartBriefing
+})
 
-  function onFinalApply2() {
-    if (this.isRestart)
-      this.applyOptions()
-    else {
-      show_gui(false);
-
-      let guihandler = this
-      function nextFunc() {
-        defer(function() {
-          show_gui(true)
-          this?.applyOptions()
-        }.bindenv(guihandler))
-      }
-      defer(nextFunc)
-    }
-  }
-
-  function goBack() {
-    base.goBack()
-  }
-
-  function onExit() {
-    showObjById("mission_box", false, this.scene)
+eventbus_subscribe("restartBriefing.action", function(p) {
+  let active = restartBriefing
+  if (active == null || restartBriefingId.get() != p?.restartId
+      || !active.isValid() || !active.owner.isSceneActiveNoModals())
+    return
+  if (p.action == "back")
+    closeRestartBriefing()
+  else if (p.action == "quit") {
+    closeRestartBriefing()
     quit_to_debriefing()
   }
-
-  tempVar = 0
-
-  isRestart = false
-  restoreType = ERT_ATTEMPTS
-  isTakeOff = false
-  isOnline = false
-  missionName = null
-  missionBlk = null
-  picture = ""
-}
-register_gui_handler("Briefing", Briefing)
+  else if (p.action == "changeValue" && getBriefingItem(p.id) != null)
+    setBriefingItem(p.id, "value", p.value)
+  else if (p.action == "apply" && active.mission != null) {
+    applyMissionOptions(active, active.mission.missionBlk, getBriefingValue)
+    foreach (option in active.mission.rows)
+      set_option(option.type, getBriefingValue(option.id), option)
+    saveProfile()
+    active.onApply(active)
+  }
+})
 
 function fillUseroptNamePostfix(_optionId, descr, _context) {
   descr.id = "mission_name_postfix"
@@ -688,7 +689,7 @@ function setUseroptUseroptNamePostfix(value, descr, optionId) {
 registerOption(USEROPT_MISSION_NAME_POSTFIX, fillUseroptNamePostfix, setUseroptUseroptNamePostfix)
 
 return freeze({
-  Briefing
+  openRestartBriefing
   getBriefingOptions
   applyMissionOptions
 })

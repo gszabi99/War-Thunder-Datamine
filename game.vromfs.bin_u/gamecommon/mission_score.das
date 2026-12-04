@@ -15,7 +15,7 @@ def player_score_update_es(info : UpdateStageInfoAct;
   
   player__kills = m_player.isEmpty ? 0 : int(m_player.kills) + int(m_player.groundKills) + int(m_player.humanKills) + int(m_player.navalKills)
 
-[es(tag=scene, on_event=EventLevelLoaded)]
+[es(tag=scene, on_event=(EventLevelLoaded, EventOnFastReconnectEcsCleared))]
 def mission_score_create_es(evt : Event)
   getOrCreateSingletonEntity("mission_score")
 

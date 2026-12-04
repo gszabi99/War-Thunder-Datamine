@@ -50,8 +50,8 @@ function getControlsPresetsList() {
     blk.load("config/hotkeys/list.blk")
     local platform = is_steam_deck ? "steamdeck" : platformId
     presetsListCached = (blk?[platform] != null)
-      ? blk[platform] % "preset"
-      : blk % "preset"
+      ? blk[platform].getAllByName("preset")
+      : blk.getAllByName("preset")
   }
   let result = [].extend(presetsListCached)
   return result

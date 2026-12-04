@@ -100,7 +100,7 @@ function mkAnchorMark(timeMsec, idx, timeTotal) {
     onDetach
     onClick = @() move_to_anchor(idx)
     children = {
-      size = [2 * dpPx, flex()]
+      size = [2 * dpPx, FLEX]
       hplace = ALIGN_CENTER
       rendObj = ROBJ_SOLID
       color = (sf.get() & S_ACTIVE) != 0 ? 0xFF008500
@@ -118,7 +118,7 @@ function mkTimelineProgress(timeTotal) {
       size = [progressWidth, progressHeight]
       rendObj = ROBJ_SOLID
       color = cssColors.cardProgressBGColor
-      children = { size = [pw(100 * part), flex()], rendObj = ROBJ_SOLID, color = cssColors.cardProgressFGColor }
+      children = { size = [pw(100 * part), FLEX], rendObj = ROBJ_SOLID, color = cssColors.cardProgressFGColor }
     }
   }
 }

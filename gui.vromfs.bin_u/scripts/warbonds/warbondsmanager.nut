@@ -9,6 +9,7 @@ from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
 from "%sqstd/string.nut" import split
 from "blkGetters" import get_price_blk
+from "gameplayBinding" import isInFlight
 from "%scripts/dagui_natives.nut" import get_warbond_curr_stage_name
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/shopItemConsts.nut" import *
@@ -123,15 +124,17 @@ function checkWarbondsOverLimit(wbAmount, onAcceptFn, params, silent = false) {
     return true
 
   if (!silent) {
+    
+    let shopButton = isInFlight() ? null : ["#mainmenu/btnWarbondsShop", @() openWarbondsShop()]
     scene_msg_box("warbonds_over_limit",
       null,
       loc("warbond/msg/awardMayBeLost", { maxWarbonds = limit, lostWarbonds = newBalance - limit }),
       [
         ["yes", @() onAcceptFn(params)],
-        ["#mainmenu/btnWarbondsShop", @() openWarbondsShop()],
+        shopButton,
         ["no", @() null ]
-      ],
-      "#mainmenu/btnWarbondsShop",
+      ].filter(@(b) b != null),
+      shopButton?[0] ?? "no",
       { cancel_fn = @() null })
   }
   return false

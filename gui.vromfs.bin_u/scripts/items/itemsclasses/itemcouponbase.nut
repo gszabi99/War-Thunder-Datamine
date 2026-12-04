@@ -9,7 +9,7 @@ let CouponBase = class (ItemExternal) {
   static descHeaderLocId = "coupon/for"
 
   getContentIconData   = @() { contentIcon = this.typeIcon }
-  getCreationCaption   = @() this.shouldAutoConsume ? loc("unlocks/entitlement") : base.getCreationCaption()
+  getCreationCaption   = @() this.shouldAutoConsume ? loc("unlocks/entitlement") : ItemExternal.getCreationCaption.call(this)
 }
 
 return CouponBase

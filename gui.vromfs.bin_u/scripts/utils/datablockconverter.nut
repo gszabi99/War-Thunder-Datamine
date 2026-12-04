@@ -51,7 +51,7 @@ function dataToBlk(data) {
     let blk = DataBlock()
     let isArray = u.isArray(data)
     if (isArray)
-      blk.__array <- true
+      blk.addParam("__array", true)
     foreach (key, value in data)
       blk[isArray ? ($"array{key}") : keyToStr(key)] = dataToBlk(value)
     return blk
@@ -59,7 +59,7 @@ function dataToBlk(data) {
   if (dataType == "DataBlock") {
     let blk = DataBlock()
     blk.setFrom(data)
-    blk.__datablock <- true
+    blk.addParam("__datablock", true)
     return blk
   }
   return $"__unsupported {toString(data)}"

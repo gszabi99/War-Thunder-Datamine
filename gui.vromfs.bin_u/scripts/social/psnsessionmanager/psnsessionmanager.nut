@@ -3,13 +3,10 @@ import "%scripts/social/psnSessionManager/psnSessionManagerApi.nut" as psnsm
 from "%scripts/squads/squadManager.nut" import g_squad_manager
 from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
 from "%scripts/clientState/clientStates.nut" import isInMenu
-from "%scripts/langUtils/localization.nut" import getFilledFeedTextByLang
 from "%scripts/invites/invitesClasses.nut" import findInviteClass
-from "%scripts/matchingRooms/sessionLobbyState.nut" import isRoomInSession, getSessionLobbyRoomId, getIsSpectatorSelectLocked, getSessionLobbyPublicParam, getSessionLobbyMaxMembersCount
 from "%scripts/user/profileStates.nut" import userIdStr
-from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getSessionLobbyMissionNameLocIdsArray
 from "%scripts/contacts/contacts.nut" import getContact
-from "%scripts/invites/invites.nut" import findInviteByUid, addSessionRoomInvite
+from "%scripts/invites/invites.nut" import findInviteByUid
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%sqStdLibs/helpers/u.nut" import isEmpty, copy
 from "%appGlobals/login/loginState.nut" import isLoggedIn
@@ -20,8 +17,19 @@ from "%scripts/squads/squadsConsts.nut" import squadState
 let psnNotify = require("%sonyLib/notifications.nut")
 
 let PSN_SESSION_TYPE = {
-  SKIRMISH = "skirmish"
   SQUAD = "squad"
+}
+
+const SQUAD_SESSION_NAMES = {
+  ["en-US"] = "My Squad.",
+  ["ru-RU"] = "Мой отряд.",
+  ["de-DE"] = "Meine Staffel.",
+  ["fr-FR"] = "Mon escadron.",
+  ["it-IT"] = "Il mio Plotone",
+  ["es-ES"] = "Mi Escuadrón.",
+  ["pl-PL"] = "Mój Dywizjon.",
+  ["pt-PT"] = "Meu esquadrão.",
+  ["ja-JP"] = "所属部隊",
 }
 
 
@@ -46,28 +54,13 @@ let pendingSessions = mkWatched(persist, "pendingSessions", {})
 
 let postponedInvitations = hardPersistWatched("postponedInvitations", [])
 
-let getLocalizedTextInfo = function(locIdsArray) {
-  let textsData = getFilledFeedTextByLang(locIdsArray)
-  let res = {}
-  foreach (block in textsData)
-    res[block.abbreviation] <- block.text
-
-  return res
-}
-
-let getCustomDataByType = @(sType) sType == PSN_SESSION_TYPE.SKIRMISH
+let getCustomDataByType = @(sType) sType == PSN_SESSION_TYPE.SQUAD
   ? [
-      { roomId = getSessionLobbyRoomId() }
-      { inviterUid = userIdStr.get() }
-      { sType = PSN_SESSION_TYPE.SKIRMISH }
+      { squadId = userIdStr.get() }
+      { leaderId = g_squad_manager.getLeaderUid() }
+      { sType = PSN_SESSION_TYPE.SQUAD }
     ]
-  : sType == PSN_SESSION_TYPE.SQUAD
-    ? [
-        { squadId = userIdStr.get() }
-        { leaderId = g_squad_manager.getLeaderUid() }
-        { sType = PSN_SESSION_TYPE.SQUAD }
-      ]
-    : []
+  : []
 
 
 
@@ -111,72 +104,34 @@ let decodeBase64LikeToArray = function(str) {
   return parsedData
 }
 
-let getSessionData = @(sType, pushContextId) sType == PSN_SESSION_TYPE.SKIRMISH
-  ? {
-      playerSessions = [{
-        supportedPlatforms = ["PS4", "PS5"]
-        maxPlayers = getSessionLobbyMaxMembersCount()
-        maxSpectators = 50 
-        joinDisabled = !getSessionLobbyPublicParam("allowJIP", true) && isRoomInSession.get() 
-        member = {
-          players = [{
-            accountId = "me"
-            platform = "me"
-            pushContexts = [{ pushContextId = pushContextId }]
-          }]
-        }
-        localizedSessionName = {
-          defaultLanguage = "en-US"
-          localizedText = getLocalizedTextInfo(getSessionLobbyMissionNameLocIdsArray())
-        }
-        joinableUserType = "NO_ONE"
-        invitableUserType = "LEADER"
-        exclusiveLeaderPrivileges = [
-          "KICK"
-          "UPDATE_JOINABLE_USER_TYPE"
-          "UPDATE_INVITABLE_USER_TYPE"
-        ]
-        swapSupported = !getIsSpectatorSelectLocked()
-        customData1 = encodeDataToBase64Like(getCustomDataByType(PSN_SESSION_TYPE.SKIRMISH))
-        
-
-
-
-
-
-
+let getSessionData = @(pushContextId) {
+  playerSessions = [{
+    supportedPlatforms = ["PS4", "PS5"]
+    maxPlayers = g_squad_manager.getMaxSquadSize()
+    maxSpectators = 0
+    joinDisabled = false
+    member = {
+      players = [{
+        accountId = "me"
+        platform = "me"
+        pushContexts = [{ pushContextId = pushContextId }]
       }]
     }
-  : sType == PSN_SESSION_TYPE.SQUAD
-  ? {
-      playerSessions = [{
-        supportedPlatforms = ["PS4", "PS5"]
-        maxPlayers = g_squad_manager.getMaxSquadSize()
-        maxSpectators = 0
-        joinDisabled = false
-        member = {
-          players = [{
-            accountId = "me"
-            platform = "me"
-            pushContexts = [{ pushContextId = pushContextId }]
-          }]
-        }
-        localizedSessionName = {
-          defaultLanguage = "en-US"
-          localizedText = getLocalizedTextInfo(["ps4/session/squad"])
-        }
-        joinableUserType = "NO_ONE"
-        invitableUserType = "LEADER"
-        exclusiveLeaderPrivileges = [
-          "KICK"
-          "UPDATE_JOINABLE_USER_TYPE"
-          "UPDATE_INVITABLE_USER_TYPE"
-        ]
-        swapSupported = false
-        customData1 = encodeDataToBase64Like(getCustomDataByType(PSN_SESSION_TYPE.SQUAD))
-      }]
+    localizedSessionName = {
+      defaultLanguage = "en-US"
+      localizedText = SQUAD_SESSION_NAMES
     }
-  : {}
+    joinableUserType = "NO_ONE"
+    invitableUserType = "LEADER"
+    exclusiveLeaderPrivileges = [
+      "KICK"
+      "UPDATE_JOINABLE_USER_TYPE"
+      "UPDATE_INVITABLE_USER_TYPE"
+    ]
+    swapSupported = false
+    customData1 = encodeDataToBase64Like(getCustomDataByType(PSN_SESSION_TYPE.SQUAD))
+  }]
+}
 
 let getSessionJoinData = @(pushContextId, isSpectator = false) {
   [isSpectator ? "spectators" : "players"] = [{
@@ -188,7 +143,7 @@ let getSessionJoinData = @(pushContextId, isSpectator = false) {
 
 let create = function(sType, saveSessionIdCb) {
   let pushContextId = psnNotify.createPushContext()
-  let sessionData = getSessionData(sType, pushContextId)
+  let sessionData = getSessionData(pushContextId)
   pendingSessions.mutate(@(v) v[sType] <- copy(sessionData))
 
   psnsm.create(
@@ -219,9 +174,9 @@ let destroy = function(sType) {
     }
 }
 
-let update = function(sessionId, sType) {
+let update = function(sessionId) {
   let existSessionInfo = createdSessionData.get()?[sessionId]
-  let sessionData = getSessionData(sType, existSessionInfo?.pushContextId)
+  let sessionData = getSessionData(existSessionInfo?.pushContextId)
   psnsm.updateInfo(
     sessionId,
     existSessionInfo?.data.playerSessions[0],
@@ -257,13 +212,7 @@ let afterAcceptInviteCb = function(sessionId, pushContextId, _r, err) {
       let parsedData = decodeBase64LikeToArray(sessionData?.customData1 ?? "")
       if (!parsedData.len())
         continue
-      let pdsType = parsedData.sType
-      if ( pdsType == PSN_SESSION_TYPE.SKIRMISH) {
-        dumpSessionData(sessionId, parsedData.sType, pushContextId, copy(sessionData))
-        let contact = getContact(parsedData.inviterUid)
-        addSessionRoomInvite(parsedData.roomId, parsedData.inviterUid, contact.name, parsedData?.password ?? "").accept()
-      }
-      else if ( pdsType == PSN_SESSION_TYPE.SQUAD) {
+      if (parsedData.sType == PSN_SESSION_TYPE.SQUAD) {
         dumpSessionData(sessionId, parsedData.sType, pushContextId, copy(sessionData))
         let { squadId } = parsedData
         let invite = findInviteByUid(findInviteClass("Squad")?.getUidByParams({ squadId }))
@@ -357,7 +306,7 @@ addListenersWithoutEnv({
 
     let sessionId = g_squad_manager.getPsnSessionId()
     if (!isEmpty(sessionId))
-      update(sessionId, PSN_SESSION_TYPE.SQUAD)
+      update(sessionId)
   }
   SquadLeadershipTransfer = function(p) {
     if (!g_squad_manager.isSquadLeader())
@@ -379,7 +328,7 @@ addListenersWithoutEnv({
       Callback(function(_r, _err) {
         let existSessionInfo = createdSessionData.get()?[sessionId]
         let pushContextId = existSessionInfo?.pushContextId
-        let sessionData = getSessionData(PSN_SESSION_TYPE.SQUAD, pushContextId)
+        let sessionData = getSessionData(pushContextId)
         dumpSessionData(sessionId, PSN_SESSION_TYPE.SQUAD, pushContextId, sessionData)
       }, this)
     ) })

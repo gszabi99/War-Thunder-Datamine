@@ -5,7 +5,6 @@ from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
 from "%scripts/customization/decoratorViewType.nut" import getViewTypeByResourceType, getViewTypeByUnlockedItemType
 from "%scripts/customization/decoratorBaseType.nut" import getTypeByResourceType
-from "%scripts/langUtils/localization.nut" import getLocIdsArray
 from "%scripts/missions/missionsText.nut" import buildRewardText
 from "%scripts/matchingRooms/sessionLobbyState.nut" import getSessionLobbyMissionData
 from "%scripts/options/options.nut" import getOptionsMode
@@ -50,36 +49,6 @@ let MISSION_OBJECTIVE = {
   KILLS_ANY_AI        = 0x0070
 }
 
-let getMissionLocIdsArray = function(missionInfo) {
-  local res = []
-  let misInfoName = missionInfo?.name ?? ""
-
-  if ((missionInfo?["locNameTeamA"].len() ?? 0) > 0)
-    res = getLocIdsArray(missionInfo.locNameTeamA)
-  else if ((missionInfo?.locName.len() ?? 0) > 0)
-    res = getLocIdsArray(missionInfo.locName)
-  else
-    res.append($"missions/{misInfoName}")
-
-  if ("".join(res.filter(@(id) id.len() > 1).map(@(id) loc(id))) == "") {
-    let misInfoPostfix = missionInfo?.postfix ?? ""
-    if (misInfoPostfix != "" && misInfoName.indexof(misInfoPostfix)) {
-      let name = misInfoName.slice(0, misInfoName.indexof(misInfoPostfix))
-      res.append(
-        "[",
-        $"missions/{misInfoPostfix}",
-        "]",
-        " ",
-        $"missions/{name}"
-      )
-    }
-    else
-      res.append($"missions/{missionInfo?.name ?? ""}")
-  }
-
-  return res
-}
-
 function getRewardValue(dataBlk, misDataBlk, diff, key) {
   let pId = $"{key}EarnedWinDiff{diff}"
   return misDataBlk?[pId] ?? dataBlk?[pId] ?? 0
@@ -95,9 +64,9 @@ function addRewardText(rewardTextArray, reward, titleLocId) {
   return rewardTextArray
 }
 
-function getMissionRewardsMarkup(dataBlk, misName, rewardsConfig) {
+function getMissionRewardsView(dataBlk, misName, rewardsConfig) {
   let misDataBlk = dataBlk?[misName]
-  let rewards = rewardsConfig.map(function(reward) {
+  return rewardsConfig.map(function(reward) {
     local { locId = "reward", diff = DIFFICULTY_ARCADE, highlighted = false, isComplete = false,
       isAdditionalReward = false, hasRewardImage = true, rewardMoney = null, isBaseReward = false,
       needVerticalAlign = false, slotReward = "" } = reward
@@ -138,8 +107,10 @@ function getMissionRewardsMarkup(dataBlk, misName, rewardsConfig) {
       resourceImageSize
     }
   }).filter(@(reward) reward.rewardText != "")
-  return handyman.renderCached("%gui/missions/missionReward.tpl", { rewards = rewards })
 }
+
+let getMissionRewardsMarkup = @(dataBlk, misName, rewardsConfig) handyman.renderCached(
+  "%gui/missions/missionReward.tpl", { rewards = getMissionRewardsView(dataBlk, misName, rewardsConfig) })
 
 function restartCurrentMission() {
   setGuiOptionsMode(getOptionsMode(get_game_mode()))
@@ -183,7 +154,7 @@ function getCurrentLevelBlk() {
 }
 
 return {
-  getMissionLocIdsArray
+  getMissionRewardsView
   getMissionRewardsMarkup
   MISSION_OBJECTIVE
   restartCurrentMission

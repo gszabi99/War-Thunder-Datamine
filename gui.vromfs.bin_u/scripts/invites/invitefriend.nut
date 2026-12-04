@@ -26,11 +26,11 @@ let Friend = class (BaseInvite) {
   }
 
   function isValid() {
-    return base.isValid() && this.inviterUid != null && this.inviterUid != ""
+    return BaseInvite.isValid.call(this) && this.inviterUid != null && this.inviterUid != ""
   }
 
   function isOutdated() {
-    return base.isOutdated() || this.isAlreadyAccepted()
+    return BaseInvite.isOutdated.call(this) || this.isAlreadyAccepted()
   }
 
   function isAlreadyAccepted() {

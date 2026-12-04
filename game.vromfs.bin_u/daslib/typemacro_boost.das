@@ -240,7 +240,6 @@ def public is_typemacro_template_instance(passArgument, templateType : TypeDeclP
     if (passArgument == null || passArgument.baseType != Type.tStructure || passArgument.structType == null) return false
     if (!templateType.isStructure) {
         panic("macro implementation error. templateType {describe(templateType)} is not a structure")
-        return false
     }
     for (ann in passArgument.structType.annotations) {
         if (ann.annotation.name == "typemacro_template") {
@@ -476,6 +475,7 @@ class TemplateStructure : AstStructureAnnotation {
 [structure_macro(name="template_tuple")]
 class TemplateTuple : AstStructureAnnotation {
     
+    kind : Type = Type.tTuple
     def override apply(var st : StructurePtr; var group : ModuleGroup; args : AnnotationArgumentList; var errors : das_string) : bool { 
         if (length(args) == 0) {
             errors := "expecting at least one template argument name"
@@ -510,7 +510,7 @@ class TemplateTuple : AstStructureAnnotation {
         }]
         var typeMacroFunction = qmacro_function(typeMacroFunctionName) $(macroArgument, passArgument : TypeDeclPtr; $a(ctxFnArguments)) : TypeDeclPtr {
             if (passArgument != null) {
-                if (passArgument.baseType != Type.tTuple) {
+                if (passArgument.baseType != $v(kind)) {
                     return null
                 }
                 if (length(passArgument.argTypes) != $v(nFields)) {
@@ -537,7 +537,7 @@ class TemplateTuple : AstStructureAnnotation {
             }
             var src_type = typeinfo ast_typedecl(type<$t(aliasT)>)
             var src = src_type.structType
-            var tt = new TypeDecl(baseType = Type.tTuple, at = macroArgument.at)
+            var tt = new TypeDecl(baseType = $v(kind), at = macroArgument.at)
             tt.argNames |> resize($v(nFields))
             for (i, fld in iter_range(src.fields), src.fields) {
                 var fldType <- clone_type(fld._type)
@@ -558,6 +558,14 @@ class TemplateTuple : AstStructureAnnotation {
         }
         return true
     }
+}
+
+[structure_macro(name="template_variant")]
+class TemplateVariant : TemplateTuple {
+    
+    
+    
+    override kind : Type = Type.tVariant
 }
 
 [macro_function]
@@ -638,13 +646,27 @@ def private tsi_bind_constants(var st : StructurePtr; var rules : Template; var 
         if (f.init is ExprConstBool) {
             consts[string(f.name)] = (f.init as ExprConstBool).value
         }
-        rules |> replaceVariable(string(f.name)) <| clone_expression(f.init)
+        var value = clone_expression(f.init)
+        force_generated(value, true)
+        rules |> replaceVariable(string(f.name)) <| value
         constIdx |> push(i)
     }
     for (i in range(length(constIdx))) {
         st.fields |> erase(constIdx[length(constIdx) - 1 - i])
     }
     return true
+}
+
+
+
+
+[macro_function]
+def private tsi_gate_term(term : string;
+                          consts : table<string; bool>) : tuple<known : bool; holds : bool> {
+    let inverted = term |> starts_with("!")
+    let axis = inverted ? slice(term, 1) : term
+    return (known = false, holds = false) if (!key_exists(consts, axis))
+    return (known = true, holds = (consts?[axis] ?? false) != inverted)
 }
 
 [macro_function]
@@ -655,20 +677,23 @@ def private tsi_apply_gates(var st : StructurePtr; consts : table<string; bool>;
         let arg = find_arg(f.annotation, "template_gate")
         if (arg is nothing) continue
         if (!(arg is tString)) {
-            errors := "[template_struct_instance] @template_gate on field '{f.name}' of {st.name} must be a bare identifier or a string (\"AXIS\" / \"!AXIS\")"
+            errors := ("[template_struct_instance] @template_gate on field '{f.name}' " +
+                "of {st.name} must be a bare identifier or a string " +
+                "(\"AXIS\" / \"!AXIS\" / \"A&!B\")")
             return false
         }
-        var nm = arg as tString
-        var want = true
-        if (nm |> starts_with("!")) {
-            want = false
-            nm = slice(nm, 1)
+        var kept = true
+        for (term in split(arg as tString, "&")) {
+            let verdict = tsi_gate_term(strip(term), consts)
+            if (!verdict.known) {
+                errors := ("[template_struct_instance] @template_gate '{arg as tString}' " +
+                    "on field '{f.name}' of {st.name}: '{strip(term)}' " +
+                    "must name a bool @template_constant of the template")
+                return false
+            }
+            kept = kept && verdict.holds
         }
-        if (!key_exists(consts, nm)) {
-            errors := "[template_struct_instance] @template_gate '{arg as tString}' on field '{f.name}' of {st.name} must name a bool @template_constant of the template"
-            return false
-        }
-        if ((consts?[nm] ?? false) != want) {
+        if (!kept) {
             gateIdx |> push(i)
         }
     }
@@ -707,11 +732,11 @@ def private tsi_stamp_methods(var st : StructurePtr; temMethods : array<Function
         fc.name := "{instName}`{mname}"
         fc.moreFlags.isTemplate = false
         fc.classParent = st
-        fc.result = apply_template(rules, func.at, clone_type(func.result))
+        fc.result = apply_template(rules, func.at, fc.result)
         for (arg in fc.arguments) {
-            arg._type = apply_template(rules, arg.at, clone_type(arg._type))
+            arg._type = apply_template(rules, arg.at, arg._type)
         }
-        fc.body = apply_template(rules, func.at, clone_expression(func.body), false)
+        fc.body = apply_template(rules, func.at, fc.body, false)
         if (!(mod |> add_function(fc))) {
             errors := "[template_struct_instance] can't add method {instName}`{mname}"
             return false
@@ -753,6 +778,25 @@ class TsiReified : AstStructureAnnotation {
 
 [structure_macro(name = "template_struct_instance")]
 class TemplateStructInstance : AstStructureAnnotation {
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     
     

@@ -4252,7 +4252,6 @@
             0.5,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "radar",
@@ -4306,10 +4305,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -4417,14 +4418,15 @@
             1.0,
             1.0
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -4911,6 +4913,10 @@
         "blk": "gamedata/flightModels/weaponPresets/f_15i_raam_aim_9m.blk"
       },
       {
+        "name": "f_15i_raam_python_4",
+        "blk": "gamedata/flightModels/weaponPresets/f_15i_raam_python_4.blk"
+      },
+      {
         "name": "f_15i_raam_aim_7m",
         "blk": "gamedata/flightModels/weaponPresets/f_15i_raam_aim_7m.blk"
       },
@@ -5028,10 +5034,8 @@
         "pylon_1",
         "lau_7_001",
         "lau_7_002",
-        "us_lau_129aa_001",
-        "us_lau_129aa_002",
-        "us_lau_129aa_003",
-        "us_lau_129aa_004",
+        "lau_7_003",
+        "lau_7_004",
         "pylon_3",
         "pylon_3_holder",
         "adu578_adapter_001",
@@ -5230,6 +5234,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_4_slot1",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "lau_7_001",
+                "pylon_1_aim_9_l"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_pyton_4.blk",
               "emitter": "aim_9_001",
               "bullets": 1,
               "external": true,
@@ -5816,6 +5840,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+              "emitter": "aim_9_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_4_slot3",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "lau_7_002",
+                "pylon_1_aim_9_r"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_pyton_4.blk",
               "emitter": "aim_9_002",
               "bullets": 1,
               "external": true,
@@ -13397,6 +13441,26 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_4_slot11",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "lau_7_003",
+                "pylon_2_aim_9_l"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_pyton_4.blk",
+              "emitter": "aim_9_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "aim_120b_slot11_default",
             "ShowNodes": {
@@ -13972,6 +14036,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_4_slot13",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "lau_7_004",
+                "pylon_2_aim_9_r"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_pyton_4.blk",
               "emitter": "aim_9_004",
               "bullets": 1,
               "external": true,
@@ -15289,7 +15373,7 @@
       "tier": 3,
       "modClass": "weapon"
     },
-    "us_aim_120b": {
+    "il_python_4": {
       "reqModification": "us_aim_9m",
       "tier": 4,
       "modClass": "weapon"
@@ -15303,8 +15387,13 @@
       "modClass": "weapon",
       "tier": 2
     },
-    "us_aim_120c": {
+    "us_aim_120b": {
       "prevModification": "us_gbu_laser",
+      "reqModification": "us_aim_9m",
+      "tier": 3,
+      "modClass": "weapon"
+    },
+    "us_aim_120c": {
       "reqModification": "us_aim_120b",
       "tier": 4,
       "modClass": "weapon"

@@ -55,7 +55,7 @@ function hasPreferences(curEvent) {
 }
 
 function sortByLevel(list) {
-  list.sortby(@(a) a.image)
+  list.sortby("image")
   foreach (idx, map in list)
     map.mapId = idx
   return list

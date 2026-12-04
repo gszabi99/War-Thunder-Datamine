@@ -24,6 +24,7 @@
         -1.0,
         0.0
       ],
+      "human_steps_sound_generator__legContacts": -1,
       "human_steps_sound_generator__walkRunSprint_stand_intervals": [
         10.0,
         10.0,
@@ -517,15 +518,19 @@
       },
       "holdBreathEnd:object": {
         "watched": "breath/aim_off",
-        "heavyBreath:object": {},
-        "holdBreath:object": {}
+        "winsOver:object": {
+          "heavyBreath": true,
+          "holdBreath": true
+        }
       },
       "underwater:object": {
         "watched": "breath/in"
       },
       "underwaterEnd:object": {
         "watched": "breath/out",
-        "underwater:object": {}
+        "winsOver:object": {
+          "underwater": true
+        }
       },
       "burn:object": {
         "name": "burning"
@@ -538,10 +543,12 @@
       },
       "hitCry:object": {
         "name": "hit",
-        "replaceAnyOneshot:object": {},
-        "downed:object": {},
-        "concussed:object": {},
-        "heavyBreath:object": {}
+        "winsOver:object": {
+          "anyOneshot": true,
+          "downed": true,
+          "concussed": true,
+          "heavyBreath": true
+        }
       }
     }
   },

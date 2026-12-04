@@ -3936,7 +3936,6 @@
             0.275,
             1.0
           ],
-          "cameraFromShell": true,
           "page": {
             "type": "custom",
             "pageName": "f15exHsiTews"
@@ -3949,14 +3948,15 @@
             1.0,
             0.725
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
@@ -4055,7 +4055,6 @@
             1.0,
             1.0
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "custom",
@@ -4063,10 +4062,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -4515,8 +4516,8 @@
     },
     "sightTPodThermal": {
       "resolution": [
-        800,
-        600
+        1200,
+        800
       ],
       "noiseFactor": 0.04,
       "index": 2
@@ -4691,6 +4692,10 @@
         "blk": "gamedata/flightModels/weaponPresets/f_15ia_aim_9m.blk"
       },
       {
+        "name": "f_15ia_python_5",
+        "blk": "gamedata/flightModels/weaponPresets/f_15ia_python_5.blk"
+      },
+      {
         "name": "f_15ia_derby",
         "blk": "gamedata/flightModels/weaponPresets/f_15ia_derby.blk"
       },
@@ -4803,6 +4808,10 @@
       {
         "name": "f_15ia_agm_154a1",
         "blk": "gamedata/flightModels/weaponPresets/f_15ia_agm_154a1.blk"
+      },
+      {
+        "name": "f_15ia_agm_154a",
+        "blk": "gamedata/flightModels/weaponPresets/f_15ia_agm_154a.blk"
       },
       {
         "name": "f_15ia_gbu_12",
@@ -5103,15 +5112,15 @@
               "node": [
                 "pylon_14",
                 "pylon_14_adaper",
-                "us_lau_129aa_005",
-                "us_lau_129aa_006"
+                "lau_7_005",
+                "lau_7_006"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-                "emitter": "aim_120a_005",
+                "emitter": "aim_9_005",
                 "bullets": 1,
                 "external": true,
                 "separate": true
@@ -5119,7 +5128,7 @@
               {
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-                "emitter": "aim_120a_006",
+                "emitter": "aim_9_006",
                 "bullets": 1,
                 "external": true,
                 "separate": true
@@ -5144,14 +5153,14 @@
               "node": [
                 "pylon_14",
                 "pylon_14_adaper",
-                "us_lau_129aa_005",
-                "us_lau_129aa_006"
+                "lau_7_005",
+                "lau_7_006"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
                 "emitter": "aim_9_005",
                 "bullets": 1,
                 "external": true,
@@ -5159,7 +5168,37 @@
               },
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "emitter": "aim_9_006",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "python_5_slot1",
+            "ShowNodes": {
+              "node": [
+                "pylon_14",
+                "pylon_14_adaper",
+                "lau_7_005",
+                "lau_7_006"
+              ]
+            },
+            "Weapon": [
+              {
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+                "emitter": "aim_9_005",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              },
+              {
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
                 "emitter": "aim_9_006",
                 "bullets": 1,
                 "external": true,
@@ -5175,14 +5214,14 @@
               "node": [
                 "pylon_14",
                 "pylon_14_adaper",
-                "us_lau_129aa_005",
-                "us_lau_129aa_006"
+                "lau_7_005",
+                "lau_7_006"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim_120b.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim_120b.blk",
                 "emitter": "aim_120a_005",
                 "bullets": 1,
                 "external": true,
@@ -5190,7 +5229,7 @@
               },
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim_120b.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim_120b.blk",
                 "emitter": "aim_120a_006",
                 "bullets": 1,
                 "external": true,
@@ -5216,8 +5255,8 @@
               "node": [
                 "pylon_14",
                 "pylon_14_adaper",
-                "us_lau_129aa_005",
-                "us_lau_129aa_006"
+                "lau_7_005",
+                "lau_7_006"
               ]
             },
             "Weapon": [
@@ -5257,8 +5296,8 @@
               "node": [
                 "pylon_14",
                 "pylon_14_adaper",
-                "us_lau_129aa_005",
-                "us_lau_129aa_006"
+                "lau_7_005",
+                "lau_7_006"
               ]
             },
             "Weapon": [
@@ -5319,7 +5358,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_001",
+                "lau_7_001",
                 "pylon_1_aim_9_l"
               ]
             },
@@ -5333,20 +5372,39 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_5_slot2",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "lau_7_001",
+                "pylon_1_aim_9_l"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+              "emitter": "aim_9_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_c_air_to_air_midrange",
             "name": "derby_slot2",
             "reqModification": "il_derby",
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_001",
+                "lau_7_001",
                 "pylon_1_aim_9_l"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-              "emitter": "aim_120a_001",
+              "emitter": "aim_9_001",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -5359,7 +5417,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_001",
+                "lau_7_001",
                 "pylon_1_aim_9_l"
               ]
             },
@@ -5379,7 +5437,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_001",
+                "lau_7_001",
                 "pylon_1_aim_9_l"
               ]
             },
@@ -5399,7 +5457,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_001",
+                "lau_7_001",
                 "pylon_1_aim_9_l"
               ]
             },
@@ -6156,6 +6214,23 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154a_slot3",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": "pylon_1"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
+              "emitter": "us_2000lb_gbu_8_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "ptb",
             "name": "ptb_left",
             "showInWeaponMenu": true,
@@ -6252,7 +6327,7 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "machLimit": 1.4
+              "machLimit": 1.01
             },
             "DependentWeaponPreset": {
               "slot": 8,
@@ -6326,7 +6401,8 @@
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_agm_84d.blk",
               "emitter": "bomb_2000lb_001",
-              "bullets": 1
+              "bullets": 1,
+              "machLimit": 1.01
             },
             "BannedWeaponPreset": [
               {
@@ -6385,7 +6461,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_002",
+                "lau_7_002",
                 "pylon_1_aim_9_r"
               ]
             },
@@ -6399,19 +6475,38 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_5_slot4",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "lau_7_002",
+                "pylon_1_aim_9_r"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+              "emitter": "aim_9_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_c_air_to_air_midrange",
             "name": "derby_default_slot4",
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_002",
+                "lau_7_002",
                 "pylon_1_aim_9_r"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/il_derby_default.blk",
-              "emitter": "aim_120a_002",
+              "emitter": "aim_9_002",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -6423,7 +6518,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_002",
+                "lau_7_002",
                 "pylon_1_aim_9_r"
               ]
             },
@@ -6442,7 +6537,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_002",
+                "lau_7_002",
                 "pylon_1_aim_9_r"
               ]
             },
@@ -6462,7 +6557,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "us_lau_129aa_002",
+                "lau_7_002",
                 "pylon_1_aim_9_r"
               ]
             },
@@ -7783,6 +7878,188 @@
               {
                 "slot": 3,
                 "preset": "agm_84"
+              }
+            ]
+          },
+          {
+            "iconType": "bombs_middle_cluster_group",
+            "name": "us_cbu_58b_x3_tank_slot6",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_holder",
+                "pylon_5",
+                "pylon_5_holder",
+                "pylon_6",
+                "pylon_6_holder",
+                "pylon_10",
+                "pylon_10_holder",
+                "pylon_10_bomb_locks",
+                "fuel_tank1"
+              ]
+            },
+            "Weapon": [
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_004",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_006",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_007",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120d_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_tank_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              }
+            ]
+          },
+          {
+            "iconType": "bombs_ptb_fuse_middle_cluster_group_x2",
+            "name": "us_cbu_58b_x3_tank_slot6_fuel_tank",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_holder",
+                "pylon_5",
+                "pylon_5_holder",
+                "pylon_6",
+                "pylon_6_holder",
+                "pylon_10",
+                "pylon_10_holder",
+                "pylon_10_bomb_locks",
+                "fuel_tank1"
+              ]
+            },
+            "ShowDmParts": {
+              "node": "tank10_dm"
+            },
+            "Weapon": [
+              {
+                "trigger": "fuel tanks",
+                "blk": "gamedata/weapons/drop_tank/us_750_gal_fastpack_f_15c_left.blk",
+                "emitter": "fuel_tank1",
+                "bullets": 1,
+                "external": true,
+                "jettisonable": false,
+                "dragCx": 0.028
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_004",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_006",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_007",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120d_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_tank_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
               }
             ]
           },
@@ -9678,6 +9955,86 @@
             ]
           },
           {
+            "iconType": "glide_guided_bomb_ptb_fuse_long_range_small",
+            "name": "agm_154a_slot6_fuel_tank",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_holder",
+                "pylon_5",
+                "pylon_5_holder",
+                "pylon_6",
+                "pylon_6_holder",
+                "pylon_10",
+                "pylon_10_holder",
+                "pylon_10_bomb_locks",
+                "fuel_tank1"
+              ]
+            },
+            "ShowDmParts": {
+              "node": "tank10_dm"
+            },
+            "Weapon": [
+              {
+                "trigger": "fuel tanks",
+                "blk": "gamedata/weapons/drop_tank/us_750_gal_fastpack_f_15c_left.blk",
+                "emitter": "fuel_tank1",
+                "bullets": 1,
+                "external": true,
+                "jettisonable": false,
+                "dragCx": 0.028
+              },
+              {
+                "trigger": "guided bombs",
+                "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
+                "emitter": "250lb_mk_81_006",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120d_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_tank_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              }
+            ]
+          },
+          {
             "iconType": "guided_bomb_middle_laser_group_x4",
             "name": "us_gbu_12_slot6",
             "reqModification": "us_gbu_laser",
@@ -10816,6 +11173,72 @@
             ]
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154a_slot6",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_holder",
+                "pylon_5",
+                "pylon_5_holder",
+                "pylon_6",
+                "pylon_6_holder",
+                "pylon_10",
+                "pylon_10_holder",
+                "pylon_10_bomb_locks",
+                "fuel_tank1"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
+              "emitter": "250lb_mk_81_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            },
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120d_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_tank_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_tank_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              }
+            ]
+          },
+          {
             "iconType": "glide_guided_bomb_small_jdam_group_x8",
             "name": "us_gbu_39_slot6",
             "reqModification": "us_jdam",
@@ -11541,6 +11964,26 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/us_agm_154a1_jsow.blk",
+              "emitter": "us_2000lb_gbu_8_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154a_slot8",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
               "emitter": "us_2000lb_gbu_8_002",
               "bullets": 1,
               "external": true,
@@ -13010,6 +13453,188 @@
             ]
           },
           {
+            "iconType": "bombs_middle_cluster_group",
+            "name": "us_cbu_58b_x3_tank_slot10",
+            "ShowNodes": {
+              "node": [
+                "pylon_7",
+                "pylon_7_holder",
+                "pylon_8",
+                "pylon_8_holder",
+                "pylon_9",
+                "pylon_9_holder",
+                "pylon_11",
+                "pylon_11_holder",
+                "pylon_11_bomb_locks",
+                "fuel_tank2"
+              ]
+            },
+            "Weapon": [
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_010",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_008",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_011",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_tank_slot11"
+              }
+            ]
+          },
+          {
+            "iconType": "bombs_ptb_fuse_middle_cluster_group_x2",
+            "name": "us_cbu_58b_x3_tank_slot10_fuel_tank",
+            "ShowNodes": {
+              "node": [
+                "pylon_7",
+                "pylon_7_holder",
+                "pylon_8",
+                "pylon_8_holder",
+                "pylon_9",
+                "pylon_9_holder",
+                "pylon_11",
+                "pylon_11_holder",
+                "pylon_11_bomb_locks",
+                "fuel_tank2"
+              ]
+            },
+            "ShowDmParts": {
+              "node": "tank11_dm"
+            },
+            "Weapon": [
+              {
+                "trigger": "fuel tanks",
+                "blk": "gamedata/weapons/drop_tank/us_750_gal_fastpack_f_15c_right.blk",
+                "emitter": "fuel_tank2",
+                "bullets": 1,
+                "external": true,
+                "jettisonable": false,
+                "dragCx": 0.028
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_010",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_008",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/bombguns/us_cbu_58b.blk",
+                "emitter": "250lb_mk_81_011",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_tank_slot11"
+              }
+            ]
+          },
+          {
             "iconType": "bombs_ptb_fuse_guided_bomb_middle_laser_group_x4",
             "name": "us_gbu_12_slot10_fuel_tank",
             "reqModification": "us_gbu_laser",
@@ -14263,6 +14888,86 @@
               {
                 "trigger": "guided bombs",
                 "blk": "gamedata/weapons/bombguns/us_agm_154a1_jsow.blk",
+                "emitter": "250lb_mk_81_010",
+                "bullets": 1,
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              }
+            ],
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_tank_slot11"
+              }
+            ]
+          },
+          {
+            "iconType": "glide_guided_bomb_ptb_fuse_long_range_small",
+            "name": "agm_154a_slot10_fuel_tank",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": [
+                "pylon_7",
+                "pylon_7_holder",
+                "pylon_8",
+                "pylon_8_holder",
+                "pylon_9",
+                "pylon_9_holder",
+                "pylon_11",
+                "pylon_11_holder",
+                "pylon_11_bomb_locks",
+                "fuel_tank2"
+              ]
+            },
+            "ShowDmParts": {
+              "node": "tank11_dm"
+            },
+            "Weapon": [
+              {
+                "trigger": "fuel tanks",
+                "blk": "gamedata/weapons/drop_tank/us_750_gal_fastpack_f_15c_right.blk",
+                "emitter": "fuel_tank2",
+                "bullets": 1,
+                "external": true,
+                "jettisonable": false,
+                "dragCx": 0.028
+              },
+              {
+                "trigger": "guided bombs",
+                "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
                 "emitter": "250lb_mk_81_010",
                 "bullets": 1,
                 "external": true,
@@ -15791,6 +16496,72 @@
             ]
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154a_slot10",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": [
+                "pylon_7",
+                "pylon_7_holder",
+                "pylon_8",
+                "pylon_8_holder",
+                "pylon_9",
+                "pylon_9_holder",
+                "pylon_11",
+                "pylon_11_holder",
+                "pylon_11_bomb_locks",
+                "fuel_tank2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
+              "emitter": "250lb_mk_81_010",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            },
+            "BannedWeaponPreset": [
+              {
+                "slot": 5,
+                "preset": "aim_120d_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120b_slot5"
+              },
+              {
+                "slot": 5,
+                "preset": "aim_120c_slot5"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120d_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120b_tank_slot11"
+              },
+              {
+                "slot": 11,
+                "preset": "aim_120c_tank_slot11"
+              }
+            ]
+          },
+          {
             "iconType": "glide_guided_bomb_small_spice_group_x8",
             "name": "il_spice_250_slot10",
             "reqModification": "il_spice",
@@ -16318,7 +17089,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_003",
+                "lau_7_003",
                 "pylon_2_aim_9_l"
               ]
             },
@@ -16332,19 +17103,38 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_5_slot12",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "lau_7_003",
+                "pylon_2_aim_9_l"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+              "emitter": "aim_9_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_c_air_to_air_midrange",
             "name": "derby_default_slot12",
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_003",
+                "lau_7_003",
                 "pylon_2_aim_9_l"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/il_derby_default.blk",
-              "emitter": "aim_120a_003",
+              "emitter": "aim_9_003",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -16356,7 +17146,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_003",
+                "lau_7_003",
                 "pylon_2_aim_9_l"
               ]
             },
@@ -16375,7 +17165,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_003",
+                "lau_7_003",
                 "pylon_2_aim_9_l"
               ]
             },
@@ -16395,7 +17185,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_003",
+                "lau_7_003",
                 "pylon_2_aim_9_l"
               ]
             },
@@ -17148,6 +17938,23 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154a_slot13",
+            "reqModification": "us_agm154_jsow",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154a_jsow.blk",
+              "emitter": "us_2000lb_gbu_8_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "ptb",
             "name": "ptb_right",
             "showInWeaponMenu": true,
@@ -17244,7 +18051,7 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "machLimit": 1.4
+              "machLimit": 1.01
             },
             "DependentWeaponPreset": {
               "slot": 8,
@@ -17318,7 +18125,8 @@
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_agm_84d.blk",
               "emitter": "bomb_2000lb_003",
-              "bullets": 1
+              "bullets": 1,
+              "machLimit": 1.01
             },
             "BannedWeaponPreset": [
               {
@@ -17376,7 +18184,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_004",
+                "lau_7_004",
                 "pylon_2_aim_9_r"
               ]
             },
@@ -17390,20 +18198,39 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "python_5_slot14",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "lau_7_004",
+                "pylon_2_aim_9_r"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+              "emitter": "aim_9_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_c_air_to_air_midrange",
             "name": "derby_slot14",
             "reqModification": "il_derby",
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_004",
+                "lau_7_004",
                 "pylon_2_aim_9_r"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-              "emitter": "aim_120a_004",
+              "emitter": "aim_9_004",
               "bullets": 1,
               "external": true,
               "separate": true
@@ -17416,7 +18243,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_004",
+                "lau_7_004",
                 "pylon_2_aim_9_r"
               ]
             },
@@ -17436,7 +18263,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_004",
+                "lau_7_004",
                 "pylon_2_aim_9_r"
               ]
             },
@@ -17456,7 +18283,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "us_lau_129aa_004",
+                "lau_7_004",
                 "pylon_2_aim_9_r"
               ]
             },
@@ -17484,15 +18311,15 @@
               "node": [
                 "pylon_15",
                 "pylon_15_adaper",
-                "us_lau_129aa_007",
-                "us_lau_129aa_008"
+                "lau_7_007",
+                "lau_7_008"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-                "emitter": "aim_120a_008",
+                "emitter": "aim_9_008",
                 "bullets": 1,
                 "external": true,
                 "separate": true
@@ -17500,7 +18327,7 @@
               {
                 "trigger": "aam",
                 "blk": "gamedata/weapons/rocketGuns/il_derby.blk",
-                "emitter": "aim_120a_007",
+                "emitter": "aim_9_007",
                 "bullets": 1,
                 "external": true,
                 "separate": true
@@ -17525,14 +18352,14 @@
               "node": [
                 "pylon_15",
                 "pylon_15_adaper",
-                "us_lau_129aa_007",
-                "us_lau_129aa_008"
+                "lau_7_007",
+                "lau_7_008"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
                 "emitter": "aim_9_008",
                 "bullets": 1,
                 "external": true,
@@ -17540,7 +18367,37 @@
               },
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+                "emitter": "aim_9_007",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              }
+            ]
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "python_5_slot15",
+            "ShowNodes": {
+              "node": [
+                "pylon_15",
+                "pylon_15_adaper",
+                "lau_7_007",
+                "lau_7_008"
+              ]
+            },
+            "Weapon": [
+              {
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
+                "emitter": "aim_9_008",
+                "bullets": 1,
+                "external": true,
+                "separate": true
+              },
+              {
+                "trigger": "aam",
+                "blk": "gamedata/weapons/rocketGuns/il_python_5.blk",
                 "emitter": "aim_9_007",
                 "bullets": 1,
                 "external": true,
@@ -17556,14 +18413,14 @@
               "node": [
                 "pylon_15",
                 "pylon_15_adaper",
-                "us_lau_129aa_007",
-                "us_lau_129aa_008"
+                "lau_7_007",
+                "lau_7_008"
               ]
             },
             "Weapon": [
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim_120b.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim_120b.blk",
                 "emitter": "aim_120a_008",
                 "bullets": 1,
                 "external": true,
@@ -17571,7 +18428,7 @@
               },
               {
                 "trigger": "aam",
-                "blk": "gamedata/Weapons/rocketGuns/us_aim_120b.blk",
+                "blk": "gamedata/weapons/rocketGuns/us_aim_120b.blk",
                 "emitter": "aim_120a_007",
                 "bullets": 1,
                 "external": true,
@@ -17597,8 +18454,8 @@
               "node": [
                 "pylon_15",
                 "pylon_15_adaper",
-                "us_lau_129aa_007",
-                "us_lau_129aa_008"
+                "lau_7_007",
+                "lau_7_008"
               ]
             },
             "Weapon": [
@@ -17638,8 +18495,8 @@
               "node": [
                 "pylon_15",
                 "pylon_15_adaper",
-                "us_lau_129aa_007",
-                "us_lau_129aa_008"
+                "lau_7_007",
+                "lau_7_008"
               ]
             },
             "Weapon": [

@@ -5,7 +5,10 @@ from "%rGui/shipState.nut" import fuseMode, isUseTorpedoSightSolution, canUseCou
 from "%sqstd/math.nut" import fabs
 from "dasevents" import sendNetEvent, CmdSetMagneticFuseSensitivityPreset, CmdSetTorpedoDiveDepth, CmdSetTorpedoCourseProgram
 from "mission" import get_local_mplayer
-from "weaponUtils" import set_fuse_mode, CONTACT_FUSE_MODE, NONE_FUSE_MODE
+from "weaponUtils" import set_fuse_mode, set_use_torpedo_sight_solution, CONTACT_FUSE_MODE, NONE_FUSE_MODE,
+  TORPEDO_COURSE_MODE_NONE, TORPEDO_COURSE_MODE_TRIANGULAR_ZIGZAG, TORPEDO_COURSE_MODE_SQUARE_ZIGZAG,
+  TORPEDO_COURSE_MODE_CIRCLE, TORPEDO_GUIDANCE_MODE_NONE, TORPEDO_GUIDANCE_MODE_ACOUSTIC,
+  TORPEDO_GUIDANCE_MODE_GYRO_PROGRAM
 from "weaponryOptions" import get_option_torpedo_dive_depth_auto, get_option_torpedo_dive_depth_range
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/components/blurPanel.nut" import wndBlurPanel
@@ -15,11 +18,6 @@ import "%appGlobals/style/cssColors.nut" as cssColors
 import "%rGui/components/slider.nut" as slider
 from "%rGui/dagui/units.nut" import cssConst
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
-
-let { set_use_torpedo_sight_solution = @(_) null,
-  TORPEDO_COURSE_MODE_NONE = 0, TORPEDO_COURSE_MODE_TRIANGULAR_ZIGZAG = 1, TORPEDO_COURSE_MODE_SQUARE_ZIGZAG = 2,
-  TORPEDO_COURSE_MODE_CIRCLE = 3, TORPEDO_GUIDANCE_MODE_NONE = 0, TORPEDO_GUIDANCE_MODE_ACOUSTIC = 2,
-  TORPEDO_GUIDANCE_MODE_GYRO_PROGRAM = 3 } = require("weaponUtils")
 
 const textColor = 0xFFA0A0A0
 const valueColor = 0xFFC0C0C0
@@ -212,7 +210,6 @@ function mkIconChoice(iconName, isSelected, isEnabled, onClick, isFirst = true) 
   let onElemState = withHint(stateFlags, iconName, @() loc($"hud/torpedo_menu/{iconName}/desc"))
   let onDetach = tooltipDetach(stateFlags, iconName)
   return @() {
-    key = iconName
     watch = [isSelected, isEnabled]
     size = [choiceWidth, fuseIconSize]
     padding = isFirst ? [0, choiceInnerPadding, 0, choiceOuterPadding]
@@ -444,7 +441,7 @@ let sectionsDivider = {
   size = [controlsWidth, dividerWidth + 2 * sectionGap]
   valign = ALIGN_CENTER
   children = {
-    size = [flex(), dividerWidth]
+    size = [FLEX, dividerWidth]
     rendObj = ROBJ_SOLID
     color = dividerColor
   }

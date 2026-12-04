@@ -5,17 +5,64 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%sqStdLibs/helpers/u.nut" import appendOnce
 from "string" import format
 from "math" import abs
-from "hangar" import DM_VIEWER_XRAY
 from "blkGetters" import get_unittags_blk
 from "gameplayBinding" import isInFlight
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 
 let dmViewer = require("%scripts/dmViewer/dmViewer.nut")
 
 let anyAirVehicle = [ ES_UNIT_TYPE_AIRCRAFT, ES_UNIT_TYPE_HELICOPTER ]
 let anyWaterVehicle = [ ES_UNIT_TYPE_BOAT, ES_UNIT_TYPE_SHIP ]
 let notTankVehicle = [].extend(anyAirVehicle, anyWaterVehicle)
+
+function getSimpleTooltipView(params) {
+  let { value = null, textLoc = null, text = null, title = null, shortDesc = null } = params
+  return { title, shortDesc, description = text ?? loc(textLoc ?? $"info/{value}/tooltip") }
+}
+
+addTooltipCardView("UNIT_SIMPLE_TOOLTIP", @(_id, params, _onUpdate) { view = getSimpleTooltipView(params) })
+
+function getShipEngineView(unitId) {
+  let engines = getFullUnitBlk(unitId)?.ShipPhys?.engines?.getAllByName("engine")
+  if (engines == null)
+    return null
+  let engineParts = []
+  let transmissionParts = []
+  foreach (engine in engines) {
+    foreach (part in engine.getAllByName("engineDmPart"))
+      appendOnce(part, engineParts)
+    foreach (part in engine.getAllByName("transmissionDmPart"))
+      appendOnce(part, transmissionParts)
+  }
+  let isBoat = get_unittags_blk()?[unitId]?.tags.type_boat == true
+  let first = loc(isBoat ? "info/num_engines" : "info/num_boilers", { num = engineParts.len() })
+  let second = loc(isBoat ? "info/num_transmissions" : "info/num_engine_rooms", { num = transmissionParts.len() })
+  return getSimpleTooltipView({ title = loc("armor_class/engine"), text = "\n".join([first, second]) })
+}
+
+addTooltipCardView("SHIP_ENGINE_TOOLTIP", @(_id, params, _onUpdate) { view = getShipEngineView(params.unitId) })
+
+let getProtectionDescription = @(material) loc($"info/material/{material}/tooltip")
+let canOpenProtectionWindow = @(params) !isInFlight() && params.canOpenOtherWindows
+let getProtectionCard = @(params, material) canOpenProtectionWindow(params) ? null
+  : { view = getSimpleTooltipView({ text = getProtectionDescription(material) }) }
+
+addTooltipCardView("UNIT_INFO_ARMOR", @(_id, params, _onUpdate) getProtectionCard(params, params.armor))
+addTooltipCardView("UNIT_INFO_PROTECTION_TYPE", @(_id, params, _onUpdate) getProtectionCard(params, params.protectionType))
+
+function getDmTooltipView(params) {
+  let { unitId, value = null, dmPart = null } = params
+  if (getAircraftByName(unitId) == null || (value == null && dmPart == null))
+    return null
+  return dmViewer.getXrayPartTooltipInfo(unitId, value, dmPart ?? $"{value}1_dm")
+}
+
+addTooltipCardView("UNIT_DM_TOOLTIP", function(_id, params, _onUpdate) {
+  let view = getDmTooltipView(params)
+  return view == null ? null : { view }
+})
 
 let objectsWithTooltip = {
   horsePowers = {
@@ -97,6 +144,18 @@ let objectsWithTooltip = {
   }
 }
 
+
+function getUnitStatTooltipIds(unit, allUnitTypes = false) {
+  let unitType = getEsUnitType(unit)
+  if (!allUnitTypes && !anyAirVehicle.contains(unitType))
+    return null
+  let result = {}
+  foreach (id, data in objectsWithTooltip)
+    if (data.showForTypes.contains(unitType))
+      result[id == "maxAltitude" ? "altitude" : id] <- data.getTooltipId(unit.name, { unitType })
+  return result
+}
+
 function fillTooltipsIds(holderObj, unit) {
   let unitType = getEsUnitType(unit)
   let params = { unitType }
@@ -150,7 +209,7 @@ function updateDMTooltipView(obj, info) {
   }
 }
 
-function updateAPSTooltipView(obj, aps) {
+function getAPSTooltipView(aps) {
   let { model, reactionTime = null,
     reloadTime = null, targetSpeed = null,
     shotCount = null, horAngles = null,
@@ -161,10 +220,7 @@ function updateAPSTooltipView(obj, aps) {
   let colon = loc("ui/colon")
 
   let title = "".concat(loc("xray/model"), loc("ui/colon"), loc($"aps/{model}"))
-  obj.findObject("dmviewer_title").setValue(title)
-
   let desc = []
-  let descObj = obj.findObject("dmviewer_desc")
 
   if (horAngles)
     desc.append("".concat(loc("xray/aps/protected_sector/hor"), colon,
@@ -188,13 +244,15 @@ function updateAPSTooltipView(obj, aps) {
   if (shotCount)
     desc.append("".concat(loc("xray/aps/shotCount"), colon,
       shotCount, " " , loc("measureUnits/pcs")))
-  if (desc.len() == 0)
-    return
-
-  let items = desc.map(@(v) { value = v })
-  let data = handyman.renderCached("%gui/dmViewer/dmViewerHintDescItem.tpl", { items })
-  obj.getScene().replaceContentFromText(descObj, data, data.len(), null)
+  return { title, desc }
 }
+
+addTooltipCardView("UNIT_INFO_APS", function(_id, params, _onUpdate) {
+  let aps = getFullUnitBlk(params.unitId)?.ActiveProtectionSystem
+  return aps == null ? null : { view = getAPSTooltipView(aps).__update({
+    shortDesc = "", animation = null, extDesc = "", extIcon = "", extShortcut = ""
+  }) }
+})
 
 addTooltipTypes({
   UNIT_DM_TOOLTIP = {
@@ -204,17 +262,13 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let { unitId, value = null, dmPart = null } = params
-      let unit = getAircraftByName(unitId)
-      if (!unit || (value == null && dmPart == null))
+      let view = getDmTooltipView(params)
+      if (view == null)
         return false
 
       let guiScene = obj.getScene()
       guiScene.replaceContent(obj, "%gui/unitInfo/dmViewerHint.blk", handler)
-      dmViewer.updateUnitInfo(unitId)
-      let info = dmViewer.getPartTooltipInfo(value, { name = dmPart ?? $"{value}1_dm", viewMode = DM_VIEWER_XRAY })
-      updateDMTooltipView(obj, info)
-      dmViewer.reinit()
+      updateDMTooltipView(obj, view)
       return true
     }
   }
@@ -225,13 +279,13 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let { unitId, armor, canOpenOtherWindows } = params
+      let { unitId, armor } = params
 
       let guiScene = obj.getScene()
       guiScene.createElementByObject(obj, "%gui/unitInfo/protectionHint.blk", "modalInfoContent", handler)
-      obj.findObject("description").setValue(loc($"info/material/{armor}/tooltip"))
+      obj.findObject("description").setValue(getProtectionDescription(armor))
 
-      if (isInFlight() || !canOpenOtherWindows) {
+      if (!canOpenProtectionWindow(params)) {
         showObjById("button-div", false, obj)
         return true
       }
@@ -249,14 +303,14 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let { unitId, protectionType, canOpenOtherWindows } = params
+      let { unitId, protectionType } = params
 
       let guiScene = obj.getScene()
       guiScene.createElementByObject(obj, "%gui/unitInfo/protectionHint.blk", "modalInfoContent", handler)
-      obj.findObject("description").setValue(loc($"info/material/{protectionType}/tooltip"))
+      obj.findObject("description").setValue(getProtectionDescription(protectionType))
       obj.findObject("protection-btn").show(false)
 
-      if (isInFlight() || !canOpenOtherWindows) {
+      if (!canOpenProtectionWindow(params)) {
         showObjById("button-div", false, obj)
         return true
       }
@@ -274,7 +328,7 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let { value = null, textLoc = null, text = null, title = null, shortDesc = null } = params
+      let { title, shortDesc, description } = getSimpleTooltipView(params)
       let guiScene = obj.getScene()
       guiScene.replaceContent(obj, "%gui/unitInfo/simpleTooltip.blk", handler)
       if (title)
@@ -282,7 +336,7 @@ addTooltipTypes({
       let shortDescObj = showObjById("shortDesc", !!shortDesc, obj)
       if (shortDesc)
         shortDescObj.setValue(shortDesc)
-      obj.findObject("description").setValue(text ?? loc(textLoc ?? $"info/{value}/tooltip"))
+      obj.findObject("description").setValue(description)
       obj.findObject("button-div").show(false)
       return true
     }
@@ -295,12 +349,19 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let blk = getFullUnitBlk(params.unitId)
-      let aps = blk.ActiveProtectionSystem
+      let aps = getFullUnitBlk(params.unitId)?.ActiveProtectionSystem
+      if (aps == null)
+        return false
 
       let guiScene = obj.getScene()
       guiScene.replaceContent(obj, "%gui/unitInfo/dmViewerHint.blk", handler)
-      updateAPSTooltipView(obj, aps)
+      let { title, desc } = getAPSTooltipView(aps)
+      obj.findObject("dmviewer_title").setValue(title)
+      if (desc.len() > 0) {
+        let items = desc.map(@(value) { value })
+        let data = handyman.renderCached("%gui/dmViewer/dmViewerHintDescItem.tpl", { items })
+        guiScene.replaceContentFromText(obj.findObject("dmviewer_desc"), data, data.len(), null)
+      }
       return true
     }
   }
@@ -312,38 +373,14 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let descriptionArr = []
-      let unitTags = get_unittags_blk()?[params.unitId] ?? {}
-      let blk = getFullUnitBlk(params.unitId)
-      let engines = blk.ShipPhys.engines % "engine"
-
-      let enginesArr = []
-      let transmissionsArr = []
-      engines.each(function(engine) {
-        let engineDmParts = engine % "engineDmPart"
-        engineDmParts.each(function(part) {
-          appendOnce(part, enginesArr)
-        })
-
-        let transmissionDmParts = engine % "transmissionDmPart"
-        transmissionDmParts.each(function(part) {
-          appendOnce(part, transmissionsArr)
-        })
-      })
-
-      if (unitTags?.tags.type_boat == true) {
-        descriptionArr.append(loc("info/num_engines", { num = enginesArr.len() }))
-        descriptionArr.append(loc("info/num_transmissions", { num = transmissionsArr.len() }))
-      }
-      else {
-        descriptionArr.append(loc("info/num_boilers", { num = enginesArr.len() }))
-        descriptionArr.append(loc("info/num_engine_rooms", { num = transmissionsArr.len() }))
-      }
+      let view = getShipEngineView(params.unitId)
+      if (view == null)
+        return false
 
       let guiScene = obj.getScene()
       guiScene.replaceContent(obj, "%gui/unitInfo/simpleTooltip.blk", handler)
-      obj.findObject("title").setValue(loc($"armor_class/engine"))
-      obj.findObject("description").setValue("\n".join(descriptionArr))
+      obj.findObject("title").setValue(view.title)
+      obj.findObject("description").setValue(view.description)
       obj.findObject("button-div").show(false)
       return true
     }
@@ -354,4 +391,5 @@ addTooltipTypes({
 
 return freeze({
   fillTooltipsIds
+  getUnitStatTooltipIds
 })

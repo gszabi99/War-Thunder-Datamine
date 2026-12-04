@@ -261,92 +261,6 @@ crewSpecTypes = {
       return "\n".join(res, true)
     }
 
-    function getBaseTooltipText(crew, unit) {
-      local tooltipText = loc("crew/qualification/tooltip")
-      let isShowExpUpgrade = this.needShowExpUpgrade(crew, unit)
-      let nextType = this.getNextType()
-      if (nextType != crewSpecTypes.UNKNOWN) {
-        let nextSpecName = nextType.getName()
-        let cost = getSpecTypeByCrewAndUnit(crew, unit)
-          .getUpgradeCostByCrewAndByUnit(crew, unit, nextType.code).tostring()
-        tooltipText = "".concat(tooltipText, "\n\n",
-          loc("crew/qualification/nextSpec"), ": ", colorize("activeTextColor", nextSpecName))
-        let reqLevelText = nextType.getReqLevelText(crew, unit, cost)
-        if (reqLevelText.len())
-          tooltipText = "\n".concat(tooltipText, reqLevelText)
-        else {
-          let specDescriptionPart = isShowExpUpgrade
-            ? loc("crew/qualification/specDescriptionPart", {
-                expAmount = Cost().setRp(this.getTotalExpByUnit(unit)).tostring()
-              })
-            : ""
-          let specDescription = loc(
-            "crew/qualification/specDescriptionMain", {
-              specName = colorize("activeTextColor", nextSpecName)
-              trainCost = this.getUpgradeCostByCrewAndByUnit(crew, unit).tostring()
-              descPart = specDescriptionPart
-            })
-          tooltipText = "\n".concat(tooltipText, specDescription)
-        }
-      }
-      if (isShowExpUpgrade)
-        tooltipText = "".concat(tooltipText, "\n",
-          loc("crew/qualification/expUpgradeLabel"), ": ",
-          Cost().setRp(this.getExpLeftByCrewAndUnit(crew, unit)).toStringWithParams({ isRpAlwaysShown = true }),
-          " / ", Cost().setRp(this.getTotalExpByUnit(unit)).tostring())
-
-      return tooltipText
-    }
-
-    function getTooltipContent(crew, unit) {
-      let progressBarValue = 1000 * this.getExpLeftByCrewAndUnit(crew, unit)
-        / this.getTotalExpByUnit(unit)
-      let view = {
-        tooltipText = this.getBaseTooltipText(crew, unit)
-        hasExpUpgrade = this.needShowExpUpgrade(crew, unit)
-        markers = []
-        progressBarValue = progressBarValue.tointeger()
-      }
-
-      
-      let expUpgradeText = []
-      let totalExp = this.getTotalExpByUnit(unit)
-      foreach (i, dataItem in this.getExpUpgradeDiscountData()) {
-        let romanNumeral = get_roman_numeral(i + 1)
-        let markerView = {
-          markerRatio = dataItem.percent.tofloat() / 100
-          markerText = romanNumeral
-        }
-        view.markers.append(markerView)
-
-        let expAmount = (dataItem.percent * totalExp / 100).tointeger()
-        let trainCost = this.getUpgradeCostByUnitAndExp(unit, expAmount)
-        let locParams = {
-          romanNumeral = romanNumeral
-          trainCost = trainCost.tostring()
-          expAmount = Cost().setRp(expAmount).toStringWithParams({ isRpAlwaysShown = true })
-        }
-        expUpgradeText.append(loc("crew/qualification/expUpgradeMarkerCaption", locParams))
-      }
-
-      
-      let romanNumeral = get_roman_numeral(view.markers.len() + 1)
-      view.markers.append({
-        markerRatio = 1
-        markerText = romanNumeral
-      })
-      let locParams = {
-        romanNumeral = romanNumeral
-        specName = colorize("activeTextColor", this.getNextType().getName())
-        expAmount = Cost().setRp(this.getTotalExpByUnit(unit)).toStringWithParams({ isRpAlwaysShown = true })
-      }
-      expUpgradeText.append(loc("crew/qualification/expUpgradeFullUpgrade", locParams))
-
-      view.expUpgradeText <- "\n".join(expUpgradeText)
-
-      return handyman.renderCached("%gui/crew/crewUnitSpecUpgradeTooltip.tpl", view)
-    }
-
     function getBtnBuyTooltipId(crew, unit) {
       return getTooltipType("BUY_CREW_SPEC").getTooltipId(crew.id, unit.name, this.code)
     }
@@ -444,7 +358,7 @@ enums.addTypes(crewSpecTypes, {
       if (reduceBlk == null)
         return discountData
 
-      foreach (stageBlk in reduceBlk % "stage")
+      foreach (stageBlk in reduceBlk.getAllByName("stage"))
         discountData.append(convertBlk(stageBlk))
 
       discountData.sortby(@(a) a?.percent ?? 0)
@@ -462,7 +376,7 @@ enums.addTypes(crewSpecTypes, {
   }
 })
 
-crewSpecTypes.types.sortby(@(a) a.code)
+crewSpecTypes.types.sortby("code")
 
 return {
   crewSpecTypes

@@ -91,7 +91,7 @@ let BgOverlay = freeze({
 
 function messageText(params) {
   return {
-    size = flex()
+    size = FLEX
     halign = ALIGN_CENTER
     valign = ALIGN_CENTER
     padding = const [sh(2), 0]

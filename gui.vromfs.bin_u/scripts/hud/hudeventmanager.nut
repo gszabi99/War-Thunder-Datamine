@@ -1,20 +1,15 @@
 import "%sqStdLibs/helpers/u.nut" as u
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
-from "hudMessages" import subscribeHudEvents
-from "%sqstd/datablock.nut" import convertBlk
+from "eventbus" import eventbus_subscribe
 from "%scripts/dagui_library.nut" import *
 
 let g_hud_event_manager = {
   subscribers = {}
   eventsStack = [] 
 
-  function init() {
-    subscribeHudEvents(this, this.onHudEvent)
-    this.reset()
-  }
-
   function reset() {
-    this.subscribers = {}
+    foreach (eventSubscribers in this.subscribers)
+      eventSubscribers.clear() 
     broadcastEvent("HudEventManagerReset")
   }
 
@@ -34,8 +29,12 @@ let g_hud_event_manager = {
   }
 
   function pushCallback(event_name, callback_obj) {
-    if (!(event_name in this.subscribers))
+    if (!(event_name in this.subscribers)) {
       this.subscribers[event_name] <- []
+      let mgr = this
+      
+      eventbus_subscribe(event_name, @(data) mgr.onHudEvent(event_name, data), "native")
+    }
 
     let eventSubscribers = this.subscribers[event_name]
     this.validateEvents(eventSubscribers)
@@ -51,21 +50,11 @@ let g_hud_event_manager = {
     let eventSubscribers = this.subscribers[event_name]
     this.validateEvents(eventSubscribers)
 
-    let data = this.handleData(event_data)
+    let data = { ...event_data }
     for (local i = 0; i < eventSubscribers.len(); i++)
       eventSubscribers[i](data)
 
     this.eventsStack.pop()
-  }
-
-  function handleData(data) {
-    if (u.isDataBlock(data))
-      return convertBlk(data)
-
-    let res = {}
-    foreach (paramName, param in data)
-      res[paramName] <- param
-    return res
   }
 
   function getCurHudEventName() {

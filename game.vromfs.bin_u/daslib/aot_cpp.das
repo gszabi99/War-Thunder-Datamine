@@ -13,6 +13,7 @@ require daslib/linq_boost
 
 require daslib/ast_print_flags
 require daslib/aot_constants
+require daslib/try_exits
 
 options strict_smart_pointers = false
 options unsafe_table_lookup = false
@@ -24,6 +25,7 @@ options unsafe_table_lookup = false
 
 
 options stack = 1_048_576
+options no_global_variables = false
 
 def aotFieldName(name : string) : string {
     var result = replace(name, "`", "__");
@@ -40,7 +42,6 @@ def public set_aot_main_module_name(name : string) {
     
     
     g_aot_main_module_name = name
-    set_aot_main_module_name_cpp(name)
 }
 
 def aotModuleName(pm : Module?) {
@@ -71,149 +72,98 @@ def isSequencialMask(fields : dasvector`uint8) {
 }
 
 
-def das_to_cppString(t : Type) {   
-    match (t) {
-        if (Type.anyArgument) { return "vec4f"; }
-        if (Type.tVoid) { return "void"; }
-        if (Type.tBool) { return "bool"; }
-        if (Type.tInt8) { return "int8_t"; }
-        if (Type.tUInt8) { return "uint8_t"; }
-        if (Type.tInt16) { return "int16_t"; }
-        if (Type.tUInt16) { return "uint16_t"; }
-        if (Type.tInt64) { return "int64_t"; }
-        if (Type.tUInt64) { return "uint64_t"; }
-        if (Type.tBitfield) { return "Bitfield"; }
-        if (Type.tBitfield8) { return "Bitfield8"; }
-        if (Type.tBitfield16) { return "Bitfield16"; }
-        if (Type.tBitfield64) { return "Bitfield64"; }
-        if (Type.tString) { return "char *"; }
-        if (Type.tInt) { return "int32_t"; }
-        if (Type.tInt2) { return "int2"; }
-        if (Type.tInt3) { return "int3"; }
-        if (Type.tInt4) { return "int4"; }
-        if (Type.tUInt) { return "uint32_t"; }
-        if (Type.tUInt2) { return "uint2"; }
-        if (Type.tUInt3) { return "uint3"; }
-        if (Type.tUInt4) { return "uint4"; }
-        if (Type.tFloat) { return "float"; }
-        if (Type.tFloat2) { return "float2"; }
-        if (Type.tFloat3) { return "float3"; }
-        if (Type.tFloat4) { return "float4"; }
-        if (Type.tFloat16) { return "float16_t"; }
-        if (Type.tHalf2) { return "half2"; }
-        if (Type.tHalf3) { return "half3"; }
-        if (Type.tHalf4) { return "half4"; }
-        if (Type.tHalf8) { return "half8"; }
-        if (Type.tShort2) { return "short2"; }
-        if (Type.tShort3) { return "short3"; }
-        if (Type.tShort4) { return "short4"; }
-        if (Type.tShort8) { return "short8"; }
-        if (Type.tUShort2) { return "ushort2"; }
-        if (Type.tUShort3) { return "ushort3"; }
-        if (Type.tUShort4) { return "ushort4"; }
-        if (Type.tUShort8) { return "ushort8"; }
-        if (Type.tByte2) { return "byte2"; }
-        if (Type.tByte3) { return "byte3"; }
-        if (Type.tByte4) { return "byte4"; }
-        if (Type.tByte8) { return "byte8"; }
-        if (Type.tByte16) { return "byte16"; }
-        if (Type.tUByte2) { return "ubyte2"; }
-        if (Type.tUByte3) { return "ubyte3"; }
-        if (Type.tUByte4) { return "ubyte4"; }
-        if (Type.tUByte8) { return "ubyte8"; }
-        if (Type.tUByte16) { return "ubyte16"; }
-        if (Type.tDouble) { return "double"; }
-        if (Type.tRange) { return "range"; }
-        if (Type.tURange) { return "urange"; }
-        if (Type.tRange64) { return "range64"; }
-        if (Type.tURange64) { return "urange64"; }
-        if (Type.tBlock) { return "Block"; }
-        if (Type.tFunction) { return "Func"; }
-        if (Type.tLambda) { return "Lambda"; }
-        if (Type.tTuple) { return "Tuple"; }
-        if (Type.tVariant) { return "Variant"; }
+def private type_cpp_names(t : Type) : tuple<cpp : string; ctype : string> {
+    
+    return match (t) {
+        Type.autoinfer => (cpp = "", ctype = "autoinfer")
+        Type.alias => (cpp = "", ctype = "alias")
+        Type.anyArgument => (cpp = "vec4f", ctype = "anyArgument")
+        Type.tVoid => (cpp = "void", ctype = "tVoid")
+        Type.tStructure => (cpp = "", ctype = "tStructure")
+        Type.tPointer => (cpp = "", ctype = "tPointer")
+        Type.tBool => (cpp = "bool", ctype = "tBool")
+        Type.tInt8 => (cpp = "int8_t", ctype = "tInt8")
+        Type.tUInt8 => (cpp = "uint8_t", ctype = "tUInt8")
+        Type.tInt16 => (cpp = "int16_t", ctype = "tInt16")
+        Type.tUInt16 => (cpp = "uint16_t", ctype = "tUInt16")
+        Type.tInt64 => (cpp = "int64_t", ctype = "tInt64")
+        Type.tUInt64 => (cpp = "uint64_t", ctype = "tUInt64")
+        Type.tString => (cpp = "char *", ctype = "tString")
+        Type.tEnumeration => (cpp = "", ctype = "tEnumeration")
+        Type.tEnumeration8 => (cpp = "", ctype = "tEnumeration8")
+        Type.tEnumeration16 => (cpp = "", ctype = "tEnumeration16")
+        Type.tEnumeration64 => (cpp = "", ctype = "tEnumeration64")
+        Type.tBitfield => (cpp = "Bitfield", ctype = "tBitfield")
+        Type.tBitfield8 => (cpp = "Bitfield8", ctype = "tBitfield8")
+        Type.tBitfield16 => (cpp = "Bitfield16", ctype = "tBitfield16")
+        Type.tBitfield64 => (cpp = "Bitfield64", ctype = "tBitfield64")
+        Type.tIterator => (cpp = "", ctype = "tIterator")
+        Type.tArray => (cpp = "", ctype = "tArray")
+        Type.tTable => (cpp = "", ctype = "tTable")
+        Type.tInt => (cpp = "int32_t", ctype = "tInt")
+        Type.tInt2 => (cpp = "int2", ctype = "tInt2")
+        Type.tInt3 => (cpp = "int3", ctype = "tInt3")
+        Type.tInt4 => (cpp = "int4", ctype = "tInt4")
+        Type.tUInt => (cpp = "uint32_t", ctype = "tUInt")
+        Type.tUInt2 => (cpp = "uint2", ctype = "tUInt2")
+        Type.tUInt3 => (cpp = "uint3", ctype = "tUInt3")
+        Type.tUInt4 => (cpp = "uint4", ctype = "tUInt4")
+        Type.tFloat => (cpp = "float", ctype = "tFloat")
+        Type.tFloat2 => (cpp = "float2", ctype = "tFloat2")
+        Type.tFloat3 => (cpp = "float3", ctype = "tFloat3")
+        Type.tFloat4 => (cpp = "float4", ctype = "tFloat4")
+        Type.tFloat16 => (cpp = "float16_t", ctype = "tFloat16")
+        Type.tHalf2 => (cpp = "half2", ctype = "tHalf2")
+        Type.tHalf3 => (cpp = "half3", ctype = "tHalf3")
+        Type.tHalf4 => (cpp = "half4", ctype = "tHalf4")
+        Type.tHalf8 => (cpp = "half8", ctype = "tHalf8")
+        Type.tShort2 => (cpp = "short2", ctype = "tShort2")
+        Type.tShort3 => (cpp = "short3", ctype = "tShort3")
+        Type.tShort4 => (cpp = "short4", ctype = "tShort4")
+        Type.tShort8 => (cpp = "short8", ctype = "tShort8")
+        Type.tUShort2 => (cpp = "ushort2", ctype = "tUShort2")
+        Type.tUShort3 => (cpp = "ushort3", ctype = "tUShort3")
+        Type.tUShort4 => (cpp = "ushort4", ctype = "tUShort4")
+        Type.tUShort8 => (cpp = "ushort8", ctype = "tUShort8")
+        Type.tByte2 => (cpp = "byte2", ctype = "tByte2")
+        Type.tByte3 => (cpp = "byte3", ctype = "tByte3")
+        Type.tByte4 => (cpp = "byte4", ctype = "tByte4")
+        Type.tByte8 => (cpp = "byte8", ctype = "tByte8")
+        Type.tByte16 => (cpp = "byte16", ctype = "tByte16")
+        Type.tUByte2 => (cpp = "ubyte2", ctype = "tUByte2")
+        Type.tUByte3 => (cpp = "ubyte3", ctype = "tUByte3")
+        Type.tUByte4 => (cpp = "ubyte4", ctype = "tUByte4")
+        Type.tUByte8 => (cpp = "ubyte8", ctype = "tUByte8")
+        Type.tUByte16 => (cpp = "ubyte16", ctype = "tUByte16")
+        Type.tDouble => (cpp = "double", ctype = "tDouble")
+        Type.tRange => (cpp = "range", ctype = "tRange")
+        Type.tURange => (cpp = "urange", ctype = "tURange")
+        Type.tRange64 => (cpp = "range64", ctype = "tRange64")
+        Type.tURange64 => (cpp = "urange64", ctype = "tURange64")
+        Type.tBlock => (cpp = "Block", ctype = "tBlock")
+        Type.tFunction => (cpp = "Func", ctype = "tFunction")
+        Type.tLambda => (cpp = "Lambda", ctype = "tLambda")
+        Type.tTuple => (cpp = "Tuple", ctype = "tTuple")
+        Type.tVariant => (cpp = "Variant", ctype = "tVariant")
+        Type.tHandle => (cpp = "", ctype = "tHandle")
+        _ => (cpp = "", ctype = "")
     }
-    panic("Missed type {t}")
-    return ""
 }
 
-def das_to_cppCTypeString(t : Type) {   
-    match (t) {
-        if (Type.autoinfer) { return "autoinfer"; }
-        if (Type.alias) { return "alias"; }
-        if (Type.anyArgument) { return "anyArgument"; }
-        if (Type.tVoid) { return "tVoid"; }
-        if (Type.tStructure) { return "tStructure"; }
-        if (Type.tPointer) { return "tPointer"; }
-        if (Type.tBool) { return "tBool"; }
-        if (Type.tInt8) { return "tInt8"; }
-        if (Type.tUInt8) { return "tUInt8"; }
-        if (Type.tInt16) { return "tInt16"; }
-        if (Type.tUInt16) { return "tUInt16"; }
-        if (Type.tInt64) { return "tInt64"; }
-        if (Type.tUInt64) { return "tUInt64"; }
-        if (Type.tString) { return "tString"; }
-        if (Type.tPointer) { return "tPointer"; }
-        if (Type.tEnumeration) { return "tEnumeration"; }
-        if (Type.tEnumeration8) { return "tEnumeration8"; }
-        if (Type.tEnumeration16) { return "tEnumeration16"; }
-        if (Type.tEnumeration64) { return "tEnumeration64"; }
-        if (Type.tBitfield) { return "tBitfield"; }
-        if (Type.tBitfield8) { return "tBitfield8"; }
-        if (Type.tBitfield16) { return "tBitfield16"; }
-        if (Type.tBitfield64) { return "tBitfield64"; }
-        if (Type.tIterator) { return "tIterator"; }
-        if (Type.tArray) { return "tArray"; }
-        if (Type.tTable) { return "tTable"; }
-        if (Type.tInt) { return "tInt"; }
-        if (Type.tInt2) { return "tInt2"; }
-        if (Type.tInt3) { return "tInt3"; }
-        if (Type.tInt4) { return "tInt4"; }
-        if (Type.tUInt) { return "tUInt"; }
-        if (Type.tUInt2) { return "tUInt2"; }
-        if (Type.tUInt3) { return "tUInt3"; }
-        if (Type.tUInt4) { return "tUInt4"; }
-        if (Type.tFloat) { return "tFloat"; }
-        if (Type.tFloat2) { return "tFloat2"; }
-        if (Type.tFloat3) { return "tFloat3"; }
-        if (Type.tFloat4) { return "tFloat4"; }
-        if (Type.tFloat16) { return "tFloat16"; }
-        if (Type.tHalf2) { return "tHalf2"; }
-        if (Type.tHalf3) { return "tHalf3"; }
-        if (Type.tHalf4) { return "tHalf4"; }
-        if (Type.tHalf8) { return "tHalf8"; }
-        if (Type.tShort2) { return "tShort2"; }
-        if (Type.tShort3) { return "tShort3"; }
-        if (Type.tShort4) { return "tShort4"; }
-        if (Type.tShort8) { return "tShort8"; }
-        if (Type.tUShort2) { return "tUShort2"; }
-        if (Type.tUShort3) { return "tUShort3"; }
-        if (Type.tUShort4) { return "tUShort4"; }
-        if (Type.tUShort8) { return "tUShort8"; }
-        if (Type.tByte2) { return "tByte2"; }
-        if (Type.tByte3) { return "tByte3"; }
-        if (Type.tByte4) { return "tByte4"; }
-        if (Type.tByte8) { return "tByte8"; }
-        if (Type.tByte16) { return "tByte16"; }
-        if (Type.tUByte2) { return "tUByte2"; }
-        if (Type.tUByte3) { return "tUByte3"; }
-        if (Type.tUByte4) { return "tUByte4"; }
-        if (Type.tUByte8) { return "tUByte8"; }
-        if (Type.tUByte16) { return "tUByte16"; }
-        if (Type.tDouble) { return "tDouble"; }
-        if (Type.tRange) { return "tRange"; }
-        if (Type.tURange) { return "tURange"; }
-        if (Type.tRange64) { return "tRange64"; }
-        if (Type.tURange64) { return "tURange64"; }
-        if (Type.tBlock) { return "tBlock"; }
-        if (Type.tFunction) { return "tFunction"; }
-        if (Type.tLambda) { return "tLambda"; }
-        if (Type.tTuple) { return "tTuple"; }
-        if (Type.tVariant) { return "tVariant"; }
-        if (Type.tHandle) { return "tHandle"; }
+def das_to_cppString(t : Type) : string {
+    let names = type_cpp_names(t)
+    if (empty(names.cpp)) {
+        panic("Missed type {t}")
     }
-    panic("Missed type {t}")
-    return ""
+    return names.cpp
+}
+
+def das_to_cppCTypeString(t : Type) : string {
+    let names = type_cpp_names(t)
+    if (empty(names.ctype)) {
+        panic("Missed type {t}")
+    }
+    return names.ctype
 }
 
 
@@ -221,16 +171,14 @@ def das_to_cppCTypeString(t : Type) {
 def isConstRedundantForCpp(typeDecl : TypeDeclPtr) {
     if (typeDecl.baseType == Type.tFixedArray) return false;
     if (typeDecl.isVectorType) return true;
-    match (typeDecl.baseType) {
-        if (Type.tBool || Type.tInt8 || Type.tUInt8 || Type.tInt16 || Type.tUInt16 ||
-            Type.tInt64 || Type.tUInt64 || Type.tInt || Type.tUInt ||
-            Type.tFloat || Type.tDouble ||
-            Type.tEnumeration || Type.tEnumeration8 || Type.tEnumeration16 || Type.tEnumeration64 ||
-            Type.tBitfield || Type.tBitfield8 || Type.tBitfield16 || Type.tBitfield64) {
-            return true
-        }
+    return match (typeDecl.baseType) {
+        (Type.tBool | Type.tInt8 | Type.tUInt8 | Type.tInt16 | Type.tUInt16 |
+            Type.tInt64 | Type.tUInt64 | Type.tInt | Type.tUInt |
+            Type.tFloat | Type.tDouble |
+            Type.tEnumeration | Type.tEnumeration8 | Type.tEnumeration16 | Type.tEnumeration64 |
+            Type.tBitfield | Type.tBitfield8 | Type.tBitfield16 | Type.tBitfield64) => true
+        _ => false
     }
-    return false
 }
 
 
@@ -270,49 +218,41 @@ def hex_char(var Ch : int) {
     }
 }
 
-def aotSuffixNameEx(funcName : das_string; suffix : string; force : bool = false) {
-    return aotSuffixNameEx(string(funcName), suffix, force);
-}
+def aotSuffixNameEx(funcName : das_string; suffix : string; force : bool = false) =>
+    aotSuffixNameEx(string(funcName), suffix, force)
 
 def aotSuffixNameEx(funcName : string; suffix : string; force : bool = false) {
     var prefix = force || is_cpp_keyword(funcName);
 
-    let name = build_string() $(var writer) {   
+    let name = build_string() $(var writer) {
         for (ch in funcName) {
             if (is_alnum(ch) || ch == '_') {
                 writer |> write_char(ch);
             } else {
                 prefix = true;
-                var t_ch : string;
-                match (ch) {
-                    if ('=') { t_ch = "Equ"; }
-                    if ('+') { t_ch = "Add"; }
-                    if ('-') { t_ch = "Sub"; }
-                    if ('*') { t_ch = "Mul"; }
-                    if ('/') { t_ch = "Div"; }
-                    if ('%') { t_ch = "Mod"; }
-                    if ('&') { t_ch = "And"; }
-                    if ('|') { t_ch = "Or"; }
-                    if ('^') { t_ch = "Xor"; }
-                    if ('?') { t_ch = "Qmark"; }
-                    if ('~') { t_ch = "Tilda"; }
-                    if ('!') { t_ch = "Excl"; }
-                    if ('>') { t_ch = "Greater"; }
-                    if ('<') { t_ch = "Less"; }
-                    if ('[') { t_ch = "Sqbl"; }
-                    if (']') { t_ch = "Sqbr"; }
-                    if ('.') { t_ch = "Dot"; }
-                    if ('`') { t_ch = "Tick"; }
-                    if (',') { t_ch = "Comma"; }
-                    if (_) {
-                        let repr = build_string() $(ss) {
-                            ss |> write_char(hex_char(ch >> 4))
-                            ss |> write_char(hex_char(ch));
-                        }
-                        t_ch = "_0x{repr}_"
-                    }
+                let t_ch = match (ch) {
+                    '=' => "Equ"
+                    '+' => "Add"
+                    '-' => "Sub"
+                    '*' => "Mul"
+                    '/' => "Div"
+                    '%' => "Mod"
+                    '&' => "And"
+                    '|' => "Or"
+                    '^' => "Xor"
+                    '?' => "Qmark"
+                    '~' => "Tilda"
+                    '!' => "Excl"
+                    '>' => "Greater"
+                    '<' => "Less"
+                    '[' => "Sqbl"
+                    ']' => "Sqbr"
+                    '.' => "Dot"
+                    '`' => "Tick"
+                    ',' => "Comma"
+                    _ => "_0x{to_char(hex_char(ch >> 4))}{to_char(hex_char(ch))}_"
                 }
-                write(writer, "{t_ch}")
+                write(writer, t_ch)
             }
         }
 
@@ -322,20 +262,21 @@ def aotSuffixNameEx(funcName : string; suffix : string; force : bool = false) {
 
 var private g_struct_enum_collide : table<string>
 
-def private structEnumNsKey(moduleName : string; name : string) : string {
-    return "{moduleName}::{name}";
-}
+def private structEnumNsKey(moduleName : string; name : string) : string => "{moduleName}::{name}"
 
-def private structEnumNsKey(pm : Module?; name : string) : string {
-    return structEnumNsKey(aotModuleName(pm), name);
-}
+def private structEnumNsKey(pm : Module?; name : string) : string =>
+    structEnumNsKey(aotModuleName(pm), name)
 
 def buildStructEnumCollisions(program : ProgramPtr) {
     g_struct_enum_collide |> clear();
     program.get_ptr() |> for_each_module_no_order($(pm) {
         var enumNames : table<string>;
+        let ns = aotModuleName(pm)
         pm |> for_each_enumeration($(penum) {
             enumNames |> insert(string(penum.name));
+            if (penum.name == ns) {
+                g_struct_enum_collide |> insert(structEnumNsKey(ns, ns));
+            }
         });
         if (!empty(enumNames)) {
             pm |> for_each_structure($(ps) {
@@ -358,9 +299,7 @@ def aotEnumName(enu : Enumeration?) {
     return aotSuffixNameEx(enu.name, "_E", collide);
 }
 
-def aotEnumValueName(name : das_string) {
-    return aotSuffixNameEx(name, "_V");
-}
+def aotEnumValueName(name : das_string) => aotSuffixNameEx(name, "_V")
 
 
 def fa_element(t : TypeDeclPtr) {
@@ -438,7 +377,8 @@ def describeCppTypeEx(typeDecl : TypeDeclPtr;
                 write(writer, "TTuple<{typeDecl.tupleSize},{types}>")
             }
         } elif (baseType == Type.tVariant) {
-            let types = (each(typeDecl.argTypes)
+            let allBare = (each(typeDecl.argTypes)._all(_.sizeOf == 0)._fold())
+            let types = allBare ? "" : (each(typeDecl.argTypes)
                 ._select(describeCppTypeEx(_, DescribeConfig(cross_platform = cfg.cross_platform), useAlias))
                 .to_array()
                 ._fold()) |> join(",")
@@ -531,10 +471,6 @@ def public describeCppType(typeDecl : TypeDeclPtr;
                            cfg : DescribeConfig) {
     
     return describeCppTypeEx(typeDecl, cfg, CpptUseAlias.no);
-}
-
-def stackNewName(expr : ExpressionPtr) : string {
-    return "_stack_new_{expr.at.line:d}_{expr.at.column:d}";
 }
 
 def stackNewPointeeType(expr : ExpressionPtr; cross_platform : bool) : string {
@@ -648,9 +584,7 @@ class UseTypeMarker : AstVisitor {
     def override preVisitTypeDecl(typeDecl : TypeDeclPtr) {
     }
 
-    def override canVisitFunction(fn : Function?) {
-        return !fn.flags.noAot;
-    }
+    def override canVisitFunction(fn : Function?) => !fn.flags.noAot
 
     def override preVisitFunction(fun : FunctionPtr) {
         inUsedCode = is_used(program, fun);
@@ -729,19 +663,13 @@ class UseTypeMarker : AstVisitor {
 };
 
 
-def enumInfoName(info : EnumInfo?) {
-    return "__enum_info__{info.hash:x}";
-}
+def enumInfoName(info : EnumInfo?) => "__enum_info__{info.hash:x}"
 def public funcInfoName(info : FuncInfo?) {
     
     return "__func_info__{info.hash:x}";
 }
-def structInfoName(info : StructInfo?) {
-    return "__struct_info__{info.hash:x}";
-}
-def typeInfoName(info : TypeInfo?) {
-    return "__type_info__{info.hash:x}";
-}
+def structInfoName(info : StructInfo?) => "__struct_info__{info.hash:x}"
+def typeInfoName(info : TypeInfo?) => "__type_info__{info.hash:x}"
 
 class public DebugVarCache {
     
@@ -762,17 +690,11 @@ class public DebugVarCache {
         return tuple(res_val, success)
     }
 
-    def get(k : string) : string {
-        return info2Name.get_value(k);
-    }
+    def get(k : string) : string => info2Name.get_value(k)
 
-    def contains(k : string) : bool {
-        return argNamesCache |> key_exists(k);
-    }
+    def contains(k : string) : bool => argNamesCache |> key_exists(k)
 
-    def empty() : bool {
-        return argNamesCache |> empty();
-    }
+    def empty() : bool => argNamesCache |> empty()
 
     def clear() {
         argNamesCache |> clear();
@@ -782,9 +704,7 @@ class public DebugVarCache {
 
 
 
-def private c_literal(s : auto implicit) : string {
-    return escape(s) |> replace("?", "\\?")
-}
+def private c_literal(s : auto implicit) : string => escape(s) |> replace("?", "\\?")
 
 
 def private writeAnnotationArgInit(var sb : StringBuilderWriter; arg : AnnotationArgumentInfo) {
@@ -794,6 +714,10 @@ def private writeAnnotationArgInit(var sb : StringBuilderWriter; arg : Annotatio
         write(sb, "AnnotationArgumentInfo(\"{arg.name}\", \"{c_literal(arg.sValue)}\")")
     } elif (arg.basicType == Type.tInt) {
         write(sb, "AnnotationArgumentInfo(\"{arg.name}\", {arg.iValue})")
+    } elif (arg.basicType == Type.tInt64) {
+        write(sb, "AnnotationArgumentInfo(\"{arg.name}\", int64_t(uint64_t({uint64(arg.lValue)}ull)))")
+    } elif (arg.basicType == Type.tUInt64) {
+        write(sb, "AnnotationArgumentInfo(\"{arg.name}\", uint64_t({arg.ulValue}ull))")
     } elif (arg.basicType == Type.tFloat) {
         write(sb, "AnnotationArgumentInfo(\"{arg.name}\", {to_cpp_float(arg.fValue)})")
     }
@@ -995,19 +919,25 @@ class public AotDebugInfoHelper {
             writeDim(writer, fld, suffix);
             writeArgTypes(writer, fld, suffix);
             writeArgNames(writer, fld, suffix);
-            let ns = aotModuleNameFromString(info.module_name)
-            let prefix = !empty(ns) ? "{ns}::" : "";
             writeVarAnnotationArgs(writer, fld, "{structInfoName(info)}_field_{fi}_ann");
             let fldAnnRef = fld.annotation_argument_count > 0u ? ", {structInfoName(info)}_field_{fi}_ann, {int(fld.annotation_argument_count)}u" : ""
-            let structCppName = aotSuffixNameEx(info.name, "_S",
-                g_struct_enum_collide |> key_exists(structEnumNsKey(ns, info.name)))
-            write(*writer, "VarInfo {structInfoName(info)}_field_{fi} =  \{ {describeCppVarInfo(prefix + structCppName, fld,suffix)}{fldAnnRef} \};\n");
+            let fldInfo = describeCppVarInfo(structInfoCppName(info), fld, suffix)
+            let fldName = "{structInfoName(info)}_field_{fi}"
+            write(*writer, "VarInfo {fldName} =  \{ {fldInfo}{fldAnnRef} \};\n");
         }
         let fields = (each(range(info.count))
             ._select("&{structInfoName(info)}_field_{_}")
             .to_array()
             ._fold()) |> join(", ")
         write(*writer, "VarInfo * {structInfoName(info)}_fields[{info.count:d}] =  \{ {fields} \};\n");
+    }
+
+    def structInfoCppName(info : StructInfo?) : string {
+        let ns = aotModuleNameFromString(info.module_name)
+        let prefix = !empty(ns) ? "{ns}::" : "";
+        let structCppName = aotSuffixNameEx(info.name, "_S",
+            g_struct_enum_collide |> key_exists(structEnumNsKey(ns, info.name)))
+        return prefix + structCppName
     }
 
     def describeCppStructInfo(info : StructInfo?) {
@@ -1018,7 +948,8 @@ class public AotDebugInfoHelper {
             } else {
                 write(writer, "nullptr, ")
             }
-            let info_size = cross_platform ? "TypeSize<{helper |> debug_helper_find_struct_cppname(info)}>::size" : "{info.size:d}";
+            let cppName = structInfoCppName(info)
+            let info_size = cross_platform ? "TypeSize<{cppName}>::size" : "{info.size:d}";
             let annRef = info.annotation_count > 0u ? "{structInfoName(info)}_ann" : "nullptr";
             write(writer, "{info.count:d}, {info_size}, UINT64_C(0x{info.init_mnh:x}), {annRef}, {int(info.annotation_count)}u, UINT64_C(0x{info.hash:x}), {info.firstGcField:d}")
         }
@@ -1146,7 +1077,12 @@ class public AotDebugInfoHelper {
             write(writer, "{unsafe(reinterpret<int>(info.flags))}")
             write_sep();
 
-            let info_size = cross_platform ? "TypeSize<{helper |> debug_helper_find_type_cppname(info)}>::size" : "{info.size:d}";
+            var info_size = "{info.size:d}"
+            if (cross_platform) {
+                let cfg = DescribeConfig(skip_ref = true, skip_const = true)
+                let cppName = describeCppType(helper |> debug_helper_find_type_decl(info), cfg)
+                info_size = "TypeSize<{cppName}>::size"
+            }
             write(writer, "{info_size}")
             write_sep();
             write(writer, "UINT64_C(0x{info.hash:x})");
@@ -1181,10 +1117,11 @@ def describeVarLocalCppType(var writer : StringBuilderWriter?; vtype : TypeDeclP
     }
 }
 
-def public aotFuncName(func : Function?) {
+def public aotFuncName(program : ProgramPtr; func : Function?) {
     
-    if (func.hash != uint64(0)) {
-        return "{aotSuffixNameEx(func.name,"_Func")}_{func.hash:x}";
+    let hash = function_hash(program, func)
+    if (hash != 0ul) {
+        return "{aotSuffixNameEx(func.name,"_Func")}_{hash:x}";
     } else {
         return "{aotSuffixNameEx(func.name,"_Func")}";
     }
@@ -1203,12 +1140,8 @@ class public BlockVariableCollector : AstVisitor {
     def override preVisitExprBlock(blk : ExprBlock?) {
         push(stack, blk as ExprBlock);
     }
-    def getVarName(variable : VariablePtr) {
-        return rename?[variable] ?? string(variable.name)
-    }
-    def isMoved(variable : VariablePtr) {
-        return moved |> key_exists(variable)
-    }
+    def getVarName(variable : VariablePtr) => rename?[variable] ?? string(variable.name)
+    def isMoved(variable : VariablePtr) => moved |> key_exists(variable)
     def renameVariableTo(variable : VariablePtr; newName : string) {
         rename |> insert(variable, newName);
     }
@@ -1217,9 +1150,7 @@ class public BlockVariableCollector : AstVisitor {
         stack |> pop();
         return blk;
     }
-    def needRenaming(variable : VariablePtr) {
-        return true;
-    }
+    def needRenaming(variable : VariablePtr) => true
     def renameVariable(variable : VariablePtr) {
         if (needRenaming(variable)) {
             rename |> insert(variable, "__{aotSuffixNameEx(variable.name,"_Var")}_rename_at_{variable.at.line:d}_{(tempCounter++):d}");
@@ -1275,6 +1206,13 @@ class public BlockVariableCollector : AstVisitor {
             bfinal = getTopBlock();
             variables[bfinal] |> push(variable);
             moved |> insert(variable);
+        } elif (stack[length(stack) - 1].maxLabelIndex != -1) {
+            let blabelled = stack[length(stack) - 1]
+            if (isBlockLet(variable)) {
+                blockLets[blabelled] |> push(variable);
+            }
+            variables[blabelled] |> push(variable);
+            moved |> insert(variable);
         }
         renameVariable(variable);
     }
@@ -1299,16 +1237,20 @@ class public BlockVariableCollector : AstVisitor {
     def override preVisitExprMakeVariant(var expr : ExprMakeVariant?) {
         handleExpr(expr)
     }
+    def recordStackNew(var expr : Expression?) {
+        stackNew[getCurrentBlock()] |> push(expr)
+        if (!stackNewIds |> key_exists(expr)) {
+            stackNewIds |> insert(expr, length(stackNewIds))
+        }
+    }
     def override preVisitExprNew(var expr : ExprNew?) {
         if (expr.allocate_on_stack) {
-            let blk = getCurrentBlock();
-            stackNew[blk] |> push(expr);
+            recordStackNew(expr)
         }
     }
     def override preVisitExprAscend(var expr : ExprAscend?) {
         if (expr.ascendFlags.allocate_on_stack && !expr.ascendFlags.needTypeInfo) {
-            let blk = getCurrentBlock();
-            stackNew[blk] |> push(expr);
+            recordStackNew(expr)
         }
     }
     def override preVisitExprCall(var expr : ExprCall?) {
@@ -1334,13 +1276,16 @@ class public BlockVariableCollector : AstVisitor {
     @do_not_delete blockLets :  table<ExprBlock?, array<Variable?>>
     @do_not_delete localTemps : table<ExprBlock?, array<Expression?>>
     @do_not_delete stackNew :   table<ExprBlock?, array<Expression?>>
+    @do_not_delete stackNewIds : table<Expression?; int>
 
     rename : table<Variable?, string>
     moved : table<Variable?>
-    tempCounter : uint64 = uint64(0)
+    tempCounter : uint64 = 0ul
 };
 
-def public describeCppFunc(fn : FunctionPtr; var collector : BlockVariableCollector?; cross_platform : bool; needName : bool = true; needInline : bool = true) {
+def public describeCppFunc(program : ProgramPtr; fn : FunctionPtr;
+                           var collector : BlockVariableCollector?; cross_platform : bool;
+                           needName : bool = true; needInline : bool = true) {
     
     return build_string() $(writer) {
         if (needInline) {
@@ -1348,7 +1293,7 @@ def public describeCppFunc(fn : FunctionPtr; var collector : BlockVariableCollec
         }
         describeLocalCppType(unsafe(addr(writer)), fn.result,
             cross_platform, CpptSubstitureRef.no, CpptSkipConst.yes);
-        write(writer, " {needName ? aotFuncName(fn) : "(*)"}");
+        write(writer, " {needName ? aotFuncName(program, fn) : "(*)"}");
             let prefix = fn.arguments |> empty() ? "" : ", "
             let args_str = (each(fn.arguments)
                 ._select(build_string() $(writer2) {
@@ -1370,12 +1315,6 @@ def public describeCppFunc(fn : FunctionPtr; var collector : BlockVariableCollec
 
 enum private ExitKind { None, Break, Continue, Return }
 
-struct private TryExits {
-    hasBreak : bool
-    hasContinue : bool
-    hasReturn : bool
-}
-
 struct private TryFlowLevel {
     isLoop : bool
     exits : TryExits
@@ -1387,39 +1326,6 @@ struct private TryFlowState {
     stack : array<TryFlowLevel>
     ret_slot : string
     ret_ptr : bool
-}
-
-class TryExitScanner : AstVisitor {
-    found : TryExits;
-    loopDepth : int = 0;
-
-    def override preVisitExprForBody(ffor : ExprFor?) {
-        loopDepth ++;
-    }
-    def override visitExprFor(var ffor : ExprFor?) : ExpressionPtr {
-        loopDepth --;
-        return ffor;
-    }
-    def override preVisitExprWhileBody(wh : ExprWhile?; body : ExpressionPtr) {
-        loopDepth ++;
-    }
-    def override visitExprWhile(var wh : ExprWhile?) : ExpressionPtr {
-        loopDepth --;
-        return wh;
-    }
-    def override preVisitExprBreak(that : ExprBreak?) {
-        found.hasBreak ||= loopDepth == 0;
-    }
-    def override preVisitExprContinue(that : ExprContinue?) {
-        found.hasContinue ||= loopDepth == 0;
-    }
-    def override preVisitExprReturn(expr : ExprReturn?) {
-        found.hasReturn ||= expr.returnFunc != null;
-    }
-};
-
-def private anyExit(exits : TryExits) {
-    return exits.hasBreak || exits.hasContinue || exits.hasReturn;
 }
 
 class public CppAot : AstVisitor {
@@ -1454,6 +1360,7 @@ class public CppAot : AstVisitor {
     flow : TryFlowState;
     prologue : bool = false;
     solidContext : bool = false;
+    fixedGlobalOffsets : bool = false;
     cross_platform : bool = false;
     fastMath : bool = false;
     aot_filter_function : string;
@@ -1463,13 +1370,10 @@ class public CppAot : AstVisitor {
     def newLine() {
         write(*ss, "\n");
     }
-    def tabs() {
-        return build_string() $(writer) { write_chars(writer, ' ', 4 * tab); }
-    }
+    def tabs() => build_string() $(writer) { write_chars(writer, ' ', 4 * tab); }
 
-    def noBracket(expr : ExpressionPtr) {
-        return expr.printFlags.topLevel || expr.printFlags.bottomLevel || expr.printFlags.argLevel;
-    }
+    def noBracket(expr : ExpressionPtr) =>
+        expr.printFlags.topLevel || expr.printFlags.bottomLevel || expr.printFlags.argLevel
     def override preVisitEnumeration(enu : EnumerationPtr) {
         if (enu.external) {
             write(*ss, "#if 0 // external enum\n");
@@ -1495,13 +1399,9 @@ class public CppAot : AstVisitor {
         }
         return enu;
     }
-    def override canVisitStructureFieldInit(st : StructurePtr) : bool {
-        return false;
-    }
+    def override canVisitStructureFieldInit(st : StructurePtr) : bool => false
 
-    def override canVisitStructure(st : Structure?) {
-        return !st.flags.isTemplate;
-    }
+    def override canVisitStructure(st : Structure?) => !st.flags.isTemplate
     def override preVisitStructure(that : StructurePtr) {
         if (that.flags.cppLayout) {
             write(*ss, "\n#if 0 // skipping structure {that.name} declaration due to CPP layout");
@@ -1563,7 +1463,7 @@ class public CppAot : AstVisitor {
         write(*ss, "\n");
         prog.getThisModule |> for_each_module_function($(var fn : FunctionPtr) {
             if (!fn.flags.builtIn && !fn.flags.noAot && !fn.moreFlags.isTemplate) {
-                write(*ss, "{describeCppFunc(fn,collector,cross_platform)};\n");
+                write(*ss, "{describeCppFunc(program,fn,collector,cross_platform)};\n");
             }
         });
         write(*ss, "\n");
@@ -1627,7 +1527,8 @@ class public CppAot : AstVisitor {
         flow.ret_ptr = fn.result.flags.ref;
         flow.ret_slot = fn.result.isVoid ? "" : describeCppType(fn.result, DescribeConfig(skip_const = true,
             skip_ref = true, cross_platform = cross_platform)) + (flow.ret_ptr ? " *" : "");
-        if (!empty(aot_filter_function) && (fn.name == aot_filter_function || aotFuncName(fn) == aot_filter_function)) {
+        if (!empty(aot_filter_function) && (fn.name == aot_filter_function
+                || aotFuncName(program, fn) == aot_filter_function)) {
             write(*ss, "\n/*<<AOT_FUNC_BEGIN>>*/");
         }
         if (fastMath) {
@@ -1635,7 +1536,7 @@ class public CppAot : AstVisitor {
         }
         write(*ss, "\ninline ");
         describeLocalCppType(ss, fn.result, cross_platform, CpptSubstitureRef.no, CpptSkipConst.yes);
-        write(*ss, " {aotFuncName(fn)} ( Context * __context__");
+        write(*ss, " {aotFuncName(program, fn)} ( Context * __context__");
     }
     def override preVisitFunctionBody(fn : FunctionPtr; expr : ExpressionPtr) {
         if (fn.flags.aotNeedPrologue || prologue) {
@@ -1660,15 +1561,12 @@ class public CppAot : AstVisitor {
         }
         write(*ss, " {collector.getVarName(arg)}");
     }
-    def override canVisitFunctionArgumentInit(fn : Function?; variable : VariablePtr; expr : ExpressionPtr) {
-        return false;
-    }
+    def override canVisitFunctionArgumentInit(fn : Function?; variable : VariablePtr; expr : ExpressionPtr) =>
+        false
     def override preVisitFunctionArgumentInit(fn : FunctionPtr; arg : VariablePtr; expr : ExpressionPtr) {
         write(*ss, " = ");
     }
-    def override visitFunctionArgument(fn : FunctionPtr; that : VariablePtr; last : bool) {
-        return that;
-    }
+    def override visitFunctionArgument(fn : FunctionPtr; that : VariablePtr; last : bool) => that
     def override visitFunction(fn : FunctionPtr) {
         if (fn.flags.aotNeedPrologue || prologue) {
             write(*ss, "}\n");
@@ -1682,7 +1580,8 @@ class public CppAot : AstVisitor {
         if (fastMath) {
             write(*ss, "DAS_FAST_MATH_POP\n");
         }
-        if (!empty(aot_filter_function) && (fn.name == aot_filter_function || aotFuncName(fn) == aot_filter_function)) {
+        if (!empty(aot_filter_function) && (fn.name == aot_filter_function
+                || aotFuncName(program, fn) == aot_filter_function)) {
             write(*ss, "/*<<AOT_FUNC_END>>*/\n");
         }
         return fn;
@@ -1703,6 +1602,8 @@ class public CppAot : AstVisitor {
         }
         return "_temp_make_local_{expr.at.line:d}_{expr.at.column:d}_{local_temp_names |> get_value(expr):d}";
     }
+    def stackNewName(expr : ExpressionPtr) =>
+        "_stack_new_{expr.at.line:d}_{expr.at.column:d}_{collector.stackNewIds |> get_value(expr):d}"
     def override preVisitExprBlock(var blk : ExprBlock?) {
         push(scopes, blk);
         blk.blockFlags.finallyBeforeBody = true;
@@ -1795,9 +1696,7 @@ class public CppAot : AstVisitor {
         scopes |> pop();
         return blk;
     }
-    def finallyName(blk : ExprBlock?) {
-        return "__finally_{blk.at.line:d}";
-    }
+    def finallyName(blk : ExprBlock?) => "__finally_{blk.at.line:d}"
     def override preVisitExprBlockFinal(blk : ExprBlock?) {
         write(*ss, "{tabs()}/* finally */ auto {finallyName(blk)}= das_finally([&]()\{\n");
     }
@@ -1879,7 +1778,7 @@ class public CppAot : AstVisitor {
             if (variable._type.flags.constant && variable._type.isRefType && !variable._type.flags.ref) {
                 cvname += "_ConstRef";
             }
-            write(*ss, "; das_zero({cvname}); das_move({cvname}, ");
+            write(*ss, "; das_move({cvname}, ");
         } else {
             write(*ss, " = ");
         }
@@ -2021,9 +1920,8 @@ class public CppAot : AstVisitor {
         if (is_alpha(first_character(that.op))) return true;
         return that.subexpr._type.isPolicyType;
     }
-    def isF16Op1(that : ExprOp1?) {
-        return that._type.baseType == Type.tFloat16 || (that._type.isVectorType && that._type.vectorBaseType == Type.tFloat16);
-    }
+    def isF16Op1(that : ExprOp1?) =>
+        that._type.baseType == Type.tFloat16 || (that._type.isVectorType && that._type.vectorBaseType == Type.tFloat16)
     def override preVisitExprOp1(var that : ExprOp1?) {
         if (!that.func.flags.builtIn || that.func.flags.callBased) {
             that.arguments |> clear();
@@ -2079,9 +1977,27 @@ class public CppAot : AstVisitor {
         return ((that.op == "||=" || that.op == "&&=" || that.op == "^^=") &&
                 that.right._type.baseType == Type.tBool && that.right._type.isSimpleType);
     }
+    
+    
+    def isLiteralIntMod(that : ExprOp2?) : bool {
+        return false if (that.op != "%" && that.op != "%=")
+        if (that.left._type.baseType == Type.tInt && that.right is ExprConstInt) {
+            let v = (that.right as ExprConstInt).value
+            return v != 0 && v != -1
+        }
+        if (that.left._type.baseType == Type.tUInt && that.right is ExprConstUInt) {
+            return (that.right as ExprConstUInt).value != 0u
+        }
+        return false
+    }
     def isOpPolicy2(that : ExprOp2?) {
+        return false if (isLiteralIntMod(that))
         if (is_alpha(first_character(that.op))
                 || that.op == "/" || that.op == "%"
+                || (that.op == "%=" && (that.left._type.baseType == Type.tFloat
+                    || that.left._type.baseType == Type.tDouble
+                    || that.left._type.baseType == Type.tInt
+                    || that.left._type.baseType == Type.tUInt))
                 || that.op == "<<<" || that.op == ">>>" || that.op == "<<<=" || that.op == ">>>="
                 || that.op == "<<" || that.op == ">>" || that.op == "<<=" || that.op == ">>=") return true;
         return that._type.isPolicyType || that.left._type.isPolicyType || that.right._type.isPolicyType;
@@ -2112,9 +2028,71 @@ class public CppAot : AstVisitor {
                 "<<=", ">>=", "<<<=", ">>>="
                 ]._any(_ == op)
     }
+    def needsOrderedOperands(that : ExprOp2?) {
+        if ((that.left.flags.noSideEffects && that.right.flags.noSideEffects)
+                || !that.func.flags.builtIn || that.func.flags.callBased
+                || isRefPolicyOp(that) || isShortCircuitBoolOp(that)) return false;
+        if (isOpPolicy2(that)) {
+            assume pt = opPolicyBase(that);
+            if (policyRefArg(pt, that.left._type) || policyRefArg(pt, that.right._type)) return false;
+        }
+        return true;
+    }
+    def isShortCircuitBoolOp(that : ExprOp2?) {
+        if (isOpPolicy2(that) || that._type.baseType != Type.tBool) return false;
+        let op = string(that.op);
+        return op == "&&" || op == "||";
+    }
+    def policyRefArg(pt, argType : TypeDeclPtr) =>
+        policyArgNeedCast(pt, argType) && argType.isRefType
+    def plainOp2Text(that : ExprOp2?) : string {
+        if (that._type.baseType == Type.tBool) {
+            let that_op = string(that.op)
+            return match (that_op) {
+                "&" => "&&"
+                "|" => "||"
+                "^" | "^^" => "!="
+                _ => that_op
+            }
+        }
+        return string(that.op);
+    }
+    def writeOrderedPolicyArg(pt, argType : TypeDeclPtr; argExpr : string) {
+        if (policyArgNeedCast(pt, argType)) {
+            let cfg = DescribeConfig(skip_ref = true, skip_const = true, cross_platform = cross_platform)
+            let type_str = describeCppType(argType, cfg);
+            write(*ss, "cast<{type_str}>::from({argExpr})");
+        } else {
+            write(*ss, argExpr);
+        }
+    }
 
     def override preVisitExprOp2(var that : ExprOp2?) {
         if (!noBracket(that)) write(*ss, "(");
+        if (needsOrderedOperands(that)) {
+            write(*ss, "das_ordered2([&](auto && __lr_left, auto && __lr_right) \{ return ");
+            if (isOpPolicy2(that)) {
+                assume pt = opPolicyBase(that);
+                if (policyResultNeedCast(pt, that._type)) {
+                    let cfg = DescribeConfig(skip_ref = true, skip_const = true, cross_platform = cross_platform)
+                    let type_str = describeCppType(that._type, cfg);
+                    write(*ss, "cast<{type_str}>::to(");
+                }
+                outPolicy(pt);
+                write(*ss, "::{opPolicyName(that)}(");
+                writeOrderedPolicyArg(pt, that.left._type, "__lr_left");
+                write(*ss, ",");
+                writeOrderedPolicyArg(pt, that.right._type, "__lr_right");
+                write(*ss, ",*__context__,nullptr)");
+                if (policyResultNeedCast(pt, that._type)) {
+                    write(*ss, ")");
+                }
+            } else {
+                write(*ss, "(__lr_left {plainOp2Text(that)} __lr_right)");
+            }
+            write(*ss, "; \}, [&]() \{ return ");
+            return ;
+        }
         if (!that.func.flags.builtIn || that.func.flags.callBased) {
             that.arguments |> clear();
             var left := that.left;
@@ -2154,6 +2132,10 @@ class public CppAot : AstVisitor {
         }
     }
     def override preVisitExprOp2Right(that : ExprOp2?; right : ExpressionPtr) {
+        if (needsOrderedOperands(that)) {
+            write(*ss, "; \}, [&]() \{ return ");
+            return ;
+        }
         if (!that.func.flags.builtIn || that.func.flags.callBased) {
             CallFunc_visitCallArg(that, that.left, false);
             CallFunc_preVisitCallArg(that, that.right, true);
@@ -2181,22 +2163,17 @@ class public CppAot : AstVisitor {
         } elif (isSetBool(that)) {
             write(*ss, "),(");
         } else {
-            if (that._type.baseType == Type.tBool) {
-                var op = "";
-                let that_op = string(that.op)
-                match (that_op) {
-                    if ("&") { op = "&&"; }
-                    if ("|") { op = "||"; }
-                    if ("^" || "^^") { op = "!="; }
-                    if (_) { op = that_op; }
-                }
-                write(*ss, " {op} ");
-            } else {
-                write(*ss, " {that.op} ");
-            }
+            write(*ss, " {plainOp2Text(that)} ");
         }
     }
     def override visitExprOp2(var that : ExprOp2?) : ExpressionPtr {
+        if (needsOrderedOperands(that)) {
+            write(*ss, "; \})");
+            if (!noBracket(that)) {
+                write(*ss, ")");
+            }
+            return that;
+        }
         if (!that.func.flags.builtIn || that.func.flags.callBased) {
             CallFunc_visitCallArg(that, that.right, true);
             CallFunc_visit(that);
@@ -2258,9 +2235,8 @@ class public CppAot : AstVisitor {
         }
         return that;
     }
-    def returnLevel(expr : ExprReturn?) : int {
-        return expr.returnFunc == null ? -1 : flowLevel(ExitKind.Return);
-    }
+    def returnLevel(expr : ExprReturn?) : int =>
+        expr.returnFunc == null ? -1 : flowLevel(ExitKind.Return)
     def override preVisitExprReturn(expr : ExprReturn?) {
         let at = returnLevel(expr);
         write(*ss, at < 0 ? "return " : "\{ ");
@@ -2325,7 +2301,13 @@ class public CppAot : AstVisitor {
         } else {
             write(*ss, (variable.variable.flags.global_shared ? "das_shared" : "das_global"));
             let type_str = describeCppType(variable.variable._type, DescribeConfig(skip_ref = true, skip_const = true, cross_platform = cross_platform));
-            write(*ss, "<{type_str},0x{variable.variable.getMangledNameHash:x}>(__context__) /*{variable.name}*/");
+            if (fixedGlobalOffsets) {
+                let offset = variable.variable.stackTop;
+                write(*ss, "_solid<{type_str},{offset:d}>(__context__) /*{variable.name}*/");
+            } else {
+                let mnh = variable.variable.getMangledNameHash;
+                write(*ss, "<{type_str},0x{mnh:x}>(__context__) /*{variable.name}*/");
+            }
         }
         if (variable._type.flags.aotAlias) {
             write(*ss, ")");
@@ -2562,23 +2544,25 @@ class public CppAot : AstVisitor {
         }
         if (!(expr.subexpr._type.baseType == Type.tFixedArray || expr.subexpr._type.isGoodArrayType || expr.subexpr._type.isGoodTableType)) {
             let type_str = describeCppType(expr.subexpr._type, DescribeConfig(skip_ref = true, cross_platform = cross_platform));
-            write(*ss, "das_index<{type_str}>::at(");
+            let unchecked = expr.atFlags.no_bound_check && expr.subexpr._type.isVectorType
+            write(*ss, "das_index<{type_str}>::{unchecked ? "unchecked_at" : "at"}(");
         }
+    }
+    def at_by_brackets(expr : ExprAt?) : bool {
+        assume st = expr.subexpr._type
+        let indexable = st.baseType == Type.tFixedArray || st.isGoodArrayType
+        return st.flags.isNativeDim || (expr.atFlags.no_bound_check && indexable)
     }
     def override preVisitExprAtIndex(var expr : ExprAt?; index : ExpressionPtr) {
         if (expr.subexpr._type.baseType == Type.tFixedArray || expr.subexpr._type.isGoodArrayType || expr.subexpr._type.isGoodTableType) {
-            if (expr.subexpr._type.flags.isNativeDim) {
-                write(*ss, "[");
-            } else {
-                write(*ss, "(");
-            }
+            write(*ss, at_by_brackets(expr) ? "[" : "(")
         } else {
             write(*ss, ",");
         }
 
     }
     def override visitExprAt(var expr : ExprAt?) : ExpressionPtr {
-        if (expr.subexpr._type.flags.isNativeDim) {
+        if (at_by_brackets(expr)) {
             write(*ss, "]");
         } else {
             write(*ss, ",__context__)");
@@ -2634,7 +2618,7 @@ class public CppAot : AstVisitor {
         var ctext = aotEnumValueName(c.value);
         for (ee in c.enumType.list) {
             if (ee.name == c.value) {
-                if (!ee.cppName.empty()) {
+                if (!ee.cppName.empty() && ee.cppName != ee.name) {
                     ctext = string(ee.cppName);
                 }
                 break;
@@ -2851,11 +2835,10 @@ class public CppAot : AstVisitor {
         }
         return c;
     }
-    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool {
-        return false;
-    }
+    def override canVisitWithAliasSubexpression(_expr : ExprAssume?) : bool => false
     def override preVisitExprAssume(expr : ExprAssume?) {
-        write(*ss, "\n#if 0 // assume {expr.alias} = {describe(expr.subexpr) |> replace("\n", " ")}\n");
+        let what = expr.subexpr != null ? describe(expr.subexpr) : describe(expr.assumeType);
+        write(*ss, "\n#if 0 // assume {expr.alias} = {what |> replace("\n", " ")}\n");
     }
     def override visitExprAssume(var expr : ExprAssume?) : ExpressionPtr {
         write(*ss, "\n#endif // assume {expr.alias}\n");
@@ -2921,9 +2904,8 @@ class public CppAot : AstVisitor {
         }
         return ifte;
     }
-    def is_lattice_elem(t : Type) : bool {
-        return t == Type.tFloat16 || t == Type.tInt16 || t == Type.tUInt16 || t == Type.tInt8 || t == Type.tUInt8
-    }
+    def is_lattice_elem(t : Type) : bool =>
+        t == Type.tFloat16 || t == Type.tInt16 || t == Type.tUInt16 || t == Type.tInt8 || t == Type.tUInt8
     def override preVisitExprSwizzle(expr : ExprSwizzle?) {
         assume srcT = expr.value._type
         if (srcT.isVectorType && is_lattice_elem(srcT.vectorBaseType)) {
@@ -2948,6 +2930,10 @@ class public CppAot : AstVisitor {
             if (length(expr.fields) == 1) {
                 let mask = fixed_array('x', 'y', 'z', 'w');
                 let is64bit = expr._type.baseType == Type.tInt64 || expr._type.baseType == Type.tUInt64;
+                if (expr._type.baseType == Type.tUInt || expr._type.baseType == Type.tUInt64) {
+                    
+                    write(*ss, is64bit ? "uint64_t(" : "uint32_t(")
+                }
                 write(*ss, "v_extract_")
                 *ss |> write_char(mask[int(expr.fields[0])]);
                 if (expr._type.baseType != Type.tFloat) {
@@ -2989,6 +2975,7 @@ class public CppAot : AstVisitor {
         } else {
             if (length(expr.fields) == 1) {
                 if (expr._type.baseType != Type.tFloat) write(*ss, ")");
+                if (expr._type.baseType == Type.tUInt || expr._type.baseType == Type.tUInt64) write(*ss, ")");
                 write(*ss, ")");
             } else {
                 write(*ss, ")");
@@ -2996,13 +2983,14 @@ class public CppAot : AstVisitor {
         }
         write(*ss, " /*");
         for (f in expr.fields) {
-            match (int(f)) {
-                if (0) { write(*ss, "x"); }
-                if (1) { write(*ss, "y"); }
-                if (2) { write(*ss, "z"); }
-                if (3) { write(*ss, "w"); }
-                if (_) { write(*ss, "?"); }
+            let component = match (int(f)) {
+                0 => "x"
+                1 => "y"
+                2 => "z"
+                3 => "w"
+                _ => "?"
             }
+            write(*ss, component)
         }
         write(*ss, "*/");
         return expr;
@@ -3102,17 +3090,9 @@ class public CppAot : AstVisitor {
             write(*ss, "return {slot == "" ? "" : (flow.ret_ptr ? "*" : "") + slot}");
         }
     }
-    def scanExits(tc : ExprTryCatch?) : TryExits {
-        var scanner = new TryExitScanner();
-        make_visitor(*scanner) $(adp) {
-            tc.try_block |> visit(adp);
-            tc.catch_block |> visit(adp);
-        }
-        return scanner.found;
-    }
     def override preVisitExprTryCatch(tc : ExprTryCatch?) {
-        var lvl = TryFlowLevel(exits = scanExits(tc));
-        if (anyExit(lvl.exits)) {
+        var lvl = TryFlowLevel(exits = scan_try_exits(tc));
+        if (any_exit(lvl.exits)) {
             lvl.flag = "__try_flow_{int(tc.at.line)}_{int(tc.at.column)}";
             write(*ss, "int32_t {lvl.flag} = {int(ExitKind.None)};\n{tabs()}");
             let at = flowLevel(ExitKind.Return);
@@ -3135,7 +3115,7 @@ class public CppAot : AstVisitor {
         write(*ss, ")");
         let lvl = flow.stack[length(flow.stack) - 1];
         flow.stack |> pop();
-        if (!anyExit(lvl.exits)) return tc;
+        if (!any_exit(lvl.exits)) return tc;
         write(*ss, ";");
         let taken = fixed_array(lvl.exits.hasBreak, lvl.exits.hasContinue, lvl.exits.hasReturn);
         let codes = fixed_array(ExitKind.Break, ExitKind.Continue, ExitKind.Return);
@@ -3147,9 +3127,8 @@ class public CppAot : AstVisitor {
         }
         return tc;
     }
-    def isDistinctDeref(ptr2ref : ExprPtr2Ref?) {
-        return ptr2ref.subexpr._type != null && ptr2ref.subexpr._type.baseType == Type.tDistinct
-    }
+    def isDistinctDeref(ptr2ref : ExprPtr2Ref?) =>
+        ptr2ref.subexpr._type != null && ptr2ref.subexpr._type.baseType == Type.tDistinct
     def override preVisitExprPtr2Ref(ptr2ref : ExprPtr2Ref?) {
         if (isDistinctDeref(ptr2ref)) {
             write(*ss, "(");
@@ -3176,9 +3155,8 @@ class public CppAot : AstVisitor {
         write(*ss, ")");
         return ref2ptr;
     }
-    def queryByMNH(name : string; hash : uint64) {
-        return "Func(__context__->fnByMangledName(/*{name}*/ 0x{hash:x}))";
-    }
+    def queryByMNH(name : string; hash : uint64) =>
+        "Func(das_fn_by_mnh(__context__,/*{name}*/ 0x{hash:x}))"
 
     def override preVisitExprAddr(expr : ExprAddr?) {
         if (expr.func != null) {
@@ -3190,7 +3168,8 @@ class public CppAot : AstVisitor {
         }
     }
     def override preVisitExprCast(expr : ExprCast?) {
-        write(*ss, "{(expr.castFlags.upcastCast ? "das_upcast" : "das_cast")}<{describeCppType(expr.castType,DescribeConfig(cross_platform=cross_platform))}>::cast(");
+        let target = expr.castFlags.reinterpretCast && expr._type.flags.ref ? expr._type : expr.castType;
+        write(*ss, "{(expr.castFlags.upcastCast ? "das_upcast" : "das_cast")}<{describeCppType(target,DescribeConfig(cross_platform=cross_platform))}>::cast(");
     }
     def override visitExprCast(var expr : ExprCast?) : ExpressionPtr {
         write(*ss, ")");
@@ -3324,9 +3303,7 @@ class public CppAot : AstVisitor {
         }
         return enew;
     }
-    def needTempSrc(expr : ExprMakeLocal?) {
-        return expectsLocalTemp(expr);
-    }
+    def needTempSrc(expr : ExprMakeLocal?) => expectsLocalTemp(expr)
     def mkvName(expr : ExprMakeVariant?) {
         if (needTempSrc(expr)) {
             return makeLocalTempName(expr);
@@ -3351,6 +3328,13 @@ class public CppAot : AstVisitor {
         if (variantIndex == -1) {
             panic("should not infer otherwise");
         }
+        if (decl.value == null) {
+            let setter = get_variant_field(variantType, variantIndex)
+            write(*ss, "{tabs()}{setter}::set({mkvName(expr)}");
+            if (length(expr.variants) != 1) write(*ss, "({index},__context__)");
+            write(*ss, ");\n");
+            return
+        }
         let type_str = describeCppType(variantType.argTypes[variantIndex], DescribeConfig(cross_platform = cross_platform));
         write(*ss, "{tabs()}{get_variant_field(variantType, variantIndex)}::set(");
         write(*ss, "{mkvName(expr)}");
@@ -3361,6 +3345,7 @@ class public CppAot : AstVisitor {
         }
     }
     def override visitExprMakeVariantField(expr : ExprMakeVariant?; index : int; decl : MakeFieldDeclPtr; last : bool) {
+        if (decl.value == null) return decl
         let variantType = fa_element(expr._type)
         let variantIndex = find_argument_index(variantType, string(decl.name))
         if (variantType.argTypes[variantIndex].isPointer && decl.value._type.isPointer && variantType.argTypes[variantIndex].firstType != null && decl.value._type.firstType != null && !is_same_type(variantType.argTypes[variantIndex].firstType, decl.value._type.firstType, false, false, false, false)) {
@@ -3410,7 +3395,7 @@ class public CppAot : AstVisitor {
                         write(*ss, queryByMNH(mangledName, hash));
                         write(*ss, ")");
                     } else {
-                        write(*ss, "{aotFuncName(call_func)}(__context__)");
+                        write(*ss, "{aotFuncName(program, call_func)}(__context__)");
                     }
                 }
                 write(*ss, ";\n");
@@ -3426,7 +3411,7 @@ class public CppAot : AstVisitor {
                         write(*ss, queryByMNH(mangledName, hash));
                         write(*ss, ")");
                     } else {
-                        write(*ss, "{aotFuncName(call_func)}(__context__)");
+                        write(*ss, "{aotFuncName(program, call_func)}(__context__)");
                     }
                     write(*ss, ";\n");
                 }
@@ -3457,7 +3442,7 @@ class public CppAot : AstVisitor {
         write(*ss, "));\n");
         return decl;
     }
-    def override canVisitExprMakeStructBlock(str : ExprMakeStruct?; expr : ExpressionPtr) { return false; }
+    def override canVisitExprMakeStructBlock(str : ExprMakeStruct?; expr : ExpressionPtr) => false
 
     def override visitExprMakeStruct(var expr : ExprMakeStruct?) : ExpressionPtr {
         if (expr._block != null) {
@@ -3501,10 +3486,13 @@ class public CppAot : AstVisitor {
         }
     }
     def override preVisitExprMakeArrayIndex(expr : ExprMakeArray?; index : int; init : ExpressionPtr; last : bool) {
+        let elem = (expr.makeArrayOnHeap
+            ? "{mkaName(expr)}[{index}]"
+            : "{mkaName(expr)}({index},__context__)")
         if (init._type.canCopy) {
-            write(*ss, "{tabs()}das_copy(({mkaName(expr)}({index},__context__)),(");
+            write(*ss, "{tabs()}das_copy(({elem}),(");
         } else {
-            write(*ss, "{tabs()}das_move({mkaName(expr)}({index},__context__),");
+            write(*ss, "{tabs()}das_move({elem},");
         }
     }
     def override visitExprMakeArrayIndex(expr : ExprMakeArray?; index : int; init : ExpressionPtr; last : bool) {
@@ -3561,9 +3549,7 @@ class public CppAot : AstVisitor {
         write(*ss, "{tabs()}\})())");
         return expr;
     }
-    def override canVisitMakeBlockBody(blk : ExprMakeBlockPtr) {
-        return blk.aotFunctorName.empty();
-    }
+    def override canVisitMakeBlockBody(blk : ExprMakeBlockPtr) => blk.aotFunctorName.empty()
     def override preVisitExprMakeBlock(expr : ExprMakeBlockPtr) {
         let blk = expr._block as ExprBlock;
         if (!blk.blockFlags.aotSkipMakeBlock) {
@@ -3580,7 +3566,7 @@ class public CppAot : AstVisitor {
             write(*ss, "<{type_str}{maybe_comma}{args}>(__context__,{blk.stackTop:d},");
         }
         if (!blk.blockFlags.aotSkipMakeBlock || blk.blockFlags.aotDoNotSkipAnnotationData) {
-            if (blk.annotationDataSid != uint64(0)) {
+            if (blk.annotationDataSid != 0ul) {
                 write(*ss, "__context__->adBySid({blk.annotationDataSid:d}u)");
             } else {
                 write(*ss, "0");
@@ -3814,12 +3800,9 @@ class public CppAot : AstVisitor {
     }
     
     
-    def emitsForeignBody(func : Function?) : bool {
-        return false;
-    }
-    def needsArgPassType(argType : TypeDeclPtr) {
-        return !argType.flags.constant && !argType.isGoodBlockType;
-    }
+    def emitsForeignBody(func : Function?) : bool => false
+    def needsArgPassType(argType : TypeDeclPtr) =>
+        !argType.flags.constant && !argType.isGoodBlockType
     def needsArgPass(expr : ExpressionPtr) {
         if (expr is ExprMakeBlock) {
             let mkblk = expr as ExprMakeBlock;
@@ -3921,7 +3904,7 @@ class public CppAot : AstVisitor {
                     write(*ss, queryByMNH(mangledName, hash));
                 }
             } else {
-                write(*ss, "{aotFuncName(call.func)}(__context__");
+                write(*ss, "{aotFuncName(program, call.func)}(__context__");
                 if (!call.arguments |> empty()) write(*ss, ",");
             }
         }
@@ -3938,9 +3921,7 @@ class public CppAot : AstVisitor {
         if (passExpr is ExprConstPtr) return true;
         return argType.isVoidPointer ^^ passType.isVoidPointer;
     }
-    def needStringCast(func : Function?; arg : TypeDeclPtr) {
-        return arg.isString && !arg.flags.ref;
-    }
+    def needStringCast(func : Function?; arg : TypeDeclPtr) => arg.isString && !arg.flags.ref
     def CallFunc_preVisitCallArg(call : ExprCallFunc?; arg : ExpressionPtr; is_last : bool) {
         if (call.func.moreFlags.propertyFunction) return ;
         var argIndex = 0;
@@ -3961,7 +3942,14 @@ class public CppAot : AstVisitor {
             }
         }
         if (!call.func.flags.noPointerCast && needPtrCast(funArgType, arg._type, arg)) {
-            write(*ss, "das_auto_cast<{describeCppType(funArgType,DescribeConfig(cross_platform=cross_platform))}>::cast(");
+            let by_ref = funArgType.flags.ref && funArgType.isPointer;
+            let target = describeCppType(funArgType,
+                DescribeConfig(skip_ref = by_ref, cross_platform = cross_platform));
+            if (by_ref && !(arg is ExprConstPtr)) {
+                write(*ss, "das_reinterpret<{target}>::pass(");
+            } else {
+                write(*ss, "das_auto_cast<{target}>::cast(");
+            }
         }
         if (!call.func.flags.anyTemplate && (call.func.flags.interopFn || funArgType.baseType == Type.anyArgument)) {
             let maybe_ref = argType.isRefType && !argType.flags.ref ? " &" : "";
@@ -4071,12 +4059,8 @@ class public CppAot : AstVisitor {
         CallFunc_visit(call);
         return call;
     }
-    def forSrcName(varName : das_string) {
-        return "__{aotSuffixNameEx(varName, "")}_iterator";
-    }
-    def needLoopName(ffor : ExprFor?) {
-        return "__need_loop_{ffor.at.line:d}";
-    }
+    def forSrcName(varName : das_string) => "__{aotSuffixNameEx(varName, "")}_iterator"
+    def needLoopName(ffor : ExprFor?) => "__need_loop_{ffor.at.line:d}"
     def override preVisitExprFor(ffor : ExprFor?) {
         write(*ss, "\{\n");
         tab ++;
@@ -4236,8 +4220,13 @@ class ArgsConverter : AstVisitor {
     private arg_id : uint = 0u
     private ss : StringBuilderWriter?
     private cross_platform : bool
+    private program : ProgramPtr
 
-    def ArgsConverter(var ss_ : StringBuilderWriter?; cp : bool) { ss = ss_; cross_platform = cp; }
+    def ArgsConverter(var ss_ : StringBuilderWriter?; cp : bool; prog : ProgramPtr) {
+        ss = ss_
+        cross_platform = cp
+        program := prog
+    }
 
     def override canVisitFunction(fun : Function?) {
         if (fun.flags.noAot) return false;
@@ -4245,7 +4234,7 @@ class ArgsConverter : AstVisitor {
     }
 
     def override preVisitFunction(fn : FunctionPtr) {
-        write(*ss, "static vec4f __wrap_{aotFuncName(fn)} ( Context * __context__ ) \{\n")
+        write(*ss, "static vec4f __wrap_{aotFuncName(program, fn)} ( Context * __context__ ) \{\n")
         assert(arg_id == 0u)
     }
 
@@ -4280,7 +4269,7 @@ class ArgsConverter : AstVisitor {
             describeLocalCppType(ss, fn.result, cross_platform, CpptSubstitureRef.no, CpptSkipConst.yes)
             write(*ss, " *) __context__->abiCMRES) = ")
         }
-        write(*ss, "{aotFuncName(fn)}(__context__")
+        write(*ss, "{aotFuncName(program, fn)}(__context__")
         for (arg in fn.arguments) {
             write(*ss, ", arg_{aotSuffixNameEx(arg.name, "")}")
         }
@@ -4343,7 +4332,7 @@ def public collectProgramUsedFunctions(program : ProgramPtr; all_modules : bool;
 
 def registerAotCpp(var logs : StringBuilderWriter?; program : ProgramPtr; var context : Context; cross_platform; headers, all_modules : bool = false) {
     let fnn = collectProgramUsedFunctions(program, all_modules, false);
-    var visitor = new ArgsConverter(logs, cross_platform);
+    var visitor = new ArgsConverter(logs, cross_platform, program);
     make_visitor(*visitor) $(adapter_marker) {
         visit(program, adapter_marker);
         if (all_modules) {
@@ -4351,11 +4340,11 @@ def registerAotCpp(var logs : StringBuilderWriter?; program : ProgramPtr; var co
             
             var thunked : table<string>
             for (pfun in collectProgramUsedFunctions(program, false, false)) {
-                thunked |> insert(aotFuncName(pfun))
+                thunked |> insert(aotFuncName(program, pfun))
             }
             var foreign <- foreignUsedFunctions(program, false)
             for (fn in foreign) {
-                let name = aotFuncName(fn)
+                let name = aotFuncName(program, fn)
                 if (thunked |> key_exists(name)) continue
                 thunked |> insert(name)
                 visit(fn, adapter_marker)
@@ -4372,9 +4361,11 @@ def registerAotCpp(var logs : StringBuilderWriter?; program : ProgramPtr; var co
         write(*logs, "static AotFunction functions[] = \{\n");
         for (fn in fnn) {
             let is_cmres = fn.flags.copyOnReturn || fn.flags.moveOnReturn ? "true" : "false";
-            let fn_name = aotFuncName(fn);
-            write(*logs, "    // {get_aot_hash_comment(fn)}\n");
-            write(*logs, "    \{ {fn.aotHash}, {is_cmres}, (void*)&{fn_name}, &__wrap_{fn_name} \},\n");
+            let fn_name = aotFuncName(program, fn);
+            write(*logs, "    // {get_aot_hash_comment(program, fn)}\n");
+            let aot_hash = get_function_aot_hash(program, fn)
+            let wrap = "&__wrap_{fn_name}"
+            write(*logs, "    \{ {aot_hash}, {is_cmres}, (void*)&{fn_name}, {wrap} \},\n");
         }
         write(*logs, "};\n");
         write(*logs, "#ifdef _MSC_VER\n#pragma optimize(\"\", on)\n#endif\n");
@@ -4398,26 +4389,6 @@ def registerAotCpp(var logs : StringBuilderWriter?; program : ProgramPtr; var co
     }
 }
 
-def public setAotHashes(program : ProgramPtr; ctx : Context) {
-    
-    
-    var fni = 0;
-    program.get_ptr() |> for_each_module_no_order($(mod) {
-        mod |> for_each_module_function($(pfun) {
-            let pindex = function_index(program, pfun)
-            if (pindex < 0 || !is_used(program, pfun)) return ;
-            pfun.hash = get_function_hash_by_id(pfun, pindex, unsafe(reinterpret<void?>(ctx)));
-            fni++;
-        })
-    });
-    program.get_ptr() |> for_each_module_no_order($(mod) {
-        mod |> for_each_module_function($(pfun) {
-            if (function_index(program, pfun) < 0 || !is_used(program, pfun)) return ;
-            pfun.aotHash = get_function_aot_hash(pfun);
-        });
-    });
-}
-
 def public dumpRegisterAot(var tw : StringBuilderWriter?; program : ProgramPtr; var context : Context; allModules : bool; cross_platform : bool) {
     
     registerAotCpp(tw, program, context, cross_platform, false, allModules);
@@ -4433,9 +4404,7 @@ let public DEFAULT_MODULE_ORDER = [
     "Module_Debugger", "Module_Network", "Module_UriParser", "Module_JobQue", "Module_FIO", "Module_DASBIND"
 ]
 
-def private isCppModule(mod : Module?) : bool {
-    return !empty(mod.cppClassName)
-}
+def private isCppModule(mod : Module?) : bool => !empty(mod.cppClassName)
 
 def private canAotModule(mod : Module?) : bool {
     var ok = false
@@ -4757,9 +4726,6 @@ def public run_aot(prog : Program?; var pctx : Context?; cop : CodeOfPolicies) :
                     visit(program, flags_adapter)
                 }
 
-
-                setAotHashes(program, *pctx)
-
                 var cpp_aot = new CppAot(ss = unsafe(addr(tmp_writer)),
                                             program := program,
                                             collector = coll,
@@ -4808,7 +4774,8 @@ let AOT_FUNC_BEGIN = "/*<<AOT_FUNC_BEGIN>>*/"
 let AOT_FUNC_END = "/*<<AOT_FUNC_END>>*/"
 
 [export]
-def public run_aot_function(prog : Program?; var pctx : Context?; cop : CodeOfPolicies; func_name : string) : string {
+def public run_aot_function(prog : Program?; var _pctx : Context?; cop : CodeOfPolicies;
+                            func_name : string) : string {
     
     
     let program <- unsafe(reinterpret<ProgramPtr>(prog));
@@ -4836,8 +4803,6 @@ def public run_aot_function(prog : Program?; var pctx : Context?; cop : CodeOfPo
             make_visitor(*flags) $(flags_adapter) {
                 visit(program, flags_adapter)
             }
-
-            setAotHashes(program, *pctx)
 
             var cpp_aot = new CppAot(ss = unsafe(addr(tmp_writer)),
                                         program := program,

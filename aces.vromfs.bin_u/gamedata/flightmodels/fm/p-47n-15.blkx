@@ -9,8 +9,8 @@
   "AileronPowerLoss": 2.0,
   "RudderPowerLoss": 2.5,
   "ElevatorPowerLoss": [
-    2.7,
-    2.7
+    2.0,
+    2.0
   ],
   "AlphaAileronMin": 0.1,
   "AlphaRudderMin": 0.1,
@@ -33,6 +33,18 @@
   ],
   "CockpitDoorBlockSpeed": 450.0,
   "AirBrakeSpeed": 0.5,
+  "AirbrakeLimMinByMach": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+  ],
+  "AirbrakeLimMaxByMach": [
+    0.0,
+    1.0,
+    1.0,
+    1.0
+  ],
   "BayDoorSpeed": 1.0,
   "BombLauncherSpeed": 2.0,
   "SweepWingActuatorSpeed": 0.2,
@@ -63,6 +75,7 @@
   "maxChuteSpeed": 0.0,
   "minChuteSpeed": 0.0,
   "chuteRipSpeed": 0.0,
+  "BuoyancySpeed": 0.2,
   "Length": 10.617,
   "Crew": 1,
   "FlapsAngle": 60.0,
@@ -85,7 +98,7 @@
     0.5,
     0.005
   ],
-  "MaxSpeedNearGround": 749.952,
+  "MaxSpeedNearGround": 749.664,
   "MaxSpeedAtAltitude": 697.0,
   "CriticalSpeed": 50.0,
   "ArcadeHelpersSensitivity": 1.0,
@@ -107,12 +120,15 @@
   "ElevatorMaxDv": 3.17073,
   "RudderMaxDv": 5.42986,
   "VneControl": 950.0,
-  "CockpitOpenedDoorBreakSpeed": -1.0,
+  "ExtThrustBaseMult": 1.0,
   "MomentOfInertia": [
-    23027.0,
-    58627.0,
-    35600.0
+    28932.0,
+    67063.0,
+    38132.0
   ],
+  "CockpitOpenedDoorBreakSpeed": -1.0,
+  "DisableRendinstCollision": false,
+  "CollisionObjectsContinuousCollisionMoveMin": -1.0,
   "SpawnSpeed": 482.318,
   "AvailableControls": {
     "hasAileronControl": true,
@@ -138,13 +154,21 @@
     "bHasBoosterSwitcher": false,
     "hasChutes": false,
     "hasParkingBrakeControl": false,
+    "hasBuoyancyControl": false,
     "hasLightsControl": false,
     "hasManeuverabilityMode": false,
+    "hasThrustVectoringMode": false,
+    "HasSweepControlMode": {
+      "Manual": false,
+      "SemiAuto": false,
+      "Auto": false
+    },
     "flapsLimits": {
       "mechRangeOnGround": [
         0.0,
         1.0
       ],
+      "mechLockMachNumber": 100.0,
       "mechLockIas": 320.0,
       "secondaryMech": "sweep",
       "secondaryMechRange": [
@@ -157,11 +181,6 @@
       ],
       "forcedSecondaryMechValue": -1.0,
       "applySecondaryMechRequiredValue": false
-    },
-    "HasSweepControlMode": {
-      "Manual": false,
-      "SemiAuto": false,
-      "Auto": false
     }
   },
   "FlyByWire": {},
@@ -169,7 +188,7 @@
     "GearCd": 0.04,
     "GearCentralCd": 0.0,
     "RadiatorCd": 0.0035,
-    "OilRadiatorCd": 0.003,
+    "OilRadiatorCd": 0.0025,
     "BombBayCd": 0.0,
     "FuseCd": 0.0,
     "AirbrakeCd": 0.0,
@@ -180,6 +199,11 @@
       1.0
     ],
     "chuteCx": 0.0,
+    "chutePos": [
+      -0.361839,
+      -0.110905,
+      0.000931351
+    ],
     "FlapsAxis": {
       "Retracted": {
         "Presents": true,
@@ -213,9 +237,9 @@
       "Slats": 0.0
     },
     "WingPlane": {
-      "Span": 12.954,
-      "SweptAngle": 6.2,
-      "TaperRatio": 1.71,
+      "Span": 13.0,
+      "SweptAngle": 6.0,
+      "TaperRatio": 1.9,
       "Angle": 0.0,
       "VAngle": 6.0,
       "UseSpinLoss": false,
@@ -241,7 +265,7 @@
         "SineAosMultiplier": 0.1,
         "VFocusMultiplier": 1.0,
         "FlapsShift": [
-          0.135,
+          0.0,
           0.0
         ],
         "AirbrakesShift": [
@@ -261,10 +285,10 @@
       },
       "FlapsPolar0": {
         "Flaps": 0.0,
-        "OswaldsEfficiencyNumber": 0.8,
+        "OswaldsEfficiencyNumber": 0.897223,
         "lineClCoeff": 0.083,
         "AfterCritParabAngle": 6.0,
-        "AfterCritDeclineCoeff": 0.01,
+        "AfterCritDeclineCoeff": 0.013,
         "AfterCritMaxDistanceAngle": 38.0,
         "CxAfterCoeff": 0.01,
         "ClAfterCritHigh": 0.89,
@@ -272,31 +296,31 @@
         "MachFactor": 3,
         "MachCrit1": 0.8,
         "MachMax1": 1.0,
-        "MultMachMax1": 10.0,
+        "MultMachMax1": 8.0,
         "MultLineCoeff1": -5.2,
         "MultLimit1": 1.0,
         "MachCrit2": 0.8,
         "MachMax2": 0.97,
-        "MultMachMax2": 1.0,
+        "MultMachMax2": 8.0,
         "MultLineCoeff2": -3.7,
         "MultLimit2": 1.0,
-        "MachCrit3": 0.35,
+        "MachCrit3": 0.25,
         "MachMax3": 1.0,
-        "MultMachMax3": 0.7,
+        "MultMachMax3": 0.8,
         "MultLineCoeff3": -0.44,
-        "MultLimit3": 0.35,
-        "MachCrit4": 0.5,
+        "MultLimit3": 0.25,
+        "MachCrit4": 0.25,
         "MachMax4": 1.0,
-        "MultMachMax4": 1.15,
-        "MultLineCoeff4": 0.0,
-        "MultLimit4": 5.0,
-        "MachCrit5": 0.53,
+        "MultMachMax4": 0.8,
+        "MultLineCoeff4": -0.2,
+        "MultLimit4": 0.25,
+        "MachCrit5": 0.61,
         "MachMax5": 1.0,
-        "MultMachMax5": 3.7,
-        "MultLineCoeff5": 0.0,
-        "MultLimit5": 4.0,
-        "MachCrit6": 0.7,
-        "MachMax6": 0.7,
+        "MultMachMax5": 9.0,
+        "MultLineCoeff5": 1.1,
+        "MultLimit5": 9.0,
+        "MachCrit6": 0.63,
+        "MachMax6": 0.8,
         "MultMachMax6": 0.3,
         "MultLineCoeff6": -0.1,
         "MultLimit6": 0.0,
@@ -305,24 +329,24 @@
         "MultMachMax7": 1.0,
         "MultLineCoeff7": 0.0,
         "MultLimit7": 1.0,
-        "CombinedCl": false,
+        "CombinedCl": true,
         "ClToCmByMach": [
           0.0,
-          0.12
+          0.01
         ],
-        "Cl0": 0.25,
-        "alphaCritHigh": 17.0,
-        "alphaCritLow": -13.4,
-        "ClCritHigh": 1.55,
+        "Cl0": 0.13,
+        "alphaCritHigh": 16.0,
+        "alphaCritLow": -15.4,
+        "ClCritHigh": 1.44,
         "ClCritLow": -0.75,
-        "CdMin": 0.01
+        "CdMin": 0.0075
       },
       "FlapsPolar1": {
         "Flaps": 1.0,
-        "OswaldsEfficiencyNumber": 0.8,
+        "OswaldsEfficiencyNumber": 0.897223,
         "lineClCoeff": 0.083,
         "AfterCritParabAngle": 6.0,
-        "AfterCritDeclineCoeff": 0.01,
+        "AfterCritDeclineCoeff": 0.013,
         "AfterCritMaxDistanceAngle": 38.0,
         "CxAfterCoeff": 0.01,
         "ClAfterCritHigh": 0.89,
@@ -330,31 +354,31 @@
         "MachFactor": 3,
         "MachCrit1": 0.8,
         "MachMax1": 1.0,
-        "MultMachMax1": 10.0,
+        "MultMachMax1": 8.0,
         "MultLineCoeff1": -5.2,
         "MultLimit1": 1.0,
         "MachCrit2": 0.8,
         "MachMax2": 0.97,
-        "MultMachMax2": 1.0,
+        "MultMachMax2": 8.0,
         "MultLineCoeff2": -3.7,
         "MultLimit2": 1.0,
-        "MachCrit3": 0.35,
+        "MachCrit3": 0.25,
         "MachMax3": 1.0,
-        "MultMachMax3": 0.7,
+        "MultMachMax3": 0.8,
         "MultLineCoeff3": -0.44,
-        "MultLimit3": 0.35,
-        "MachCrit4": 0.5,
+        "MultLimit3": 0.25,
+        "MachCrit4": 0.25,
         "MachMax4": 1.0,
-        "MultMachMax4": 1.15,
-        "MultLineCoeff4": 0.0,
-        "MultLimit4": 5.0,
-        "MachCrit5": 0.53,
+        "MultMachMax4": 0.8,
+        "MultLineCoeff4": -0.2,
+        "MultLimit4": 0.25,
+        "MachCrit5": 0.55,
         "MachMax5": 1.0,
-        "MultMachMax5": 3.7,
-        "MultLineCoeff5": 0.0,
-        "MultLimit5": 4.0,
-        "MachCrit6": 0.7,
-        "MachMax6": 0.7,
+        "MultMachMax5": 9.0,
+        "MultLineCoeff5": 1.1,
+        "MultLimit5": 9.0,
+        "MachCrit6": 0.63,
+        "MachMax6": 0.8,
         "MultMachMax6": 0.3,
         "MultLineCoeff6": -0.1,
         "MultLimit6": 0.0,
@@ -363,17 +387,17 @@
         "MultMachMax7": 1.0,
         "MultLineCoeff7": 0.0,
         "MultLimit7": 1.0,
-        "CombinedCl": false,
+        "CombinedCl": true,
         "ClToCmByMach": [
           0.0,
-          0.12
+          0.01
         ],
-        "Cl0": 0.7,
-        "alphaCritHigh": 16.0,
+        "Cl0": 0.6,
+        "alphaCritHigh": 15.0,
         "alphaCritLow": -12.2,
-        "ClCritHigh": 1.95,
+        "ClCritHigh": 1.84,
         "ClCritLow": -0.2,
-        "CdMin": 0.02
+        "CdMin": 0.075
       },
       "Strength": {
         "CritOverload": [
@@ -385,7 +409,7 @@
       }
     },
     "FuselagePlane": {
-      "Span": 12.954,
+      "Span": 10.444,
       "Angle": 0.0,
       "Arm": [
         -1.0,
@@ -395,75 +419,75 @@
       "FlowInertia": 0.0,
       "ClockWiseAOA": false,
       "Areas": {
-        "Main": 30.5
+        "Main": 29.98
       },
       "Polar": {
-        "OswaldsEfficiencyNumber": 0.1,
-        "lineClCoeff": 0.021,
+        "OswaldsEfficiencyNumber": 0.8,
+        "lineClCoeff": 0.023,
         "AfterCritParabAngle": 5.0,
-        "AfterCritDeclineCoeff": 0.007,
-        "AfterCritMaxDistanceAngle": 30.0,
+        "AfterCritDeclineCoeff": 0.002,
+        "AfterCritMaxDistanceAngle": 42.0,
         "CxAfterCoeff": 0.01,
-        "ClAfterCritHigh": 0.12,
-        "ClAfterCritLow": -0.12,
-        "MachFactor": 3,
-        "MachCrit1": 0.8,
-        "MachMax1": 0.8,
-        "MultMachMax1": 16.0,
+        "ClAfterCritHigh": 0.11,
+        "ClAfterCritLow": -0.11,
+        "MachFactor": 1,
+        "MachCrit1": 0.6,
+        "MachMax1": 1.0,
+        "MultMachMax1": 7.0,
         "MultLineCoeff1": -5.2,
         "MultLimit1": 1.0,
-        "MachCrit2": 0.8,
+        "MachCrit2": 0.65,
         "MachMax2": 0.97,
-        "MultMachMax2": 1.0,
-        "MultLineCoeff2": -6.0,
+        "MultMachMax2": 6.7,
+        "MultLineCoeff2": -3.7,
         "MultLimit2": 1.0,
-        "MachCrit3": 0.27,
+        "MachCrit3": 0.3,
         "MachMax3": 1.0,
-        "MultMachMax3": 0.7,
+        "MultMachMax3": 0.32,
         "MultLineCoeff3": -0.44,
         "MultLimit3": 0.25,
-        "MachCrit4": 0.29,
+        "MachCrit4": 0.3,
         "MachMax4": 1.0,
-        "MultMachMax4": 0.7,
+        "MultMachMax4": 0.4,
         "MultLineCoeff4": -0.2,
         "MultLimit4": 0.25,
-        "MachCrit5": 0.8,
+        "MachCrit5": 0.6,
         "MachMax5": 1.5,
         "MultMachMax5": 2.0,
         "MultLineCoeff5": 1.1,
         "MultLimit5": 5.0,
-        "MachCrit6": 0.8,
-        "MachMax6": 1.0,
-        "MultMachMax6": 4.0,
-        "MultLineCoeff6": 1.0,
-        "MultLimit6": 4.05,
+        "MachCrit6": 0.0,
+        "MachMax6": 0.0,
+        "MultMachMax6": 0.0,
+        "MultLineCoeff6": 0.0,
+        "MultLimit6": 0.0,
         "MachCrit7": 0.0,
         "MachMax7": 1.0,
         "MultMachMax7": 1.0,
         "MultLineCoeff7": 0.0,
         "MultLimit7": 1.0,
-        "CombinedCl": false,
+        "CombinedCl": true,
         "ClToCmByMach": [
           0.0,
           0.0
         ],
         "Cl0": 0.0,
-        "alphaCritHigh": 17.0,
-        "alphaCritLow": -17.0,
-        "ClCritHigh": 0.12,
-        "ClCritLow": -0.12,
-        "CdMin": 0.0085
+        "alphaCritHigh": 20.0,
+        "alphaCritLow": -20.0,
+        "ClCritHigh": 0.17,
+        "ClCritLow": -0.17,
+        "CdMin": 0.0071
       }
     },
     "HorStabPlane": {
       "Span": 4.8768,
-      "Angle": 1.0,
+      "Angle": 0.0,
       "Arm": [
         -6.5177,
         0.34,
         1.02
       ],
-      "FlowInertia": 0.0693526,
+      "FlowInertia": 0.0691084,
       "ClockWiseAOA": false,
       "Areas": {
         "Main": 3.49,
@@ -476,45 +500,45 @@
         "AfterCritDeclineCoeff": 0.007,
         "AfterCritMaxDistanceAngle": 30.0,
         "CxAfterCoeff": 0.01,
-        "ClAfterCritHigh": 0.19,
-        "ClAfterCritLow": -0.19,
-        "MachFactor": 3,
-        "MachCrit1": 0.92,
+        "ClAfterCritHigh": 0.1,
+        "ClAfterCritLow": -0.1,
+        "MachFactor": 0,
+        "MachCrit1": 0.6,
         "MachMax1": 1.0,
         "MultMachMax1": 7.0,
         "MultLineCoeff1": -5.2,
         "MultLimit1": 1.0,
-        "MachCrit2": 0.92,
+        "MachCrit2": 0.65,
         "MachMax2": 0.97,
-        "MultMachMax2": 7.7,
+        "MultMachMax2": 6.7,
         "MultLineCoeff2": -3.7,
         "MultLimit2": 1.0,
-        "MachCrit3": 0.35,
+        "MachCrit3": 0.3,
         "MachMax3": 1.0,
-        "MultMachMax3": 0.7,
+        "MultMachMax3": 0.32,
         "MultLineCoeff3": -0.44,
         "MultLimit3": 0.25,
-        "MachCrit4": 0.92,
+        "MachCrit4": 0.3,
         "MachMax4": 1.0,
-        "MultMachMax4": 0.7,
+        "MultMachMax4": 0.4,
         "MultLineCoeff4": -0.2,
         "MultLimit4": 0.25,
-        "MachCrit5": 0.92,
+        "MachCrit5": 0.6,
         "MachMax5": 1.5,
         "MultMachMax5": 2.0,
         "MultLineCoeff5": 1.1,
         "MultLimit5": 5.0,
-        "MachCrit6": 0.73,
-        "MachMax6": 0.8,
-        "MultMachMax6": 0.3,
-        "MultLineCoeff6": -0.1,
+        "MachCrit6": 0.0,
+        "MachMax6": 0.0,
+        "MultMachMax6": 0.0,
+        "MultLineCoeff6": 0.0,
         "MultLimit6": 0.0,
         "MachCrit7": 0.0,
         "MachMax7": 1.0,
         "MultMachMax7": 1.0,
         "MultLineCoeff7": 0.0,
         "MultLimit7": 1.0,
-        "CombinedCl": false,
+        "CombinedCl": true,
         "ClToCmByMach": [
           0.0,
           0.0
@@ -524,69 +548,69 @@
         "alphaCritLow": -17.0,
         "ClCritHigh": 0.8,
         "ClCritLow": -0.8,
-        "CdMin": 0.006
+        "CdMin": 0.008
       }
     },
     "VerStabPlane": {
       "Span": 1.89578,
-      "Angle": -0.7,
+      "Angle": -1.0,
       "Arm": [
         -6.5468,
         1.1,
         0.0
       ],
-      "FlowInertia": 0.0990748,
+      "FlowInertia": 0.0987258,
       "SlipStreamDistance": 6.6,
       "Areas": {
-        "Main": 1.691,
+        "Main": 1.446,
         "Rudder": 1.105
       },
       "Polar": {
-        "OswaldsEfficiencyNumber": 1.0,
+        "OswaldsEfficiencyNumber": 0.3,
         "lineClCoeff": 0.045,
         "AfterCritParabAngle": 5.0,
         "AfterCritDeclineCoeff": 0.007,
         "AfterCritMaxDistanceAngle": 30.0,
         "CxAfterCoeff": 0.01,
-        "ClAfterCritHigh": 0.15,
-        "ClAfterCritLow": -0.15,
-        "MachFactor": 3,
-        "MachCrit1": 0.92,
+        "ClAfterCritHigh": 0.07,
+        "ClAfterCritLow": -0.07,
+        "MachFactor": 0,
+        "MachCrit1": 0.6,
         "MachMax1": 1.0,
         "MultMachMax1": 7.0,
         "MultLineCoeff1": -5.2,
         "MultLimit1": 1.0,
-        "MachCrit2": 0.92,
+        "MachCrit2": 0.65,
         "MachMax2": 0.97,
-        "MultMachMax2": 7.7,
+        "MultMachMax2": 6.7,
         "MultLineCoeff2": -3.7,
         "MultLimit2": 1.0,
-        "MachCrit3": 0.35,
+        "MachCrit3": 0.3,
         "MachMax3": 1.0,
-        "MultMachMax3": 0.7,
+        "MultMachMax3": 0.32,
         "MultLineCoeff3": -0.44,
         "MultLimit3": 0.25,
-        "MachCrit4": 0.92,
+        "MachCrit4": 0.3,
         "MachMax4": 1.0,
-        "MultMachMax4": 0.7,
+        "MultMachMax4": 0.4,
         "MultLineCoeff4": -0.2,
         "MultLimit4": 0.25,
-        "MachCrit5": 0.92,
+        "MachCrit5": 0.6,
         "MachMax5": 1.5,
         "MultMachMax5": 2.0,
         "MultLineCoeff5": 1.1,
         "MultLimit5": 5.0,
-        "MachCrit6": 0.73,
-        "MachMax6": 0.8,
-        "MultMachMax6": 0.3,
-        "MultLineCoeff6": -0.1,
+        "MachCrit6": 0.0,
+        "MachMax6": 0.0,
+        "MultMachMax6": 0.0,
+        "MultLineCoeff6": 0.0,
         "MultLimit6": 0.0,
         "MachCrit7": 0.0,
         "MachMax7": 1.0,
         "MultMachMax7": 1.0,
         "MultLineCoeff7": 0.0,
         "MultLimit7": 1.0,
-        "CombinedCl": false,
+        "CombinedCl": true,
         "ClToCmByMach": [
           0.0,
           0.0
@@ -596,7 +620,7 @@
         "alphaCritLow": -17.0,
         "ClCritHigh": 0.7,
         "ClCritLow": -0.7,
-        "CdMin": 0.006
+        "CdMin": 0.008
       }
     },
     "Ailerons": {
@@ -729,10 +753,11 @@
     "Main": {
       "Type": "Radial",
       "Cylinders": 18,
-      "Mass": 1027.17,
+      "AllowDamageAfterPropeller": true,
+      "Mass": 1050.0,
       "Thrust": 10.7,
       "ThrottleBoost": 1.01,
-      "AfterburnerBoost": 1.291,
+      "AfterburnerBoost": 1.2913,
       "RPMMin": 600.0,
       "RPMMax": 2800.0,
       "RPMAfterburner": 2800.0,
@@ -759,7 +784,7 @@
       ],
       "ThrottleRPMAuto0": [
         0.0,
-        1600.0
+        1000.0
       ],
       "ThrottleRPMAuto1": [
         0.5,
@@ -771,16 +796,17 @@
       ],
       "ThrottleRPMAuto3": [
         1.0,
-        2799.0
+        2800.0
       ],
       "ThrottleRPMAuto4": [
         1.1,
         2800.0
       ],
-      "ShaftRPMMin": 1600.0,
-      "ShaftRPMMax": 2799.0,
+      "ShaftRPMMin": 1000.0,
+      "ShaftRPMMax": 2800.0,
       "ShaftRpmController": true,
       "Power": 2060.0,
+      "AfterburnerBoostTorque": 1.0,
       "ConsumptionOmegaMax": 1.05,
       "TorqueZeroOmegaMult": 3.0,
       "TurbineTimeConstant": 3.4,
@@ -810,6 +836,7 @@
       "hasOilRadiatorControl": true,
       "hasCommonRadiator": false,
       "hasVtolControl": false,
+      "hasBoosterSwitcher": false,
       "hasThrustReverseControl": false,
       "dvVtol": 0.2,
       "dvThrustRev": 0.2,
@@ -958,18 +985,18 @@
       "RPM4": 2600.0,
       "ATA4": 1.504,
       "RPM5": 2800.0,
-      "ATA5": 1.821,
+      "ATA5": 1.805,
       "ExactAltitudes": true,
       "CompressorOmegaFactorSq": 1.0,
       "CompressorPressureAtRPM0": 1.0,
-      "Altitude0": 8820.0,
+      "Altitude0": 9754.0,
       "AfterburnerBoostMul0": 1.0,
       "Power0": 2220.0,
       "AltitudeConstRPM0": 12435.0,
       "PowerConstRPM0": 1840.0,
       "PowerConstRPMCurvature0": 1.0,
-      "Ceiling0": 15000.0,
-      "PowerAtCeiling0": 1730.0,
+      "Ceiling0": 13000.0,
+      "PowerAtCeiling0": 1050.0,
       "AfterburnerPressureBoost0": 1.0,
       "AfterburnerManifoldPressure": 2.406,
       "SpeedManifoldMultiplier": 1.0,
@@ -1055,6 +1082,7 @@
       "ThrustRatio": 1.0,
       "ThrustMax": 2147440000.0,
       "TipPosition": false,
+      "HasThrustVecMainControlsMode": false,
       "AileronsToThrustDeflection": [
         0.0,
         0.0,
@@ -1141,7 +1169,7 @@
   },
   "PropellerType0": {
     "Geometry": {
-      "Radius": 1.98,
+      "Radius": 1.9812,
       "NumBlades": 4,
       "BladePitch0": 20.0,
       "BladeWidth0": 0.17,
@@ -1150,7 +1178,7 @@
       "BladePitch2": 0.0,
       "BladeWidth2": 0.22,
       "BladePitch3": -8.5,
-      "BladeWidth3": 0.12,
+      "BladeWidth3": 0.11,
       "FlyBarStabilizationMult": 0.0,
       "FlyBarAngleMax": 0.0,
       "FlyBarToCylicAxes": 0.0,
@@ -1216,47 +1244,47 @@
       ]
     },
     "Polar": {
-      "lineClCoeff": 0.075,
-      "Cl0": 0.18,
-      "alphaCritHigh": 18.0,
-      "alphaCritLow": -14.0,
-      "ClCritHigh": 1.24,
-      "ClCritLow": -0.68,
-      "CdMin": 0.006,
+      "lineClCoeff": 0.09,
+      "Cl0": 0.4,
+      "alphaCritHigh": 14.0,
+      "alphaCritLow": -12.0,
+      "ClCritHigh": 1.45,
+      "ClCritLow": -0.65,
+      "CdMin": 0.007,
       "AfterCritParabAngle": 3.0,
       "AfterCritDeclineCoeff": 0.0222,
       "AfterCritMaxDistanceAngle": 60.0,
-      "ClAfterCritHigh": 0.89,
-      "ClAfterCritLow": -0.89,
+      "ClAfterCritHigh": 1.5,
+      "ClAfterCritLow": -0.6,
       "CxAfterCoeff": 0.01,
-      "OswaldsEfficiencyNumber": 8.436,
+      "OswaldsEfficiencyNumber": 8.769,
       "MachFactor": 3,
       "CombinedCl": true,
-      "MachCrit1": 0.74,
+      "MachCrit1": 0.7,
       "MachMax1": 1.0,
-      "MultMachMax1": 3.9,
+      "MultMachMax1": 7.0,
       "MultLineCoeff1": -5.2,
       "MultLimit1": 1.0,
-      "MachCrit2": 0.75,
-      "MachMax2": 0.99,
-      "MultMachMax2": 3.7,
+      "MachCrit2": 0.65,
+      "MachMax2": 0.97,
+      "MultMachMax2": 6.7,
       "MultLineCoeff2": -3.7,
       "MultLimit2": 1.0,
-      "MachCrit3": 0.1,
+      "MachCrit3": 0.3,
       "MachMax3": 1.0,
-      "MultMachMax3": 0.7,
+      "MultMachMax3": 0.32,
       "MultLineCoeff3": -0.44,
       "MultLimit3": 0.25,
-      "MachCrit4": 0.1,
+      "MachCrit4": 0.3,
       "MachMax4": 1.0,
-      "MultMachMax4": 0.7,
+      "MultMachMax4": 0.4,
       "MultLineCoeff4": -0.2,
       "MultLimit4": 0.25,
       "MachCrit5": 0.01,
       "MachMax5": 0.02,
-      "MultMachMax5": 9.0,
-      "MultLineCoeff5": 1.0,
-      "MultLimit5": 9.0,
+      "MultMachMax5": 12.0,
+      "MultLineCoeff5": 0.0,
+      "MultLimit5": 12.0,
       "MachCrit6": 0.0,
       "MachMax6": 0.0,
       "MultMachMax6": 0.0,
@@ -1269,13 +1297,13 @@
       "MultLimit7": 1.0
     },
     "Mass": {
-      "Mass": 222.2,
-      "Diameter": 3.96,
+      "Mass": 243.0,
+      "Diameter": 3.9624,
       "InertiaMomentCoeff": 1.0
     },
     "Governor": {
-      "PitchMin": 18.5,
-      "PitchMax": 58.5,
+      "PitchMin": 20.2,
+      "PitchMax": 55.2,
       "Aoa0": 11.0,
       "PitchCyclicPitchAngles": [
         0.0,
@@ -1294,10 +1322,10 @@
       ],
       "GovernorType": 1,
       "GovernorSpeed": 0.15,
-      "GovernorFast": false,
-      "GovernorMinParam": 1100.0,
+      "GovernorFast": true,
+      "GovernorMinParam": 1000.0,
       "GovernorMaxParam": 2800.0,
-      "GovernorAfterburnerParam": 2800.01,
+      "GovernorAfterburnerParam": 2800.0,
       "AlwaysEnableTorqueAndGyro": false,
       "AlwaysEnableForce": true
     },
@@ -1320,7 +1348,7 @@
       0.0
     ],
     "CyclicPitchAxisDirectionPitch": [
-      90.0,
+      -90.0,
       90.0
     ],
     "Pos": [
@@ -1338,13 +1366,18 @@
     "Propeller0": 0,
     "PropellerReductor0": 0.45,
     "PropellerPitchSource0": "pitch",
-    "MidAxisPitch0": 0.5,
+    "AxisPitch0": [
+      0.0,
+      0.5,
+      1.0
+    ],
     "UseAutoPropInertia": false,
     "EngineAcceleration": 4.0,
-    "CorrectPropellerToTransmissionLink": false
+    "CorrectPropellerToTransmissionLink": false,
+    "AllowDamageAfterLinksDamage": true
   },
   "Mass": {
-    "EmptyMass": 5426.42,
+    "EmptyMass": 5590.0,
     "MaxFuelMass0": 1516.0,
     "MaxFuelMassExternal0": 0.0,
     "FuelAccumulatorCapacity0": 1.3,
@@ -1355,14 +1388,14 @@
     "fuelDumpingRate": -1.0,
     "MaxNitro": 113.56,
     "OilMass": 136.0,
-    "AdvancedMass": true,
-    "doesPayloadAffectCOG": false,
+    "AdvancedMass": false,
+    "doesPayloadAffectCOG": true,
     "SeparateFuelTanks": true,
     "Takeoff": 9380.0,
     "CenterOfGravity": [
-      -0.361839,
-      -0.110905,
-      0.000931351
+      -0.009,
+      0.0,
+      0.0
     ],
     "GearDestructionIndSpeed": 450.0,
     "AirbrakeDestructionIndSpeed": -1.0,
@@ -1390,42 +1423,42 @@
       "tank4_external": false,
       "tank4_priority": 0,
       "fuse_dm": 796.27,
-      "wing_l_dm": 80.0,
       "wing_r_dm": 80.0,
+      "wing_l_dm": 80.0,
       "cover1_dm": 12.0,
-      "flap_l_dm": 12.0,
       "flap_r_dm": 12.0,
+      "flap_l_dm": 12.0,
       "fuse1_dm": 1017.27,
-      "wing1_l_dm": 75.0,
       "wing1_r_dm": 75.0,
+      "wing1_l_dm": 75.0,
       "fin_dm": 45.0,
       "spar_l_dm": 200.0,
       "spar_r_dm": 200.0,
       "tail_dm": 543.27,
-      "wing2_l_dm": 60.0,
       "wing2_r_dm": 60.0,
+      "wing2_l_dm": 60.0,
       "aileron_l_dm": 2.0,
       "aileron_r_dm": 2.0,
-      "mgun4_dm": 35.0,
       "mgun5_dm": 35.0,
-      "stab1_dm": 35.0,
+      "mgun4_dm": 35.0,
       "stab2_dm": 35.0,
+      "stab1_dm": 35.0,
       "cover2_dm": 5.0,
-      "mgun3_dm": 35.0,
       "mgun6_dm": 35.0,
+      "mgun3_dm": 35.0,
       "spar1_l_dm": 185.0,
       "spar1_r_dm": 185.0,
       "mgun2_dm": 35.0,
       "mgun7_dm": 35.0,
-      "elevator0_dm": 10.0,
       "elevator1_dm": 10.0,
+      "elevator0_dm": 10.0,
       "armor4_dm": 20.0,
       "rudder_dm": 10.0,
-      "mgun1_dm": 35.0,
       "mgun8_dm": 35.0,
+      "mgun1_dm": 35.0,
       "gear_l_dm": 85.0,
       "gear_r_dm": 85.0,
-      "engine1_dm": 1027.17,
+      "engine1_dm": 1050.0,
       "spar2_l_dm": 150.0,
       "spar2_r_dm": 150.0,
       "pilot_dm": 90.0,
@@ -1434,8 +1467,8 @@
       "gear_c_dm": 17.02,
       "armor1_dm": 10.0,
       "armor2_dm": 5.0,
-      "oil1_dm": 45.0,
-      "oil2_dm": 35.0
+      "oil2_dm": 35.0,
+      "oil1_dm": 45.0
     },
     "PartsWithSurface": {
       "tailcontrol_dm": 0.0,
@@ -1463,7 +1496,7 @@
   },
   "Gear": {
     "SinkFactor": 1400.0,
-    "SinkRateMult": 0.545956,
+    "SinkRateMult": 0.557301,
     "WaterFriction": 0.3,
     "WaterFrictionDefault": 2.5,
     "GearOffset": 0.5,
@@ -1531,7 +1564,7 @@
       "SpringDampForceMaxMult": 1.0,
       "WheelRestitutionCoeff": 0.0,
       "WheelRadus": 0.1575,
-      "Retractable": false,
+      "Retractable": true,
       "LeftBrake": false,
       "RightBrake": false,
       "FullBrakeSlidingFrictionMult": [
@@ -1543,299 +1576,6 @@
       "WaterFriction": 1.0,
       "BreakTresholdMult": 1.0,
       "SteerType": "SelfSteering"
-    }
-  },
-  "Passport": {
-    "unitSystem": "Imperial-USA",
-    "mass": 17228.1,
-    "maxSpeedSpeedType": "TAS",
-    "climbSpeedNum": 1,
-    "alt0": 0.0,
-    "speedType0": "IAS",
-    "speedMax0": 155.0,
-    "speedWEP0": 155.0,
-    "turnTimeFlaps": 0,
-    "Alt": {
-      "stallSpeed": [
-        3280.0,
-        113.841
-      ],
-      "stallSpeedLanding": [
-        3280.0,
-        103.063
-      ],
-      "maxSpeedNom": [
-        [
-          0.0,
-          327.474
-        ],
-        [
-          5000.0,
-          336.073
-        ],
-        [
-          10000.0,
-          345.448
-        ],
-        [
-          15000.0,
-          355.51
-        ],
-        [
-          20000.0,
-          365.46
-        ],
-        [
-          25000.0,
-          376.118
-        ],
-        [
-          30000.0,
-          386.177
-        ],
-        [
-          35000.0,
-          387.782
-        ]
-      ],
-      "maxSpeedWep": [
-        [
-          0.0,
-          366.005
-        ],
-        [
-          5000.0,
-          376.136
-        ],
-        [
-          10000.0,
-          387.707
-        ],
-        [
-          15000.0,
-          399.82
-        ],
-        [
-          20000.0,
-          412.294
-        ],
-        [
-          25000.0,
-          426.522
-        ],
-        [
-          30000.0,
-          438.947
-        ],
-        [
-          35000.0,
-          436.13
-        ],
-        [
-          40000.0,
-          430.271
-        ]
-      ],
-      "optClimbSpeedNom": [
-        [
-          0.0,
-          173.0
-        ],
-        [
-          1000.0,
-          173.0
-        ],
-        [
-          2000.0,
-          173.0
-        ],
-        [
-          3000.0,
-          172.0
-        ],
-        [
-          5000.0,
-          170.0
-        ],
-        [
-          6500.01,
-          168.0
-        ],
-        [
-          10000.0,
-          163.0
-        ],
-        [
-          12000.0,
-          161.0
-        ],
-        [
-          14000.0,
-          158.0
-        ],
-        [
-          15000.0,
-          157.0
-        ],
-        [
-          16500.0,
-          155.0
-        ],
-        [
-          18000.0,
-          153.0
-        ],
-        [
-          20000.0,
-          151.0
-        ],
-        [
-          23000.0,
-          145.0
-        ],
-        [
-          26000.0,
-          139.0
-        ],
-        [
-          28000.0,
-          135.0
-        ],
-        [
-          30000.0,
-          131.0
-        ],
-        [
-          33000.1,
-          126.0
-        ],
-        [
-          34999.9,
-          124.0
-        ]
-      ],
-      "maxClimbRateNom": [
-        0.0,
-        56.744
-      ],
-      "minClimbTimeNom": [
-        [
-          0.0,
-          0.020833
-        ],
-        [
-          5000.0,
-          158.624
-        ],
-        [
-          10000.0,
-          336.368
-        ],
-        [
-          15000.0,
-          539.272
-        ],
-        [
-          20000.0,
-          775.419
-        ],
-        [
-          25000.0,
-          1059.7
-        ],
-        [
-          30000.0,
-          1421.89
-        ]
-      ],
-      "minClimbTimeWep": [
-        [
-          0.0,
-          0.020833
-        ],
-        [
-          5000.0,
-          107.712
-        ],
-        [
-          10000.0,
-          224.863
-        ],
-        [
-          15000.0,
-          353.973
-        ],
-        [
-          20000.0,
-          497.746
-        ],
-        [
-          25000.0,
-          660.348
-        ],
-        [
-          30000.0,
-          853.005
-        ]
-      ],
-      "minTurnTimeNom": [
-        [
-          0.0,
-          27.4147
-        ],
-        [
-          3280.0,
-          30.1807
-        ]
-      ],
-      "minTurnTimeWep": [
-        [
-          0.0,
-          23.6295
-        ],
-        [
-          3280.0,
-          25.8477
-        ]
-      ]
-    },
-    "IAS": {
-      "maxRollRateLeft": [
-        [
-          62.1389,
-          29.3877
-        ],
-        [
-          124.278,
-          41.9418
-        ],
-        [
-          186.417,
-          60.0
-        ],
-        [
-          248.556,
-          73.2203
-        ]
-      ],
-      "maxRollRateRight": [
-        [
-          62.1389,
-          28.6092
-        ],
-        [
-          124.278,
-          40.9479
-        ],
-        [
-          186.417,
-          58.7756
-        ],
-        [
-          248.556,
-          72.0
-        ]
-      ]
     }
   },
   "Instructor": {
@@ -1859,6 +1599,12 @@
     "loadFactorLimit": [
       -5.0,
       12.0
+    ],
+    "constPitchDerrCoeffMultByClLinearRatio": [
+      0.0,
+      1.0,
+      0.01,
+      2.0
     ],
     "MouseAim": {
       "forceAdvanced": false,
@@ -1912,6 +1658,12 @@
       "VelMax": [
         0.0,
         0.0
+      ],
+      "VelMaxMinMult": [
+        0.0,
+        1.0,
+        1.0,
+        1.0
       ],
       "AngleLim": 190.0,
       "RollTimeMult": 1.0,
@@ -1985,6 +1737,12 @@
         0.0,
         0.0
       ],
+      "VelMaxMinMult": [
+        0.0,
+        1.0,
+        1.0,
+        1.0
+      ],
       "AngleLim": 190.0,
       "BalanceLoadFactor": true,
       "MaxAoaFactorMult": 0.95,
@@ -2001,6 +1759,7 @@
         -2147440000.0,
         2147440000.0
       ],
+      "UseAoAGLimits": false,
       "AoaLimits": [
         -2147440000.0,
         2147440000.0
@@ -2019,7 +1778,6 @@
         0.0
       ],
       "AoAAntiHangRateDecline": -10.0,
-      "UseAoAGLimits": false,
       "LoadFactorFilterSmoothCoeff": 0.0,
       "LoadFactorLimiterStrengthMax": 1.0,
       "RatePID": {
@@ -2145,16 +1903,6 @@
         ]
       }
     },
-    "Propulsor": {
-      "Trim": {
-        "Source": "",
-        "PropTorqueAxis": [
-          0.0,
-          0.0,
-          0.0
-        ]
-      }
-    },
     "Throttle": {
       "Limits": [
         0.0,
@@ -2180,6 +1928,7 @@
         50.0,
         -15.0
       ],
+      "UseClimbMinLimByRAltitude": false,
       "ClimbPID": {
         "Kp": 0.0,
         "Ki": 0.0,
@@ -2203,6 +1952,18 @@
         ]
       }
     },
+    "Propulsor": {
+      "Trim": {
+        "Source": "",
+        "PropTorqueAxis": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "CruiseAssist": {}
+    },
+    "Buoyancy": {},
     "Aim": {
       "Horizontal": true,
       "HeadingToRoll": [
@@ -2225,6 +1986,30 @@
       "OverridenRollLim": 30.0,
       "PitchMax": 0.0,
       "PitchLim": 20.0,
+      "RateMaxLoadFactorMax": [
+        -2147440000.0,
+        2147440000.0
+      ],
+      "AoaLimits": [
+        -2147440000.0,
+        2147440000.0
+      ],
+      "AoaLimitsMult": [
+        1.0,
+        1.0
+      ],
+      "AoaLimitsManeuverabilityMult": [
+        1.0,
+        1.0
+      ],
+      "AoaLimitsMargin": 5.0,
+      "AoaLimiterPushBackRateMult": [
+        0.0,
+        0.0
+      ],
+      "AoAAntiHangRateDecline": -10.0,
+      "LoadFactorFilterSmoothCoeff": 0.0,
+      "LoadFactorLimiterStrengthMax": 1.0,
       "YawHeadingToYawRateMultByIas": [
         0.0,
         0.0,
@@ -2315,6 +2100,305 @@
           2147440000.0
         ]
       }
+    }
+  },
+  "Passport": {
+    "unitSystem": "Imperial-USA",
+    "mass": 16760.5,
+    "maxSpeedSpeedType": "TAS",
+    "climbSpeedNum": 4,
+    "alt0": 0.0,
+    "speedType0": "IAS",
+    "speedMax0": 160.0,
+    "speedWEP0": 160.0,
+    "alt1": 6560.0,
+    "speedType1": "IAS",
+    "speedMax1": 161.561,
+    "speedWEP1": 164.668,
+    "alt2": 9840.0,
+    "speedType2": "IAS",
+    "speedMax2": 158.454,
+    "speedWEP2": 161.561,
+    "alt3": 13120.0,
+    "speedType3": "IAS",
+    "speedMax3": 155.347,
+    "speedWEP3": 158.454,
+    "turnTimeFlaps": 0,
+    "Alt": {
+      "stallSpeed": [
+        3280.0,
+        118.727
+      ],
+      "stallSpeedLanding": [
+        3280.0,
+        105.023
+      ],
+      "maxSpeedNom": [
+        [
+          0.0,
+          325.464
+        ],
+        [
+          2000.0,
+          331.435
+        ],
+        [
+          4000.0,
+          338.303
+        ],
+        [
+          6000.0,
+          345.983
+        ],
+        [
+          8000.0,
+          355.832
+        ],
+        [
+          10000.0,
+          362.501
+        ],
+        [
+          12000.0,
+          369.574
+        ],
+        [
+          14000.0,
+          376.59
+        ],
+        [
+          16000.0,
+          383.55
+        ],
+        [
+          18000.0,
+          386.749
+        ],
+        [
+          20000.0,
+          383.787
+        ],
+        [
+          22000.0,
+          404.14
+        ],
+        [
+          24000.0,
+          414.156
+        ],
+        [
+          26000.0,
+          422.209
+        ],
+        [
+          28000.0,
+          429.073
+        ],
+        [
+          30000.0,
+          434.064
+        ],
+        [
+          32000.0,
+          437.765
+        ],
+        [
+          34000.0,
+          438.644
+        ],
+        [
+          36000.0,
+          437.916
+        ],
+        [
+          38000.0,
+          433.856
+        ],
+        [
+          40000.0,
+          414.086
+        ]
+      ],
+      "maxSpeedWep": [
+        [
+          0.0,
+          361.428
+        ],
+        [
+          2000.0,
+          368.798
+        ],
+        [
+          4000.0,
+          377.78
+        ],
+        [
+          6000.0,
+          385.348
+        ],
+        [
+          8000.0,
+          392.601
+        ],
+        [
+          10000.0,
+          399.997
+        ],
+        [
+          12000.0,
+          406.306
+        ],
+        [
+          14000.0,
+          403.264
+        ],
+        [
+          16000.0,
+          421.409
+        ],
+        [
+          18000.0,
+          431.952
+        ],
+        [
+          20000.0,
+          440.024
+        ],
+        [
+          22000.0,
+          446.944
+        ],
+        [
+          24000.0,
+          452.914
+        ],
+        [
+          26000.0,
+          457.895
+        ],
+        [
+          28000.0,
+          461.408
+        ],
+        [
+          30000.0,
+          463.704
+        ],
+        [
+          32000.0,
+          465.81
+        ],
+        [
+          34000.0,
+          452.159
+        ],
+        [
+          36000.0,
+          435.756
+        ],
+        [
+          38000.0,
+          415.203
+        ]
+      ],
+      "minClimbTimeNom": [
+        [
+          0.0,
+          0.020833
+        ],
+        [
+          5000.0,
+          155.25
+        ],
+        [
+          10000.0,
+          309.916
+        ],
+        [
+          15000.0,
+          462.312
+        ],
+        [
+          20000.0,
+          622.935
+        ]
+      ],
+      "minClimbTimeWep": [
+        [
+          0.0,
+          0.020833
+        ],
+        [
+          5000.0,
+          106.358
+        ],
+        [
+          10000.0,
+          211.611
+        ],
+        [
+          15000.0,
+          317.115
+        ],
+        [
+          20000.0,
+          427.223
+        ]
+      ],
+      "minTurnTimeNom": [
+        3280.0,
+        29.2286
+      ],
+      "minTurnTimeWep": [
+        3280.0,
+        25.3956
+      ]
+    },
+    "IAS": {
+      "maxRollRateLeft": [
+        [
+          62.1389,
+          28.421
+        ],
+        [
+          124.278,
+          39.8157
+        ],
+        [
+          186.417,
+          55.3847
+        ],
+        [
+          248.556,
+          72.605
+        ],
+        [
+          310.694,
+          63.0658
+        ]
+      ],
+      "maxRollRateRight": [
+        [
+          62.1389,
+          29.6907
+        ],
+        [
+          124.278,
+          41.9418
+        ],
+        [
+          186.417,
+          58.3784
+        ],
+        [
+          248.556,
+          75.7895
+        ],
+        [
+          310.694,
+          67.5
+        ]
+      ]
     }
   }
 }

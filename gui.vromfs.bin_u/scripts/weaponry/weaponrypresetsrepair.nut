@@ -28,14 +28,14 @@ function getInvalidWeapon(curPreset, availableWeapons) {
       let wBlk = findAvailableWeapon(availableWeapons, presetId, tierId)
       if (wBlk == null)
         return { curPreset, tierId, presetId = "" }
-      foreach (slot in (wBlk % "dependentWeaponPreset")) {
+      foreach (slot in wBlk.getAllByName("dependentWeaponPreset")) {
         let dependWBlk = availableWeapons.findvalue(
           @(w) w.presetId == slot.preset && w.slot == slot.slot)
         if (dependWBlk != null
           && presetsByTiers[dependWBlk.tier]?.weaponry.presetId != dependWBlk.presetId)
             return { curPreset, tierId, presetId }
       }
-      foreach (slot in (wBlk % "bannedWeaponPreset")) {
+      foreach (slot in wBlk.getAllByName("bannedWeaponPreset")) {
         let bannedWBlk = availableWeapons.findvalue(
           @(w) w.presetId == slot.preset && w.slot == slot.slot)
         if (bannedWBlk != null

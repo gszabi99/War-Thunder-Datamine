@@ -4,15 +4,18 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, 
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/daguiUtil.nut" import select_editbox
+from "gameplayBinding" import isInFlight
 from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/options/optionsExtNames.nut" import USEROPT_COMPLAINT_CATEGORY, USEROPT_BAN_PENALTY, USEROPT_BAN_TIME
 from "%scripts/user/remapNick.nut" import getPlayerName
+from "%scripts/dargScreenBridge.nut" import locText, mkComboItems
 from "%scripts/user/complaints.nut" import cacheComplaintOnUser
 from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do
 from "%scripts/contacts/contactsInfo.nut" import getPlayerFullName
 from "%scripts/chat/chatLatestThreads.nut" import getChatThreadsList
 from "%scripts/chat/chatUtils.nut" import getPlayerTag
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
+from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
 from "string" import format
 from "%sqStdLibs/helpers/daguiString.nut" import clearBorderSymbolsMultiline
 from "guiOptions" import get_gui_option
@@ -24,20 +27,15 @@ from "%scripts/dagui_library.nut" import *
 from "%scripts/utils_sa.nut" import save_to_json
 from "%scripts/options/optionsCtors.nut" import create_option_list
 from "types" import Table
+from "%scripts/penitentiary/tribunal.nut" import getCategoryLnk, getComplaintWndCategories, getReportCategory
+from "%scripts/tasker.nut" import addTask
+from "eventbus" import eventbus_send, eventbus_subscribe
+from "%scripts/baseGuiHandlerManagerWT.nut" import canOpenBattleDargModal
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { tribunal } = require("%scripts/penitentiary/tribunal.nut")
 
-function gui_modal_ban(playerInfo, cLog = null) {
-  handlersManager.loadHandler(get_gui_handler("BanHandler"), { player = playerInfo, chatLog = cLog })
-}
-
-function gui_modal_complain(playerInfo, cLog = null) {
-  if (!tribunal.canComplaint())
-    return
-
-  handlersManager.loadHandler(get_gui_handler("ComplainHandler"), { pInfo = playerInfo, chatLog = cLog })
-}
+const MIN_COMMENT_LEN = 10
 
 let chatLogToString = function(chatLog) {
   if (!u.isTable(chatLog)) {
@@ -57,6 +55,276 @@ let chatLogToString = function(chatLog) {
   return res
 }
 
+function getComplaintChatText(pInfo, chatLog) {
+  if (chatLog?.chatLog == null)
+    return ""
+  let uid = pInfo.userId.tointeger()
+  let messages = chatLog.chatLog.map(function(l) {
+    if (to_integer_safe(l.fromUid, 0, false) != uid)
+      return null
+    let fullName = getPlayerFullName(getPlayerName(l.from), getPlayerTag(l.from))
+    let messageTime = l?.time ?? 0
+    return "\n".join(l.msgs.map(@(msg) $"{messageTime > 0 ? time.secondsToString(messageTime, false) : ""} {fullName}: {msg}"))
+  })
+  return "\n".join(messages, true)
+}
+
+
+function mkComplaintData(pInfo, chatLog, reportContext) {
+  let reportedContentTexts = { chat = "", clanName = "", clanDesc = "" }
+  let gameMode = "".concat("GameMode = ", loc(format("multiplayer/%sMode", get_game_mode_name(get_game_mode()))))
+  local location = gameMode
+  if (chatLog != null) {
+    if ("roomId" in pInfo && "roomName" in pInfo && pInfo.roomName != "")
+      location = "".concat("Main Chat, Channel = ", pInfo.roomName, " (", pInfo.roomId, ")")
+    else
+      location = $"In-game Chat; {gameMode}"
+  }
+
+  let pName = getPlayerName(pInfo?.playerName ?? pInfo.name)
+  local clanTag
+  local clanInfo = ""
+  if ("clanData" in pInfo) {
+    let clanData = pInfo.clanData
+    clanTag = ("tag" in clanData) ? clanData.tag : null
+
+    clanInfo = "".concat(("id" in clanData ? $"clan id = {clanData.id}\n" : ""),
+              ("tag" in clanData ? $"clan tag = {clanData.tag}\n" : ""),
+              ("name" in clanData ? $"clan name = {clanData.name}\n" : ""),
+              ("slogan" in clanData ? $"clan slogan = {clanData.slogan}\n" : ""),
+              ("desc" in clanData ? $"clan description = {clanData.desc}" : ""))
+    reportedContentTexts.clanName = " ".join([clanData?.tag, clanData?.name], true)
+    reportedContentTexts.clanDesc = "\n".join([clanData?.slogan, clanData?.desc], true)
+  }
+  clanTag = clanTag || (("clanTag" in pInfo && pInfo.clanTag != "") ? pInfo.clanTag : null)
+  let res = { pInfo, chatLog = chatLog ?? {}, location, clanInfo, reportedContentTexts,
+    targetName = clanTag ? ($"{clanTag} {pName}") : pName }.__update(getComplaintWndCategories(reportContext))
+  reportedContentTexts.chat = getComplaintChatText(pInfo, res.chatLog)
+  return res
+}
+
+let getReportedContentText = @(data, categoryId)
+  data.reportedContentTexts?[getReportCategory(categoryId).reportedContent] ?? ""
+
+function isComplaintCommentRequired(data, categoryId) {
+  let { reportedContent, isCommentRequired } = getReportCategory(categoryId)
+  return isCommentRequired || (reportedContent != "" && (data.reportedContentTexts?[reportedContent] ?? "") == "")
+}
+
+function collectThreadListForTribunal() {
+  let threads = []
+  foreach (t in getChatThreadsList()) {
+    threads.append({  tags      = t.getFullTagsString(),
+                      title     = t.title,
+                      numPosts  = t.numPosts,
+                      owner     = t.getOwnerText()       })
+  }
+  return threads
+}
+
+function collectUserDetailsForTribunal(src) {
+  let res = {};
+
+  if (src != null) {
+    foreach (key in ["kills", "teamKills", "name", "clanTag", "groundKills", "awardDamage", "navalKills", "exp", "deaths"]) {
+      res[key] <- ((key in src) && (src[key] != null)) ? src[key] : "<N/A>";
+    }
+    res["uid"] <- src?.userId ?? "<N/A>" 
+  }
+
+  return res;
+}
+
+
+function sendComplaintRequest(data, categoryId, user_comment) {
+  if (user_comment.len() < MIN_COMMENT_LEN && isComplaintCommentRequired(data, categoryId)) {
+    showInfoMsgBox(loc("msg/complain/needDetailedComment"), "need_text")
+    return -1
+  }
+
+  let { pInfo, chatLog } = data
+  let category = getCategoryLnk(categoryId)
+  let details = save_to_json({
+    own      = collectUserDetailsForTribunal(get_local_mplayer()),
+    offender = collectUserDetailsForTribunal(pInfo),
+    chats    = collectThreadListForTribunal()
+  });
+
+  chatLog.location <- data.location
+  chatLog.clanInfo <- data.clanInfo
+  let strChatLog = chatLogToString(chatLog)
+
+  log($"Send complaint {category} ({categoryId}): \ncomment = {user_comment}, \nchatLog = {strChatLog}, \ndetails = {details}")
+  log("pInfo:")
+  debugTableData(pInfo)
+
+  local taskId = -1
+  if (("userId" in pInfo) && pInfo.userId)
+    taskId = send_complaint_by_uid(pInfo.userId, category, user_comment, strChatLog, details)
+  else if ("name" in pInfo)
+    taskId = send_complaint_by_nick(pInfo.name, category, user_comment, strChatLog, details)
+  else
+    taskId = send_complaint(pInfo.id, category, user_comment, strChatLog, details)
+  if (taskId >= 0) {
+    let sesId = get_mp_session_id_str()
+    let sessionId = sesId != "" ? sesId  : null
+    let uid = pInfo?.uid ?? pInfo?.userId ?? pInfo.playerName
+    cacheComplaintOnUser(uid, sessionId)
+  }
+  return taskId
+}
+
+let canBan = @() myself_can_devoice() || myself_can_ban()
+
+
+function sendBanRequest(uid, playerName, comment, chatLog, optionsList, values) {
+  foreach (idx, opt in optionsList)
+    set_option(opt.type, values[idx], opt)
+  let duration = get_gui_option(USEROPT_BAN_TIME)
+  let category = getCategoryLnk(get_gui_option(USEROPT_COMPLAINT_CATEGORY))
+  let penalty =  get_gui_option(USEROPT_BAN_PENALTY)
+
+  log(format("%s user: %s, for %s, for %d sec.\n comment: %s",
+                     penalty, playerName, category, duration, comment))
+  return char_ban_user(uid, duration, "", category, penalty,
+                       comment, ""  , chatLogToString(chatLog ?? {}))
+}
+
+function reauthBannedPlayer(playerName) {
+  log($"[IRC] sending /reauth {playerName}")
+  gchat_raw_command($"reauth {gchat_escape_target(playerName)}")
+}
+
+
+local battleReportSend = null
+
+local battleOpenCount = 0
+
+
+local battleTaskOpenId = null
+
+function onBattleReportSent(openId) {
+  if (openId != battleOpenCount)
+    return
+  battleReportSend = null
+  eventbus_send("complainWnd.sent", {})
+}
+
+
+add_event_listener("CloseBattleDargModals", function(_) {
+  battleOpenCount++
+  onBattleReportSent(battleOpenCount)
+})
+
+function addBattleTask(openId, taskId, onSuccess) {
+  function onDone() {
+    if (battleTaskOpenId == openId)
+      battleTaskOpenId = null
+  }
+  let options = { showProgressBox = true, progressBoxText = loc("charServer/send") }
+  if (addTask(taskId, options, function() { onDone(); onSuccess() }, @(_) onDone()))
+    battleTaskOpenId = openId
+}
+
+function openBattleComplaint(pInfo, reportContext, cLog) {
+  battleOpenCount++
+  let openId = battleOpenCount
+  let data = mkComplaintData(pInfo, cLog, reportContext)
+  battleReportSend = function(values, comment) {
+    let categoryId = data.values[values[0]]
+    addBattleTask(openId, sendComplaintRequest(data, categoryId, comment), @() onBattleReportSent(openId))
+  }
+  eventbus_send("complainWnd.open", {
+    openId
+    title = loc("mainmenu/btnComplain")
+    targetName = data.targetName
+    options = [{ id = "complaint_category", name = loc("options/complaint_category"), value = 0,
+      items = data.items.map(@(item, idx) {
+        text = locText(item)
+        reportedText = getReportedContentText(data, data.values[idx])
+      }) }]
+  })
+}
+
+function openBattleBan(player, cLog) {
+  battleOpenCount++
+  let openId = battleOpenCount
+  let playerName = player?.name ?? ""
+  let optionsList = [USEROPT_COMPLAINT_CATEGORY, USEROPT_BAN_PENALTY, USEROPT_BAN_TIME].map(@(o) get_option(o))
+  battleReportSend = function(values, comment) {
+    if (!canBan())
+      return
+    if (comment.len() < MIN_COMMENT_LEN) {
+      showInfoMsgBox(loc("msg/complain/needDetailedComment"), "need_text")
+      return
+    }
+    addBattleTask(openId, sendBanRequest(player.uid, playerName, comment, cLog, optionsList, values), function() {
+      reauthBannedPlayer(playerName)
+      onBattleReportSent(openId)
+    })
+  }
+  let clanTag = player?.clanTag ?? ""
+  eventbus_send("complainWnd.open", {
+    openId
+    title = loc("contacts/moderator_ban/title")
+    targetName = "".concat(clanTag.len() > 0 ? $"{clanTag} " : "", getPlayerName(playerName))
+    options = optionsList.map(@(o) { id = o.id, name = loc($"options/{o.id}"), value = o.value,
+      items = mkComboItems(o.items) })
+  })
+}
+
+
+eventbus_subscribe("complainWnd.send", function(p) {
+  if (p?.openId == battleOpenCount && p.openId != battleTaskOpenId)
+    battleReportSend?(p.values, clearBorderSymbolsMultiline(p.comment))
+})
+
+eventbus_subscribe("complainWnd.close", function(p) {
+  if (p?.openId == battleOpenCount)
+    battleReportSend = null
+})
+
+local banLookupCount = 0
+
+let openDaguiBan = @(player, cLog) handlersManager.loadHandler(get_gui_handler("BanHandler"), { player, chatLog = cLog })
+
+function gui_modal_ban(playerInfo, cLog = null) {
+  
+  if (isInFlight()) {
+    if (playerInfo == null || !canBan() || !canOpenBattleDargModal())
+      return
+    if ((playerInfo?.uid ?? "") != "") {
+      openBattleBan(playerInfo, cLog)
+      return
+    }
+    let name = playerInfo?.name ?? ""
+    banLookupCount++
+    let lookup = banLookupCount
+    let openCount = battleOpenCount
+    
+    let isCurrent = @() lookup == banLookupCount && openCount == battleOpenCount && isInFlight()
+    let taskId = find_contact_by_name_and_do(name, @(contact) contact == null || !isCurrent() || !canOpenBattleDargModal()
+      ? null : openBattleBan(contact, cLog))
+    if (taskId != null && taskId < 0)
+      showInfoMsgBox(loc("chat/error/item-not-found", { nick = getPlayerName(name) }), "incorrect_user")
+    return
+  }
+  openDaguiBan(playerInfo, cLog)
+}
+
+function gui_modal_complain(playerInfo, reportContext, cLog = null) {
+  if (!tribunal.canComplaint())
+    return
+
+  if (isInFlight()) {
+    if (canOpenBattleDargModal() && playerInfo instanceof Table)
+      openBattleComplaint(playerInfo, reportContext, cLog)
+    return
+  }
+  handlersManager.loadHandler(get_gui_handler("ComplainHandler"),
+    { pInfo = playerInfo, chatLog = cLog, reportContext })
+}
+
 let BanHandler = class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/complain.blk"
   wndType = handlerType.MODAL
@@ -67,7 +335,7 @@ let BanHandler = class (BaseGuiHandlerWT) {
   chatLog = null
 
   function initScreen() {
-    if (!this.scene || !this.player || !this.canBan())
+    if (!this.scene || !this.player || !canBan())
       return this.goBack()
 
     this.playerName = (this.player?.name ?? "")
@@ -123,10 +391,6 @@ let BanHandler = class (BaseGuiHandlerWT) {
     this.updateButtons()
   }
 
-  function canBan() {
-    return myself_can_devoice() || myself_can_ban()
-  }
-
   function notFoundPlayerMsg() {
     this.msgBox("incorrect_user", loc("chat/error/item-not-found", { nick = getPlayerName(this.playerName) }),
         [
@@ -152,11 +416,11 @@ let BanHandler = class (BaseGuiHandlerWT) {
   onTypeChange = @() select_editbox(this.scene.findObject("complaint_text"))
 
   function onApply() {
-    if (!this.canBan())
+    if (!canBan())
       return this.goBack()
 
     let comment = clearBorderSymbolsMultiline(this.scene.findObject("complaint_text").getValue())
-    if (comment.len() < 10) {
+    if (comment.len() < MIN_COMMENT_LEN) {
       this.msgBox("need_text", loc("msg/complain/needDetailedComment"),
         [["ok", function() {} ]], "ok")
       return
@@ -166,25 +430,14 @@ let BanHandler = class (BaseGuiHandlerWT) {
     if (!uid)
       return
 
-    foreach (opt in this.optionsList) {
-      let obj = this.scene.findObject(opt.id)
-      set_option(opt.type, obj.getValue(), opt)
-    }
-
-    let duration = get_gui_option(USEROPT_BAN_TIME)
-    let category = get_gui_option(USEROPT_COMPLAINT_CATEGORY)
-    let penalty =  get_gui_option(USEROPT_BAN_PENALTY)
-
-    log(format("%s user: %s, for %s, for %d sec.\n comment: %s",
-                       penalty, this.playerName, category, duration, comment))
-    this.taskId = char_ban_user(uid, duration, "", category, penalty,
-                           comment, ""  , chatLogToString(this.chatLog ?? {}))
+    let scene = this.scene
+    let values = this.optionsList.map(@(opt) scene.findObject(opt.id).getValue())
+    this.taskId = sendBanRequest(uid, this.playerName, comment, this.chatLog, this.optionsList, values)
     if (this.taskId >= 0) {
       set_char_cb(this, this.slotOpCb)
       this.showTaskProgressBox(loc("charServer/send"))
       this.afterSlotOp = function() {
-          log($"[IRC] sending /reauth {this.playerName}")
-          gchat_raw_command($"reauth {gchat_escape_target(this.playerName)}")
+          reauthBannedPlayer(this.playerName)
           this.goBack()
         }
     }
@@ -194,10 +447,10 @@ register_gui_handler("BanHandler", BanHandler)
 
 let ComplainHandler = class (BaseGuiHandlerWT) {
   optionsList = null
-  location = ""
-  clanInfo = ""
+  data = null
   pInfo = null
   chatLog = null
+  reportContext = ""
   scene = null
   task = ""
   wndType = handlerType.MODAL
@@ -208,31 +461,7 @@ let ComplainHandler = class (BaseGuiHandlerWT) {
     if (!this.scene || !this.pInfo || !(this.pInfo instanceof Table))
       return this.goBack()
 
-    let gameMode = "".concat("GameMode = ", loc(format("multiplayer/%sMode", get_game_mode_name(get_game_mode()))))
-    this.location = gameMode
-    if (this.chatLog != null) {
-      if ("roomId" in this.pInfo && "roomName" in this.pInfo && this.pInfo.roomName != "")
-        this.location = "".concat("Main Chat, Channel = ", this.pInfo.roomName, " (", this.pInfo.roomId, ")")
-      else
-        this.location =$"In-game Chat; {gameMode}"
-    }
-    else
-      this.chatLog = {}
-
-    local pName = getPlayerName(this.pInfo?.playerName ?? this.pInfo.name)
-    local clanTag
-    if ("clanData" in this.pInfo) {
-      let clanData = this.pInfo.clanData
-      clanTag = ("tag" in clanData) ? clanData.tag : null
-
-      this.clanInfo = "".concat(("id" in clanData ? $"clan id = {clanData.id}\n" : ""),
-                ("tag" in clanData ? $"clan tag = {clanData.tag}\n" : ""),
-                ("name" in clanData ? $"clan name = {clanData.name}\n" : ""),
-                ("slogan" in clanData ? $"clan slogan = {clanData.slogan}\n" : ""),
-                ("desc" in clanData ? $"clan description = {clanData.desc}" : ""))
-    }
-    clanTag = clanTag || (("clanTag" in this.pInfo && this.pInfo.clanTag != "") ? this.pInfo.clanTag : null)
-    pName = clanTag ? ($"{clanTag} {pName}") : pName
+    this.data = mkComplaintData(this.pInfo, this.chatLog, this.reportContext)
 
     let titleObj = this.scene.findObject("complaint_title")
     if (checkObj(titleObj))
@@ -243,69 +472,29 @@ let ComplainHandler = class (BaseGuiHandlerWT) {
       nameObj.setValue($"{loc("clan/nick")}{loc("ui/colon")}")
     let targetObj = this.scene.findObject("complain_target")
     if (checkObj(targetObj))
-      targetObj.setValue(pName)
+      targetObj.setValue(this.data.targetName)
 
     let typeObj = this.scene.findObject("option_list")
-
-    this.optionsList = []
-    let option = get_option(USEROPT_COMPLAINT_CATEGORY)
-    this.optionsList.append(option)
+    let { items, values } = this.data
+    let option = { id = "complaint_category", items, values, value = 0 }
+    this.optionsList = [option]
     let data = create_option_list(option.id, option.items, option.value, null, false)
     this.guiScene.replaceContentFromText(typeObj, data, data.len(), this)
     typeObj.id = option.id
 
-    this.fillComplaintText()
     this.onTypeChange()
-  }
-
-  function fillComplaintText() {
-    let complaint_messages = this.scene.findObject("complaint_messages")
-    let pi = this.pInfo
-    if(this.chatLog?.chatLog == null)
-      return
-    let messages = this.chatLog.chatLog
-      .filter(@(l) to_integer_safe(l.fromUid, 0, false) == pi.userId.tointeger())
-      .map(function(l) {
-        let fullName = getPlayerFullName(getPlayerName(l.from), getPlayerTag(l.from))
-        let messageTime = l?.time ?? 0
-        return "\n".join(l.msgs.map(@(msg) $"{messageTime > 0 ? time.secondsToString(messageTime, false) : ""} {fullName}: {msg}"))
-      })
-    complaint_messages.setValue("\n".join(messages, true))
   }
 
   function onTypeChange() {
     select_editbox(this.scene.findObject("complaint_text"))
 
-    let option = get_option(USEROPT_COMPLAINT_CATEGORY)
+    let option = this.optionsList[0]
     let cValue = this.scene.findObject(option.id).getValue()
     this.compliantCategory = (cValue in option.values) ? option.values[cValue] : option.values[0]
+    let text = getReportedContentText(this.data, this.compliantCategory)
     let complaint_messages = this.scene.findObject("complaint_messages")
-    let messages = complaint_messages.getValue()
-    complaint_messages.show(messages != "" && ["FOUL", "ABUSE", "HATE", "SPAM"].contains(this.compliantCategory))
-  }
-
-  function collectThreadListForTribunal() {
-    let threads = []
-    foreach (t in getChatThreadsList()) {
-      threads.append({  tags      = t.getFullTagsString(),
-                        title     = t.title,
-                        numPosts  = t.numPosts,
-                        owner     = t.getOwnerText()       })
-    }
-    return threads
-  }
-
-  function collectUserDetailsForTribunal(src) {
-    let res = {};
-
-    if (src != null) {
-      foreach (key in ["kills", "teamKills", "name", "clanTag", "groundKills", "awardDamage", "navalKills", "exp", "deaths"]) {
-        res[key] <- ((key in src) && (src[key] != null)) ? src[key] : "<N/A>";
-      }
-      res["uid"] <- src?.userId ?? "<N/A>" 
-    }
-
-    return res;
+    complaint_messages.setValue(text)
+    complaint_messages.show(text != "")
   }
 
   function onApply() {
@@ -313,41 +502,8 @@ let ComplainHandler = class (BaseGuiHandlerWT) {
       return
 
     let user_comment = clearBorderSymbolsMultiline(this.scene.findObject("complaint_text").getValue())
-    if (user_comment.len() < 10 && !["FOUL", "ABUSE", "HATE", "SPAM", "NICK_HATESPEECH"].contains(this.compliantCategory)) {
-      this.msgBox("need_text", loc("msg/complain/needDetailedComment"),
-        [["ok", function() {} ]], "ok")
-      return
-    }
-
-    if(this.compliantCategory == "BOT2") 
-      this.compliantCategory = "BOT"
-    let details = save_to_json({
-      own      = this.collectUserDetailsForTribunal(get_local_mplayer()),
-      offender = this.collectUserDetailsForTribunal(this.pInfo),
-      chats    = this.collectThreadListForTribunal()
-    });
-
-    this.chatLog.location <- this.location
-    this.chatLog.clanInfo <- this.clanInfo
-    let strChatLog = chatLogToString(this.chatLog)
-
-    log($"Send complaint {this.compliantCategory}: \ncomment = {user_comment}, \nchatLog = {strChatLog}, \ndetails = {details}")
-    log("pInfo:")
-    debugTableData(this.pInfo)
-
-    this.taskId = -1
-    if (("userId" in this.pInfo) && this.pInfo.userId)
-      this.taskId = send_complaint_by_uid(this.pInfo.userId, this.compliantCategory, user_comment, strChatLog, details)
-    else if ("name" in this.pInfo)
-      this.taskId = send_complaint_by_nick(this.pInfo.name, this.compliantCategory, user_comment, strChatLog, details)
-    else
-      this.taskId = send_complaint(this.pInfo.id, this.compliantCategory, user_comment, strChatLog, details)
+    this.taskId = sendComplaintRequest(this.data, this.compliantCategory, user_comment)
     if (this.taskId >= 0) {
-      let sesId = get_mp_session_id_str()
-      let sessionId = sesId != "" ? sesId  : null
-      let uid = this.pInfo?.uid ?? this.pInfo?.userId ?? this.pInfo.playerName
-      cacheComplaintOnUser(uid, sessionId)
-
       set_char_cb(this, this.slotOpCb)
       this.showTaskProgressBox(loc("charServer/send"))
       this.afterSlotOp = this.goBack

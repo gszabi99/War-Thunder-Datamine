@@ -24,24 +24,32 @@ function getCurrentClustersInfo() {
   return { names, hasUnstable }
 }
 
+function getClusterButtonView() {
+  if (!isMultiplayerPrivilegeAvailable.get())
+    return null
+  let { names, hasUnstable } = getCurrentClustersInfo()
+  return {
+    text = "".concat(loc("options/cluster"), loc("ui/colon"), "; ".join(names))
+    hasWarning = hasUnstable
+    tooltip = hasUnstable ? loc("multiplayer/cluster_connection_unstable") : ""
+  }
+}
+
 function updateClusters(btnObj) {
-  local show = isMultiplayerPrivilegeAvailable.get()
-  if (!show_obj(btnObj, show) || !show)
+  let view = getClusterButtonView()
+  if (!show_obj(btnObj, view != null) || view == null)
     return
 
-  let currentClustersInfo = getCurrentClustersInfo()
-  let clusterNamesText = "; ".join(currentClustersInfo.names)
-  let needWarning = currentClustersInfo.hasUnstable
-
-  btnObj.tooltip = needWarning ? loc("multiplayer/cluster_connection_unstable") : ""
+  let { text, hasWarning, tooltip } = view
+  btnObj.tooltip = tooltip
 
   let btnTextObj = btnObj.findObject("cluster_select_button_text")
-  btnTextObj.setValue("".concat(loc("options/cluster"), loc("ui/colon"), clusterNamesText))
-  btnTextObj.leftAligned = needWarning ? "yes" : "no"
+  btnTextObj.setValue(text)
+  btnTextObj.leftAligned = hasWarning ? "yes" : "no"
 
   let btnIconObj = btnObj.findObject("cluster_select_button_icon")
-  btnIconObj.wink = needWarning ? "veryfast" : "no"
-  btnIconObj.show(needWarning)
+  btnIconObj.wink = hasWarning ? "veryfast" : "no"
+  btnIconObj.show(hasWarning)
 }
 
 function getCurrentClusters() {
@@ -61,6 +69,7 @@ function getCurrentClusters() {
 }
 
 return freeze({
+  getClusterButtonView
   updateClusters
   getCurrentClusters
 })

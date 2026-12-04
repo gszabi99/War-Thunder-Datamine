@@ -15,8 +15,25 @@ const eventsFilters = [
   }
 ]
 
-
 let eventsCfg = {
+   ["2026_12_tank/tasks"] = {
+    eventLocId = "unlocks/chapter/2026_12_tank"
+    bgImage = "!https://static-ggc.gaijin.net/event_promo/cn_t_34_85_tpo_50_promo.avif"
+    groups = ["2026_12_tank/coupon_upgrade", "2026_12_tank/tasks"]
+    unitType = ES_UNIT_TYPE_TANK
+  },
+  ["2026_11_ship/tasks"] = {
+    eventLocId = "unlocks/chapter/2026_11_ship"
+    bgImage = "!https://static-ggc.gaijin.net/event_promo/us_pce_842_class_promo.avif"
+    groups = ["2026_11_ship/coupon_upgrade", "2026_11_ship/tasks"]
+    unitType = ES_UNIT_TYPE_SHIP
+  },
+  ["mistel_dream/tasks"] = {
+    eventLocId = "unlocks/chapter/mistel_dream"
+    bgImage = "!https://static-ggc.gaijin.net/event_promo/fw_190a_8_mistel_promo.avif"
+    groups = ["mistel_dream/tasks"]
+    unitType = ES_UNIT_TYPE_AIRCRAFT
+  },
   ["2026_10_tank/tasks"] = {
     eventLocId = "unlocks/chapter/2026_10_tank"
     bgImage = "!https://static-ggc.gaijin.net/event_promo/sw_patria_bmp_3_promo.avif"

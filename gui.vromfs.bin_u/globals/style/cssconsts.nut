@@ -225,17 +225,10 @@ return const {
   hudActionBarItemHeight = "0.1@shHud"
 
   hudInfantryActionBarHeight = "0.08@shHud"
-  hudInfantryActionBarWidth = "0.06@shHud"
   hudInfantryWeaponryMargin = "0.01@shHud"
-  hudInfantryActionBarItemMargin = "0.005@shHud"
-  hudInfantryActionBarItemIconSize = "0.037@shHud"
 
-  hudActionBarItemBigSize = "0.075@shHud"
   hudActionBarItemOffset = "0.005@shHud"
   actionBarBottomPos = "sh - 1@bhHud"
-  hudActionBarTextShHight = "0.022@shHud"
-  hudActionBarExpandBtnHeight = "0.012@shHud"
-  hudActionBarExpandBtnGap = "0.002@shHud"
 
   bulletTooltipPadding = "8@sf/@pf"
   bulletTooltipCardWidth = "1@bulletAnimationWidth + 2@bulletTooltipPadding"
@@ -305,7 +298,6 @@ return const {
   minChat3LinesHeight = "1@minChatHeight + 2@chatLogLineHeight"
   minMisObjHeight = "0.08@scrn_tgt"
   respawnOptListContainerWidth = "(1@slotbarWidthFullExt -8*@sf/@pf_outdated) $max (1@rw * (1-1@isWide))"
-  gameChatWidth = "(0.4 + 0.13@isWide)@rhHud"
 
   topMenuHoverMenuIndent = "0.01@sf"
 
@@ -537,8 +529,6 @@ return const {
   actionItemSidePadding = "8*@sf/@pf"
   menuSeparatorPadding = "15*@sf/@pf"
 
-  wheelmenuBtnHeight = "75(@sf/1080)"
-
   shHud = "sh $min (0.75sw)"
 
   bwHud = "0.5*(sw * (1 - 1@_safearea_hud_w)) $max 1@debugRowHeight"
@@ -558,10 +548,6 @@ return const {
   hitCameraWidth = "0.4*@shHud"
   hitCameraHeight = "@hitCameraWidth / @hitCamRenderAspectRatio"
 
-  artilleryTargetArcSize = "(20/1080@shHud+1)\\2*2"
-  artilleryTargetArcOffset = "(16/1080@shHud+1)\\2*2"
-  artilleryTargetInnerDiameterMin = "(2/1080@shHud+1px)\\2*2 $max 4@dp"
-
   hudMisObjIconsSize = "32@nhsf/@pf"
   hudPadding = "10/720@scrn_tgt"
 
@@ -573,26 +559,12 @@ return const {
   missionProgressHeight = "@hudMisObjIconsSize + 1@blockInterval"
   multiplayerScoreHeightWithOffset = "0.08@scrn_tgt"
 
-  topCenterMessagesTopPos = "0.06@shHud"
-  topCenterMainMessagesMinHeight = "0.15@shHud"
-
-  missionResultNestHeight = "0.0666@sf"
-
   tankGunsAmmoBlockHeight = "0.03@shHud"
   notificationsWithCompassTopOffset = "60@sf/@pf"
 
   hitcamDebuffIconSize = "0.02@shHud \\ 1"
   hitcamDebuffPadding = "0.003@shHud"
   hitcamDebuffPaddingBig = "2@hitcamDebuffPadding"
-
-  killerCardProfileBgScale = "1.05" 
-
-  infantryShortcutImageHeight = "0.025@shHud"
-
-  enemyDmgStatusPanelWidth = "98%@hitCameraWidth"
-  enemyDmgStatusPanelHeight = "12%@hitCameraWidth"
-  enemyDmgStatusPanelMarginBottom = "1%@hitCameraWidth"
-  enemyDmgStatusWidth = "@enemyDmgStatusPanelWidth / 10.5"
 
   spectatorTopOffset = "45@sf/@pf"
   spectatorTableWidth = "1@nameWidth +1.5@tableIcoSize +1@tablePad +2 + 2@scrollBarSize"
@@ -618,8 +590,6 @@ return const {
   awsPadBottom = "(0.022*@shHud)\\1"
   awsPadCounterMeasures = "(0.008*@shHud)\\1"
   awsHeight = "3@awsPadCounterMeasures + 1@awsPadBottom + 1@awsItemHeight + 1@awsCounterMeasureHeight"
-  awsPinnedScale = "0.75"
-  awsPinnedSize = "1@awsPinnedScale * 1@awsItemHeight"
 
   apsItemHeight = "(0.75*0.06*@shHud)\\1"
   apsShiftY = "50@sf/@pf"
@@ -841,7 +811,6 @@ return const {
   favoriteUnitShowcaseHeight = "1@favoriteUnitImageHeight + 2@showcaseLinePadding + 2@showcaseMinStatHeight + 1@showcaseStatNameHeight + 1@showcaseLinePadding"
   collectionMainPrizeWidth = "(pw - 7@collectionItemMargin)/4 + 1@collectionItemMargin"
   frameSeparatorHeight = "1@sf/@pf"
-  profileBgImageAspectRatio = "1920/260 \\1"
 
   mapPreferenceIconSize = "(170*@sf/@pf) \\ 1"
   mapPreferenceIconMargin = "2@blockInterval"

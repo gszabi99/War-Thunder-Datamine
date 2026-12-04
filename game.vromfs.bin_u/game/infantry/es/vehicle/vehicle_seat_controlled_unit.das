@@ -51,7 +51,7 @@ def seat_player_relinquish_vehicle_control_es(evt : Event;
   let playerEid = get_Eid(human_vehicle__occupiedSeatEid, "seat__playerEid") ?? INVALID_ENTITY_ID
   if playerEid == INVALID_ENTITY_ID
     return
-  var player = player_get_by_eid(playerEid)
+  let player = player_get_by_eid(playerEid)
   if player == null
     return
   let controlledUnit = getControlledUnit(*player)
@@ -79,8 +79,9 @@ def driver_seat_owner_track_es(evt : Event;
 [es(tag=server, track=vehicle__controlledByDriver)]
 def vehicle_reset_army_on_driver_left_es(evt : Event;
                                          var unit__ref : UnitRef&;
-                                         vehicle__controlledByDriver : EntityId)
-  if vehicle__controlledByDriver != INVALID_ENTITY_ID
+                                         vehicle__controlledByDriver : EntityId;
+                                         vehicle_seats__autoDetectRestrictToTeam : bool = true)
+  if vehicle__controlledByDriver != INVALID_ENTITY_ID || !vehicle_seats__autoDetectRestrictToTeam
     return
   if unit__ref.unit == null || unit__ref.unit.isDelayed
     return

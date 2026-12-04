@@ -115,7 +115,7 @@ function checkInitList() {
   let locBlk = DataBlock()
   get_localization_blk_copy(locBlk)
   let ttBlk = locBlk?.text_translation ?? DataBlock()
-  let existingLangs = ttBlk % "lang"
+  let existingLangs = ttBlk.getAllByName("lang")
 
   let gameLocalizationBlk = GUI.get()?.game_localization
   let preset = getCurCircuitOverride("gameLocalization", gameLocalizationBlk?["default"] ?? DataBlock())

@@ -1,5 +1,4 @@
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%globalScripts/modeXrayLib.nut" import getInfoBlk
@@ -52,7 +51,7 @@ function findAirEngine(unitName) {
   return unitEngineCache[unitName]
 }
 
-function getUnitEngineMarkup(unitName) {
+function getUnitEngineView(unitName) {
   dmViewer.updateUnitInfo(unitName)
   let engines = findAirEngine(unitName).map(function(data) {
     let { dmPart, count, model } = data
@@ -68,9 +67,9 @@ function getUnitEngineMarkup(unitName) {
       tooltipId = getTooltipType("UNIT_SIMPLE_TOOLTIP").getTooltipId(unitName, { text = "\n".join(info.desc) })
     }
   })
-  return handyman.renderCached("%gui/unitInfo/unitSystems.tpl", { items = engines, isTooltipByHold = showConsoleButtons.get() })
+  return { items = engines, isTooltipByHold = showConsoleButtons.get() }
 }
 
 return freeze({
-  getUnitEngineMarkup
+  getUnitEngineView
 })

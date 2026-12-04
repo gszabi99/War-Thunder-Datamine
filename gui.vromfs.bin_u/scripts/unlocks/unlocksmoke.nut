@@ -41,10 +41,10 @@ function updateAeroSmokeList() {
     return
 
   let locations = ["tail", "leftwing", "rightwing"]
-  let smokeList = (blk % "smoke_fx").map(function(inst) {
+  let smokeList = blk.getAllByName("smoke_fx").map(function(inst) {
     let res = DataBlock()
     res.setFrom(inst)
-    res.locOrd <- -1          
+    res.addParam("locOrd", -1)          
     foreach (idx, p in locations)
       if ((res?[p] ?? "") != "")
         res.locOrd += idx + 1 

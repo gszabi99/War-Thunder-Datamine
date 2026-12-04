@@ -46,12 +46,12 @@ let InternalItem = class (ItemCouponBase) {
   }
 
   getIcon = @(addItemName = true) this.showAsContentItem()
-    ? this.getContentItem()?.getIcon(addItemName) ?? base.getIcon(addItemName)
-    : base.getIcon(addItemName)
+    ? this.getContentItem()?.getIcon(addItemName) ?? ItemCouponBase.getIcon.call(this, addItemName)
+    : ItemCouponBase.getIcon.call(this, addItemName)
   getSmallIconName = @() this.getContentItem()?.getSmallIconName() ?? this.typeIcon
   getBigIcon = @() this.showAsContentItem()
-    ? this.getContentItem()?.getBigIcon() ?? base.getBigIcon()
-    : base.getBigIcon()
+    ? this.getContentItem()?.getBigIcon() ?? ItemCouponBase.getBigIcon.call(this)
+    : ItemCouponBase.getBigIcon.call(this)
 
   needShowRewardWnd = @() !this.metaBlk?.trophy
 
@@ -59,8 +59,8 @@ let InternalItem = class (ItemCouponBase) {
     if (this.showAsContentItem())
       return this.getContentItem()?.getViewData(
           params.__merge({ count = (params?.count ?? 0) * (this.metaBlk?.count ?? 0) }))
-        ?? base.getViewData(params)
-    return base.getViewData(params)
+        ?? ItemCouponBase.getViewData.call(this, params)
+    return ItemCouponBase.getViewData.call(this, params)
   }
 
   showAsContentItem = @() this.itemDef?.tags.showAsContentItem ?? false
@@ -75,14 +75,14 @@ let InternalItem = class (ItemCouponBase) {
   }
 
   getShortDescription = @(colored = true) this.showAsContentItem()
-    ? this.getContentItem()?.getShortDescription(colored) ?? base.getShortDescription(colored)
-    : base.getShortDescription(colored)
+    ? this.getContentItem()?.getShortDescription(colored) ?? ItemCouponBase.getShortDescription.call(this, colored)
+    : ItemCouponBase.getShortDescription.call(this, colored)
 
   function getSubstitutionItem() {
     if (this.showAsContentItem())
       return this.getContentItem()
 
-    return base.getSubstitutionItem()
+    return ItemCouponBase.getSubstitutionItem.call(this)
   }
 }
 

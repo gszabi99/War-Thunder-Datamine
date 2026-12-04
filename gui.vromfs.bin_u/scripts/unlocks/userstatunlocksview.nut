@@ -3,7 +3,7 @@ from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/dagui_library.nut" import *
 
 function getUnlockReward(userstatUnlock) {
-  let rewardMarkUp = { rewardText = "", itemMarkUp = "" }
+  let rewardMarkUp = { rewardText = "", itemMarkUp = "", itemViews = [] }
   let { lastRewardedStage = 0 } = userstatUnlock
   let stage = getStageByIndex(userstatUnlock, lastRewardedStage)
   if (stage == null)
@@ -13,6 +13,7 @@ function getUnlockReward(userstatUnlock) {
   if (itemId != null) {
     let item = findItemById(to_integer_safe(itemId, itemId, false))
     rewardMarkUp.itemMarkUp = item?.getNameMarkup(stage.rewards[itemId]) ?? ""
+    rewardMarkUp.itemViews = item == null ? [] : [item.getNameView(stage.rewards[itemId])]
   }
 
   rewardMarkUp.rewardText = "\n".join((stage?.updStats ?? [])

@@ -15,6 +15,8 @@ from "%scripts/dagui_library.nut" import *
 from "%scripts/dagui_natives.nut" import shop_get_spawn_score
 from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
 
+const ROWS_TO_COLUMNS = 3
+
 local CHOOSE_WEAPON_PARAMS = {
   itemParams = null
   alignObj = null
@@ -22,6 +24,27 @@ local CHOOSE_WEAPON_PARAMS = {
   isForcedAvailable = false
   setLastWeapon = @(unitName, weaponName) setLastWeapon(unitName, weaponName, isUnitRandomUnit(unitName))
   getLastWeapon = @(unitName) getLastWeapon(unitName)
+  openSelect = guiStartWeaponrySelectModal
+  openPresets = guiStartWeaponryPresets
+}
+
+function getWeaponryChoiceGrid(unit, list) {
+  let columns = ceil(sqrt(list.len().tofloat() / ROWS_TO_COLUMNS)).tointeger()
+  let rows = columns ? ceil(list.len().tofloat() / columns).tointeger() : 0
+  let hasWeapon = list.reduce(@(res, el) res || el?.weaponryItem.type == weaponsItem.weapon ? true : false, false)
+  return { columns, rows, sizeMultiplier = unit.isHuman() && hasWeapon ? INF_VIEW_SIZE_MULTIPLIER : 1 }
+}
+
+function hasSameSpawnScore(unit, list) {
+  let uniqueSpawnScores = {}
+  foreach (config in list) {
+    let groupIndex = getBulletGroupIndex(unit.name, config.weaponryItem)
+    let weaponName = getWeaponBlkNameByGroupIdx(unit, groupIndex)
+    let spawnScore = shop_get_spawn_score(unit.name, getLastWeapon(unit.name),
+      [{name = config.weaponryItem.name, weapon = weaponName}])
+    uniqueSpawnScores[spawnScore] <- true
+  }
+  return uniqueSpawnScores.len() == 1
 }
 function guiStartChooseUnitWeapon(unit, cb, params = CHOOSE_WEAPON_PARAMS) {
   params = CHOOSE_WEAPON_PARAMS.__merge(params)
@@ -57,7 +80,7 @@ function guiStartChooseUnitWeapon(unit, cb, params = CHOOSE_WEAPON_PARAMS) {
   itemParams.hideSpawnScoreCost <- isSamePriceForAll
 
   if (needSecondaryWeaponsWnd(unit))
-    guiStartWeaponryPresets({ 
+    params.openPresets({ 
         unit = unit
         chooseMenuList   = list
         initLastWeapon   = curWeaponName
@@ -65,7 +88,7 @@ function guiStartChooseUnitWeapon(unit, cb, params = CHOOSE_WEAPON_PARAMS) {
         onChangeValueCb  = onChangeValueCb
       })
   else
-    guiStartWeaponrySelectModal({
+    params.openSelect({
       unit = unit
       list = list
       weaponItemParams = itemParams
@@ -89,8 +112,6 @@ register_gui_handler("WeaponrySelectModal", class (BaseGuiHandlerWT) {
   align = "bottom"
   alignObj = null
 
-  rowsToClumnsProportion = 3
-
   wasSelIdx = 0
   selIdx = 0
 
@@ -98,14 +119,10 @@ register_gui_handler("WeaponrySelectModal", class (BaseGuiHandlerWT) {
     if (!this.unit || !this.list)
       return null
 
-    let cols = ceil(sqrt(this.list.len().tofloat() / this.rowsToClumnsProportion)).tointeger()
-    let rows = cols ? ceil(this.list.len().tofloat() / cols).tointeger() : 0
-    let hasWeapon = this.list.reduce(@(res, el) res || el?.weaponryItem.type == weaponsItem.weapon ? true : false, false)
-    let sizeMultiplier = this.unit.isHuman() && hasWeapon ? INF_VIEW_SIZE_MULTIPLIER : 1
+    let { columns, rows, sizeMultiplier } = getWeaponryChoiceGrid(this.unit, this.list)
     this.wasSelIdx = -1
-    let params = { posX = 0, posY = 0, canModifyCustomPrests = false, sizeMultiplier }
+    let params = { posX = 0, posY = 0, sizeMultiplier }
     let weaponryListMarkup = []
-    let uniqueSpawnScores = {}
     foreach (idx, config in this.list) {
       let weaponryItem = config?.weaponryItem
       if (!weaponryItem) {
@@ -121,20 +138,13 @@ register_gui_handler("WeaponrySelectModal", class (BaseGuiHandlerWT) {
       params.posX = rows ? (idx / rows) : 0
       params.posY = rows ? (idx % rows) : 0
       weaponryListMarkup.append(createModItemLayout(idx, this.unit, weaponryItem, weaponryItem.type, params))
-
-      let groupIndex = getBulletGroupIndex(this.unit.name, config.weaponryItem)
-      let weaponName = getWeaponBlkNameByGroupIdx(this.unit, groupIndex)
-      let spawnScore = shop_get_spawn_score(this.unit.name, getLastWeapon(this.unit.name),
-        [{name = config.weaponryItem.name, weapon = weaponName}])
-      uniqueSpawnScores[spawnScore] <- true
     }
-    let isSamePriceForAll = uniqueSpawnScores.len() == 1
-    this.weaponItemParams.hideSpawnScoreCost <- isSamePriceForAll
+    this.weaponItemParams.hideSpawnScoreCost <- hasSameSpawnScore(this.unit, this.list)
 
     this.selIdx = max(this.wasSelIdx, 0)
     let res = {
       weaponryList = "".join(weaponryListMarkup)
-      columns = cols
+      columns
       rows = rows
       value = this.selIdx
       sizeMultiplier
@@ -214,4 +224,6 @@ register_gui_handler("WeaponrySelectModal", class (BaseGuiHandlerWT) {
 
 return freeze({
   guiStartChooseUnitWeapon
+  getWeaponryChoiceGrid
+  hasSameSpawnScore
 })

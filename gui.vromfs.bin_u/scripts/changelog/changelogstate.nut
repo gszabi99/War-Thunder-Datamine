@@ -1,4 +1,5 @@
 import "%scripts/wndLib/emptySceneWithDarg.nut" as emptySceneWithDarg
+from "%scripts/mainmenu/guiStartMainmenu.nut" import hasDeferredMainMenuScreen
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/crossModuleEvents.nut" import GAME_LOCALIZATION_CHANGED
 from "%sqstd/platform.nut" import platformId
@@ -284,6 +285,7 @@ function openChangelog() {
     lastLoadedVersionInfoNum.set(curr.iVersion)
   }
   choosePatchnote(curr)
+  handlersManager.releaseMainMenuUnlessResearchOpen()
   emptySceneWithDarg({ widgetId = DargWidgets.CHANGE_LOG })
 }
 
@@ -299,21 +301,22 @@ function openUnitEventNews(value) {
   emptySceneWithDarg({ widgetId = DargWidgets.CHANGE_LOG })
 }
 
-let canShowChangelog = @() handlersManager.findHandlerClassInScene(
-  get_gui_handler("MainMenu"))?.isSceneActiveNoModals() ?? false
+let canAutoOpenChangelog = @() !hasDeferredMainMenuScreen() && needShowChangelog()
+  && (handlersManager.findHandlerClassInScene(get_gui_handler("MainMenu"))?.isSceneActiveNoModals() ?? false)
 
-function openChangelogInActiveMainMenuImpl() {
-  if (!canShowChangelog())
-    return
-
-  openChangelog()
+function openChangelogInActiveMainMenu() {
+  if (canAutoOpenChangelog())
+    openChangelog()
 }
 
-function openChangelogInActiveMainMenuIfNeed() {
-  if (!needShowChangelog() || !canShowChangelog())
-    return
+function openAnimatedChangelog() {
+  if (canAutoOpenChangelog())
+    handlersManager.animatedSwitchScene(openChangelogInActiveMainMenu)
+}
 
-  deferOnce(openChangelogInActiveMainMenuImpl)
+function openChangelogInActiveMainMenuIfNeed(animated = false) {
+  if (canAutoOpenChangelog())
+    deferOnce(animated ? openAnimatedChangelog : openChangelogInActiveMainMenu)
 }
 
 chosenPatchnoteContent.subscribe(function(value) {
@@ -364,7 +367,7 @@ eventbus_subscribe("closePatchnote", @(_) [isEvent, isNews].each(@(w)w.set(false
 
 return freeze({
   openChangelog
-  needShowChangelog
+  openChangelogInActiveMainMenuIfNeed
   requestAllPatchnotes
   unitNews
   openUnitNews

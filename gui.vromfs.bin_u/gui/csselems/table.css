@@ -90,42 +90,6 @@ td {
   padding:@tablePad,0;
 }
 
-tdIcon34x30, tdIcon36x36, tdIcon45x25, tdIcon50x36, sideLogIcon {
-  position:relative;
-  pos:50%pw-50%w,50%ph-50%h;
-  max-height:ph;
-  background-color:@controlColor;
-  background-repeat:aspect-ratio;
-}
-
-tdIcon36x36 {
-  background-svg-size:36*@sf/@pf, 36*@sf/@pf;
-  size:36*@sf/@pf, 36*@sf/@pf;
-}
-
-tdIcon45x25 {
-  background-svg-size:45*@sf/@pf, 25*@sf/@pf;
-  size:45*@sf/@pf, 25*@sf/@pf;
-}
-
-tdIcon50x36 {
-  background-svg-size:50*@sf/@pf, 36*@sf/@pf;
-  size:50*@sf/@pf, 36*@sf/@pf;
-}
-
-tdIcon34x30, sideLogIcon {
-  background-svg-size:34*@sf/@pf, 30*@sf/@pf;
-  size:34*@sf/@pf, 30*@sf/@pf;
-}
-
-tdIcon34x30[align=left] {
-  pos:0, 50%ph-50%h;
-}
-
-tdIcon34x30[tdalign=right] {
-  pos:pw-w,50%ph-50%h;
-}
-
 fontIcon20, fontIcon32 {
   pos:pw/2-w/2, ph/2-h/2;
   position:relative;
@@ -165,18 +129,6 @@ fontIcon32 > fonticon {
   font:@fontNormal;
 }
 
-sideLogIcon {
-  pos:-w,2.5*@scrn_tgt/100.0-50%h;
-}
-
-logIcon {
-  background-color:@controlColor;
-  height:3.0*@scrn_tgt/100.0;
-  width:1.8h;
-  pos:0, 50%ph-50%h;
-  position:relative;
-}
-
 playerStateIcon {
   re-type:9rect;
   background-repeat:aspect-ratio;
@@ -195,15 +147,6 @@ playerStateIcon[background-image=""] {
 
 optionsList[baseRow=yes] > tr > td {
   height:@baseTrHeight;
-}
-
-.fastshortcut > tr {
-  re-type:9rect;
-  background-image:#ui/gameuiskin#horizontal_fade;
-  background-repeat:expand;
-  background-position:1,0,0,0;
-  background-color:@black;
-  text-valign:center;
 }
 
 [baseRow=yes] > tr[headerRow=yes] {
@@ -291,12 +234,6 @@ table.lbTable[useNavigatorOrInteractiveCells=yes] > tr > td {
   mouse-pointer-centering:50, 90;
   interactive:yes;
 }
-table.mpTable[mousePointerCenterPosition=left] > tr {
-  mouse-pointer-centering:40, 50;
-}
-table.mpTable[mousePointerCenterPosition=right] > tr {
-  mouse-pointer-centering:60, 50;
-}
 table.lbTable[useNavigatorOrInteractiveCells=yes] > tr[inactive=yes] > td {
   interactive:no;
 }
@@ -304,24 +241,6 @@ table.lbTable[useNavigatorOrInteractiveCells=yes] > tr[id=row_header] > td {
   interactive:yes;
 }
 
-tr[totalRowStyle], tr[totalRowStyle] > td {
-  css-hier-invalidate:yes;
-}
-[baseRow=rows16] > tr[totalRowStyle=yes] {
-  size:pw, @rows16height + 0.03@sf;
-}
-[baseRow=rows16] > tr[totalRowStyle=first] {
-  size:pw, @rows16height + 0.01@sf;
-}
-[baseRow=rows16] > tr[totalRowStyle=last] {
-  size:pw, @rows16height + 0.02@sf;
-}
-tr[totalRowStyle=yes] > td, tr[totalRowStyle=first] > td {
-  padding-top:0.01@sf;
-}
-tr[totalRowStyle=yes] > td, tr[totalRowStyle=last] > td {
-  padding-bottom:0.02@sf;
-}
 [baseRow=rows16] > tr[buttonRow=yes] {
   size:pw, @rows16height + 1@buttonHeight + 2*@sf/@pf_outdated;
 }
@@ -428,7 +347,6 @@ tr[even=yes][queueTableRow=yes] {
 
 tr[selected=yes],
 .crewTable > tr:hover,
-.mpTable > tr:hover,
 .optionsTable > tr:hover,
 .lbTable > tr:hover {
   re-type:9rect;
@@ -538,20 +456,14 @@ tr[hiddenTr=yes] {
 .optionsTable > tr, .optionsTable > tr > td,
 .crewTable > tr, .crewTable > tr > td,
 .lbTable > tr, .lbTable > tr > td,
-.mpTable > tr, .mpTable > tr > td,
 .optionsMultiColumn > tr, .optionsMultiColumn > tr > td
 {
   css-hier-invalidate:yes;
 }
-.optionsTable > tr, .mpTable > tr, .crewTable > tr, .lbTable > tr,
+.optionsTable > tr, .crewTable > tr, .lbTable > tr,
 .optionsMultiColumn > tr {
   total-input-transparent:yes;
   input-transparent:yes;
-}
-
-.mpTable > tr activeText,
-.mpTable > tr textareaNoTab {
-  color:@commonTextColor;
 }
 
 .lbTable > tr textareaNoTab {
@@ -647,14 +559,6 @@ text[mainPlayer=yes], tr[mainPlayer=yes] > td > textareaNoTab {
   color:@mainPlayerColor;
 }
 
-tr[totalColor=yes] > td > activeText,
-tr[totalColor=yes] > td > textareaNoTab {
-  color:@totalTextColor;
-}
-
-tr[winAwardColor=yes] > td > activeText, tr[winAwardColor=yes] > td > textareaNoTab {
-  color:@userlogColoredText;
-}
 .lbTable td[active=yes] textareaNoTab,
 .lbTable td[active=yes] activeText {
   color:@lbActiveColumnColor;

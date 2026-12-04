@@ -10,7 +10,16 @@ from "%rGui/utils/builders.nut" import createScriptComponent
 from "%rGui/planeCockpit/targetingPage/mfdLitening2.nut" import litening2, mfdCamLitening2SettingsUpd
 from "%rGui/globals/ui_library.nut" import *
 
+let { interop } = require("%rGui/globals/interop.nut")
 let shkvalKa52 = require("%rGui/planeCockpit/targetingPage/mfdShkvalKa52.nut")
+let cameraGuiCopies = Watched([])
+interop.updateMfdCameraGuiCopies <- cameraGuiCopies
+
+let f35Targeting = createScriptComponent("%rGui/planeCockpit/targetingPage/mfdF35Targeting.das", {
+  font = Fonts.hud
+  fontSize = 20
+  lineWidth = 1.5
+})
 
 let eurocopter = createScriptComponent("%rGui/planeCockpit/targetingPage/mfdCamEurocopter.das", {
   fontId = Fonts.hud
@@ -45,7 +54,7 @@ let lantirn = createScriptComponent("%rGui/planeCockpit/targetingPage/mfdCamLant
   fontId = Fonts.hud
 })
 
-let f4Agm65 = createScriptComponent("%rGui/planeCockpit/targetingPage/mfdF4Agm65Cam.das", {
+let f4Agm65 = createScriptComponent("%rGui/planeCockpit/targetingPage/mfdF4Agm65Cam.das", @() {
   fontId = Fonts.hud
   vignette = Picture("!ui/gameuiskin#mfd_f4_agm65_vignetting_high.avif")
 })
@@ -83,6 +92,7 @@ let mfdCameraSetting = Watched({
   isOraoCam = false
   isB52hEvs = false
   isYak130Kab = false
+  isF35Targeting = false
   isChina = false
   lineWidthScale = 1.0
   fontScale = 1.0
@@ -108,6 +118,7 @@ function mfdCameraSettingUpd(blk) {
     isOraoCam = blk.getBool("mfdCamOrao", false)
     isB52hEvs = blk.getBool("mfdCamB52hEvs", false)
     isYak130Kab = blk.getBool("mfdCamYak130Kab", false)
+    isF35Targeting = blk.getBool("mfdCamF35Targeting", false)
     isChina = blk.getBool("chinaLang", false)
 
     lineWidthScale = blk.getReal("mfdCamLineScale", 1.0)
@@ -120,7 +131,7 @@ function mfdCameraSettingUpd(blk) {
 
 let planeMfdCamera = @(width, height) function() {
   let {isShkval, isShkvalKa52, isTads, isTadsApache, lineWidthScale, fontScale, isPlatan, isMig35Ols, isDamocles, isLitening2,
-    isMi35, isMi35en, isAtlis2, isAtflir, isEurocopter, isLantirn, isF4Agm65, isOraoCam, isB52hEvs, isYak130Kab, isChina} = mfdCameraSetting.get()
+    isMi35, isMi35en, isAtlis2, isAtflir, isEurocopter, isLantirn, isF4Agm65, isOraoCam, isB52hEvs, isYak130Kab, isF35Targeting, isChina} = mfdCameraSetting.get()
   return {
     watch = mfdCameraSetting
     children = isShkval ? shkval(width, height, lineWidthScale, fontScale) :
@@ -141,17 +152,33 @@ let planeMfdCamera = @(width, height) function() {
     isOraoCam ? oraoCam(width, height) :
     isB52hEvs ? b52hEvs(width, height) :
     isYak130Kab ? yak130Kab(width, height) :
+    isF35Targeting ? f35Targeting(width, height) :
     hudUnitType.isHelicopter() ? heliStockCamera : opticAtgmSight(width, height, 0, 0)
   }
 }
 
-let planeMfdCameraSwitcher = @() {
-  watch = [IsMfdSightHudVisible, MfdSightPosSize]
-  pos = [MfdSightPosSize.get()[0], MfdSightPosSize.get()[1]]
+let mfdCameraAt = @(x, y, width, height) {
+  pos = [x, y]
   halign = ALIGN_LEFT
   valign = ALIGN_TOP
   size = SIZE_TO_CONTENT
-  children = IsMfdSightHudVisible.get() ? planeMfdCamera(MfdSightPosSize.get()[2], MfdSightPosSize.get()[3]) : null
+  children = planeMfdCamera(width, height)
+}
+
+function planeMfdCameraSwitcher() {
+  let watch = [IsMfdSightHudVisible, MfdSightPosSize, cameraGuiCopies]
+  if (!IsMfdSightHudVisible.get())
+    return { watch }
+
+  let [x, y, width, height] = MfdSightPosSize.get()
+  let primary = mfdCameraAt(x, y, width, height)
+  let copies = []
+  foreach (copy in cameraGuiCopies.get()) {
+    let { source, destination } = copy
+    if (source.x == x && source.y == y && source.z == width && source.w == height)
+      copies.append(mfdCameraAt(destination.x, destination.y, destination.z, destination.w))
+  }
+  return copies.len() == 0 ? primary.__update({ watch }) : { watch, children = [primary, ...copies] }
 }
 
 return freeze({

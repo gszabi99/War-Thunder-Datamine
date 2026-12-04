@@ -5699,8 +5699,35 @@
         },
         "conditions": {},
         "actions": {
-          "varSetInt": {
-            "value": 0,
+          "comment": [
+            {
+              "value": "reset attempts and select random start port"
+            },
+            {
+              "value": "convert random index to port index (1-6)"
+            }
+          ],
+          "varSetInt": [
+            {
+              "value": 0,
+              "var": "pt_attack_rotator_attempts"
+            },
+            {
+              "value": 0,
+              "var": "pt_attack_port_cur_idx",
+              "input_var": "pt_attack_rotator_cur_port_idx"
+            }
+          ],
+          "varSetRandomInt": {
+            "var": "pt_attack_rotator_cur_port_idx",
+            "from": 0,
+            "to_not_including": 10,
+            "var_to_not_including": "pt_port_max_num",
+            "check_prev_value": "pt_attack_rotator_cur_port_idx"
+          },
+          "varModify": {
+            "operator": "add",
+            "value": 1.0,
             "var": "pt_attack_port_cur_idx"
           },
           "triggerEnable": {
@@ -5724,23 +5751,14 @@
         },
         "conditions": {
           "varCompareInt": {
-            "var_value": "pt_attack_port_cur_idx",
+            "var_value": "pt_attack_rotator_attempts",
             "value": 0,
             "comparasion_func": "less",
             "var_value_other": "pt_port_max_num"
           }
         },
         "actions": {
-          "varSetRandomInt": {
-            "var": "pt_attack_port_cur_idx",
-            "from": 0,
-            "to_not_including": 10,
-            "var_to_not_including": "pt_port_max_num"
-          },
           "comment": [
-            {
-              "value": "indeks porta vnutri diapazona. rabotaem"
-            },
             {
               "value": "sozdaem peremennuyu, hranyashchuyu armiyu porta"
             },
@@ -5757,11 +5775,6 @@
               "value": "proveryaem kolichestvo korablej, privyazannyh k portu v zone porta"
             }
           ],
-          "__varModify": {
-            "operator": "add",
-            "value": 1.0,
-            "var": "pt_attack_port_cur_idx"
-          },
           "varSetString": [
             {
               "value": "pt_port_",
@@ -5819,7 +5832,7 @@
         },
         "else_actions": {
           "comment": {
-            "value": "indeks vyshel za predel diapazona"
+            "value": "all ports checked, restarting rotation"
           },
           "varSetBool": {
             "value": false,
@@ -5827,6 +5840,65 @@
           },
           "triggerEnable": {
             "target": "pt_attack_port_restarting"
+          }
+        }
+      },
+      "pt_attack_port_next_port": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "varCompareInt": {
+            "var_value": "pt_attack_port_cur_idx",
+            "value": 0,
+            "comparasion_func": "less",
+            "var_value_other": "pt_port_max_num"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "increment attempts and select next port"
+          },
+          "varModify": [
+            {
+              "operator": "add",
+              "value": 1.0,
+              "var": "pt_attack_rotator_attempts"
+            },
+            {
+              "operator": "add",
+              "value": 1.0,
+              "var": "pt_attack_port_cur_idx"
+            }
+          ],
+          "triggerEnable": {
+            "target": "pt_attack_port_rotator"
+          }
+        },
+        "else_actions": {
+          "comment": {
+            "value": "increment attempts and wrap to first port"
+          },
+          "varModify": {
+            "operator": "add",
+            "value": 1.0,
+            "var": "pt_attack_rotator_attempts"
+          },
+          "varSetInt": {
+            "value": 1,
+            "var": "pt_attack_port_cur_idx"
+          },
+          "triggerEnable": {
+            "target": "pt_attack_port_rotator"
           }
         }
       },
@@ -5880,7 +5952,7 @@
             "value": "nikogo net, idem dal'she po ciklu"
           },
           "triggerEnable": {
-            "target": "pt_attack_port_rotator"
+            "target": "pt_attack_port_next_port"
           }
         }
       },
@@ -5943,13 +6015,10 @@
         "actions": {
           "comment": [
             {
-              "value": "vybiraem sluchajnyj port"
+              "value": "reset attempts and select random start target"
             },
             {
-              "value": "pribavlyaem 1, chtoby poluchit' pravil'nyj ideks (1-6)"
-            },
-            {
-              "value": "sobiraem peremennuyu, hranyashchuyu armiyu porta"
+              "value": "convert random index to target port index (1-6)"
             },
             {
               "value": "sozdaem imya peremennoj hranyashchej dostupnost' ataki"
@@ -5958,38 +6027,34 @@
               "value": "proveryaem  dostupnost' komandy"
             }
           ],
+          "varSetInt": [
+            {
+              "value": 0,
+              "var": "pt_attack_target_rotator_attempts"
+            },
+            {
+              "value": 0,
+              "var": "pt_attack_port_target_idx",
+              "input_var": "pt_attack_target_rotator_cur_port_idx"
+            }
+          ],
           "varSetRandomInt": {
-            "var": "pt_attack_port_target_idx",
+            "var": "pt_attack_target_rotator_cur_port_idx",
             "from": 0,
             "to_not_including": 10,
-            "var_to_not_including": "pt_port_max_num"
+            "var_to_not_including": "pt_port_max_num",
+            "check_prev_value": "pt_attack_target_rotator_cur_port_idx"
           },
           "varModify": {
             "operator": "add",
             "value": 1.0,
             "var": "pt_attack_port_target_idx"
           },
-          "varSetString": [
-            {
-              "value": "pt_port_",
-              "var": "pt_attack_port_target_army_var_name"
-            },
-            {
-              "value": "pt_attack_port_t",
-              "var": "pt_attack_port_is_active_var_name"
-            }
-          ],
+          "varSetString": {
+            "value": "pt_attack_port_t",
+            "var": "pt_attack_port_is_active_var_name"
+          },
           "varAddString": [
-            {
-              "value": "@pt_attack_port_target_idx",
-              "digits": 2,
-              "var": "pt_attack_port_target_army_var_name"
-            },
-            {
-              "value": "_army",
-              "digits": 0,
-              "var": "pt_attack_port_target_army_var_name"
-            },
             {
               "value": "",
               "digits": 1,
@@ -6033,7 +6098,7 @@
             "value": "komanda ne atakuet. mozhno prodolzhat'"
           },
           "triggerEnable": {
-            "target": "pt_attack_port_search_army_check"
+            "target": "pt_attack_port_target_rotator"
           }
         },
         "else_actions": {
@@ -6042,6 +6107,124 @@
           },
           "triggerEnable": {
             "target": "pt_attack_port_search_remove_marking"
+          }
+        }
+      },
+      "pt_attack_port_target_rotator": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 1.0
+          }
+        },
+        "conditions": {
+          "varCompareInt": {
+            "var_value": "pt_attack_target_rotator_attempts",
+            "value": 0,
+            "comparasion_func": "less",
+            "var_value_other": "pt_port_max_num"
+          }
+        },
+        "actions": {
+          "comment": [
+            {
+              "value": "sobiraem peremennuyu, hranyashchuyu armiyu celi"
+            },
+            {
+              "value": "proveryaem armiyu tekushchej celi"
+            }
+          ],
+          "varSetString": {
+            "value": "pt_port_",
+            "var": "pt_attack_port_target_army_var_name"
+          },
+          "varAddString": [
+            {
+              "value": "@pt_attack_port_target_idx",
+              "digits": 2,
+              "var": "pt_attack_port_target_army_var_name"
+            },
+            {
+              "value": "_army",
+              "digits": 0,
+              "var": "pt_attack_port_target_army_var_name"
+            }
+          ],
+          "triggerEnable": {
+            "target": "pt_attack_port_search_army_check"
+          }
+        },
+        "else_actions": {
+          "comment": {
+            "value": "all target ports checked, try next source port"
+          },
+          "triggerEnable": {
+            "target": "pt_attack_port_search_remove_marking"
+          }
+        }
+      },
+      "pt_attack_port_next_target": {
+        "is_enabled": false,
+        "comments": "",
+        "props": {
+          "actionsType": "PERFORM_ONE_BY_ONE",
+          "conditionsType": "ALL",
+          "enableAfterComplete": false
+        },
+        "events": {
+          "periodicEvent": {
+            "time": 0.0
+          }
+        },
+        "conditions": {
+          "varCompareInt": {
+            "var_value": "pt_attack_port_target_idx",
+            "value": 0,
+            "comparasion_func": "less",
+            "var_value_other": "pt_port_max_num"
+          }
+        },
+        "actions": {
+          "comment": {
+            "value": "increment attempts and select next target"
+          },
+          "varModify": [
+            {
+              "operator": "add",
+              "value": 1.0,
+              "var": "pt_attack_target_rotator_attempts"
+            },
+            {
+              "operator": "add",
+              "value": 1.0,
+              "var": "pt_attack_port_target_idx"
+            }
+          ],
+          "triggerEnable": {
+            "target": "pt_attack_port_target_rotator"
+          }
+        },
+        "else_actions": {
+          "comment": {
+            "value": "increment attempts and wrap to first target"
+          },
+          "varModify": {
+            "operator": "add",
+            "value": 1.0,
+            "var": "pt_attack_target_rotator_attempts"
+          },
+          "varSetInt": {
+            "value": 1,
+            "var": "pt_attack_port_target_idx"
+          },
+          "triggerEnable": {
+            "target": "pt_attack_port_target_rotator"
           }
         }
       },
@@ -6081,7 +6264,7 @@
             "object_var_value": 0
           },
           "triggerEnable": {
-            "target": "pt_attack_port_rotator"
+            "target": "pt_attack_port_next_port"
           }
         },
         "else_actions": {
@@ -6089,7 +6272,7 @@
             "value": "net markirovannyh korablej . prosto idem dal'she po ciklu"
           },
           "triggerEnable": {
-            "target": "pt_attack_port_rotator"
+            "target": "pt_attack_port_next_port"
           }
         }
       },
@@ -6194,7 +6377,7 @@
             "value": "porty odinakovyh armij. ishchem dal'she"
           },
           "triggerEnable": {
-            "target": "pt_attack_port_search_target"
+            "target": "pt_attack_port_next_target"
           }
         }
       },
@@ -9741,7 +9924,11 @@
     "pt_t2_port_units_t2_count": 0,
     "pt_is_launch_alowed": false,
     "pt_t1_ports_count": 0,
-    "pt_t2_ports_count": 0
+    "pt_t2_ports_count": 0,
+    "pt_attack_rotator_attempts": -1,
+    "pt_attack_rotator_cur_port_idx": 0,
+    "pt_attack_target_rotator_attempts": -1,
+    "pt_attack_target_rotator_cur_port_idx": 0
   },
   "dialogs": {},
   "airfields": {},

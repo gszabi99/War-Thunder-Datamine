@@ -175,6 +175,11 @@ def grenade_thrower_shoot_node_init(evt : Event;
   if grenade_thrower__shootNodeId < 0
     logerr("Failed to get node {grenade_thrower__shootNode} for grenade_thrower")
 
+[es(on_appear)]
+def grenade_right_hand_slot_init_es(evt : Event;
+                                    var grenade__rightHandSlotId : int&)
+  grenade__rightHandSlotId = animchar_getSlotId("r_hand")
+
 [es(on_appear, REQUIRE=grenade_thrower, track=gun__owner)]
 def grenade_thrower_on_owner_changed(evt : Event;
                                      eid : EntityId;

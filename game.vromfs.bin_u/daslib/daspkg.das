@@ -67,14 +67,11 @@ let PLATFORM_NAMES <- ["windows", "darwin", "linux", "emscripten"]
 let PLATFORM_ALIASES : table<string; string> <- { "wasm" => "emscripten", "wasm32" => "emscripten", "wasm64" => "emscripten", "macos" => "darwin", "osx" => "darwin", "win" => "windows", "win32" => "windows", "win64" => "windows" }
 
 
-def is_known_platform(name : string) : bool {
-    return find_index(PLATFORM_NAMES, name) >= 0
-}
+def is_known_platform(name : string) : bool => find_index(PLATFORM_NAMES, name) >= 0
 
 
-def unknown_platforms(platforms : array<string>) : array<string> {
-    return <- [for (p in platforms); p; where !is_known_platform(p)]
-}
+def unknown_platforms(platforms : array<string>) : array<string> =>
+    <- [for (p in platforms); p; where !is_known_platform(p)]
 
 
 def unknown_platforms_error(subject : string; platforms : array<string>) : string {
@@ -174,6 +171,7 @@ struct ReleaseSpec {
     emcc_args : array<string>           
     embed_paths : array<string>         
     web_shell : string                  
+    disabled_modules : array<string>    
     wasm_disabled_modules : array<string> 
     wasm_build_command : string         
     wasm_archives : array<string>       
@@ -272,12 +270,29 @@ def release_embed_file(src, dst : string) {
     _release_spec.embed_paths |> push("{src}@{dst}")
 }
 
+def release_disable_module(name : string) {
+    
+    
+    
+    _release_spec.disabled_modules |> push(name)
+}
+
 
 
 
 def release_wasm_disable_module(name : string) {
     _release_spec.wasm_disabled_modules |> push(name)
 }
+
+
+def release_wasm_disable_host_gpu_modules() {
+    for (name in WASM_HOST_GPU_MODULES) {
+        release_wasm_disable_module(name)
+    }
+}
+
+
+let WASM_HOST_GPU_MODULES = fixed_array("dasvulkan", "dascuda", "dasmetal", "dasaccelerate")
 
 
 

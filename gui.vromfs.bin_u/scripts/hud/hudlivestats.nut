@@ -2,10 +2,10 @@ import "%scripts/time.nut" as time
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/unlocks/unlocksModule.nut" import combineSimilarAwards
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/missions/missionsUtils.nut" import isMissionExtr
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
+from "dagor.workcycle" import setInterval, clearTimer
 from "guiMission" import GO_NONE, GO_WAITING_FOR_RESULT
 from "mission" import get_game_mode, get_game_type, get_mission_time, get_mplayers_list, GET_MPLAYERS_LIST, get_mplayer_by_id, get_local_mplayer
 from "%globalScripts/unlockConsts.nut" import *
@@ -14,11 +14,16 @@ from "%scripts/dagui_natives.nut" import mpstat_get_sort_func
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/playerStateConsts.nut" import *
 from "%appGlobals/missions/missionStateShared.nut" import isModeWithTeams
+from "%appGlobals/hud/hudLiveStatsState.nut" import liveStatsView, spectatorLiveStatsView
+from "%scripts/clientState/clientStates.nut" import isInBattleState
 
 let { g_mplayer_param_type } = require("%scripts/mplayerParamType.nut")
 let { g_mission_type } = require("%scripts/missions/missionType.nut")
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 let { MISSION_OBJECTIVE } = require("%scripts/missions/missionsUtilsModule.nut")
+
+const VIEW_UPDATE_SEC = 0.25
+const VIEW_TIMER_ID = "liveStatsView"
 
 enum LIVE_STATS_MODE {
   WATCH
@@ -29,13 +34,17 @@ enum LIVE_STATS_MODE {
 }
 local spawnStartState = null
 
+function getParamText(param, value, player) {
+  let isValid = value != param.defVal || param.isForceUpdate
+  return isValid ? param.printFunc(value, player) : ""
+}
+
+function getStreakIcons(streaks) {
+  let awards = combineSimilarAwards(streaks.map(@(id) { unlockType = UNLOCKABLE_STREAK, unlockId = id }))
+  return awards.map(@(a) { layers = LayersIcon.getIconLayers($"streak_{a.unlockId}"), amount = a.amount })
+}
+
 let g_hud_live_stats = {
-
-  scene     = null
-  guiScene  = null
-  parentObj = null
-  nestObjId = ""
-
   isSelfTogglable = false
   isInitialized = false
   missionMode = GT_VERSUS
@@ -57,9 +66,6 @@ let g_hud_live_stats = {
   curViewMode = LIVE_STATS_MODE.WATCH
   curColumnsOrder = []
   isActive = false
-  visState  = null
-
-  isSwitchScene = false
 
   columnsOrder = {
     [GT_VERSUS] = {
@@ -84,15 +90,12 @@ let g_hud_live_stats = {
       [LIVE_STATS_MODE.WATCH] = [ "name", "footballGoals", "footballAssists", "footballSaves", "footballScore" ],
     },
   }
-  function init(parent_obj, nest_obj_id, is_self_togglable) {
+
+  
+  function init(is_self_togglable) {
+    this.hideView()
     if (!hasFeature("LiveStats"))
       return
-    if (!checkObj(parent_obj))
-      return
-    this.parentObj = parent_obj
-    this.nestObjId = nest_obj_id
-    this.guiScene  = this.parentObj.getScene()
-
     this.isSelfTogglable = is_self_togglable
     this.gameType = get_game_type()
     this.missionMode =
@@ -134,13 +137,6 @@ let g_hud_live_stats = {
   }
 
   function reinit() {
-    let _scene = checkObj(this.parentObj) ? this.parentObj.findObject(this.nestObjId) : null
-    if (!checkObj(_scene))
-      return
-
-    this.isSwitchScene = !u.isEqual(this.scene, _scene)
-    this.scene = _scene
-
     this.checkPlayerSpawned()
     this.checkPlayerDead()
   }
@@ -187,164 +183,93 @@ let g_hud_live_stats = {
   }
 
   function show(activate, viewMode = null, playerId = null) {
-    let isSceneValid = checkObj(this.scene)
-    activate = activate && isSceneValid
+    activate = activate && hasFeature("LiveStats")
     let isVisibilityToggle = this.isSelfTogglable && this.isActive != activate
     this.isActive = activate
 
-    if (isSceneValid) {
-      this.scene.show(this.isActive)
+    this.curViewPlayerId = playerId
+    this.curViewMode = (viewMode != null && viewMode >= 0 && viewMode < LIVE_STATS_MODE.TOTAL) ?
+      viewMode : LIVE_STATS_MODE.WATCH
+    this.curColumnsOrder = ((this.columnsOrder?[this.missionMode] ?? {})?[this.curViewMode] ?? [])
 
-      this.curViewPlayerId = playerId
-      this.curViewMode = (viewMode != null && viewMode >= 0 && viewMode < LIVE_STATS_MODE.TOTAL) ?
-        viewMode : LIVE_STATS_MODE.WATCH
-      this.curColumnsOrder = ((this.columnsOrder?[this.missionMode] ?? {})?[this.curViewMode] ?? [])
+    let misObjs = this.missionObjectives
+    let gt = this.gameType
+    this.curColumnsOrder = this.curColumnsOrder.filter(@(id)
+      g_mplayer_param_type.getTypeById(id).isVisible(misObjs, gt, get_game_mode()))
 
-      let misObjs = this.missionObjectives
-      let gt = this.gameType
-      this.curColumnsOrder = this.curColumnsOrder.filter(@(id)
-        g_mplayer_param_type.getTypeById(id).isVisible(misObjs, gt, get_game_mode()))
-
-      this.fill()
-    }
+    this.showView()
 
     if (isVisibilityToggle)
       g_hud_event_manager.onHudEvent("LiveStatsVisibilityToggled", { visible = this.isActive })
   }
 
-  function fill() {
-    if (!checkObj(this.scene))
-      return
+  
+  function showView() {
+    if (!this.isActive)
+      return this.hideView()
+    clearTimer(VIEW_TIMER_ID)
+    this.updateView()
+    setInterval(VIEW_UPDATE_SEC, this.updateView.bindenv(this), VIEW_TIMER_ID)
+  }
 
-    if (!this.isActive) {
-      this.guiScene.replaceContentFromText(this.scene, "", 0, this)
-      return
-    }
+  function hideView() {
+    clearTimer(VIEW_TIMER_ID)
+    liveStatsView.set(null)
+    spectatorLiveStatsView.set(null)
+  }
 
-    let isCompareStates = this.curViewMode == LIVE_STATS_MODE.SPAWN
-    let state = this.getState(this.curViewPlayerId, isCompareStates ? spawnStartState : null)
+  function updateView() {
+    let viewWatched = this.isSelfTogglable ? liveStatsView : spectatorLiveStatsView
+    let view = this.getView()
+    if (!u.isEqual(view, viewWatched.get()))
+      viewWatched.set(view)
+  }
 
-    local title = ""
+  function getTitle(state) {
     if (this.curViewMode == LIVE_STATS_MODE.WATCH || this.missionResult == GO_WAITING_FOR_RESULT)
-      title = ""
-    else if (this.curViewMode == LIVE_STATS_MODE.SPAWN && !this.isMissionLastManStanding) {
+      return { title = "", place = null }
+    if (this.curViewMode == LIVE_STATS_MODE.SPAWN && !this.isMissionLastManStanding) {
       let txtUnitName = getUnitName((state.player?.aircraftName ?? ""))
       let txtLifetime = time.secondsToString(state.lifetime, true)
-      title = "".concat(loc("multiplayer/lifetime"),
-        loc("ui/parentheses/space", { text = txtUnitName }), loc("ui/colon"), txtLifetime)
+      return {
+        title = "".concat(loc("multiplayer/lifetime"),
+          loc("ui/parentheses/space", { text = txtUnitName }), loc("ui/colon"), txtLifetime)
+        place = null
+      }
     }
-    else if (this.curViewMode == LIVE_STATS_MODE.FINAL || this.isMissionLastManStanding) {
-      title = this.isMissionTeamplay ? loc("debriefing/placeInMyTeam") :
-       "".concat(loc("mainmenu/btnMyPlace"), loc("ui/colon"))
-      title = "".concat(title, colorize("userlogColoredText", (state.player?.rowNo ?? this.getPlayerPlaceInTeam(state.player))))
+    return {
+      title = this.isMissionTeamplay ? loc("debriefing/placeInMyTeam")
+        : "".concat(loc("mainmenu/btnMyPlace"), loc("ui/colon"))
+      place = state.player?.rowNo ?? this.getPlayerPlaceInTeam(state.player)
     }
+  }
 
-    let isHeader = this.curViewMode == LIVE_STATS_MODE.FINAL
-
-    let view = {
-      title = title
-      isHeader = isHeader
-      player = []
-      lifetime = isCompareStates && !this.isMissionLastManStanding
-    }
-
+  function getView() {
+    let isCompareStates = this.curViewMode == LIVE_STATS_MODE.SPAWN
+    let state = this.getState(this.curViewPlayerId, isCompareStates ? spawnStartState : null)
+    let isFinal = this.curViewMode == LIVE_STATS_MODE.FINAL
+    let plates = []
     foreach (id in this.curColumnsOrder) {
       let param = g_mplayer_param_type.getTypeById(id)
       let value = state.player?[id] ?? param.defVal
-      let lableName = param.getName(value)
-      view.player.append({
-        id       = id
-        fontIcon = param.fontIcon
-        label    = lableName
-        tooltip  = lableName
-      })
+      let text = getParamText(param, value, state.player)
+      if (text != "")
+        plates.append({
+          id
+          icon = param.fontIcon == null ? null : loc(param.fontIcon.slice(1))
+          label = param.getName(value)
+          text
+        })
     }
-
-    if (this.curViewMode == LIVE_STATS_MODE.FINAL) {
-      let unitNames = []
-      foreach (unitId in this.hero.units)
-        unitNames.append(getUnitName(unitId))
-      view["units"] <- "".concat(loc("mainmenu/btnUnits"), loc("ui/colon"), loc("ui/comma").join(unitNames, true))
-    }
-
-    let template = this.isSelfTogglable ? "%gui/hud/hudLiveStats.tpl" : "%gui/hud/hudLiveStatsSpectator.tpl"
-    let markup = handyman.renderCached(template, view)
-    this.guiScene.replaceContentFromText(this.scene, markup, markup.len(), this)
-
-    let timerObj = this.scene.findObject("update_timer")
-    if (checkObj(timerObj))
-      timerObj.setUserData(this)
-
-    this.visState = null
-    this.update(null, 0.0)
-  }
-
-  function update(_o = null, _dt = 0.0) {
-    if (!this.isActive || !checkObj(this.scene))
-      return
-
-    let isCompareStates = this.curViewMode == LIVE_STATS_MODE.SPAWN
-    let state = this.getState(this.curViewPlayerId, isCompareStates ? spawnStartState : null)
-
-    foreach (id in this.curColumnsOrder) {
-      let param = g_mplayer_param_type.getTypeById(id)
-
-      let value = (state.player?[id] ?? param.defVal)
-      let visValue = this.visState ? (this.visState.player?[id] ?? param.defVal) : param.defVal
-      if (visValue == value && !param.isForceUpdate)
-        continue
-
-      let isValid = value != param.defVal || param.isForceUpdate
-      let text = isValid ? param.printFunc(value, state.player) : ""
-      let doShow = text != ""
-
-      let plateObj = this.scene.findObject($"plate_{id}")
-      if (checkObj(plateObj) && plateObj.isVisible() != doShow)
-        plateObj.show(doShow)
-
-      local txtObj = this.scene.findObject($"txt_{id}")
-      if (checkObj(txtObj) && txtObj.getValue() != text)
-        txtObj.setValue(text)
-
-      let lableName = param.getName(value)
-      plateObj["tooltip"] = lableName
-      txtObj = this.scene.findObject($"lable_{id}")
-      if (checkObj(txtObj) && txtObj.getValue() != lableName)
-        txtObj.setValue(lableName)
-    }
-
-    if (isCompareStates && (!this.visState || this.visState.lifetime != state.lifetime) && !this.isMissionLastManStanding) {
-      let text = time.secondsToString(state.lifetime, true)
-      let obj = this.scene.findObject("txt_lifetime")
-      if (checkObj(obj) && obj.getValue() != text)
-        obj.setValue(text)
-    }
-
-    let visStreaksLen = this.visState ? this.visState.streaks.len() : 0
-    if (state.streaks.len() != visStreaksLen) {
-      let obj = this.scene.findObject("hero_streaks")
-      if (checkObj(obj)) {
-        local awardsList = []
-        foreach (id in state.streaks)
-          awardsList.append({ unlockType = UNLOCKABLE_STREAK, unlockId = id })
-        awardsList = combineSimilarAwards(awardsList)
-
-        let view = { awards = [] }
-        foreach (award in awardsList)
-          view.awards.append({
-            iconLayers = LayersIcon.getIconData($"streak_{award.unlockId}")
-            amount = award.amount > 1 ? $"x{award.amount}" : null
-          })
-        let markup = handyman.renderCached(("%gui/statistics/statAwardIcon.tpl"), view)
-        this.guiScene.replaceContentFromText(obj, markup, markup.len(), this)
-      }
-    }
-
-    this.visState = state
-  }
-
-  function isValid() {
-    return true
+    let units = !isFinal ? null
+      : "".concat(loc("mainmenu/btnUnits"), loc("ui/colon"),
+          loc("ui/comma").join(this.hero.units.map(@(unitId) getUnitName(unitId)), true))
+    return {
+      isFinal
+      plates
+      streaks = getStreakIcons(state.streaks)
+      units
+    }.__update(this.getTitle(state))
   }
 
   function getPlayerPlaceInTeam(player) {
@@ -374,7 +299,7 @@ let g_hud_live_stats = {
   }
 
   function checkPlayerDead() {
-    if (this.isAwaitingSpawn && !this.isSwitchScene)
+    if (this.isAwaitingSpawn)
       return
     if (!this.hero.units.len())
       return
@@ -417,6 +342,11 @@ let g_hud_live_stats = {
     this.show(true, LIVE_STATS_MODE.SPAWN)
   }
 }
+
+isInBattleState.subscribe(function(isInBattle) {
+  if (!isInBattle)
+    g_hud_live_stats.show(false)
+})
 
 return {
   g_hud_live_stats

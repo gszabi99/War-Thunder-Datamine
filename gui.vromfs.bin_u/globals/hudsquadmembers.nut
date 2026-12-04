@@ -11,10 +11,8 @@ let watchedHeroSquadMembersRaw = sharedWatched("watchedHeroSquadMembersRaw", @()
 
 let watchedHeroSquadEid = Computed(@() watchedHeroSquadMembersRaw.get().watchedHeroSquadEid)
 
-let sortMembers = @(a) a.memberIdx
-
 let watchedHeroSquadMembers = Computed(@()
-  watchedHeroSquadMembersRaw.get().members.values().sortby(sortMembers))
+  watchedHeroSquadMembersRaw.get().members.values().sortby("memberIdx"))
 
 
 let localPlayerSquadMembers = Computed(@() 

@@ -1,4 +1,4 @@
-from "dagor.workcycle" import defer
+from "dagor.workcycle" import defer, deferOnce, setInterval, clearTimer
 import "%scripts/time.nut" as time
 import "%scripts/customization/contentPreset.nut" as contentPreset
 import "%scripts/hud/hudActionBarInfo.nut" as actionBarInfo
@@ -9,30 +9,29 @@ import "DataBlock" as DataBlock
 import "%sqstd/math.nut" as stdMath
 import "%sqstd/ecs.nut" as ecs
 from "%scripts/events/eventsManager.nut" import events
-from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import get_current_base_gui_handler
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
+from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler, is_gui_handler_instance
+from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
+from "%scripts/battle/battleHolderRoutes.nut" import registerBattleHolderRoute
+from "%appGlobals/battle/battleRouteState.nut" import battleHolderRoute
+from "%scripts/hud/hudVisibility.nut" import needShowHud
 from "%scripts/wndLib/skipableMsgBox.nut" import SkipableMsgBox
 from "%scripts/weaponry/weaponWarningHandler.nut" import WeaponWarningHandler
-from "%scripts/weaponry/unitWeaponsHandler.nut" import unitWeaponsHandler
-from "%scripts/respawn/teamUnitsLeftView.nut" import teamUnitsLeftView
 from "%scripts/statistics/mpStatistics.nut" import MPStatistics
 from "%scripts/money.nut" import Cost
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/sqDagui/daguiUtil.nut" import toPixels, getObjValidIndex
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponNameText
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, setLastWeapon, isWeaponEnabled, isWeaponVisible, getOverrideBullets, getWeaponByName, isWeaponAllowedByGameModeRestrictions, getWeaponBlockedByGameModeText, getItemMrankReqAddMrank, isMrankAddLocked
 from "%scripts/unit/unitMrankSelectionState.nut" import getUnitSelectedBattleRating
 from "%scripts/weaponry/bulletsInfo.nut" import getModificationName, getUnitLastBullets, getBeltlessGunsWeapNames
 from "%scripts/weaponry/ammoInfo.nut" import AMMO, getAmmoAmount, getAmmoMaxAmountInSession, getAmmoAmountData
 from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
-from "%scripts/viewUtils/objectTextUpdate.nut" import setColoredDoubleTextToButton
-from "%scripts/controls/mousePointerInitialPos.nut" import setMousePointerInitialPos
+from "%appGlobals/controls/mousePointerInitialPos.nut" import canSetMousePointerInitialPos
 from "%scripts/slotbar/slotbarOverride.nut" import getEventSlotbarHint, getOverridedSlotbarSkins
 from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%appGlobals/clientState/touchScreen.nut" import useTouchscreen
-from "%scripts/statistics/mpStatisticsUtil.nut" import guiStartMPStatScreenFromGame, getCurMpTitle, guiStartMPStatScreen
+from "%scripts/statistics/mpStatisticsUtil.nut" import guiStartMPStatScreenFromGame, getCurMpTitle, guiStartMPStatScreen,
+  get_time_to_kick_show_alert, getMpKickCountdown
 from "%scripts/statistics/mplayersList.nut" import getMplayersList
 from "%scripts/customization/skins.nut" import setCurSkinToHangar, getRealSkin, getSkinsOption
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient
@@ -52,27 +51,29 @@ from "%scripts/items/itemsManagerModule.nut" import getUniversalSparesForUnit
 from "%scripts/slotbar/slotbarState.nut" import isUnitUnlockedInSlotbar
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/misCustomRules/missionCustomState.nut" import getCurMissionRules
-from "%scripts/respawn/respawnSpareWnd.nut" import openRespawnSpareWnd
+from "%scripts/respawn/respawnSpareChoice.nut" import getRespawnSpares, mkSpareChoiceView, confirmSpare, setSpareConfirmSkipped
 from "%scripts/items/usedItemsInBattle.nut" import markUsedItemCount
-from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot, fillUnitSlotTimers, getSlotObjId, getSlotObj, getSlotUnitNameText, getUnitSlotPriceText, getUnitSlotPriceHintText
+from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
 from "%scripts/flightMenu/flightMenu.nut" import gui_start_flight_menu
 from "%scripts/hud/startHud.nut" import quitMission
-from "%scripts/hud/dargHudLayers.nut" import mkMpScoreWidget
-from "%scripts/items/orders.nut" import collectOrdersToActivate, showActivateOrderButton, enableOrders
-from "%scripts/popups/popups.nut" import addPopup
+from "%scripts/dargWindowWidgets.nut" import mkMpScoreWidget
+from "%scripts/items/orders.nut" import collectOrdersToActivate, showActivateOrderButton, orderCanBeActivated, getActivateButtonLabel
+from "%scripts/popups/popups.nut" import addPopup, registerDargPopupAnchor, unregisterDargPopupAnchor, updateDargPopups,
+  refreshDargPopupAnchor
 from "%scripts/crew/crew.nut" import getCrewUnit, getCrew
 from "%scripts/respawn/additionalUnits.nut" import createAdditionalUnitsViewData, updateUnitSelection, isLockedUnit, setUnitUsed
 from "%scripts/slotbar/crewsList.nut" import getCrewsList, getCrewsListByCountry
 from "%scripts/slotbar/hasAvailableSlots.nut" import hasAvailableSlots
-from "%scripts/chat/mpChat.nut" import loadGameChatToObj, detachGameChatSceneData, hideGameChatSceneInput
+from "%scripts/chat/mpChat.nut" import getWindowChatFields, showPlayerRClickMenu, switchChatMode
+from "%appGlobals/chat/windowChatState.nut" import setWindowChatFields, CHAT_TAB
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/missions/missionType.nut" import isGroundAndAirMission, isShipBattle
 from "%scripts/streaks.nut" import clearStreaks
-from "%scripts/misObjectives/misObjectivesView.nut" import gui_load_mission_objectives
+from "%scripts/misObjectives/objectiveViews.nut" import getObjectiveViews
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/assistantMapQr.nut" import guiStartAssistantMapQrWindow, isAssistantMapEnabled, isAssistantMapAvailable
 from "%scripts/gameModes/gameModeManagerState.nut" import isGameModeWithSpendableWeapons
-from "%scripts/missions/missionsUtils.nut" import isMissionWithBadWeatherConditions, getBadWeatherTooltipText, getLevelMapBackgroundColors
+from "%scripts/missions/missionsUtils.nut" import isMissionWithBadWeatherConditions, getBadWeatherTooltipText, getLevelMapBackgroundColors, getMissionEnviromentText
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getRoomEvent, getRoomUnitTypesMask, getNotAvailableUnitByBRText
 from "%scripts/chat/chatUtils.nut" import addTagsForMpPlayers
 from "%scripts/respawn/respawnDailyFreeSpare.nut" import DAILY_FREE_SPARE_UID
@@ -83,16 +84,14 @@ from "%scripts/hud/hudUnitType.nut" import unitTypeByHudUnitType
 from "%scripts/unit/unitStatus.nut" import isUnitRandomUnit
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRole, getUnitRoleIcon
-from "%scripts/tacticalMapUtils.nut" import fillSwitchMapTypeBtn
-from "%scripts/popups/popupFilterWidget.nut" import openPopupFilter
 from "%scripts/respawn/mapMarkersFilter.nut" import getTacticalMapMarksFiltersView, applyTacticalMapMarksFilterChange, getTacticalMapMarksSelectedFilters
 from "%scripts/respawn/aimMemPointsSelector.nut" import MapAimPointWeaponSelector
 from "%scripts/options/options.nut" import get_gui_option_in_mode, set_gui_option_in_mode
 from "%appGlobals/config/infantryCfg.nut" import speedGrades
 from "%appGlobals/missions/missionScore.nut" import getAllowedNuclearYield
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, subscribe_handler, removeAllListenersByEnv
 from "%appGlobals/ranks_common_shared.nut" import calcBattleRatingFromRank, reset_cur_mission_mode
-from "eventbus" import eventbus_subscribe
+from "eventbus" import eventbus_subscribe, eventbus_send
 from "blkGetters" import get_game_params_blk, get_wpcost_blk
 from "dagor.time" import get_time_msec
 from "guiOptions" import get_gui_option
@@ -102,7 +101,7 @@ from "multiplayer" import is_has_multiplayer
 from "mission" import get_current_mission_name, get_game_type, get_mplayer_by_id, get_local_mplayer, get_mp_local_team, get_mplayers_list
 from "guiSpectator" import onSpectatorMode, switchSpectatorTarget, getSpectatorTargetId, getSpectatorTargetName, getSpectatorTargetTitle
 from "guiMission" import quit_to_debriefing, get_mission_difficulty_int, get_unit_wp_to_respawn, get_mp_respawn_countdown, get_mission_status, get_current_mission_desc, is_allow_to_choose_hud_icon_preset
-  , MISSION_STATUS_RUNNING, OBJECTIVE_TYPE_PRIMARY, OBJECTIVE_TYPE_SECONDARY
+  , MISSION_STATUS_RUNNING
 from "console" import register_command
 from "guiTacticalMap" import setAllowMoveCenter, setForcedHudType, getCurHudType, setPointSettingMode, isPointSettingMode, resetPointOfInterest, isPointOfInterestSet
   , setHudIconsPreset, getHudIconsPresetsList, getCurHudIconsPreset, setTacticalMapIconsFilter
@@ -120,9 +119,8 @@ from "%globalScripts/gameModeNativeConsts.nut" import *
 from "guiRespawn" import fetchChangeAircraftOnStart, canRespawnCaNow, canRequestAircraftNow, setSelectedUnitInfo, getRespawnBaseTimeLeftById, getSquadmateRespawnBase, selectSquadmateRespawnBase
   , getBestSquadmateRespawnId, selectRespawnBase, highlightRespawnBase, highlightSquadmateRespawnBase, getRespawnBase, doRespawnPlayer, requestAircraftAndWeaponWithSpare
   , isRespawnScreen, getSpawnDelayTimesRecvTime, selectZoneRespawnBase, getZoneRespawnBase, highlightZoneRespawnBase, getFullRespawnBasesList, is_respawnbase_selectable
-  , getSavedRespawnBaseForSlot
+  , getSavedRespawnBaseForSlot, getRespawnBaseZoneId, getSupplyPointAt, getRespawnBaseIconAt, getMobileSpawnAt, setMapAvailableSpawns
 from "gameplayBinding" import closeIngameGui, disableFlightMenu
-from "%scripts/options/optionsCtors.nut" import create_option_combobox
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/hudNativeConsts.nut" import *
 from "%globalScripts/changeAircraftErrConsts.nut" import *
@@ -130,16 +128,26 @@ from "%globalScripts/hangarMiscConsts.nut" import *
 from "%scripts/controls/controlsConsts.nut" import optionControlType
 from "%scripts/items/itemsConsts.nut" import itemType
 from "%scripts/respawn/respawnConsts.nut" import RespawnOptUpdBit
+from "%scripts/respawn/respawnSlots.nut" import RespawnSlotbar
+from "%scripts/respawn/respawnWeapons.nut" import RespawnWeapons
+from "%scripts/weaponry/shipWeaponsTutor.nut" import checkShowShipWeaponsTutor
+from "%scripts/respawn/respawnOptionControl.nut" import mkRespawnOptionControl
+from "%scripts/dargScreenBridge.nut" import resolveColorTags, mkScreenTextObj, whenNoModals, isDargModalOverShell
+from "%scripts/sqDagui/daguiUtil.nut" import removeTextareaTags
+from "%appGlobals/respawn/respawnScreenState.nut" import respawnScreen, respawnItems, setRespawnField, setRespawnItem, resetRespawnScreen, respawnMapBox
+from "%appGlobals/respawn/respawnSlotbarState.nut" import setRespawnSlotbarFields
 from "radarOptions" import set_option_radar_name, set_option_radar_scan_pattern_name
 from "hudState" import getHudUnitType, show_hud
 from "%scripts/utils_sa.nut" import get_mplayer_color
 from "%sqstd/platform.nut" import isPC
-from "%globalScripts/loc_helpers.nut" import locByVendor
+
+const ROUTE = "respawn"
+const HUD_TYPE_SHORTCUT = "ID_SWITCH_TACTICAL_MAP_TYPE"
 
 let RespawnBase = require("%scripts/respawn/respawnBase.nut")
 let { g_mis_loading_state } = require("%scripts/respawn/misLoadingState.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
+let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
 let respawnBases = require("%scripts/respawn/respawnBases.nut")
 let respawnOptions = require("%scripts/respawn/respawnOptionsType.nut")
 let gamepadIcons = require("%scripts/controls/gamepadIcons.nut")
@@ -163,13 +171,21 @@ let localPlayerExtraSpawnsQuery = ecs.SqQuery("localPlayerExtraSpawnsQuery", {
             ["dynamic_respawn__extraSpawnPlayers", ecs.TYPE_INT_LIST]]
 })
 
+let zoneSpawnsDataComps = [["capture_zone__zoneId", ecs.TYPE_INT],
+                           ["infantry_spawn__owningTeam", ecs.TYPE_INT],
+                           ["capzone__hasEnemyInside", ecs.TYPE_BOOL],
+                           ["infantry_spawn__available", ecs.TYPE_BOOL],
+                           ["infantry_spawn__zoneName", ecs.TYPE_STRING],
+                           ["dynamic_respawn__prevPositions", ecs.TYPE_POINT3_LIST]]
+
 let currentZoneSpawnsDataQuery = ecs.SqQuery("currentZoneSpawnsDataQuery", {
-  comps_ro=[["capture_zone__zoneId", ecs.TYPE_INT],
-            ["infantry_spawn__owningTeam", ecs.TYPE_INT],
-            ["capzone__hasEnemyInside", ecs.TYPE_BOOL],
-            ["infantry_spawn__hasEnoughSuppliesForSpawn", ecs.TYPE_BOOL],
-            ["infantry_spawn__zoneName", ecs.TYPE_STRING],
-            ["dynamic_respawn__prevPositions", ecs.TYPE_POINT3_LIST]]
+  comps_ro=zoneSpawnsDataComps
+  comps_no=["vehicle_spawn_proxy"]
+})
+
+let currentVehicleSpawnsDataQuery = ecs.SqQuery("currentVehicleSpawnsDataQuery", {
+  comps_ro=zoneSpawnsDataComps
+  comps_rq=["vehicle_spawn_proxy"]
 })
 
 let totalNuclearYieldCache = {}
@@ -203,10 +219,10 @@ function getHumanSpeed(weight) {
 
 function getZoomIconByUnitType(uType) {
   if (uType == HUD_TYPE_TANK)
-    return "#ui/gameuiskin#objective_tank.svg"
+    return "objective_tank.svg"
   if (uType == HUD_TYPE_INFANTRY)
-    return "#ui/gameuiskin#objective_human.svg"
-  return "#ui/gameuiskin#objective_fighter.svg"
+    return "objective_human.svg"
+  return "objective_fighter.svg"
 }
 
 function getCrewSlotReadyMask() {
@@ -220,21 +236,34 @@ function getCompoundedText(firstPart, secondPart, color) {
   return "".concat(firstPart, colorize(color, secondPart))
 }
 
-function getMouseRelativeCoordsOnObj(obj) {
-  if (!checkObj(obj))
+function getMouseRelativeCoordsInBox(box) {
+  if (box == null)
     return null
 
-  let objPos  = obj.getPosRC()
-  let objSize = obj.getSize()
+  let { pos, size } = box
   let cursorPos = get_dagui_mouse_cursor_pos_RC()
-  if (cursorPos[0] >= objPos[0] && cursorPos[0] <= objPos[0] + objSize[0] && cursorPos[1] >= objPos[1] && cursorPos[1] <= objPos[1] + objSize[1])
+  if (cursorPos[0] >= pos[0] && cursorPos[0] <= pos[0] + size[0] && cursorPos[1] >= pos[1] && cursorPos[1] <= pos[1] + size[1])
     return [
-      1.0 * (cursorPos[0] - objPos[0]) / objSize[0],
-      1.0 * (cursorPos[1] - objPos[1]) / objSize[1],
+      1.0 * (cursorPos[0] - pos[0]) / size[0],
+      1.0 * (cursorPos[1] - pos[1]) / size[1],
     ]
 
   return null
 }
+
+let mkTextFieldObj = @(fieldName) mkScreenTextObj(respawnScreen, setRespawnField, fieldName)
+
+let navActions = freeze({
+  btn_mpStat = @(h) h.onMpStatScreen(null)
+  btn_spectator = @(h) h.onSpectator()
+  btn_personal_tasks = @(h) h.onPersonalTasksOpen()
+  btn_activateorder = @(h) h.onActivateOrder()
+  btn_back = @(h) h.goBack()
+  btn_QuitMission = @(h) h.onQuitMission(null)
+  btn_spectator_prev = @(h) h.onSpectatorPrev(null)
+  btn_spectator_next = @(h) h.onSpectatorNext(null)
+  btn_spectator_hide_hud = @(h) h.onHideHUD(null)
+})
 
 let hardPersist = mkHardPersist("respawn.respawn")
 let respawnWndState = hardPersist("respawnWndState", {
@@ -263,28 +292,48 @@ enum ESwitchSpectatorTarget {
   E_PREV
 }
 
-function gui_start_respawn(_ = null) {
-  loadHandler(get_gui_handler("RespawnHandler"))
-  handlersManager.setLastBaseHandlerStartParams({ eventbusName = "gui_start_respawn" })
-}
-
 function onTacticalMapMarksFilterChange(objId, tName, value) {
   applyTacticalMapMarksFilterChange(objId, tName, value)
   setTacticalMapIconsFilter(getTacticalMapMarksSelectedFilters())
+  setRespawnField("markerFilter", getTacticalMapMarksFiltersView())
 }
-
-eventbus_subscribe("gui_start_respawn", gui_start_respawn)
 
 local needSkipAvailableCrewToSelect = false
 
-let RespawnHandler = class (MPStatistics) {
-  sceneBlkName = "%gui/respawn/respawn.blk"
-  getWidgetsList = @() [{ widgetId = DargWidgets.RESPAWN }, mkMpScoreWidget("1@bh + 0.03@scrn_tgt")]
+let RespawnController = class (BaseGuiHandlerWT) {
+  holder = null
+  isRouteActive = false
+  mapTimerId = null
+  updateTimerId = null
+  updateTimeMsec = 0
 
+  gameMode = 0
+  gameType = 0
+  isOnline = false
+  isTeamplay = false
+  isTeamsRandom = true
+  isTeamsWithCountryFlags = false
+  missionObjectives = MISSION_OBJECTIVE.NONE
+  wasTimeLeft = -1000
+  updateCooldown = 3
+  checkRaceDataOnStart = true
+  numberOfWinningPlaces = -1
+  isApplyPressed = false
+  isSpectate = false
   shouldBlurSceneBg = true
-  shouldOpenCenteredToCameraInVr = true
-  keepLoaded = true
   wndControlsAllowMask = CtrlsInGui.CTRL_ALLOW_NONE
+  aircraftCallbackPending = false
+
+  initStatsMissionParams = MPStatistics.initStatsMissionParams
+  updateTables = MPStatistics.updateTables
+  refreshStats = @() this.updateRaceData()
+  updateRaceData = MPStatistics.updateRaceData
+  updateTimeToKick = MPStatistics.updateTimeToKick
+  updateTimeToKickTimer = MPStatistics.updateTimeToKickTimer
+  setInfo = MPStatistics.setInfo
+  setGameEndStat = MPStatistics.setGameEndStat
+  onActivateOrder = MPStatistics.onActivateOrder
+  onOrderTimerUpdate = MPStatistics.onOrderTimerUpdate
 
   showButtons = true
   sessionWpBalance = 0
@@ -302,15 +351,10 @@ let RespawnHandler = class (MPStatistics) {
 
   isFirstInit = true
   isFirstUnitOptionsInSession = false
-  weaponsSelectorWeak = null
-  teamUnitsLeftWeak = null
+  weaponsSelector = null
+  weaponsModel = null
+  needCheckWeaponsTutor = true
 
-  canSwitchChatSize = false
-  isChatFullSize = true
-
-  isModeStat = false
-  showLocalTeamOnly = true
-  isStatScreen = false
 
   haveSlots = false
   haveSlotbar = false
@@ -329,15 +373,16 @@ let RespawnHandler = class (MPStatistics) {
   isRespawn = false 
   needRefreshSlotbarOnReinit = false
 
-  canInitVoiceChatWithSquadWidget = true
-
   noRespText = ""
   applyText = ""
+  selectBtnText = ""
+  selectBtnState = null
 
-  tmapBtnObj  = null
-  tmapHintObj = null
-  tmapRespawnBaseTimerObj = null
-  tmapIconObj = null
+  mapCursor = "normal"
+  slotbarModel = null
+  openDargModals = 0
+  isChatInputOpen = false
+  spareChoice = null
 
   lastRequestData = null
   lastSpawnUnitName = ""
@@ -348,6 +393,8 @@ let RespawnHandler = class (MPStatistics) {
   doRespawnCalled = false
   respawnRecallTimer = -1.0
   autostartTimer = -1
+  secondTimer = 0.0
+  airCardUnit = null
   autostartTime = 0
   autostartShowTime = 0
   autostartShowInColorTime = 0
@@ -394,17 +441,33 @@ let RespawnHandler = class (MPStatistics) {
   mplayerTable = null
 
   missionBlk = null
-
-  curMapSpawnHint = null
-  curMapSpawnHintIcon = null
+  missionTable = null
 
   overridedUnitSkins = null
   fullListBases = null
   aimMemPointsSelector = null
+  popupAnchor = null
 
-  static mainButtonsId = ["btn_select", "btn_select_no_enter"]
+  constructor(holder) {
+    BaseGuiHandlerWT.constructor.call(this, holder.guiScene)
+    this.scene = holder.scene
+    this.holder = holder.weakref()
+    this.mapTimerId = $"respawnMap{holder.holderId}"
+    this.updateTimerId = $"respawnUpdate{holder.holderId}"
+    subscribe_handler(this)
+  }
+
+  isValid = @() this.holder?.isValid() ?? false
+  isSceneActive = @() this.isRouteActive && this.holder?.isSceneActive()
+  isSceneActiveNoModals = @() this.isRouteActive && this.holder?.isSceneActiveNoModals()
+  msgBox = @(id, text, buttons, defBtn, options = {}) this.holder?.msgBox(id, text, buttons, defBtn, options)
 
   function initScreen() {
+    if (this.isFirstInit) {
+      resetRespawnScreen()
+      
+      setWindowChatFields({ tab = CHAT_TAB })
+    }
     if (this.unitSpawnScoreNoWeaponsMul == null)
       this.unitSpawnScoreNoWeaponsMul = {}
     if (this.missionBlk == null) {
@@ -412,16 +475,12 @@ let RespawnHandler = class (MPStatistics) {
       get_current_mission_desc(misBlk)
       this.missionBlk = misBlk
     }
-    showObjById("tactical-map-box", true, this.scene)
-    showObjById("tactical-map", true, this.scene)
 
-    let switchHudTypeDiv = this.scene.findObject("btn_set_hud_type")
-    fillSwitchMapTypeBtn(switchHudTypeDiv, this)
+    setRespawnField("hudTypeHotkey", g_shortcut_type.getShortcutTypeByShortcutId(HUD_TYPE_SHORTCUT)
+      .getGuiAccessKeys(HUD_TYPE_SHORTCUT).replace("J:Dpad.", "J:D."))
 
     let { customMapBackColor } = getLevelMapBackgroundColors(this.missionBlk?.level ?? "")
-    let tacticalMapBgObj = this.scene.findObject("tactical-map-bg")
-    tacticalMapBgObj.show(true)
-    tacticalMapBgObj.bgcolor = customMapBackColor
+    setRespawnField("mapBgColor", customMapBackColor == "" ? null : customMapBackColor)
 
     this.ignoreBadWeather = get_option(USEROPT_IGNORE_BAD_WEATHER)?.value ?? false
     needToShowBadWeatherWarning.set(isMissionWithBadWeatherConditions(this.missionBlk))
@@ -436,7 +495,6 @@ let RespawnHandler = class (MPStatistics) {
 
     disableFlightMenu(true)
 
-    this.needPlayersTbl = false
     this.isApplyPressed = false
     this.doRespawnCalled = false
     this.isSilentRequestPending = false
@@ -489,8 +547,6 @@ let RespawnHandler = class (MPStatistics) {
     this.setSpectatorMode(this.isRespawn && this.stayOnRespScreen && this.isFriendlyUnitsExists, true)
     this.createRespawnOptions()
 
-    this.loadChat()
-
     this.updateRespawnBasesStatus()
     this.initAircraftSelect()
     initOptions() 
@@ -499,48 +555,69 @@ let RespawnHandler = class (MPStatistics) {
     this.updateButtons()
     addTagsForMpPlayers()
 
-    showObjById("screen_button_back", useTouchscreen && !this.isRespawn, this.scene)
-    showObjById("gamercard_bottom", this.isRespawn, this.scene)
+    setRespawnField("canTouchBack", useTouchscreen && !this.isRespawn)
+    setRespawnField("hasGamercard", this.isRespawn)
 
     if (this.gameType & GT_RACE) {
       let finished = race_finished_by_local_player()
       if (finished && respawnWndState.needRaceFinishResults)
-        guiStartMPStatScreenFromGame()
+        defer((@() this.isSceneActive() ? guiStartMPStatScreenFromGame() : null).bindenv(this))
       respawnWndState.needRaceFinishResults = !finished
     }
 
     collectOrdersToActivate()
-    let ordersButton = this.scene.findObject("btn_activateorder")
-    if (checkObj(ordersButton))
-      ordersButton.setUserData(this)
 
     this.updateControlsAllowMask()
-    this.updateVoiceChatWidget(!this.isRespawn)
     getContactsHandler()?.sceneShow(false)
     this.updateRespawnBases(true)
 
-    if(this.missionRules instanceof AdditionalUnits)
-      this.scene.findObject("additionalUnitsNest").show(true)
     let showAimingMemPointsHint = !this.isRespawn && !isXInputDevice() && is_aiming_points_enabled()
-    let aimPointsHintObj = showObjById("aim_points_hint", showAimingMemPointsHint, this.scene)
-    if (showAimingMemPointsHint)
-      showObjById("hint_edit_aiming_mem_point", can_use_aiming_points(), aimPointsHintObj)
+    setRespawnField("aimPointsHint", showAimingMemPointsHint ? { canEdit = can_use_aiming_points() } : null)
 
+    if (this.aimMemPointsSelector == null)
+      this.aimMemPointsSelector = MapAimPointWeaponSelector(Callback(@() this.isSceneActive(), this))
+    this.updateMissionObjectives()
+  }
 
-    if (this.aimMemPointsSelector == null) {
-      let aimPointSelectorNest = this.scene.findObject("aimPointSelectorNest")
-      this.aimMemPointsSelector = MapAimPointWeaponSelector(aimPointSelectorNest)
-    }
+  function setPointerOnKey(key) {
+    if (canSetMousePointerInitialPos())
+      setRespawnField("focusKey", { key, time = get_time_msec() })
   }
 
   function moveCursorToInitailPosition() {
     defer(function() {
-      if (!this?.isValid())
-        return
-      let cursorStartObj = this.scene.findObject("cursor-initial-place")
-      if (cursorStartObj?.isValid())
-        setMousePointerInitialPos(cursorStartObj)
+      if (this?.isValid())
+        this.setPointerOnKey("respawnMapView")
     }.bindenv(this))
+  }
+
+  function setMapCursor(cursor) {
+    if (cursor == this.mapCursor)
+      return
+    this.mapCursor = cursor
+    this.scene.findObject("darg_host").cursor = cursor
+    
+    this.guiScene.setCursor(cursor, false)
+  }
+
+  updateMissionObjectives = @() setRespawnField("objectives", getObjectiveViews())
+
+  function setWeaponsModel(model) {
+    this.weaponsModel = model
+    this.showWeapons()
+  }
+
+  showWeapons = @() setRespawnField("weapons", this.isWeaponsSelectorShown() ? this.weaponsModel : null)
+
+  
+  function onWeaponBoxes(boxes) {
+    let selector = this.weaponsSelector
+    if (!this.needCheckWeaponsTutor || selector?.columnsConfig == null)
+      return
+    this.needCheckWeaponsTutor = false
+    checkShowShipWeaponsTutor(selector.unit, selector.columnsConfig,
+      @(steps) eventbus_send("respawn.showTutor", { steps = steps.map(@(s) { text = s.text, boxes = s.obj }) }),
+      boxes.grid, @(id) boxes.cells?[id])
   }
 
   function isModeWithFriendlyUnits(gt = null) {
@@ -566,44 +643,13 @@ let RespawnHandler = class (MPStatistics) {
     this.isFirstInit = false
 
     this.isFirstUnitOptionsInSession = respawnWndState.beforeFirstFlightInSession
-
-    this.scene.findObject("stat_update").setUserData(this)
-    this.scene.findObject("map_update").setUserData(this)
-
-    this.registerSubHandler(gui_load_mission_objectives(this.scene.findObject("primary_tasks_list"),   true, 1 << OBJECTIVE_TYPE_PRIMARY))
-    this.registerSubHandler(gui_load_mission_objectives(this.scene.findObject("secondary_tasks_list"), true, 1 << OBJECTIVE_TYPE_SECONDARY))
-
-    let navBarObj = this.scene.findObject("gamercard_bottom_navbar_place")
-    if (checkObj(navBarObj)) {
-      navBarObj.show(true)
-      navBarObj["id"] = "nav-help"
-      this.guiScene.replaceContent(navBarObj, "%gui/navRespawn.blk", this)
-      let userCardBtn = navBarObj.findObject("btn_usercard")
-      if (userCardBtn?.isValid())
-        userCardBtn.setValue(locByVendor("mainmenu/btnProfile"))
-    }
-
-    this.includeMissionInfoBlocksToGamercard()
-    this.updateLeftPanelBlock()
-    this.initTeamUnitsLeftView()
+    
+    updateGamercards()
+    setRespawnField("isChatFullSize", loadLocalByScreenSize("isRespawnChatFullSize", null) ?? false)
+    this.updateUnitsLeft()
     getMplayersList()
 
-    this.tmapBtnObj  = this.scene.findObject("tmap_btn")
-    this.tmapHintObj = this.scene.findObject("tmap_hint")
-    this.tmapIconObj = this.scene.findObject("tmap_icon")
-    this.tmapRespawnBaseTimerObj = this.scene.findObject("tmap_respawn_base_timer")
-    SecondsUpdater(this.tmapRespawnBaseTimerObj, (@(_obj, _params) this.updateRespawnBaseTimerText()).bindenv(this))
-
-    showObjById("btn_filter_markers", true, this.scene)
-    openPopupFilter({
-      scene = this.scene.findObject("filter_nest")
-      onChangeFn = onTacticalMapMarksFilterChange
-      filterTypesFn = getTacticalMapMarksFiltersView
-      popupAlign = "top-right"
-      btnTitle = ""
-      btnName = ""
-      isShowCountFilters = false
-    })
+    setRespawnField("markerFilter", getTacticalMapMarksFiltersView())
   }
 
   function updateRespawnBaseTimerText() {
@@ -613,26 +659,33 @@ let RespawnHandler = class (MPStatistics) {
       if (timeLeft > 0)
         text = loc("multiplayer/respawnBaseAvailableTime", { time = time.secondsToString(timeLeft) })
     }
-    this.tmapRespawnBaseTimerObj.setValue(text)
+    setRespawnField("baseTimerText", text)
   }
 
   function resetPointOfInterestMode() {
     setPointSettingMode(false)
-    showObjById("POI_resetter", false, this.scene)
-    let tacticalMapObj = this.scene.findObject("tactical-map")
-    tacticalMapObj.cursor = "normal"
-    let buttonImg = this.scene.findObject("hud_poi_img");
-    buttonImg["background-image"] =  isPointOfInterestSet() ? "#ui/gameuiskin#map_interestpoint_delete.svg" : "#ui/gameuiskin#map_interestpoint.svg"
+    this.setMapCursor("normal")
+    this.updatePoiField()
   }
 
-  function initTeamUnitsLeftView() {
-    if (!this.missionRules.hasCustomUnitRespawns())
-      return
+  function updatePoiField() {
+    setRespawnField("isPoiActive", isPointOfInterestSet() || isPointSettingMode())
+    setRespawnField("isPoiSetting", isPointSettingMode())
+  }
 
-    let handler = loadHandler(teamUnitsLeftView,
-      { scene = this.scene.findObject("team_units_left_respawns"), missionRules = this.missionRules })
-    this.registerSubHandler(handler)
-    this.teamUnitsLeftWeak = handler?.weakref()
+  function updateUnitsLeft() {
+    let rules = this.missionRules
+    if (!rules.hasCustomUnitRespawns())
+      return setRespawnField("unitsLeft", null)
+    let getText = @(limit) resolveColorTags(limit?.getText() ?? "")
+    let header = @(locId) resolveColorTags(colorize("activeTextColor", loc(locId)))
+    let limits = rules.getFullUnitLimitsData().unitLimits.map(getText)
+    let texts = [header(rules.customUnitRespawnsAllyListHeaderLocId)].extend(limits)
+    let enemyLimits = rules.isEnemyLimitedUnitsVisible() ? rules.getFullEnemyUnitLimitsData()?.unitLimits ?? [] : []
+    if (enemyLimits.len() > 0)
+      texts.append("".concat("\n", header(rules.customUnitRespawnsEnemyListHeaderLocId)))
+        .extend(enemyLimits.map(getText))
+    setRespawnField("unitsLeft", { full = "\n".join(texts, true), limits })
   }
 
   function updateZoomMapTypes() {
@@ -646,20 +699,46 @@ let RespawnHandler = class (MPStatistics) {
       this.zoomUnitTypesOrder.append(HUD_TYPE_INFANTRY)
   }
 
-   function onSceneActivate(show) {
-    updateExtWatched({isInRespawnWnd = show})
-    this.setOrdersEnabled(show && this.isSpectate)
+  function onSceneActivate(show) {
+    if (this.isRouteActive == show)
+      return
+    this.isRouteActive = show
+    updateExtWatched({ isInRespawnWnd = show })
     this.updateSpectatorRotationForced(show)
     this.updateZoomMapTypes()
     this.updateTacticalMapUnitType(show)
-    base.onSceneActivate(show)
     setAllowMoveCenter(false)
     this.resetPointOfInterestMode()
-  }
+    if (show) {
+      this.popupAnchor = registerDargPopupAnchor(@() respawnMapBox.get()?.pos)
+      this.onShowHud(needShowHud.get())
+      this.updateTimeMsec = get_time_msec()
+      setInterval(0.1, (@() this.isSceneActive() ? this.onMapUpdate() : null).bindenv(this), this.mapTimerId)
+      setInterval(0.25, function() {
+        if (!this.isSceneActive())
+          return
+        let now = get_time_msec()
+        let elapsed = (now - this.updateTimeMsec) / 1000.0
+        this.updateTimeMsec = now
+        this.onUpdate(elapsed)
+      }.bindenv(this), this.updateTimerId)
+      this.popDelayedActions()
+      return
+    }
 
-  function getOrderStatusObj() {
-    let statusObj = this.scene.findObject("respawn_order_status")
-    return checkObj(statusObj) ? statusObj : null
+    clearTimer(this.mapTimerId)
+    clearTimer(this.updateTimerId)
+    if (this.popupAnchor != null) {
+      unregisterDargPopupAnchor(this.popupAnchor)
+      this.popupAnchor = null
+    }
+    updateDargPopups()
+    this.clearTooltipCards(true)
+    this.weaponsSelector?.closeChooser()
+    this.weaponsSelector?.closePresets()
+    this.closeSpareChoice()
+    this.openDargModals = 0
+    this.isChatInputOpen = false
   }
 
   function isSpectator() {
@@ -726,14 +805,10 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function updateCurSpawnScoreText() {
-    let scoreObj = this.scene.findObject("gc_spawn_score")
-    if (!scoreObj?.isValid())
-      return
     let scoreText = this.missionRules.isScoreRespawnEnabled ? $"{loc("multiplayer/spawnScore")} {colorize("activeTextColor", this.curSpawnScore)}"
       : this.missionRules.isRageTokensRespawnEnabled ? $"{loc("multiplayer/rageTokens")} {colorize("activeTextColor", this.curSpawnRageTokens)}"
       : ""
-
-    scoreObj.setValue(scoreText)
+    mkTextFieldObj("spawnScore").setValue(scoreText)
   }
 
   function updateSpawnScore(isOnInit = false) {
@@ -772,7 +847,7 @@ let RespawnHandler = class (MPStatistics) {
   function clearCacheSpawnScore(unitName) {
     if (unitName not in this.unitSpawnScoreNoWeaponsMul)
       return
-    this.unitSpawnScoreNoWeaponsMul.rawdelete(unitName)
+    this.unitSpawnScoreNoWeaponsMul.$rawdelete(unitName)
   }
 
   function calcCrewSpawnScoreMask() {
@@ -873,13 +948,13 @@ let RespawnHandler = class (MPStatistics) {
     let wasAvailable = this.curSquadRespawnBase?.isAvailable ?? true
     this.updateRespawnBases()
     if (wasAvailable && !(this.curSquadRespawnBase?.isAvailable ?? true)) {
-      let optionObj = this.scene.findObject("respawn_base")
-      let selectedSpawn = checkObj(optionObj) ? this.respawnBasesList?[optionObj.getValue()] : null
+      let control = this.getOptionControl("respawn_base")
+      let selectedSpawn = control.isValid() ? this.respawnBasesList?[control.getValue()] : null
       if (selectedSpawn?.isSquadRespawnBase) {
         let nearestId = getBestSquadmateRespawnId()
         let nearestIdx = this.respawnBasesList.findindex(
           @(s) s.isSquadRespawnBase && s.id == nearestId)
-        optionObj.setValue(nearestIdx ?? 0)
+        control.setValue(nearestIdx ?? 0)
       }
     }
     this.updateButtons()
@@ -896,9 +971,9 @@ let RespawnHandler = class (MPStatistics) {
     this.updateRespawnBases()
     if (hadZone && this.curZoneRespawnBase == null) {
       selectZoneRespawnBase(-1)
-      let optionObj = this.scene.findObject("respawn_base")
-      if (checkObj(optionObj))
-        optionObj.setValue(0)
+      let control = this.getOptionControl("respawn_base")
+      if (control.isValid())
+        control.setValue(0)
     }
     this.updateButtons()
     this.updateApplyText()
@@ -909,15 +984,10 @@ let RespawnHandler = class (MPStatistics) {
     this.doWhenActiveOnce("updateRespawnWhenChangedMissionRespawnBasesStatus")
   }
 
-  function updateNoRespawnText() {
-    let noRespObj = this.scene.findObject("txt_no_respawn_bases")
-    if (checkObj(noRespObj)) {
-      noRespObj.setValue(this.noRespText)
-      noRespObj.show(this.isNoRespawns)
-    }
-  }
+  updateNoRespawnText = @() setRespawnField("noRespawnText", this.isNoRespawns ? this.noRespText : "")
 
   function reinitScreen(params = {}) {
+    this.clearTooltipCards()
     this.setParams(params)
     this.initScreen()
     if (!this.isRespawn)
@@ -929,20 +999,23 @@ let RespawnHandler = class (MPStatistics) {
       return
     this.optionsFilled = array(respawnOptions.types.len(), false)
 
-    let cells = respawnOptions.types
+    let rows = respawnOptions.types
       .filter(@(o) o.isAvailableInMission())
       .map(@(o) {
           id = o.id
           label = o.getLabelText()
-          cb = o.cb
-          tooltipName = o.tooltipName
-          isList = o.cType == optionControlType.LIST
-          isCheckbox = o.cType == optionControlType.CHECKBOX
-          isSlider = o.cType == optionControlType.SLIDER
+          kind = o.cType == optionControlType.CHECKBOX ? "switchbox"
+            : o.cType == optionControlType.SLIDER ? "slider"
+            : "combobox"
         })
+    foreach (row in rows)
+      setRespawnItem(row.id, "value", row.kind == "switchbox" ? false : row.kind == "slider" ? 0 : -1)
+    setRespawnField("optionRows", rows)
+  }
 
-    let markup = handyman.renderCached("%gui/respawn/respawnOptions.tpl", { cells })
-    this.guiScene.replaceContentFromText(this.scene.findObject("respawn_options_table"), markup, markup.len(), this)
+  function onOptionChanged(control) {
+    let { cb } = respawnOptions.get(control.id)
+    this?[cb].call(this, control)
   }
 
   function getOptionsParams() {
@@ -973,6 +1046,8 @@ let RespawnHandler = class (MPStatistics) {
     this.isInUpdateLoadFuelOptions = false
   }
 
+  getOptionControl = @(id) mkRespawnOptionControl(this, id, this.onOptionChanged.bindenv(this))
+
   function updateOption(userOptionId, trigger) {
     let optionsParams = this.getOptionsParams()
     let option = respawnOptions.getByUserOptionId(userOptionId)
@@ -981,12 +1056,10 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function initAircraftSelect() {
-    let {
-      lastCaAircraft, beforeFirstFlightInSession, selectedUnitIdInCountry
-    } = respawnWndState
+    let { lastCaAircraft } = respawnWndState
     log($"initScreen aircraft {lastCaAircraft} showedUnit {showedUnit.get()}")
 
-    this.scene.findObject("CA_div").show(this.haveSlotbar)
+    setRespawnField("haveSlotbar", this.haveSlotbar)
     this.updateSessionWpBalance()
 
     if(this.missionRules instanceof AdditionalUnits)
@@ -994,22 +1067,15 @@ let RespawnHandler = class (MPStatistics) {
 
     if (this.haveSlotbar) {
       let needWaitSlotbar = !g_mis_loading_state.isReadyToShowRespawn() && !this.isSpectator()
-      showObjById("slotbar_load_wait", needWaitSlotbar, this.scene)
+      setRespawnField("needWaitSlotbar", needWaitSlotbar)
       if (!this.isSpectator() && g_mis_loading_state.isReadyToShowRespawn()
           && (this.needRefreshSlotbarOnReinit || !this.slotbarWeak)) {
         this.slotbarInited = false
         this.beforeRefreshSlotbar()
         let slotbarParams = this.getSlotbarParams()
-        let slotId = beforeFirstFlightInSession && selectedUnitIdInCountry == null
-          ? this.loadFirstSessionUnitSlot(slotbarParams.singleCountry)
-          : selectedUnitIdInCountry ?? -1
-        this.createSlotbar(slotbarParams.__update({
-          slotbarHintText = getEventSlotbarHint(getRoomEvent(), get_local_player_country())
-          draggableSlots = false
-          showCrewUnseenIcon = false
-          curSlotIdInCountry = slotId
-          modalPreferredSide = "center"
-        }), "flight_menu_bgd")
+        let slotId = this.getCurSlotId(slotbarParams.singleCountry)
+        setRespawnSlotbarFields({ hintText = getEventSlotbarHint(getRoomEvent(), get_local_player_country()) })
+        this.createSlotbar(slotbarParams.__update({ curSlotIdInCountry = slotId }))
         this.afterRefreshSlotbar()
         this.slotReadyAtHostMask = getCrewSlotReadyMask()
         this.slotbarInited = true
@@ -1020,7 +1086,7 @@ let RespawnHandler = class (MPStatistics) {
           this.readyForRespawn = false
 
         if (this.isRespawn)
-          setMousePointerInitialPos(this.getSlotbar()?.getCurrentCrewSlot())
+          this.setPointerOnKey($"respawnSlot{this.getSlotbar()?.curSlotIdInCountry}")
 
         this.requestChangeUnitSilent()
       }
@@ -1031,28 +1097,71 @@ let RespawnHandler = class (MPStatistics) {
       local airName = lastCaAircraft
       if (this.isGTCooperative)
         airName = (this.mplayerTable?.aircraftName ?? "")
-      let air = getAircraftByName(airName)
-      if (air) {
-        showedUnit.set(air)
-        this.scene.findObject("air_info_div").show(true)
-        let data = buildUnitSlot(air.name, air, {
-          showBR        = hasFeature("SlotbarShowBattleRating")
-          getEdiffFunc  = this.getCurrentEdiff.bindenv(this)
-        })
-        this.guiScene.replaceContentFromText(this.scene.findObject("air_item_place"), data, data.len(), this)
-        fillUnitSlotTimers(this.scene.findObject("air_item_place").findObject(air.name), air)
-      }
+      this.airCardUnit = getAircraftByName(airName)
+      this.updateAirCard()
+      if (this.airCardUnit)
+        showedUnit.set(this.airCardUnit)
     }
 
     this.setRespawnCost()
     this.reset_mp_autostart_countdown();
   }
 
+  function createSlotbar(params = {}) {
+    if (this.slotbarWeak) {
+      this.slotbarWeak.setParams(params)
+      return
+    }
+    this.slotbarModel = RespawnSlotbar(this, params)
+    this.slotbarWeak = this.slotbarModel.weakref()
+  }
+
+  function getCurSlotId(country) {
+    let { beforeFirstFlightInSession, selectedUnitIdInCountry } = respawnWndState
+    return beforeFirstFlightInSession && selectedUnitIdInCountry == null
+      ? this.loadFirstSessionUnitSlot(country)
+      : selectedUnitIdInCountry ?? -1
+  }
+
+  function getCrewSlotParams(crew) {
+    let unit = getCrewUnit(crew)
+    if (!unit)
+      return {}
+
+    let { idInCountry } = crew
+    let spawnDelay = this.getInterpolatedSlotDelay(idInCountry, this.curRespawnBase?.id ?? 0)
+    local hasAlternativeBase = false
+    if (this.missionRules.isSpawnDelayEnabled && spawnDelay > 0) {
+      let savedBaseForSlot = getSavedRespawnBaseForSlot(idInCountry)
+      let hasSavedBase = this.fullListBases.findvalue(@(rb) rb.id == savedBaseForSlot) != null
+      foreach (rb in this.fullListBases) {
+        let { id } = rb
+        if (id == this.curRespawnBase?.id)
+          continue
+        let isSavedForSlot = id == savedBaseForSlot
+        let canSelect = !hasSavedBase || isSavedForSlot
+        if (canSelect && get_slot_delay(unit.name, id) <= 0) {
+          hasAlternativeBase = true
+          break
+        }
+      }
+    }
+
+    let res = {
+      unlocked = isUnitUnlockedInSlotbar(unit, crew, get_local_player_country(), this.missionRules)
+      weaponPrice = this.getWeaponPrice(unit.name, getLastWeapon(unit.name))
+      spawnDelay
+      hasAlternativeBase
+    }
+    if (!this.missionRules.isRespawnAvailable(unit))
+      res.status <- this.missionRules instanceof AdditionalUnits ? "locked" : "disabled"
+    return res
+  }
+
   function getSlotbarParams() {
     let playerCountry = get_local_player_country()
     return {
       singleCountry = playerCountry
-      hasActions = false
       showNewSlot = false
       showEmptySlot = false
       toBattle = this.canChangeAircraft
@@ -1065,19 +1174,13 @@ let RespawnHandler = class (MPStatistics) {
       hasExtraInfoBlock = true
       hasExtraInfoBlockTop = true
       showAdditionExtraInfo = true
-      showCrewHintUnderSlot = true
       showCrewInfoTranslucent = true
       shouldSelectAvailableUnit = this.isRespawn
       customViewCountryData = { [playerCountry] = {
         icon = this.missionRules.getOverrideCountryIconByTeam(get_mp_local_team())
       } }
-
-      beforeSlotbarSelect = this.beforeSlotbarSelect
-      afterSlotbarSelect = this.onChangeUnit
-      onSlotDblClick = Callback(@(_crew) this.onApply(), this)
-      beforeFullUpdate = this.beforeRefreshSlotbar
-      afterFullUpdate = this.afterRefreshSlotbar
-      onSlotBattleBtn = this.onApply
+      getEdiffFunc = this.getCurrentEdiff.bindenv(this)
+      getCrewParams = this.getCrewSlotParams.bindenv(this)
     }
   }
 
@@ -1086,8 +1189,8 @@ let RespawnHandler = class (MPStatistics) {
       return
 
     let info = get_cur_rank_info()
-    let curWpBalance = get_cur_warpoints()
-    this.sessionWpBalance = curWpBalance + info.cur_award_positive - info.cur_award_negative
+    this.sessionWpBalance = info?.session_wp_balance
+      ?? (get_cur_warpoints() + info.cur_award_positive - info.cur_award_negative)
   }
 
   function setRespawnCost() {
@@ -1096,8 +1199,8 @@ let RespawnHandler = class (MPStatistics) {
     if (showWPSpend) {
       this.updateSessionWpBalance()
       let info = get_cur_rank_info()
-      let curWpBalance = get_cur_warpoints()
       let total = this.sessionWpBalance
+      let curWpBalance = total - info.cur_award_positive + info.cur_award_negative
       if (curWpBalance != total || (info.cur_award_positive != 0 && info.cur_award_negative != 0)) {
         let curWpBalanceString = Cost(curWpBalance).toStringWithParams({ isWpAlwaysShown = true })
         local curPositiveIncrease = ""
@@ -1123,13 +1226,8 @@ let RespawnHandler = class (MPStatistics) {
       }
     }
 
-    let balanceObj = this.getObj("gc_wp_respawn_balance")
-    if (checkObj(balanceObj)) {
-      local text = ""
-      if (wpBalance != "")
-        text = getCompoundedText(loc("multiplayer/wp_header"), wpBalance, "activeTextColor")
-      balanceObj.setValue(text)
-    }
+    mkTextFieldObj("wpBalance").setValue(wpBalance == "" ? ""
+      : getCompoundedText(loc("multiplayer/wp_header"), wpBalance, "activeTextColor"))
   }
 
   function getRespawnWpTotalCost() {
@@ -1183,7 +1281,7 @@ let RespawnHandler = class (MPStatistics) {
     }
 
     if (needReinitSlotbar && this.getSlotbar())
-      this.getSlotbar().forceUpdate()
+      this.getSlotbar().fullUpdate()
   }
 
   function getSlotsSpawnCostSumNoWeapon() {
@@ -1259,21 +1357,13 @@ let RespawnHandler = class (MPStatistics) {
 
   function updateUnitInfo(unit) {
     let isHuman = unit?.isHuman() ?? false
-    let unitInfoNestObj = showObjById("unit_info_nest", isHuman, this.scene)
-    if (!isHuman || unitInfoNestObj == null)
+    if (!isHuman) {
+      setRespawnField("unitInfo", null)
       return
+    }
 
     let roleText = getUnitRole(unit)
-    let classNameObj = showObjById("class_name", roleText != "", unitInfoNestObj)
-    if (roleText != "")
-      classNameObj.setValue(loc($"role/{roleText}"))
-
     let roleIcon = getUnitRoleIcon(unit)
-    let classIconObj = showObjById("class_icon", roleIcon != "", unitInfoNestObj)
-    if (roleIcon != "") {
-      classIconObj.text = roleIcon
-      classIconObj.shopItemType = roleText
-    }
 
     let rows = ["{0}{1}{2}".subst(loc("xray/filter/weapon"), loc("ui/colon"),
       colorize("activeTextColor", getUnitName(unit)))]
@@ -1283,35 +1373,34 @@ let RespawnHandler = class (MPStatistics) {
       rows.append("{0}{1}{2}".subst(loc("unit/speed"), loc("ui/colon"),
         colorize("activeTextColor", getHumanSpeed(this.selectedUnitWeight))))
     }
-    unitInfoNestObj.findObject("unit_info").setValue("\n".join(rows))
+    setRespawnField("unitInfo", {
+      roleText = roleText == "" ? "" : loc($"role/{roleText}")
+      roleIcon
+      text = resolveColorTags("\n".join(rows))
+    })
   }
 
   function updateWeaponsSelector(isUnitChanged) {
+    
+    if (this.spareChoice != null)
+      this.closeSpareChoice()
     let unit = this.getCurSlotUnit()
     let shouldShowWeaponry = !getOverrideBullets(unit)
     let canChangeWeaponry = this.canChangeAircraft && shouldShowWeaponry
 
-    let weaponsSelectorObj = this.scene.findObject("unit_weapons_selector")
-    if (this.weaponsSelectorWeak) {
-      this.weaponsSelectorWeak.setUnit(unit)
-      this.weaponsSelectorWeak.setCanChangeWeaponry(canChangeWeaponry, this.isRespawn && !isUnitChanged)
-      weaponsSelectorObj.show(shouldShowWeaponry)
-      return
+    if (this.weaponsSelector == null)
+      this.weaponsSelector = RespawnWeapons(unit, canChangeWeaponry, Callback(@() this.getCurrentEdiff(), this),
+        Callback(@(model) this.setWeaponsModel(model), this), @(chooser) setRespawnField("weaponChooser", chooser),
+        @(view) setRespawnField("weaponPresets", view))
+    else {
+      this.weaponsSelector.setUnit(unit)
+      this.weaponsSelector.setCanChangeWeaponry(canChangeWeaponry, this.isRespawn && !isUnitChanged)
     }
-
-    let handler = loadHandler(unitWeaponsHandler,
-                                       { scene = weaponsSelectorObj
-                                         unit = unit
-                                         canShowPrice = true
-                                         canChangeWeaponry = canChangeWeaponry
-                                         getCurrentEdiff = Callback(@() this.getCurrentEdiff(), this)
-                                         enableLoneFightersMode = this.missionTable?.enableLoneFightersMode
-                                       })
-
-    this.weaponsSelectorWeak = handler.weakref()
-    this.registerSubHandler(handler)
-    weaponsSelectorObj.show(shouldShowWeaponry)
+    this.showWeapons()
   }
+
+  isWeaponsSelectorShown = @() this.weaponsSelector != null && !this.isSpectate
+    && !getOverrideBullets(this.getCurSlotUnit())
 
   function getWeaponPrice(airName, weapon) {
     if (this.missionRules.isWarpointsRespawnEnabled
@@ -1405,6 +1494,30 @@ let RespawnHandler = class (MPStatistics) {
     this.checkReady()
   }
 
+  function getSupplyTooltip() {
+    if (!get_gui_option_in_mode(USEROPT_SHOW_HUD_MAP_TOOLTIP, OPTIONS_MODE_GAMEPLAY, true))
+      return null
+    let coords = getMouseRelativeCoordsInBox(respawnMapBox.get())
+    if (!coords)
+      return null
+    let [x, y] = coords
+    let unit = this.getCurSlotUnit()
+    local eid = getSupplyPointAt(x, y)
+    if (eid != ecs.INVALID_ENTITY_ID)
+      return respawnBases.getSupplyPointTooltip(eid, unit, this.isRespawn)
+    let spawnId = getRespawnBaseIconAt(x, y)
+    if (spawnId != respawnBases.MAP_ID_NOTHING) {
+      let hqTooltip = respawnBases.getHqSpawnTooltip(spawnId)
+      if (hqTooltip != null)
+        return hqTooltip
+    }
+    let zoneId = spawnId != respawnBases.MAP_ID_NOTHING ? getRespawnBaseZoneId(spawnId) : getZoneRespawnBase(x, y)
+    eid = respawnBases.getSupplyNodeEid(zoneId)
+    if (eid != ecs.INVALID_ENTITY_ID)
+      return respawnBases.getSupplyPointTooltip(eid, unit, this.isRespawn)
+    return respawnBases.getMobileSpawnTooltip(getMobileSpawnAt(x, y), unit)
+  }
+
   function updateTacticalMapHint() {
     local hint = ""
     local hintIcon = showConsoleButtons.get()
@@ -1417,7 +1530,7 @@ let RespawnHandler = class (MPStatistics) {
       hint = colorize("activeTextColor", loc("voice_message_attention_to_point_2"))
     }
     else {
-      let coords = getMouseRelativeCoordsOnObj(this.tmapBtnObj)
+      let coords = getMouseRelativeCoordsInBox(respawnMapBox.get())
       if (!coords)
         hintIcon = ""
       else if (!this.canChooseRespawnBase) {
@@ -1464,29 +1577,23 @@ let RespawnHandler = class (MPStatistics) {
     highlightRespawnBase(highlightSpawnMapId)
     highlightSquadmateRespawnBase(highlightSquadSpawnPlayerId)
     highlightZoneRespawnBase(highlightZoneId)
-    if (this.curMapSpawnHint != hint) {
-      this.tmapHintObj.setValue(hint)
-      this.curMapSpawnHint = hint
-    }
-
-    if (this.curMapSpawnHintIcon != hintIcon) {
-      this.tmapIconObj["background-image"] = hintIcon
-      this.curMapSpawnHintIcon = hintIcon
-    }
+    setRespawnField("mapHint", resolveColorTags(hint))
+    setRespawnField("mapHintIcon", hintIcon)
+    setRespawnField("supplyTooltip", this.getSupplyTooltip())
   }
 
-  function onTacticalmapClick(_obj) {
+  function onTacticalmapClick() {
     if (this.aimMemPointsSelector)
       this.aimMemPointsSelector.hide()
 
     if (!this.isRespawn || !checkObj(this.scene) || !this.canChooseRespawnBase)
       return
 
-    let optionObj = this.scene.findObject("respawn_base")
-    if (!checkObj(optionObj))
+    let control = this.getOptionControl("respawn_base")
+    if (!control.isValid())
       return
 
-    let coords = getMouseRelativeCoordsOnObj(this.tmapBtnObj)
+    let coords = getMouseRelativeCoordsInBox(respawnMapBox.get())
     if (!coords)
       return
 
@@ -1494,8 +1601,8 @@ let RespawnHandler = class (MPStatistics) {
     let selIdx = spawnId == respawnBases.MAP_ID_NOTHING ? -1
       : this.respawnBasesList.findindex(@(s) s.id == spawnId && s.isMapSelectable) ?? -1
 
-    if (selIdx != -1 && optionObj.getValue() != selIdx) {
-      optionObj.setValue(selIdx)
+    if (selIdx != -1 && control.getValue() != selIdx) {
+      control.setValue(selIdx)
       return
     }
 
@@ -1503,8 +1610,8 @@ let RespawnHandler = class (MPStatistics) {
     if (respawnPlayerId != -1) {
       let spawnIdx = this.respawnBasesList
         .findindex(@(v) v.isSquadRespawnBase && v.id == respawnPlayerId)
-      if (spawnIdx != null && optionObj.getValue() != spawnIdx)
-        optionObj.setValue(spawnIdx)
+      if (spawnIdx != null && control.getValue() != spawnIdx)
+        control.setValue(spawnIdx)
       return
     }
 
@@ -1514,8 +1621,8 @@ let RespawnHandler = class (MPStatistics) {
 
     let zoneIdx = this.respawnBasesList
       .findindex(@(v) v.isZoneRespawnBase && v.id == zoneId)
-    if (zoneIdx != null && optionObj.getValue() != zoneIdx)
-      optionObj.setValue(zoneIdx)
+    if (zoneIdx != null && control.getValue() != zoneIdx)
+      control.setValue(zoneIdx)
   }
 
   function onOtherOptionUpdate(obj) {
@@ -1549,6 +1656,26 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function updateRespawnBases(searchNearestUnit = false) {
+    let hasListChanged = this.updateRespawnBasesList(searchNearestUnit)
+    this.updateMapAvailableSpawns()
+    return hasListChanged
+  }
+
+  function updateMapAvailableSpawns() {
+    let baseIds = []
+    let zoneIds = []
+    foreach (s in this.respawnBasesList) {
+      if (!s.isAvailable || !s.canSelect)
+        continue
+      if (s.isMapSelectable)
+        baseIds.append(s.id)
+      if (s.isZoneRespawnBase)
+        zoneIds.append(s.id)
+    }
+    setMapAvailableSpawns(baseIds, zoneIds)
+  }
+
+  function updateRespawnBasesList(searchNearestUnit) {
     let unit = this.getCurSlotUnit()
     if (!unit)
       return false
@@ -1584,15 +1711,20 @@ let RespawnHandler = class (MPStatistics) {
 
     let localTeam = this?.mplayerTable.team ?? 1
     let respawnZoneBases = []
-    currentZoneSpawnsDataQuery(function(_, comp) {
-      if (comp.dynamic_respawn__prevPositions.getAll().len() == 0)
+    function addZoneBase(_, comp, needPositions = true) {
+      if (needPositions && comp.dynamic_respawn__prevPositions.getAll().len() == 0)
         return
       let zoneBase = RespawnBase(comp.capture_zone__zoneId, false, false, true)
       zoneBase.fillRespawnBaseData({
         name = comp.infantry_spawn__zoneName
-        isAvailable = comp.infantry_spawn__owningTeam == localTeam && !comp.capzone__hasEnemyInside && comp.infantry_spawn__hasEnoughSuppliesForSpawn
+        isAvailable = comp.infantry_spawn__owningTeam == localTeam && !comp.capzone__hasEnemyInside && comp.infantry_spawn__available
       })
       respawnZoneBases.append(zoneBase)
+    }
+    currentZoneSpawnsDataQuery(addZoneBase)
+    currentVehicleSpawnsDataQuery(function(eid, comp) {
+      if (comp.infantry_spawn__owningTeam == localTeam)
+        addZoneBase(eid, comp, false)
     })
     this.respawnBasesList.extend(respawnZoneBases)
     let curZoneBase = this.curZoneRespawnBase
@@ -1680,20 +1812,19 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function updateTopLeftWeatherWarning() {
-    
-    let warningObj = this.scene.findObject("bad_weather_warning")
-    if (!warningObj?.isValid())
-      return
     let hasBadWeather = needToShowBadWeatherWarning.get()
-    warningObj.show(hasBadWeather)
-    if (!hasBadWeather)
-      return
-    warningObj.tooltip = getBadWeatherTooltipText(hasBadWeather, hasAirfieldRespawn.get())
+    setRespawnField("weatherTooltip", !hasBadWeather ? ""
+      : getBadWeatherTooltipText(hasBadWeather, hasAirfieldRespawn.get()))
+  }
+
+  function setSceneMissionEnviroment() {
+    setRespawnField("environment", resolveColorTags(getMissionEnviromentText(this.missionBlk)))
+    this.updateTopLeftWeatherWarning()
   }
 
   function updateRespawnOptionsTooltip() {
-    let respawnOptionObj = this.scene.findObject("respawn_base")
-    if (!respawnOptionObj?.isValid())
+    let control = this.getOptionControl("respawn_base")
+    if (!control.isValid())
       return
 
     local tooltipText = ""
@@ -1720,7 +1851,7 @@ let RespawnHandler = class (MPStatistics) {
           && !this.isAircraftInNavalBattle()
       )
     }
-    respawnOptionObj.tooltip = tooltipText
+    control.setTooltip(tooltipText)
   }
 
   function updateWeatherWarnings() {
@@ -1751,7 +1882,6 @@ let RespawnHandler = class (MPStatistics) {
     this.updateOptions(RespawnOptUpdBit.UNIT_ID)
     this.updateWeatherWarnings()
     this.isFirstUnitOptionsInSession = false
-    this.updateLeftPanelBlock()
     this.updateSkinOptionTooltipId()
     this.universalSpareUidForRespawn = ""
 
@@ -1759,18 +1889,8 @@ let RespawnHandler = class (MPStatistics) {
       this.fillAdditionalUnits(unit.name)
   }
 
-  function fillAdditionalUnits(unitName) {
-    let units = createAdditionalUnitsViewData(unitName)
-    let data = handyman.renderCached("%gui/respawn/additionalUnit.tpl", { units })
-    let list = this.scene.findObject("additionalUnits")
-    this.guiScene.replaceContentFromText(list, data, data.len(), this)
-  }
-
-  function clearAdditionalUnits() {
-    let list = this.scene.findObject("additionalUnits")
-    this.guiScene.replaceContentFromText(list, "", 0, this)
-    this.scene.findObject("additionalUnitsNest").show(false)
-  }
+  fillAdditionalUnits = @(unitName) setRespawnSlotbarFields({ additionalUnits = createAdditionalUnitsViewData(unitName) ?? [] })
+  clearAdditionalUnits = @() setRespawnSlotbarFields({ additionalUnits = [] })
 
 
   function preselectUnitWeapon(unit) {
@@ -1802,12 +1922,8 @@ let RespawnHandler = class (MPStatistics) {
       }
   }
 
-  function updateHudTypeButtonImg(hudType) {
-    let mapTypeBtnImg = this.scene.findObject("hud_type_img")
-    if (!mapTypeBtnImg?.isValid())
-      return
-    mapTypeBtnImg["background-image"] = getZoomIconByUnitType(this.getNextType(hudType))
-  }
+  updateHudTypeButtonImg = @(hudType) setRespawnField("hudTypeImage",
+    isGroundAndAirMission() ? getZoomIconByUnitType(this.getNextType(hudType)) : null)
 
   function getRespawnSelectedUnitMapState(isRespWndOpen) {
     let unit = (isRespWndOpen && !this.isSpectate) ? this.getCurSlotUnit() : null
@@ -1853,20 +1969,28 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function onDestroy() {
-    this.updateTacticalMapUnitType(false)
+    this.onSceneActivate(false)
+    removeAllListenersByEnv(this)
+    if (this.aircraftCallbackPending)
+      set_aircraft_accepted_cb(null, null)
+    this.aircraftCallbackPending = false
+    this.destroyProgressBox()
+    this.holder = null
     if (this.aimMemPointsSelector) {
       this.aimMemPointsSelector.destroy()
       this.aimMemPointsSelector = null
     }
+    this.destroySlotbar()
+    this.slotbarModel = null
   }
 
   function getSelSkin() {
     let unit = this.getCurSlotUnit()
-    let obj = this.scene.findObject("skin")
-    if (unit == null || !checkObj(obj))
+    let control = this.getOptionControl("skin")
+    if (unit == null || !control.isValid())
       return null
     let skinOptions = getSkinsOption(unit.name, { overridedUnitSkin = this.overridedUnitSkins?[unit.name] })
-    return skinOptions.values?[obj.getValue()] ?? skinOptions?.autoSkin
+    return skinOptions.values?[control.getValue()] ?? skinOptions?.autoSkin
   }
 
   function doSelectAircraftSkipAmmo(requestData = null) {
@@ -1881,7 +2005,7 @@ let RespawnHandler = class (MPStatistics) {
       return
 
     this.requestAircraftAndWeapon(requestData)
-    if (this.scene.findObject("skin").getValue() > 0)
+    if (this.getOptionControl("skin").getValue() > 0)
       reqUnlockByClient("non_standard_skin")
 
     actionBarInfo.cacheActionDescs(requestData.name)
@@ -1918,7 +2042,33 @@ let RespawnHandler = class (MPStatistics) {
     if (!canUseOnlyDailySpares && !isRespawnWithUniversalSpare(crew, unit))
       return false
 
-    let cb = Callback(function(item) {
+    let spares = getRespawnSpares(unit, canUseOnlyDailySpares)
+    if (spares.len() == 0)
+      return true
+
+    this.spareChoice = { unit, spares, hasTimer = spares.findindex(@(item) item.hasTimer()) != null }
+    this.updateSpareChoiceView()
+    return true
+  }
+
+  function updateSpareChoiceView() {
+    setRespawnSlotbarFields({ spareChoice = this.spareChoice == null ? null : mkSpareChoiceView(this.spareChoice.spares) })
+  }
+
+  function closeSpareChoice() {
+    this.spareChoice = null
+    this.updateSpareChoiceView()
+  }
+
+  function onSpareUse(idx) {
+    let { unit = null, spares = [] } = this.spareChoice ?? {}
+    let item = spares?[idx]
+    if (item == null || item.isExpired())
+      return
+    confirmSpare(item, unit, Callback(function() {
+      if (this.spareChoice == null)
+        return
+      this.closeSpareChoice()
       let spareUid = item.uids[0]
       if (spareUid == DAILY_FREE_SPARE_UID && !hasDailyFreeSpares()) {
         showInfoMsgBox(loc("items/dailyUniversalSpare/noLeftSparesMsg"), "no_daily_spares_left")
@@ -1926,10 +2076,12 @@ let RespawnHandler = class (MPStatistics) {
       }
       this.universalSpareUidForRespawn = spareUid
       this.doSelectAircraft()
-    }, this)
+    }, this))
+  }
 
-    openRespawnSpareWnd(unit, cb, this.getSlotbar()?.getCurrentCrewSlot(), canUseOnlyDailySpares)
-    return true
+  function setSpareNoConfirm(value) {
+    setSpareConfirmSkipped(value)
+    this.updateSpareChoiceView()
   }
 
   function getSelectedRequestData(silent = true) {
@@ -1987,7 +2139,7 @@ let RespawnHandler = class (MPStatistics) {
     }
 
     local bulletInd = 0;
-    let bulletGroups = this.weaponsSelectorWeak?.getBulletsGroups() ?? []
+    let bulletGroups = this.weaponsSelector?.getBulletsGroups() ?? []
     foreach (_groupIndex, bulGroup in bulletGroups) {
       let { active, bulletsCount, selectedName, maxCntPerPilon = 1 } = bulGroup
       if (!active)
@@ -2103,7 +2255,7 @@ let RespawnHandler = class (MPStatistics) {
           reqAddMrank = max(reqAddMrank, getItemMrankReqAddMrank(unit, getModificationByName(unit, modName)))
       }
     else if (unit == this.getCurSlotUnit())
-      foreach (bulGroup in (this.weaponsSelectorWeak?.getBulletsGroups() ?? [])) {
+      foreach (bulGroup in (this.weaponsSelector?.getBulletsGroups() ?? [])) {
         let { active, bulletsCount, selectedName, maxCntPerPilon = 1 } = bulGroup
         if (!active || selectedName == "")
           continue
@@ -2180,14 +2332,17 @@ let RespawnHandler = class (MPStatistics) {
     if (this.requestInProgress)
       return
 
+    this.aircraftCallbackPending = true
     set_aircraft_accepted_cb(this, this.aircraftAcceptedCb);
     let _taskId = requestAircraftAndWeaponWithSpare(requestData, requestData.idInCountry,
       requestData.respBaseId, requestData.spareUid)
-    if (_taskId < 0)
-      set_aircraft_accepted_cb(null, null);
+    if (_taskId < 0) {
+      set_aircraft_accepted_cb(null, null)
+      this.aircraftCallbackPending = false
+    }
     else {
       this.requestInProgress = true
-      this.showTaskProgressBox(loc("charServer/purchase0"), function() { this.requestInProgress = false })
+      this.showTaskProgressBox(loc("charServer/purchase0"), function() { this.requestInProgress = false }.bindenv(this))
 
       this.lastRequestData = requestData
     }
@@ -2207,11 +2362,14 @@ let RespawnHandler = class (MPStatistics) {
     if (!requestData)
       return
 
+    this.aircraftCallbackPending = true
     set_aircraft_accepted_cb(this, this.silentAircraftAcceptedCb);
     let _taskId = requestAircraftAndWeaponWithSpare(requestData, requestData.idInCountry,
       requestData.respBaseId, requestData.spareUid)
-    if (_taskId < 0)
-      set_aircraft_accepted_cb(null, null);
+    if (_taskId < 0) {
+      set_aircraft_accepted_cb(null, null)
+      this.aircraftCallbackPending = false
+    }
     else {
       this.requestInProgress = true
       this.lastRequestData = requestData
@@ -2220,6 +2378,7 @@ let RespawnHandler = class (MPStatistics) {
 
   function silentAircraftAcceptedCb(result) {
     set_aircraft_accepted_cb(null, null)
+    this.aircraftCallbackPending = false
     this.requestInProgress = false
 
     if (!this.isValid())
@@ -2242,6 +2401,7 @@ let RespawnHandler = class (MPStatistics) {
 
   function aircraftAcceptedCb(result) {
     set_aircraft_accepted_cb(null, null)
+    this.aircraftCallbackPending = false
     this.destroyProgressBox()
     this.requestInProgress = false
 
@@ -2261,7 +2421,7 @@ let RespawnHandler = class (MPStatistics) {
     log($"Respawn Erorr: aircraft accepted cb result = {result}, on request:")
     debugTableData(this.lastRequestData)
     this.lastRequestData = null
-    if (!checkObj(this.guiScene["char_connecting_error"]))
+    if (this.isSceneActive() && !checkObj(this.guiScene["char_connecting_error"]))
       showInfoMsgBox(loc($"changeAircraftResult/{result}"), "char_connecting_error")
   }
 
@@ -2290,8 +2450,7 @@ let RespawnHandler = class (MPStatistics) {
 
   function updateFuelCustomValueText(value) {
     let customOption = get_option(USEROPT_FUEL_AMOUNT_CUSTOM)
-    let customTextValueObj = this.scene.findObject($"value_{customOption.id}")
-    customTextValueObj.setValue(customOption.getValueLocText(value))
+    this.getOptionControl(customOption.id).setValueText(customOption.getValueLocText(value))
   }
 
   function onLoadFuelChange(obj) {
@@ -2305,8 +2464,7 @@ let RespawnHandler = class (MPStatistics) {
     let option = get_option(USEROPT_LOAD_FUEL_AMOUNT)
     let fuelAmount = option.values[value]
     let customOption = get_option(USEROPT_FUEL_AMOUNT_CUSTOM)
-    let customObj = this.scene.findObject(customOption.id)
-    customObj.setValue(fuelAmount)
+    this.getOptionControl(customOption.id).setValue(fuelAmount)
     this.checkReady(obj)
 
     this.isInUpdateLoadFuelOptions = false
@@ -2326,8 +2484,7 @@ let RespawnHandler = class (MPStatistics) {
     let newValue = option.values.len() - 1
     set_option(USEROPT_LOAD_FUEL_AMOUNT, newValue)
 
-    let fuelAmountObj = this.scene.findObject(option.id)
-    fuelAmountObj.setValue(newValue)
+    this.getOptionControl(option.id).setValue(newValue)
     this.checkReady(obj)
     this.isInUpdateLoadFuelOptions = false
   }
@@ -2452,28 +2609,28 @@ let RespawnHandler = class (MPStatistics) {
     if (infoText.len())
       this.applyText = "".concat(this.applyText, loc("ui/parentheses/space", { text = infoText }))
 
-    
-
-    foreach (btnId in this.mainButtonsId) {
-      let buttonSelectObj = setColoredDoubleTextToButton(this.scene.findObject("nav-help"), btnId, this.applyText)
-      buttonSelectObj.tooltip = this.isSpectate ? tooltipText : "".concat(tooltipText, tooltipEndText)
-      buttonSelectObj.isCancel = this.isApplyPressed ? "yes" : "no"
-      buttonSelectObj.inactiveColor = (isAvailResp && !isCrewDelayed) ? "no" : "yes"
-
-      if (shortCostText.len() && !this.isApplyPressed)
-        buttonSelectObj["visualStyle"] = "purchase"
-      else
-        buttonSelectObj["visualStyle"] = ""
+    let isActive = isAvailResp && !isCrewDelayed
+    let style = this.isApplyPressed ? "cancel"
+      : shortCostText.len() ? "purchase"
+      : null
+    this.selectBtnState = {
+      isActive
+      style
+      tooltip = this.isSpectate ? tooltipText : "".concat(tooltipText, tooltipEndText)
+      hasEnterKey = !this.isSpectate
     }
+    this.selectBtnText = this.applyText
+    this.updateSelectButton()
+    setRespawnSlotbarFields({ spawnButton = crew == null || !this.canChangeAircraft ? null
+      : { text = removeTextareaTags(battleBtnText), isActive, style } })
+  }
 
-    let slotObj = crew && getSlotObj(this.scene, crew.idCountry, crew.idInCountry)
-    let slotBtnObj = setColoredDoubleTextToButton(slotObj, "slotBtn_battle", battleBtnText)
-    if (slotBtnObj) {
-      slotBtnObj.isCancel = this.isApplyPressed ? "yes" : "no"
-      slotBtnObj.inactiveColor = (isAvailResp && !isCrewDelayed) ? "no" : "yes"
-      if (shortCostText.len() && !this.isApplyPressed)
-        slotBtnObj["visualStyle"] = "purchase"
-    }
+  canShowSelect = @() this.showButtons && this.isRespawn && !this.isNoRespawns && !this.stayOnRespScreen
+    && !this.doRespawnCalled
+
+  function updateSelectButton() {
+    setRespawnField("selectButton", !this.canShowSelect() || this.selectBtnState == null ? null
+      : this.selectBtnState.__merge({ text = removeTextareaTags(this.selectBtnText) }))
   }
 
   function setApplyPressed() {
@@ -2508,11 +2665,11 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function checkCurAirAmmo(applyFunc) {
-    if (!this.weaponsSelectorWeak)
+    if (!this.weaponsSelector)
       return true
 
-    if (this.weaponsSelectorWeak.canChangeBulletsCount())
-      return this.weaponsSelectorWeak.checkChosenBulletsCount(Callback(@() applyFunc(), this))
+    if (this.weaponsSelector.canChangeBulletsCount())
+      return this.weaponsSelector.checkChosenBulletsCount(this, Callback(@() applyFunc(), this))
 
     let air = this.getCurSlotUnit()
     if (!air)
@@ -2531,7 +2688,7 @@ let RespawnHandler = class (MPStatistics) {
       }
     }
 
-    let bulletGroups = this.weaponsSelectorWeak.getBulletsGroups()
+    let bulletGroups = this.weaponsSelector.getBulletsGroups()
     foreach (_groupIndex, bulGroup in bulletGroups) {
       if (!bulGroup.active)
         continue
@@ -2552,13 +2709,18 @@ let RespawnHandler = class (MPStatistics) {
       return true
 
     if (textArr.len() && (zero || !get_gui_option(USEROPT_SKIP_WEAPON_WARNING))) { 
+      let controller = this.weakref()
       loadHandler(WeaponWarningHandler,
         {
-          parentHandler = this
+          parentHandler = this.holder
           message = loc(zero ? "msgbox/zero_ammo_warning" : "controls/no_ammo_left_warning")
           list = "\n".join(textArr)
           ableToStartAndSkip = !zero
-          onStartPressed = applyFunc
+          function onStartPressed() {
+            let respawn = controller.ref()
+            if (respawn?.isSceneActive())
+              applyFunc.call(respawn)
+          }
         })
       return false
     }
@@ -2586,11 +2748,15 @@ let RespawnHandler = class (MPStatistics) {
       return true
     }
 
+    let controller = this.weakref()
     loadHandler(SkipableMsgBox, {
-      parentHandler = this
-      onStartPressed = function() {
+      parentHandler = this.holder
+      function onStartPressed() {
+        let respawn = controller.ref()
+        if (!respawn?.isSceneActive())
+          return
         contentPreset.setPreset(diffCode, newPresetId, true)
-        applyFunc()
+        applyFunc.call(respawn)
       }
       message = " ".concat(
         loc("msgbox/optionWillBeChanged/content_allowed_preset"),
@@ -2619,7 +2785,7 @@ let RespawnHandler = class (MPStatistics) {
       is_crew_slot_was_ready_at_host(crew.idInCountry, air.name, false)
   }
 
-  function onUpdate(_obj, dt) {
+  function onUpdate(dt) {
     if (this.needCheckSlotReady)
       this.checkCrewAccessChange()
 
@@ -2635,6 +2801,12 @@ let RespawnHandler = class (MPStatistics) {
     this.updateSpawnRageTokens(false)
 
     this.autostartTimer += dt;
+    this.secondTimer -= dt
+    if (this.secondTimer <= 0) {
+      this.secondTimer = 1.0
+      this.updateRentedSlots()
+      this.updateOrder()
+    }
 
     let countdown = get_mp_respawn_countdown()
     this.updateCountdown(countdown)
@@ -2648,8 +2820,11 @@ let RespawnHandler = class (MPStatistics) {
       return
     }
 
-    let buttonImg = this.scene.findObject("hud_poi_img");
-    buttonImg["background-image"] =  isPointOfInterestSet() ? "#ui/gameuiskin#map_interestpoint_delete.svg" : "#ui/gameuiskin#map_interestpoint.svg"
+    this.updatePoiField()
+    this.updateRespawnBaseTimerText()
+    this.updateMissionObjectives()
+    if (this.spareChoice?.hasTimer)
+      this.updateSpareChoiceView()
 
     if (this.isApplyPressed) {
       if (this.checkSpawnInterrupt())
@@ -2673,12 +2848,26 @@ let RespawnHandler = class (MPStatistics) {
       quit_to_debriefing()
   }
 
-  function onMapUpdate(_obj, _dt) {
+  function onMapUpdate() {
     this.updateTacticalMapHint()
+    this.setMapCursor(isPointSettingMode() ? "pointOfInterest" : "normal")
+  }
 
-    let tacticalMapObj = this.scene.findObject("tactical-map")
-    tacticalMapObj.cursor = isPointSettingMode() ? "pointOfInterest"
-      : "normal"
+  function updateOrder() {
+    this.onOrderTimerUpdate()
+    if (!(respawnItems.get()?.btn_activateorder.shown ?? false))
+      return
+    setRespawnItem("btn_activateorder", "value", getActivateButtonLabel())
+    setRespawnItem("btn_activateorder", "enabled", orderCanBeActivated())
+  }
+
+  function updateTimeToKickAlert(dt) {
+    let timeToKickValue = getMpKickCountdown()
+    let isKickAlert = timeToKickValue > 0 && get_time_to_kick_show_alert() >= timeToKickValue && !this.isSpectate
+    setRespawnField("isKickAlert", isKickAlert)
+    let curTime = get_time_msec()
+    if (isKickAlert && ((curTime - 1000 * dt) / 1000).tointeger() != (curTime / 1000).tointeger())
+      this.guiScene.playSound("kick_alert")
   }
 
   function doRespawn() {
@@ -2723,7 +2912,7 @@ let RespawnHandler = class (MPStatistics) {
       return false
 
     defer(function() {
-      if (this == null || !this.doRespawnCalled)
+      if (!(this?.isSceneActive() ?? false) || !this.doRespawnCalled)
         return
 
       let msg = loc("multiplayer/noTeamUnitLeft",
@@ -2772,7 +2961,6 @@ let RespawnHandler = class (MPStatistics) {
       this.updateCrewSlot(crew)
     }
 
-    this.getSlotbar()?.updateMissionInfoVisibility()
   }
 
   function updateRespawnBasesLockState() {
@@ -2813,75 +3001,52 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   
-  function updateCrewSlot(crew) {
-    let unit = getCrewUnit(crew)
-    if (!unit)
-      return
+  updateCrewSlot = @(crew) this.getSlotbar()?.updateCrew(crew, this.getSlotbarParams())
 
-    let idInCountry = crew.idInCountry
-    let countryId = crew.idCountry
-    let slotObj = getSlotObj(this.scene, countryId, idInCountry)
-    if (!slotObj)
-      return
+  updateAirCard = @() setRespawnField("airCard", this.airCardUnit == null ? null : getUnitSlotView(this.airCardUnit, {
+    showBR        = hasFeature("SlotbarShowBattleRating")
+    getEdiffFunc  = this.getCurrentEdiff.bindenv(this)
+  }))
 
-    let spawnDelay = this.getInterpolatedSlotDelay(idInCountry, this.curRespawnBase?.id ?? 0)
-    let params = this.getSlotbarParams().__update({
-      crew
-      curSlotIdInCountry = idInCountry
-      curSlotCountryId = countryId
-      unlocked = isUnitUnlockedInSlotbar(unit, crew, get_local_player_country(), this.missionRules)
-      weaponPrice = this.getWeaponPrice(unit.name, getLastWeapon(unit.name))
-      spawnDelay
-      hasAlternativeBase = false
-    })
-
-    let priceTextObj = slotObj.findObject("extraInfoPriceText")
-    if (checkObj(priceTextObj)) {
-      let priceText = getUnitSlotPriceText(unit, params)
-      let hasPriceText = priceText != ""
-      priceTextObj.show(hasPriceText)
-      priceTextObj.hasInfo = hasPriceText ? "yes" : "no"
-      if (hasPriceText)
-        priceTextObj.setValue(priceText)
-
-      let priceTextHintObj = showObjById("extraInfoPriceTextHint", hasPriceText, slotObj)
-      if (hasPriceText && priceTextHintObj?.isValid()) {
-        if (params.haveSpawnDelay && spawnDelay > 0) {
-          let savedBaseForSlot = getSavedRespawnBaseForSlot(idInCountry)
-          let hasSavedBase = this.fullListBases.findvalue(@(rb) rb.id == savedBaseForSlot) != null
-          foreach (rb in this.fullListBases) {
-            let { id } = rb
-            if (id == this.curRespawnBase?.id)
-              continue
-            let isSavedForSlot = id == savedBaseForSlot
-            let canSelect = !hasSavedBase || isSavedForSlot
-            if (canSelect && get_slot_delay(unit.name, id) <= 0) {
-              params.hasAlternativeBase = true
-              break
-            }
-          }
-        }
-        priceTextHintObj.setValue(getUnitSlotPriceHintText(unit, params))
-      }
-
-      this.getSlotbar().updateTopExtraInfoBlock(slotObj)
-    }
-
-    let nameObj = slotObj.findObject($"{getSlotObjId(countryId, idInCountry)}_txt")
-    if (checkObj(nameObj))
-      nameObj.setValue(getSlotUnitNameText(unit, params))
-
-    if (!this.missionRules.isRespawnAvailable(unit))
-      slotObj.shopStat = this.missionRules instanceof AdditionalUnits ? "locked" : "disabled"
+  
+  function updateRentedSlots() {
+    if (this.airCardUnit?.isRented() ?? false)
+      this.updateAirCard()
+    foreach (slot in this.getSlotbar()?.getSlotsData() ?? [])
+      if (slot.unit.isRented())
+        this.updateCrewSlot(slot.crew)
   }
 
   function updateAllCrewSlots() {
     foreach (crew in getCrewsListByCountry(get_local_player_country()))
       this.updateCrewSlot(crew)
 
-    this.getSlotbar()?.updateMissionInfoVisibility()
     this.slotsCostSum = this.getSlotsSpawnCostSumNoWeapon()
   }
+
+  function updateCrewSlotsOfUnit(unitName) {
+    foreach (slot in this.getSlotbar()?.getSlotsData(unitName) ?? [])
+      this.updateCrewSlot(slot.crew)
+  }
+
+  function onEventCrewsListChanged(_p) {
+    defer(function() {
+      if (this?.isValid() && this.getSlotbar()?.isCrewsListChanged())
+        this.doWhenActiveOnce("reinitSlotbar")
+    }.bindenv(this))
+  }
+
+  onEventSlotbarPresetChangedWithoutProfileUpdate = @(_p) this.doWhenActiveOnce("reinitSlotbar")
+  onEventCrewsOrderChanged = @(_p) this.doWhenActiveOnce("reinitSlotbar")
+  onEventCrewSkillsChanged = @(p) p?.crew == null ? null : this.updateCrewSlot(p.crew)
+  onEventQualificationIncreased = @(p) p?.unit == null ? null : this.updateCrewSlotsOfUnit(p.unit.name)
+  onEventUniversalSpareActivated = @(p) this.updateCrewSlotsOfUnit(p.unit.name)
+  onEventSparePurchased = @(p) this.updateCrewSlotsOfUnit(p.unit.name)
+  onEventAllModificationsPurchased = @(p) this.updateCrewSlotsOfUnit(p.unit.name)
+  onEventUnitBulletsChanged = @(p) this.updateCrewSlotsOfUnit(p.unit.name)
+  onEventUnitRepaired = @(_p) this.getSlotbar()?.refresh()
+  onEventUnitMrankSelectionChanged = @(_p) this.getSlotbar()?.refresh()
+  onEventMpChatModeChanged = @(_p) this.updateWindowChat()
 
   function get_mp_autostart_countdown() {
     let countdown = this.autostartTime - this.autostartTimer;
@@ -2892,8 +3057,7 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function showLoadAnim(show) {
-    if (checkObj(this.scene))
-      this.scene.findObject("loadanim").show(show)
+    setRespawnField("isLoadAnim", show)
 
     if (show)
       this.reset_mp_autostart_countdown();
@@ -2908,53 +3072,31 @@ let RespawnHandler = class (MPStatistics) {
 
     let canUseUnlocks = (get_game_type() & GT_USE_UNLOCKS) != 0
     let buttons = {
-      btn_select =          this.showButtons && this.isRespawn && !this.isNoRespawns && !this.stayOnRespScreen && !this.doRespawnCalled && !this.isSpectate
-      btn_select_no_enter = this.showButtons && this.isRespawn && !this.isNoRespawns && !this.stayOnRespScreen && !this.doRespawnCalled && this.isSpectate
       btn_spectator =       this.showButtons && this.isRespawn && this.isFriendlyUnitsExists && (!this.isSpectate || is_has_multiplayer())
       btn_mpStat =          this.showButtons && this.isRespawn && is_has_multiplayer()
       btn_QuitMission =     this.showButtons && this.isRespawn && this.isNoRespawns && g_mis_loading_state.isReadyToShowRespawn()
       btn_back =            this.showButtons && useTouchscreen && !this.isRespawn
       btn_activateorder =   this.showButtons && this.isRespawn && showActivateOrderButton() && (!this.isSpectate || !showConsoleButtons.get())
       btn_personal_tasks =  this.showButtons && this.isRespawn && canUseUnlocks
-
-      
-      hint_attention_to_map = !showConsoleButtons.get() && !this.isRespawn
-      hint_btn_move_map     = !showConsoleButtons.get()
-      hint_btn_move_map_gamepad = showConsoleButtons.get()
     }
     foreach (id, value in buttons)
-      showObjById(id, value, this.scene)
+      setRespawnItem(id, "shown", value)
+    this.updateSelectButton()
 
-    let isShowPOiButton = !(this.showButtons && this.isRespawn && !this.isNoRespawns && !this.stayOnRespScreen && !this.doRespawnCalled && !this.isSpectate) && hasSightStabilization()
-    let setPointOfInterestObj = showObjById("btn_set_point_of_interest", isShowPOiButton, this.scene)
-    if (isShowPOiButton)
-      showObjById("hint_btn_set_point_of_interest", !showConsoleButtons.get(), setPointOfInterestObj)
-
-    showObjById("btn_set_hud_type", isGroundAndAirMission(), this.scene)
-
-    let isShowQrAssistantBtn = this.showButtons && this.isRespawn && isAssistantMapEnabled() && isAssistantMapAvailable()
-    showObjById("btn_assistant_map_qr", isShowQrAssistantBtn, this.scene)
+    setRespawnField("hasAttentionHint", !showConsoleButtons.get() && !this.isRespawn)
+    
+    setRespawnField("canSetPoi", (this.isSpectate || !this.canShowSelect()) && hasSightStabilization())
+    setRespawnField("hasAssistantQr", this.showButtons && this.isRespawn && isAssistantMapEnabled() && isAssistantMapAvailable())
 
     let presets = getHudIconsPresetsList()
     let isShowIconPresets = is_allow_to_choose_hud_icon_preset() && presets != null && presets.len() > 1
-    let iconPresetBox = showObjById("hud_icon_preset_box", isShowIconPresets, this.scene)
-    if (isShowIconPresets) {
-      let comboBox = iconPresetBox.findObject("hud_icon_preset_select")
-      let curPresetname = getCurHudIconsPreset()
-      local curPresetIdx = 0
-      let locPresets = presets.map(@(p) loc($"iconPreset/{p}"))
-      for (local i = 0; i < presets.len(); ++i)
-        if (presets[i] == curPresetname) {
-          curPresetIdx = i
-          break
-        }
-      let markup = create_option_combobox("hud_icon_preset_select", locPresets, curPresetIdx, null, false)
-      this.guiScene.replaceContentFromText(comboBox, markup, markup.len(), this)
+    let iconPresets = !isShowIconPresets ? null : {
+      items = presets.map(@(p) { text = loc($"iconPreset/{p}") })
+      cur = presets.indexof(getCurHudIconsPreset()) ?? 0
     }
+    setRespawnField("iconPresets", iconPresets)
 
-    this.scene.findObject("tooltips_switch_box").setValue(
-      get_gui_option_in_mode(USEROPT_SHOW_HUD_MAP_TOOLTIP, OPTIONS_MODE_GAMEPLAY, true)
-    )
+    setRespawnField("showMapTooltips", get_gui_option_in_mode(USEROPT_SHOW_HUD_MAP_TOOLTIP, OPTIONS_MODE_GAMEPLAY, true))
   }
 
   function updateCountdown(countdown) {
@@ -2972,54 +3114,19 @@ let RespawnHandler = class (MPStatistics) {
     local btnText = this.applyText
     if (countdown > 0 && this.readyForRespawn && this.isApplyPressed)
       btnText = "".concat(btnText, loc("ui/parentheses/space", { text = "".concat(countdown, loc("mainmenu/seconds")) }))
-
-    foreach (btnId in this.mainButtonsId)
-      setColoredDoubleTextToButton(this.scene, btnId, btnText)
-
-    let textObj = this.scene.findObject("autostart_countdown_text")
-    if (!checkObj(textObj))
-      return
+    this.selectBtnText = btnText
+    this.updateSelectButton()
 
     let autostartCountdown = this.get_mp_autostart_countdown()
     local text = ""
     if (this.use_autostart() && autostartCountdown > 0 && autostartCountdown <= this.autostartShowTime)
       text = colorize(autostartCountdown <= this.autostartShowInColorTime ? "@warningTextColor" : "@activeTextColor",
         "".concat(loc("mainmenu/autostartCountdown"), " ", autostartCountdown, loc("mainmenu/seconds")))
-    textObj.setValue(text)
+    setRespawnField("autostartText", resolveColorTags(text))
   }
 
-  curChatBlk = ""
-  curChatData = null
-  function loadChat() {
-    let chatBlkName = this.isSpectate ? "%gui/chat/gameChat.blk" : "%gui/chat/gameChatRespawn.blk"
-    if (!this.curChatData || chatBlkName != this.curChatBlk)
-      this.loadChatScene(chatBlkName)
-    if (this.curChatData)
-      hideGameChatSceneInput(this.curChatData, !this.isRespawn && !this.isSpectate)
-  }
-
-  function loadChatScene(chatBlkName) {
-    let chatObj = this.scene.findObject(this.isSpectate ? "mpChatInSpectator" : "mpChatInRespawn")
-    if (!checkObj(chatObj))
-      return
-
-    if (this.curChatData) {
-      if (checkObj(this.curChatData.scene))
-        this.guiScene.replaceContentFromText(this.curChatData.scene, "", 0, null)
-      detachGameChatSceneData(this.curChatData)
-    }
-
-    this.curChatData = loadGameChatToObj(chatObj, chatBlkName, this,
-      { selfHideInput = this.isSpectate, isInSpectateMode = this.isSpectate, isInputSelected = this.isSpectate })
-    this.curChatBlk = chatBlkName
-
-    if (!this.isSpectate)
-      return
-
-    let voiceChatNestObj = chatObj.findObject("voice_chat_nest")
-    if (checkObj(voiceChatNestObj))
-      this.guiScene.replaceContent(voiceChatNestObj, "%gui/chat/voiceChatWidget.blk", this)
-  }
+  updateWindowChat = @() setWindowChatFields(getWindowChatFields(this.isRespawn)
+    .__update({ isInputOnRequest = this.isSpectate }))
 
   function updateSpectatorRotationForced(isRespawnSceneActive = null) {
     if (isRespawnSceneActive == null)
@@ -3028,14 +3135,18 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function setSpectatorMode(is_spectator, forceShowInfo = false) {
-    if (this.isSpectate == is_spectator && !forceShowInfo)
+    let modeChanged = this.isSpectate != is_spectator
+    if (!modeChanged && !forceShowInfo)
       return
+    let isSpectatorStart = is_spectator && modeChanged
 
     updateExtWatched({isInRespawnSpectatorMode = is_spectator})
 
     this.isSpectate = is_spectator
+    setRespawnField("isSpectate", is_spectator)
+    
+    this.clearTooltipCards(modeChanged)
     this.showSpectatorInfo(is_spectator)
-    this.setOrdersEnabled(this.isSpectate)
     this.updateSpectatorRotationForced()
 
     this.shouldBlurSceneBg = !this.isSpectate ? needUseHangarDof() : false
@@ -3044,15 +3155,19 @@ let RespawnHandler = class (MPStatistics) {
     this.updateTacticalMapUnitType()
 
     if (is_spectator) {
-      this.scene.findObject("btn_spectator").setValue(this.canChangeAircraft ? loc("multiplayer/changeAircraft") : loc("multiplayer/backToMap"))
+      setRespawnItem("btn_spectator", "value", this.canChangeAircraft ? loc("multiplayer/changeAircraft") : loc("multiplayer/backToMap"))
       this.updateSpectatorName()
     }
     else
-      this.scene.findObject("btn_spectator").setValue(loc("multiplayer/spectator"))
+      setRespawnItem("btn_spectator", "value", loc("multiplayer/spectator"))
+    foreach (id in ["btn_spectator_prev", "btn_spectator_next", "btn_spectator_hide_hud"])
+      setRespawnItem(id, "shown", is_spectator)
+    this.showWeapons()
 
-    this.loadChat()
-
-    this.updateListsButtons()
+    
+    if (isSpectatorStart)
+      setWindowChatFields({ tab = CHAT_TAB })
+    this.updateWindowChat()
 
     onSpectatorMode(is_spectator)
 
@@ -3068,44 +3183,28 @@ let RespawnHandler = class (MPStatistics) {
         CtrlsInGui.CTRL_ALLOW_VEHICLE_JOY |
         CtrlsInGui.CTRL_IN_TACTICAL_MAP
         )
-      : this.isSpectate ? CtrlsInGui.CTRL_ALLOW_SPECTATOR
+      : this.isSpectate ? (this.isChatInputOpen ? CtrlsInGui.CTRL_IN_MP_CHAT : CtrlsInGui.CTRL_ALLOW_SPECTATOR)
       : CtrlsInGui.CTRL_ALLOW_NONE)
   }
 
-  function setOrdersEnabled(value) {
-    let statusObj = this.getOrderStatusObj()
-    if (statusObj == null)
-      return
-    statusObj.show(value)
-    statusObj.enable(value)
-    if (value)
-      enableOrders(statusObj)
+  function setChatInputOpen(isOpen) {
+    this.isChatInputOpen = isOpen
+    this.updateControlsAllowMask()
   }
 
   function showSpectatorInfo(status) {
     if (!checkObj(this.scene))
       return
 
-    this.setSceneTitle(status ? "" : getCurMpTitle(), this.scene, "respawn_title")
+    setRespawnField("title", status ? "" : getCurMpTitle())
     this.setSceneMissionEnviroment()
-    this.scene.findObject("spectator_mode_title").show(status)
-    this.scene.findObject("flight_menu_bgd").show(!status)
-    this.scene.findObject("spectator_controls").show(status)
-    this.scene.findObject("btn_show_hud").enable(status)
     this.updateButtons()
   }
 
-  function getEndTimeObj() {
-    return this.scene.findObject("respawn_time_end")
-  }
-
-  function getScoreLimitObj() {
-    return this.scene.findObject("respawn_score_limit")
-  }
-
-  function getTimeToKickObj() {
-    return this.scene.findObject("respawn_time_to_kick")
-  }
+  getEndTimeObj = @() mkTextFieldObj("timeEnd")
+  getScoreLimitObj = @() mkTextFieldObj("scoreLimit")
+  getTimeToKickObj = @() mkTextFieldObj("timeToKick")
+  getRaceCheckpointsObj = @() mkTextFieldObj("raceCheckpoints")
 
   function updateSpectatorName() {
     if (!checkObj(this.scene))
@@ -3123,13 +3222,7 @@ let RespawnHandler = class (MPStatistics) {
     let player = get_mplayer_by_id(targetId)
     let color = player != null ? get_mplayer_color(player) : "teamBlueColor"
 
-    this.scene.findObject("spectator_name").setValue(colorize(color, text))
-  }
-
-  function onChatCancel() {
-    if (this.curChatData?.selfHideInput ?? false)
-      return
-    this.onGamemenu(null)
+    setRespawnField("spectatorName", resolveColorTags(colorize(color, text)))
   }
 
   function onEmptyChatEntered() {
@@ -3137,9 +3230,28 @@ let RespawnHandler = class (MPStatistics) {
       this.onApply()
   }
 
+  function onGamemenuEsc(obj) {
+    if (!this.isChatInputOpen)
+      return this.onGamemenu(obj)
+    this.setChatInputOpen(false)
+    eventbus_send("windowChat.closeInput")
+  }
+
   function onGamemenu(_obj) {
+    if (this.openDargModals > 0)
+      return
     if (this.showHud())
       return; 
+
+    if (this.spareChoice != null) {
+      this.closeSpareChoice()
+      return
+    }
+
+    if (this.weaponsSelector?.chooser != null) {
+      this.weaponsSelector.closeChooser()
+      return
+    }
 
     if (!this.isRespawn) {
       if (!get_gui_option(USEROPT_HOLD_BUTTON_FOR_TACTICAL_MAP))
@@ -3158,9 +3270,11 @@ let RespawnHandler = class (MPStatistics) {
       return
 
     defer(function() {
+      if (!this.isSceneActive())
+        return
       disableFlightMenu(false)
       gui_start_flight_menu()
-    })
+    }.bindenv(this))
   }
 
   function onSpectator(_obj = null) {
@@ -3171,14 +3285,14 @@ let RespawnHandler = class (MPStatistics) {
   }
 
   function setHudVisibility(_obj) {
-    if (!this.isSpectate)
+    if (!this.isSpectate || !checkObj(this.scene))
       return
 
-    show_hud(!this.scene.findObject("respawn_screen").isVisible())
+    show_hud(!respawnScreen.get().isHudShown)
   }
 
   function showHud() {
-    if (!checkObj(this.scene) || this.scene.findObject("respawn_screen").isVisible())
+    if (!checkObj(this.scene) || respawnScreen.get().isHudShown)
       return false
     show_hud(true)
     return true
@@ -3220,18 +3334,19 @@ let RespawnHandler = class (MPStatistics) {
     show_hud(false)
   }
 
+  function clearTooltipCards(closeHeld = false) {
+    eventbus_send("respawn.hideTooltipCard", { closeHeld })
+  }
+
   function onShowHud(show = true, _needApplyPending = false) { 
     if (!this.isSceneActive())
       return
 
-    if (!checkObj(this.scene))
-      return
-    let obj = this.scene.findObject("respawn_screen")
-    let isHidden = obj?.display == "hide" 
-    if (isHidden != show)
+    if (respawnScreen.get().isHudShown == show)
       return
 
-    obj.show(show)
+    this.clearTooltipCards(true)
+    setRespawnField("isHudShown", show)
   }
 
   function onSpectatorNext(_obj) {
@@ -3248,7 +3363,7 @@ let RespawnHandler = class (MPStatistics) {
       this.switchSpectatorTargetToPrev();
   }
 
-  function onForcedSetHudType(_obj) {
+  function onForcedSetHudType() {
     let slotUnit = this.getCurSlotUnit()
     let unitName = this.isRespawn ? (slotUnit?.name ?? getActionBarUnitName()) : getActionBarUnitName()
     if (unitName == null || unitName == "")
@@ -3264,37 +3379,35 @@ let RespawnHandler = class (MPStatistics) {
     this.updateHudTypeButtonImg(nextUnitType)
   }
 
-  function onSetPointOfInterest(obj) {
+  function onSetPointOfInterest() {
     setAllowMoveCenter(false)
-    let buttonImg = obj.findObject("hud_poi_img");
     if (isPointOfInterestSet()) {
       resetPointOfInterest()
-      buttonImg["background-image"] = "#ui/gameuiskin#map_interestpoint.svg"
-      setPointSettingMode(false)
-      showObjById("POI_resetter", false, this.scene)
+      this.resetPointOfInterestMode()
       return
     }
     let isPointSettingModeOn = !isPointSettingMode()
     setPointSettingMode(isPointSettingModeOn)
-    buttonImg["background-image"] = isPointSettingModeOn ? "#ui/gameuiskin#map_interestpoint_delete.svg" : "#ui/gameuiskin#map_interestpoint.svg"
-    let tacticalMapObj = this.scene.findObject("tactical-map")
-    tacticalMapObj.cursor =  isPointSettingModeOn ? "pointOfInterest" : "normal"
-    showObjById("POI_resetter", isPointSettingModeOn, this.scene)
+    this.setMapCursor(isPointSettingModeOn ? "pointOfInterest" : "normal")
+    this.updatePoiField()
   }
 
-  function onTooltipsVisible(obj) {
-    set_gui_option_in_mode(USEROPT_SHOW_HUD_MAP_TOOLTIP, obj.getValue(), OPTIONS_MODE_GAMEPLAY)
+  function onTooltipsVisible(value) {
+    set_gui_option_in_mode(USEROPT_SHOW_HUD_MAP_TOOLTIP, value, OPTIONS_MODE_GAMEPLAY)
+    setRespawnField("showMapTooltips", value)
   }
 
-  function onHudIconPresetSelect(obj) {
-    let idx = obj.getValue()
+  function onHudIconPresetSelect(idx) {
     let presets = getHudIconsPresetsList()
-    if (idx >= 0 && idx < presets.len())
-      setHudIconsPreset(presets[idx])
+    if (idx < 0 || idx >= presets.len())
+      return
+    setHudIconsPreset(presets[idx])
+    setRespawnField("iconPresets", respawnScreen.get().iconPresets?.__merge({ cur = idx }))
   }
 
   function onRespawnScreenClick() {
-    this.resetPointOfInterestMode()
+    if (isPointSettingMode())
+      this.resetPointOfInterestMode()
   }
 
   function onMpStatScreen(_obj) {
@@ -3302,9 +3415,11 @@ let RespawnHandler = class (MPStatistics) {
       return
 
     defer(function() {
+      if (!this.isSceneActive())
+        return
       disableFlightMenu(false)
       guiStartMPStatScreen()
-    })
+    }.bindenv(this))
   }
 
   function getCurrentEdiff() {
@@ -3315,11 +3430,11 @@ let RespawnHandler = class (MPStatistics) {
     quitMission()
   }
 
-  onPersonalTasksOpen = @() openPersonalTasks()
+  onPersonalTasksOpen = @() openPersonalTasks(this.holder)
   onAssistantMapQrCode = @() guiStartAssistantMapQrWindow()
 
   function goBack() {
-    if (!this.isRespawn)
+    if (!this.isRespawn && this.isSceneActive())
       closeIngameGui()
   }
 
@@ -3336,10 +3451,9 @@ let RespawnHandler = class (MPStatistics) {
     if (!unit)
       return
 
-    if (this.missionRules.hasRespawnCost) {
+    this.updateCrewSlotsOfUnit(unitName)
+    if (this.missionRules.hasRespawnCost)
       this.updateCrewSlot(crew)
-      this.getSlotbar()?.updateMissionInfoVisibility()
-    }
 
     this.updateSelectedUnitWeight(unit)
     this.updateUnitInfo(unit)
@@ -3354,10 +3468,8 @@ let RespawnHandler = class (MPStatistics) {
     let { unit } = p
     this.clearCacheSpawnScore(unit.name)
     let crew = this.getCurCrew()
-    if (this.missionRules.hasRespawnCost) {
+    if (this.missionRules.hasRespawnCost)
       this.updateCrewSlot(crew)
-      this.getSlotbar()?.updateMissionInfoVisibility()
-    }
     this.slotsCostSum = this.getSlotsSpawnCostSumNoWeapon()
     this.checkReady()
   }
@@ -3366,63 +3478,10 @@ let RespawnHandler = class (MPStatistics) {
     this.checkReady()
   }
 
-  function updateLeftPanelBlock() {
-    let objectivesObj = this.scene.findObject("objectives")
-    let separateObj = this.scene.findObject("separate_block")
-    let chatObj = this.scene.findObject("mpChatInRespawn")
-    let unitOptionsObj = this.scene.findObject("unit_options")
-    objectivesObj.height = ""
-    separateObj.height = ""
-    unitOptionsObj.height = ""
-    chatObj.height = "fh"
-    objectivesObj["max-height"] = ""
-
-    
-    this.guiScene.applyPendingChanges(false)
-
-    let leftPanelObj = this.scene.findObject("panel-left")
-    let minChatHeight = toPixels(this.guiScene, "1@minChat3LinesHeight")
-    let hOversize = unitOptionsObj.getSize()[1] + objectivesObj.getSize()[1] +
-      minChatHeight + separateObj.getSize()[1] - leftPanelObj.getSize()[1]
-
-    local unitOptionsHeight = unitOptionsObj.getSize()[1]
-    if (hOversize > 0) {
-      unitOptionsHeight = max(unitOptionsObj.getSize()[1] - hOversize,
-        unitOptionsObj.getSize()[1] / 2)
-      unitOptionsObj.height = unitOptionsHeight
-    }
-
-    let maxChatHeight = toPixels(this.guiScene, "1@maxChatHeight")
-    this.canSwitchChatSize = chatObj.getSize()[1] < maxChatHeight
-      && objectivesObj.getSize()[1] > toPixels(this.guiScene, "1@minMisObjHeight")
-
-    showObjById("mis_obj_text_header", !this.canSwitchChatSize, this.scene)
-    showObjById("mis_obj_button_header", this.canSwitchChatSize, this.scene)
-
-    this.isChatFullSize = !this.canSwitchChatSize ? true : loadLocalByScreenSize("isRespawnChatFullSize", null)
-    this.updateChatSize(this.isChatFullSize)
-
-    let separatorHeight = leftPanelObj.getSize()[1] - unitOptionsObj.getSize()[1] -
-                           objectivesObj.getSize()[1] - maxChatHeight
-
-    chatObj.height = separatorHeight > 0 ? "1@maxChatHeight" : "fh"
-    objectivesObj["max-height"] = leftPanelObj.getSize()[1] - separateObj.getSize()[1]
-      - unitOptionsHeight - minChatHeight
-    separateObj.height = separatorHeight > 0 ? "fh" : ""
-  }
-
   function onSwitchChatSize() {
-    if (!this.canSwitchChatSize)
-      return
-
-    this.updateChatSize(!this.isChatFullSize)
-    saveLocalByScreenSize("isRespawnChatFullSize", this.isChatFullSize)
-  }
-
-  function updateChatSize(newIsChatFullSize) {
-    this.isChatFullSize = newIsChatFullSize
-    this.scene.findObject("mis_obj_button_header").direction = this.isChatFullSize ? "down" : "up"
-    this.scene.findObject("objectives").height = this.canSwitchChatSize && this.isChatFullSize ? "1@minMisObjHeight" : ""
+    let isChatFullSize = !respawnScreen.get().isChatFullSize
+    setRespawnField("isChatFullSize", isChatFullSize)
+    saveLocalByScreenSize("isRespawnChatFullSize", isChatFullSize)
   }
 
   function checkUpdateCustomStateRespawns() {
@@ -3445,15 +3504,13 @@ let RespawnHandler = class (MPStatistics) {
   function onEventMissionCustomStateChanged(_p) {
     this.doWhenActiveOnce("checkUpdateCustomStateRespawns")
     this.doWhenActiveOnce("updateAllCrewSlots")
+    this.doWhenActiveOnce("updateUnitsLeft")
   }
 
   function onEventMyCustomStateChanged(_p) {
     this.doWhenActiveOnce("checkUpdateCustomStateRespawns")
     this.doWhenActiveOnce("updateAllCrewSlots")
-  }
-
-  function onEventMissionObjectiveUpdated(_p) {
-    this.updateLeftPanelBlock()
+    this.doWhenActiveOnce("updateUnitsLeft")
   }
 
   function onEventHudTypeSwitched(newHudType) {
@@ -3474,28 +3531,13 @@ let RespawnHandler = class (MPStatistics) {
     let skinId = this.getSelSkin()
     if (!skinId)
       return
-    let tooltipObj = this.scene.findObject("skin_tooltip")
-    tooltipObj.tooltipId = getTooltipType("DECORATION").getTooltipId($"{unit.name}/{skinId}", UNLOCKABLE_SKIN,{
+    setRespawnItem("skin", "tooltipId", getTooltipType("DECORATION").getTooltipId($"{unit.name}/{skinId}", UNLOCKABLE_SKIN, {
       hideDesignedFor = true
       hideUnlockInfo = true
-    })
+    }))
   }
 
-  function getCurItemObj() {
-    let list = this.scene.findObject("additionalUnits")
-    let value = getObjValidIndex(list)
-    if (value < 0)
-      return null
-
-    return list.getChild(value)
-  }
-
-  function onSelectAdditionalUnit(_obj) {
-    let itemObj = this.getCurItemObj()
-    if(itemObj == null)
-      return
-
-    let newUnitName = itemObj.id
+  function onSelectAdditionalUnit(newUnitName) {
     if(isLockedUnit(newUnitName))
       return
     updateUnitSelection(newUnitName)
@@ -3546,46 +3588,170 @@ let RespawnHandler = class (MPStatistics) {
     return get_option(USEROPT_SAVE_AIRCRAFT_SPAWN).value
   }
 
-  function saveAircraftSpawnForMission() {
+  function saveAircraftSpawnForMission(_obj = null) {
     if (!this.isRespawn)
       return
-    let optionObj = this.scene.findObject("respawn_base")
-    let idx = checkObj(optionObj) ? optionObj.getValue() : 0
+    let control = this.getOptionControl("respawn_base")
+    let idx = control.isValid() ? control.getValue() : 0
     let spawn = this.respawnBasesList?[idx]
     if (!spawn)
       return
 
-    let save = this.scene.findObject("save_aircraft_spawn").getValue()
+    let save = this.getOptionControl("save_aircraft_spawn").getValue()
     respawnBases.saveSelectedBase(spawn, save)
   }
 }
-register_gui_handler("RespawnHandler", RespawnHandler)
-
-function cantRespawnAnymore(_) { 
-  let current_base_gui_handler = get_current_base_gui_handler()
-  if (current_base_gui_handler && ("stayOnRespScreen" in current_base_gui_handler))
-    current_base_gui_handler.stayOnRespScreen = true
+function getBattleHolder() {
+  let handler = handlersManager.getActiveBaseHandler()
+  return is_gui_handler_instance(handler, "BattleBase") ? handler : null
 }
 
-eventbus_subscribe("cant_respawn_anymore", cantRespawnAnymore)
+function getActiveRespawn() {
+  if (battleHolderRoute.get() != ROUTE)
+    return null
+  let respawn = getBattleHolder()?.respawnController
+  return respawn?.isSceneActive() ? respawn : null
+}
+
+function enterRespawn(holder, params) {
+  let isNew = holder.respawnController == null
+  let respawn = holder.respawnController ?? RespawnController(holder)
+  holder.respawnController = respawn
+  if (isNew)
+    respawn.initScreen()
+  else
+    respawn.reinitScreen(params)
+
+  respawn.onSceneActivate(true)
+}
+
+let hideRespawn = @(holder) holder.respawnController?.onSceneActivate(false)
+
+registerBattleHolderRoute(ROUTE, {
+  getWidgets = @(_holder) [{ widgetId = DargWidgets.RESPAWN }, { widgetId = DargWidgets.BATTLE, screen = ROUTE },
+    mkMpScoreWidget("1@bh + 0.03@scrn_tgt")]
+  getControlsMask = @(holder) holder.respawnController?.wndControlsAllowMask ?? CtrlsInGui.CTRL_ALLOW_NONE
+  getShouldBlur = @(holder) holder.respawnController?.shouldBlurSceneBg ?? true
+  reuseOnNativeHudStart = true
+  shouldCenterInVr = true
+  onEnter = enterRespawn
+  onShow = @(holder) holder.respawnController?.onSceneActivate(true)
+  onHide = hideRespawn
+  onExit = hideRespawn
+  onHudVisibility = @(holder, show) holder.respawnController?.onShowHud(show)
+  closeDaguiModals = true
+  closeBattleDargModals = @() broadcastEvent("CloseBattleDargModals")
+  goBack = @(holder) holder.respawnController?.goBack()
+})
+
+function gui_start_respawn(_) {
+  let holder = getBattleHolder()
+  if (holder != null)
+    holder.setRoute(ROUTE)
+  else
+    handlersManager.loadHandler(get_gui_handler("BattleBase"), { holderRoute = ROUTE })
+}
+
+eventbus_subscribe("gui_start_respawn", gui_start_respawn)
+eventbus_subscribe("cant_respawn_anymore", function(_) {
+  let respawn = getActiveRespawn()
+  if (respawn != null)
+    respawn.stayOnRespScreen = true
+})
+
+function subscribeRespawnActions(eventName, actions) {
+  eventbus_subscribe(eventName, function(p) {
+    let respawn = getActiveRespawn()
+    if (respawn != null)
+      actions?[p.action](respawn, p)
+  })
+}
 
 function respawnInfoUpdated(data) {
   let { unitName = null } = data
   if (unitName == null)
     return
-  let respawn = handlersManager.findHandlerClassInScene(RespawnHandler)
+  let respawn = getBattleHolder()?.respawnController
   if (respawn == null)
     return
 
+  respawn.setRespawnCost()
+  respawn.updateApplyText()
   let { crew = null } = respawn.getSlotbar()?.getSlotsData(unitName)[0]
   if (crew == null)
     return
 
   respawn.updateCrewSlot(crew)
-  respawn.getSlotbar().updateMissionInfoVisibility()
 }
 
 eventbus_subscribe("respawnInfoUpdated", respawnInfoUpdated)
+
+let ifActive = @(action) @(h, p) h.isSceneActive() ? action(h, p) : null
+
+let respawnKeyActions = freeze({
+  esc = @(h) h.onGamemenuEsc(null)
+  menu = @(h) h.onGamemenu(null)
+  showHud = @(h) h.showHud()
+  toggleHud = @(h) h.setHudVisibility(null)
+  prev = @(h) h.onSpectatorPrev(null)
+  next = @(h) h.onSpectatorNext(null)
+})
+
+subscribeRespawnActions("respawn.action", {
+  option = ifActive(@(h, p) h.getOptionControl(p.id).setValue(p.value))
+  spawn = ifActive(@(h, _) h.onApply())
+  nav = ifActive(@(h, p) navActions?[p.id](h))
+  key = whenNoModals(function(h, p) {
+    if (!isDargModalOverShell())
+      respawnKeyActions?[p.id](h)
+  })
+  mapClick = ifActive(@(h, _) h.onTacticalmapClick())
+  outsideClick = ifActive(@(h, _) h.onRespawnScreenClick())
+  poi = ifActive(@(h, _) h.onSetPointOfInterest())
+  hudType = ifActive(@(h, _) h.onForcedSetHudType())
+  tooltips = ifActive(@(h, p) h.onTooltipsVisible(p.value))
+  iconPreset = ifActive(@(h, p) h.onHudIconPresetSelect(p.idx))
+  assistantQr = ifActive(@(h, _) h.onAssistantMapQrCode())
+  switchChat = ifActive(@(h, _) h.onSwitchChatSize())
+  mapBox = @(h, _p) refreshDargPopupAnchor(h.popupAnchor)
+  weaponCell = ifActive(@(h, p) h.weaponsSelector?.openChooser(p.id))
+  weaponChoose = ifActive(@(h, p) h.weaponsSelector?.choose(p.idx))
+  weaponChooserClose = @(h, _) h.weaponsSelector?.closeChooser()
+  presetSelect = ifActive(@(h, p) h.weaponsSelector?.presets?.select(p.idx, p.tierIdx))
+  presetChoose = ifActive(@(h, _) h.weaponsSelector?.choosePreset())
+  presetFavorite = ifActive(@(h, _) h.weaponsSelector?.presets?.toggleFavorite())
+  presetBuy = ifActive(@(h, _) h.weaponsSelector?.presets?.buy())
+  presetPurchaseAnswer = ifActive(@(h, p) h.weaponsSelector?.presets?.answerPurchase(p.isYes))
+  presetFilter = ifActive(@(h, p) h.weaponsSelector?.presets?.setFilter(p.id, p.value))
+  presetsClose = @(h, _) h.weaponsSelector?.closePresets()
+  weaponBullets = ifActive(@(h, p) h.weaponsSelector?.setBulletsCount(p.id, p.value))
+  weaponStep = whenNoModals(@(h, p) p?.isPad ? h.weaponsSelector?.stepBullets(p.id, p.diff)
+    : h.weaponsSelector?.changeBulletsCount(p.id, p.diff))
+  ammoReset = ifActive(@(h, p) h.weaponsSelector?.resetAmmo(p.gunIdx))
+  weaponBoxes = ifActive(@(h, p) h.onWeaponBoxes(p))
+  markerFilter = @(_h, p) onTacticalMapMarksFilterChange(p.id, p.typeName, p.value)
+  modalOpen = function(h, p) { h.openDargModals = max(0, h.openDargModals + (p.isOpen ? 1 : -1)) }
+})
+
+subscribeRespawnActions("respawnSlotbar.action", {
+  select = ifActive(@(h, p) h.getSlotbar()?.selectCrew(p.id))
+  function spawn(h, p) {
+    if (h.isSceneActive() && (p?.id == null || p.id == h.getSlotbar()?.curSlotIdInCountry))
+      h.onApply()
+  }
+  additionalUnit = ifActive(@(h, p) h.onSelectAdditionalUnit(p.unitName))
+  spareUse = ifActive(@(h, p) h.onSpareUse(p.idx))
+  spareNoConfirm = @(h, p) h.setSpareNoConfirm(p.value)
+  spareClose = @(h, _) h.closeSpareChoice()
+})
+
+subscribeRespawnActions("windowChat.action", {
+  function tab(_h, p) { setWindowChatFields({ tab = p.tab }) }
+  playerMenu = ifActive(@(_h, p) showPlayerRClickMenu(p.name))
+  emptyEntered = ifActive(@(h, _) h.onEmptyChatEntered())
+  mode = ifActive(@(_h, _p) switchChatMode())
+  inputOpen = @(h, p) h.setChatInputOpen(p.isOpen)
+})
 
 register_command(function() {
   needSkipAvailableCrewToSelect = !needSkipAvailableCrewToSelect
@@ -3593,8 +3759,8 @@ register_command(function() {
 }, "respawn.toggle_to_select_not_available_unit")
 
 register_command(function(universalSpareName) {
-  let respawn = handlersManager.findHandlerClassInScene(RespawnHandler)
-  if (!(respawn?.isRespawn ?? false)) {
+  let respawn = getBattleHolder()?.respawnController
+  if (!(respawn?.isSceneActive() && respawn.isRespawn)) {
     log("Is no in respawn window")
     return
   }
@@ -3631,13 +3797,16 @@ ecs.register_es("squad_spawner_block_", {
   comps_track = [["dynamic_respawn__active", ecs.TYPE_BOOL], ["dynamic_respawn__blocked", ecs.TYPE_BOOL]]
 })
 
+function broadcastZoneSpawnsChanged() {
+  broadcastEvent("ZoneSpawnsChanged")
+}
+
 ecs.register_es("zone_spawner_block_", {
-  [["onChange"]] = function(_eid, _comp) {
-    broadcastEvent("ZoneSpawnsChanged")
-  }
+  [["onInit", "onChange"]] = @(_eid, _comp) broadcastZoneSpawnsChanged()
+  onDestroy = @(_eid, _comp) deferOnce(broadcastZoneSpawnsChanged)
 }, {
   comps_ro = [["infantry_spawn__zoneName", ecs.TYPE_STRING]],
-  comps_track = [["infantry_spawn__owningTeam", ecs.TYPE_INT], ["capzone__hasEnemyInside", ecs.TYPE_BOOL], ["infantry_spawn__hasEnoughSuppliesForSpawn", ecs.TYPE_BOOL]]
+  comps_track = [["infantry_spawn__owningTeam", ecs.TYPE_INT], ["capzone__hasEnemyInside", ecs.TYPE_BOOL], ["infantry_spawn__available", ecs.TYPE_BOOL]]
 })
 
 ecs.register_es("supply_node_spawn_block_", {
@@ -3652,6 +3821,12 @@ ecs.register_es("supply_node_spawn_block_", {
   ]
 })
 
+ecs.register_es("strongpoint_supply_settlements_", {
+  onChange = @(_eid, _comp) broadcastZoneSpawnsChanged()
+}, {
+  comps_track = [["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST]]
+})
+
 ecs.register_es("selected_human_weight_es", {
   [["onInit", "onChange"]] = function(_eid, comp){
     broadcastEvent("SelectedUnitWeightChanged", {weight = comp.human_inventory__currentWeight})
@@ -3661,3 +3836,5 @@ ecs.register_es("selected_human_weight_es", {
   comps_track=[["human_inventory__currentWeight", ecs.TYPE_FLOAT]],
   comps_rq = ["hero"],
 })
+
+return freeze({ RespawnController })

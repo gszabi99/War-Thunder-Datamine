@@ -7,6 +7,7 @@ require math.base
 require DagorMathUtils
 require %game.events
 require %appGame.wt_events
+require %appGame.infantry.es.human_common
 
 
 def is_suitable_ladder_angle(human_ladder__ladderTm : float3x4;
@@ -82,6 +83,8 @@ def human_ladder_check_attach(evt : CmdPostPhysUpdate;
                               var human_ladder__attached : bool&)
   if !human_ladder__attached && (possessedByPlr != INVALID_ENTITY_ID || (beh_tree__enabled && beh_tree__usingLadders))
     human_ladder__attached = set_ladder_for_attach(eid)
+    if human_ladder__attached
+      set_current_ladder(eid)
 
 def human_ladder_check_detach(possessedByPlr : EntityId;
                               beh_tree__enabled : bool = false;

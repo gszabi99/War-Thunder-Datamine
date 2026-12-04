@@ -2,12 +2,14 @@ import "%scripts/g_listener_priority.nut" as g_listener_priority
 from "%scripts/unlocks/unlocksCache.nut" import getUnlocksWhereInBlkOrder
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockExpired, canOpenUnlockManually, isUnlockOpened, isUnlockVisible, canClaimUnlockRewardForUnit
 from "%scripts/unlocks/commandersHandbookState.nut" import CMH_CHAPTER
+from "%scripts/unlocks/specEventsState.nut" import isSpecEventsChapter
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
 from "%scripts/dagui_library.nut" import *
 from "%scripts/seen/seenIds.nut" import SEEN
 
 let manualUnlocksSeenList = require("%scripts/seen/seenList.nut").get(SEEN.MANUAL_UNLOCKS)
+let specEventsUnlocksSeenList = require("%scripts/seen/seenList.nut").get(SEEN.SPEC_EVENTS)
 
 const NIGHT_BATTLES_CHAPTER = "tank_realistic_night_battles"
 
@@ -63,11 +65,19 @@ function invalidateCache() {
   isCacheValid = false
 
   manualUnlocksSeenList.onListChanged()
+  specEventsUnlocksSeenList.onListChanged()
 }
 
+let isSpecEventsUnlock = @(u) isSpecEventsChapter(u?.chapter ?? "", u?.group ?? "")
+
+let getSpecEventCanClaimRewardManualUnlocks = @() getManualUnlocks()
+  .filter(@(u) canClaimUnlockRewardForUnit(u.id) && isSpecEventsUnlock(u))
+
 manualUnlocksSeenList.setListGetter(@() getManualUnlocks()
-  .filter(@(u) canClaimUnlockRewardForUnit(u.id))
+  .filter(@(u) canClaimUnlockRewardForUnit(u.id) && !isSpecEventsUnlock(u))
   .map(@(u) u.id))
+
+specEventsUnlocksSeenList.setListGetter(@() getSpecEventCanClaimRewardManualUnlocks().map(@(u) u.id))
 
 addListenersWithoutEnv({
   UnlocksCacheInvalidate = @(_p) invalidateCache()
@@ -77,4 +87,5 @@ return freeze({
   getMarkerUnlocks
   getManualUnlocks
   getNightBattlesUnlocks
+  getSpecEventCanClaimRewardManualUnlocks
 })

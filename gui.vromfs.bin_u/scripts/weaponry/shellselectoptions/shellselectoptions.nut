@@ -7,7 +7,6 @@ from "%sqstd/string.nut" import utf8Capitalize
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%scripts/utils_sa.nut" import findNearest
-from "%scripts/options/optionsCtors.nut" import create_option_combobox, create_empty_combobox
 from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
 from "%scripts/weaponry/weaponryInfo.nut" import WEAPON_TYPE, TRIGGER_TYPE, getWeaponNameByBlkPath
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletsList, getLinkedGunIdx, getBulletsSetData,
@@ -21,8 +20,7 @@ from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/ranks.nut" import maxCountryRank
-from "%scripts/weaponry/bulletsVisual.nut" import getBulletsIconView
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
+from "%scripts/weaponry/bulletsVisual.nut" import getBulletsIconLayers
 
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
 
@@ -52,6 +50,7 @@ function getSecondaryWeaponType(shellType, shellBlk, trigger) {
 }
 
 
+
 function mkShellSelectOptions(config) {
   let {
     getThreatEsUnitTypes 
@@ -67,7 +66,7 @@ function mkShellSelectOptions(config) {
       bySortId = {}
     }
 
-    nestObj = null
+    isSearching = false
     targetUnit = null
     targetAmmo = null
     targetDistance = null
@@ -85,22 +84,20 @@ function mkShellSelectOptions(config) {
 
     function addTypes(typesTable) {
       enums.addTypes(this, typesTable, null, "id")
-      this.types.sortby(@(a) a.sortId)
+      this.types.sortby("sortId")
     }
 
-    function updateParamsByUnit(unit, handler) {
-      handler.guiScene.setUpdatesEnabled(false, false)
+    function updateParamsByUnit(unit) {
       for (local i = 1; ; i++) {
         let option = this.getBySortId(i)
         if (option == this.UNKNOWN)
           break
         option.updateParamsByUnit(unit)
       }
-      handler.guiScene.setUpdatesEnabled(true, true)
     }
 
-    function init(handler, scene, structure = null, bulletsFilter = null) {
-      this.nestObj = scene
+    function init(structure = null, bulletsFilter = null) {
+      this.isSearching = false
       this.structure = structure
       this.bulletsFilter = bulletsFilter
 
@@ -108,10 +105,30 @@ function mkShellSelectOptions(config) {
       if (needReinit)
         this.types.each(@(o) o.value = o.defValue)
       else
-        this.updateParamsByUnit(this.UNIT.value, handler)
+        this.updateParamsByUnit(this.UNIT.value)
 
-      this.types.each(@(o) o.update(handler, scene, needReinit))
+      if (needReinit)
+        this.types.each(@(o) o.updateParams())
       onValuesChanged?(this)
+    }
+
+    getView = @() this.types.filter(@(o) o.isShown()).map(@(o) o.getRowView())
+
+    function setValue(id, value) {
+      let option = this.get(id)
+      option.value = value
+      option.updateDependentOptions()
+      onValuesChanged?(this)
+    }
+
+    setValueIdx = @(id, idx) this.setValue(id, this.get(id).values?[idx])
+
+    function applyNameFilter(text) {
+      this.isSearching = text != ""
+      if (text != "")
+        this.UNIT.filterByName(text)
+      else
+        this.init(this.structure, this.bulletsFilter)
     }
   }
 
@@ -126,59 +143,36 @@ function mkShellSelectOptions(config) {
     values = []
     value = null
     defValue = null
-    valueWidth = null
-    controlMarkupParams = null
 
     getLabel = @() this.labelLocId && loc(this.labelLocId)
-    function getControlMarkup() {
-      return create_option_combobox(this.id, [], -1, "onChangeOption", true,
-        this.controlMarkupParams ?? {})
+    function getRowView() {
+      let o = this
+      return {
+        id = o.id
+        label = o.getLabel()
+        idx = o.values.indexof(o.value) ?? -1
+        items = o.items.map(@(it, i) { text = it.text, image = it?.image, iconType = o?.viewIconType,
+          tooltipId = o.itemTooltipId(i) })
+      }
     }
-    getInfoRows = @() null
-
-    function onChange(handler, scene, obj) {
-      this.value = this.getValFromObj(obj)
-      this.afterChangeFunc?(obj)
-      this.updateDependentOptions(handler, scene)
-      onValuesChanged?(options)
-    }
-
-    filterByName = @(_handler, _scene, _name) null
 
     isVisible = @() true
     needDisabledOnSearch = @() false
-    getValFromObj = @(obj) obj?.isValid() ? this.values?[obj.getValue()] : null
-    afterChangeFunc = null
+    isShown = @() this.isVisible() && !(options.isSearching && this.needDisabledOnSearch())
+    itemTooltipId = @(_idx) null
 
-    function updateDependentOptions(handler, scene) {
-      handler.guiScene.setUpdatesEnabled(false, false)
+    function updateDependentOptions() {
       for (local i = this.sortId + 1; ; i++) {
         let option = options.getBySortId(i)
         if (option == options.UNKNOWN)
           break
-        option.update(handler, scene)
+        option.updateParams()
       }
-      handler.guiScene.setUpdatesEnabled(true, true)
     }
 
     updateParams = @() null
 
     updateParamsByUnit = @(_unit) null
-
-    function updateView(handler, scene) {
-      let idx = this.values.indexof(this.value) ?? -1
-      let markup = create_option_combobox(null, this.items, idx, null, false)
-      let obj = scene.findObject(this.id)
-      if (obj?.isValid())
-        obj.getScene().replaceContentFromText(obj, markup, markup.len(), handler)
-    }
-
-    function update(handler, scene, needReset = true) {
-      if (needReset)
-        this.updateParams()
-      this.updateView(handler, scene)
-      this.afterChangeFunc?(scene.findObject(this.id))
-    }
   }
 
   local sortIdCount = 0
@@ -210,7 +204,7 @@ function mkShellSelectOptions(config) {
     }
     COUNTRY = {
       sortId = sortIdCount++
-      controlMarkupParams = { controlStyle = "iconType:t='country_small';" }
+      viewIconType = "country_small"
       getLabel = @() options.UNITTYPE.isVisible() ? null : loc("mainmenu/threat")
       needDisabledOnSearch = @() this.isVisible()
 
@@ -264,20 +258,10 @@ function mkShellSelectOptions(config) {
     }
     UNIT = {
       sortId = sortIdCount++
-      controlMarkupParams = { beforeSelectCb = "onBeforeSelectComboboxValue", tooltipOnHold = @() showConsoleButtons.get() }
 
       function applyUnitsList(list) {
         this.values = list.map(@(v) v.unit)
-
-        let tooltipOnHold = showConsoleButtons.get()
-        this.items = list.map(@(v) {
-          text  = format("[%.1f] %s", v.br, getUnitName(v.id))
-          image = image_for_air(v.unit)
-          addDiv = tooltipOnHold ? null
-            : getTooltipType("UNIT").getMarkup(v.id, { showLocalState = false })
-          tooltipId = tooltipOnHold ? getTooltipType("UNIT").getTooltipId(v.id, { showLocalState = false }) : ""
-          tooltipOnHold
-        })
+        this.items = list.map(@(v) { text = format("[%.1f] %s", v.br, getUnitName(v.id)), image = image_for_air(v.unit) })
         let targetUnitId = options.targetUnit.name
         let preferredUnitId = this.value?.name ?? targetUnitId
         this.value = this.values.findvalue(@(v) v.name == preferredUnitId)
@@ -301,7 +285,7 @@ function mkShellSelectOptions(config) {
         if (structure != null)
           list = list.filter(@(unit) unit.name in structure)
         list = list.map(@(unit) { unit, id = unit.name, br = unit.getBattleRating(ediff) })
-        list.sortby(@(a) a.br)
+        list.sortby("br")
         this.applyUnitsList(list)
 
         if (this.value == null) 
@@ -313,7 +297,7 @@ function mkShellSelectOptions(config) {
         this.value = unit
       }
 
-      function filterByName(handler, scene, searchStr) {
+      function filterByName(searchStr) {
         let threats = options.UNITTYPE.values
         let { structure } = options
         let list = shopSearchCore.findUnitsByLocName(searchStr)
@@ -324,52 +308,18 @@ function mkShellSelectOptions(config) {
           .sort(@(a, b) a.unitType <=> b.unitType || a.br <=> b.br)
 
         this.applyUnitsList(list)
-        this.updateView(handler, scene)
-        this.updateDependentOptions(handler, scene)
+        this.updateDependentOptions()
         onValuesChanged?(options)
       }
 
-      function updateView(handler, scene) {
-        let obj = scene.findObject(this.id)
-        if (!obj?.isValid())
-          return
-        let idx = this.values.indexof(this.value) ?? -1
-        let markup = this.items.len() > 0 ? create_option_combobox(null, this.items, idx, null, false)
-          : create_empty_combobox()
-        obj.getScene().replaceContentFromText(obj, markup, markup.len(), handler)
-      }
+      itemTooltipId = @(idx) getTooltipType("UNIT").getTooltipId(this.values[idx].name, { showLocalState = false })
     }
     BULLET = {
       sortId = sortIdCount++
       labelLocId = "mainmenu/shell"
       visibleTypes = [ WEAPON_TYPE.GUNS, WEAPON_TYPE.ROCKETS, WEAPON_TYPE.AGM ]
-      controlMarkupParams = {
-        beforeSelectCb = "onBeforeSelectComboboxValue"
-        tooltipOnHold = @() showConsoleButtons.get()
-        hasInteractiveTooltip = true
-      }
-
-      function updateView(handler, scene) {
-        let obj = scene.findObject(this.id)
-        if (!obj?.isValid())
-          return
-
-        let idx = this.values.indexof(this.value) ?? -1
-        let markup = create_option_combobox(null, this.items, idx, null, false)
-
-        obj.getScene().replaceContentFromText(obj, markup, markup.len(), handler)
-
-        let needShowControlTooltip = this.items.len() == 1
-        let tooltip = this.items?[0].addDiv
-        let parent = obj.getParent()
-
-        if (needShowControlTooltip && tooltip) {
-          scene.getScene().prependWithBlk(parent, tooltip, handler)
-          parent.title="$tooltipObj"
-        }
-        else
-          parent.title = ""
-      }
+      isShown = @() this.value != null
+      itemTooltipId = @(idx) this.values[idx].tooltipId
 
       function updateParams() {
         let { bulletsFilter = null } = options
@@ -388,7 +338,6 @@ function mkShellSelectOptions(config) {
         local curGunIdx = -1
         local selectedIndex = 0
         let groupsCount = getBulletsGroupCount(unit)
-        let isTooltipOnHold = showConsoleButtons.get()
 
         
         let bulletNamesSet = []
@@ -485,22 +434,13 @@ function mkShellSelectOptions(config) {
                 hasNestedRocketBlk
                 locName
                 tooltipId
-                layeredIconData = getBulletsIconView(bulletsSet)
+                iconLayers = getBulletsIconLayers(bulletsSet)
               })
 
               if (ammoName == options.targetAmmo || bulletName == options.targetAmmo)
                 selectedIndex = this.values.len() - 1
 
-              this.items.append({
-                text = locName
-                addDiv = isTooltipOnHold ? null
-                  : isBulletBelt ? SINGLE_BULLET.getMarkup(unitName, bulletName,
-                    { modName = value, bSet, bulletParams })
-                  : MODIFICATION.getMarkup(bulletsSet?.supportUnitName ?? unitName, value,
-                    { hasPlayerInfo = false })
-                tooltipId = isTooltipOnHold ? tooltipId : ""
-                tooltipOnHold = isTooltipOnHold
-              })
+              this.items.append({ text = locName })
             }
           }
         }
@@ -558,7 +498,7 @@ function mkShellSelectOptions(config) {
           if (isBullet)
             bSet = addParamsToBulletSet({}, curBlk).__merge({
               caliber = (curBlk?.caliber ?? 0) * 1000
-              bullets = (weaponBlk % "bullet").map(@(v) v.bulletType)
+              bullets = weaponBlk.getAllByName("bullet").map(@(v) v.bulletType)
               cartridge = 0
               bulletAnimations = [curBlk?.shellAnimation ?? ""]
               cumulativeDamage = curBlk?.cumulativeDamage.armorPower ?? 0
@@ -585,21 +525,7 @@ function mkShellSelectOptions(config) {
           if (bulletsFilter != null && !bulletsFilter(weapType, bulletParams?.bulletType, hasNestedRocketBlk))
             continue
 
-          this.items.append({
-            text = locName
-            addDiv = isTooltipOnHold ? null
-              : isBullet ? SINGLE_BULLET.getMarkup(unitName, curBlk.bulletType, {
-                bSet
-                bulletParams
-              })
-              : SINGLE_WEAPON.getMarkup(unitName, {
-                blkPath = weaponBlkPath
-                tType = weap.trigger
-                presetName = weap.presetId
-              })
-            tooltipId = isTooltipOnHold ? tooltipId : ""
-            tooltipOnHold = isTooltipOnHold
-          })
+          this.items.append({ text = locName })
 
           let btName = isBullet ? curBlk.bulletType
             : isRocket ? (curBlk?.bulletName ?? curBlk?.weaponName ?? "")
@@ -614,9 +540,9 @@ function mkShellSelectOptions(config) {
             hasNestedRocketBlk
             locName
             tooltipId
-            layeredIconData = isBullet ? getBulletsIconView(bSet)
-              : iconType != null ? { addIco = { img = $"#ui/gameuiskin#{iconType}" } }
-              : {}
+            iconLayers = isBullet ? getBulletsIconLayers(bSet)
+              : iconType != null ? [{ image = $"#ui/gameuiskin#{iconType}", w = 1.0, h = 1.0, x = 0.0, y = 0.0 }]
+              : []
           })
 
           if (btName == options.targetAmmo)
@@ -633,14 +559,6 @@ function mkShellSelectOptions(config) {
           }
 
         this.value = this.values?[selectedIndex]
-      }
-
-      function afterChangeFunc(obj) {
-        let parentObj = obj.getParent().getParent()
-        if (!parentObj?.isValid())
-          return
-
-        parentObj.display = this.value != null ? "show" : "hide"
       }
     }
   })

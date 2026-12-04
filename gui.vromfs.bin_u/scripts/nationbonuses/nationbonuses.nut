@@ -6,12 +6,18 @@ from "%scripts/shop/shopCountriesList.nut" import getShopVisibleCountries
 from "%scripts/unit/unitStatus.nut" import isUnitInResearch
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "chard" import getTopUnitsInfo
+from "blkGetters" import get_ranks_blk
 from "%sqstd/datablock.nut" import convertBlk
 from "%scripts/dagui_library.nut" import *
+
+const DEFAULT_DAILY_BATTLE_COUNT = 1
 
 local unitsWithBonusData = null
 local nationBonusMarkState = null
 local bonusesData = null
+
+let getNationBonusDailyBattleCount = @() get_ranks_blk()?.expNewNationBonusDailyBattleCount ?? DEFAULT_DAILY_BATTLE_COUNT
+let getNationBonusBattlesText = @(battlesRemain) $"{battlesRemain}/{getNationBonusDailyBattleCount()}"
 
 function getBonusesCountryData(country) {
   if (bonusesData == null)
@@ -98,4 +104,6 @@ return freeze({
   getUnitsWithNationBonuses
   getNationBonusMarkState
   setNationBonusMarkState
+  getNationBonusDailyBattleCount
+  getNationBonusBattlesText
 })

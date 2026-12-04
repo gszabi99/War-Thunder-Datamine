@@ -4,14 +4,20 @@ from "%scripts/options/optionsExt.nut" import set_option, get_option, registerOp
 from "%scripts/options/optionsExtNames.nut" import USEROPT_SHOW_HIT_ICONS_SHIP
 from "%scripts/options/optionsStorage.nut" import get_available_ship_hit_notifications
 from "%globalScripts/shipHitIconsConsts.nut" import ShipHitIconId, SHIP_HIT_ICONS_VIS_ALL_FLAGS
+from "%appGlobals/options/shipHitIconsState.nut" import setShipHitIconsField
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%sqstd/math.nut" import change_bit, is_bit_set
 from "dagor.localize" import doesLocTextExist
+from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
+from "%scripts/dargScreenBridge.nut" import locText, subscribeScreenActions, whenNoModals
 from "%scripts/dagui_library.nut" import *
 from "%scripts/controls/controlsConsts.nut" import optionControlType
 from "guiOptions" import get_gui_option
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { ShipHitIconVisibilityMask, ShipHitIconCfgId } = require("%globalScripts/shipHitIconsConsts.nut")
+
+const OPTION_ID = "shipHitIconsSettings"
 
 let ShipHitIcons = {
   [ShipHitIconId.HIT]                = "ui/gameuiskin#dm_ship_armor_hit.svg",
@@ -37,7 +43,6 @@ function initOptionsList() {
     return {
       value = ShipHitIconVisibilityMask[iconId]
       isHiddenOpt = cfgId not in availableIcons
-      enable = true
       text = $"#shipHitHint/{cfgId}"
       tooltip
       icon = ShipHitIcons[iconId]
@@ -47,29 +52,44 @@ function initOptionsList() {
   optionsList.replace(opts)
 }
 
-class ShipHitIconsMenu (MultiSelectMenu) {
-  align = ALIGN.TOP
 
-  getSceneTplView = @() {
-    value = get_option(USEROPT_SHOW_HIT_ICONS_SHIP).value
-    list = this.list
-  }
+class ShipHitIconsMenu (MultiSelectMenu) {
+  sceneTplName = null
+  sceneBlkName = "%gui/empty.blk"
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "shipHitIcons" }]
 
   getStateFlags = @(vals) vals.reduce(@(sf, val) sf | val, 0)
   onFinalApplyCb = @(v) set_option(USEROPT_SHOW_HIT_ICONS_SHIP, this.getStateFlags(v))
 
   function initScreen() {
-    base.initScreen()
-    let curValue = this.scene.findObject("multi_select").getValue()
+    if (!this.list)
+      return this.goBack()
+    let curValue = get_option(USEROPT_SHOW_HIT_ICONS_SHIP).value
     this.initialBitMask = curValue
     this.currentBitMask = curValue
+    setShipHitIconsField("items", this.list.map(@(o) {
+      text = locText(o.text), tooltip = locText(o.tooltip), icon = o.icon, isHidden = o.isHiddenOpt }))
+    setShipHitIconsField("mask", curValue)
+    setShipHitIconsField("anchorKey", OPTION_ID)
+    setShipHitIconsField("needPadCursor", !is_mouse_last_time_used())
+  }
+
+  function toggle(idx) {
+    this.currentBitMask = change_bit(this.currentBitMask, idx, !is_bit_set(this.currentBitMask, idx))
+    setShipHitIconsField("mask", this.currentBitMask)
   }
 }
 
 register_gui_handler("ShipHitIconsMenu", ShipHitIconsMenu)
 
-function openShipHitIconsMenu(alignObj) {
-  handlersManager.loadHandler(ShipHitIconsMenu, { alignObj, list = optionsList })
+subscribeScreenActions("shipHitIcons.action", ShipHitIconsMenu, {
+  toggle = @(h, p) h.toggle(p.idx)
+  close = @(h, _) h.close()
+}.map(whenNoModals))
+
+function openShipHitIconsMenu() {
+  handlersManager.loadHandler(ShipHitIconsMenu, { list = optionsList })
 }
 
 let iconsVisibilitySf = mkUseroptHardWatched("shipHitIconsVisibilityStateFlags", SHIP_HIT_ICONS_VIS_ALL_FLAGS)  
@@ -80,7 +100,7 @@ function setUseroptShiptHitIconsVisibility(value, descr, optionId) {
 }
 
 function filllUseroptShiptHitIconsVisibility(optionId, descr, _context) {
-  descr.id = "shipHitIconsSettings"
+  descr.id = OPTION_ID
   descr.controlType = optionControlType.BUTTON
   descr.funcName <- "onShipHitIconsVisibilityClick"
   descr.text <- loc("mainmenu/btnShowShipHitIcons")

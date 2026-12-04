@@ -1,56 +1,23 @@
-from "%scripts/sqDagui/guiBhv/guiBhvValueConfig.nut" import stashBhvValueConfig
 from "hudCompassState" import hasCompassObservable
-from "%scripts/dagui_library.nut" import *
+from "%appGlobals/hud/topCenterState.nut" import hasHudCompass
 
 let { g_hud_messages } = require("%scripts/hud/hudMessages.nut")
 
-let DaguiSceneTimers = require("%scripts/sqDagui/timer/daguiSceneTimers.nut")
+hasHudCompass.set(!!hasCompassObservable.get())
+hasCompassObservable.subscribe(@(v) hasHudCompass.set(!!v))
 
 let g_hud_message_stack = {
-  scene = null
-  guiScene = null
-  timers = DaguiSceneTimers(0.25, "hudMessagesTimers")
-
-  function init(v_scene) {
-    if (!checkObj(v_scene))
-      return
-    this.scene = v_scene
-    this.guiScene = this.scene.getScene()
-
+  function init() {
     foreach (hudMessage in g_hud_messages.types)
       hudMessage.subscribeHudEvents()
-
-    this.initMessageNests()
-    this.updateMainNotificationsCompassOffset()
+    this.reinit()
   }
 
-  function reinit() {
-    this.initMessageNests()
-    this.updateMainNotificationsCompassOffset()
-  }
-
-  function initMessageNests() {
-    this.timers.setUpdaterObj(this.scene.findObject("hud_message_timer"))
-
-    foreach (hudMessage in g_hud_messages.types)
-      hudMessage.reinit(this.scene, this.timers)
-  }
+  reinit = @() g_hud_messages.REWARDS.clearRewardMessage()
 
   function clearMessageStacks() {
-    this.timers.resetTimers()
     foreach (hudMessage in g_hud_messages.types)
       hudMessage.clearStack()
-  }
-
-  function updateMainNotificationsCompassOffset() {
-    let containerObj = this.scene?.findObject("hud_messages_top_center_container")
-    if (containerObj?.isValid())
-      containerObj.setValue(stashBhvValueConfig([{
-        watch = hasCompassObservable
-        updateFunc = function(obj, value) {
-          obj["margin-top"] = value ? "@notificationsWithCompassTopOffset" : "0"
-        }
-      }]))
   }
 }
 

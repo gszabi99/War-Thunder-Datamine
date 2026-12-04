@@ -339,7 +339,7 @@ let WwLeaderboard = class (LeaderboardWindow) {
     if (this.isCountriesLeaderboard())
       return
 
-    base.onUserDblClick()
+    LeaderboardWindow.onUserDblClick.call(this)
   }
 
   function getRequestData() {
@@ -413,7 +413,7 @@ let WwLeaderboard = class (LeaderboardWindow) {
   }
 
   function updateButtons() {
-    base.updateButtons()
+    LeaderboardWindow.updateButtons.call(this)
     this.updateWwRewardsButton()
   }
 

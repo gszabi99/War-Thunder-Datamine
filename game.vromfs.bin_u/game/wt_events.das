@@ -161,6 +161,9 @@ struct EventSupplyTransportHint
 struct RequestSupplyTransfer
   unload : bool
 
+[cpp_event(unicast, with_scheme)]
+struct CmdCyclePurchasedVehicleAccess {}
+
 [event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER)]
 struct CmdStartReassemblingWall
   wallEid : EntityId
@@ -865,12 +868,14 @@ struct EventVerifyZoneCapture
   team : int
   verified : bool
 
+[cpp_event(broadcast)]
+struct EventVerifyZoneNeutralize
+  zoneId : int
+  team : int
+  verified : bool
+
 [event(unicast)]
 struct EventResetSpawnOnUnitEid {}
-
-[event(broadcast)]
-struct EventTreeCollisionSound
-  pos : float3
 
 [event(unicast, routing=ROUTING_CLIENT_TO_SERVER)]
 struct CmdRequestReanimation
@@ -945,3 +950,14 @@ struct CmdDebugTestAIAimRay
 
 [event(unicast)]
 struct EventReinitCoverUnits {}
+
+
+
+[cpp_event(unicast, with_scheme)]
+struct EventChangeBillboardCamera {}
+
+[cpp_event(broadcast, with_scheme)]
+struct EventExpoUnitListReady {}
+
+[cpp_event(unicast, with_scheme)]
+struct EventExpoSaveReturnState {}

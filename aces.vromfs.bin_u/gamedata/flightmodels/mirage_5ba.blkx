@@ -2622,6 +2622,10 @@
         "blk": "gamedata/flightModels/weaponPresets/mirage_5ba_default.blk"
       },
       {
+        "name": "mirage_5ba_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/mirage_5ba_bl755.blk"
+      },
+      {
         "name": "mirage_5ba_2xaim9b",
         "blk": "gamedata/flightModels/weaponPresets/mirage_5ba_2xaim9b.blk"
       },
@@ -2913,6 +2917,22 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/pm3_5ba_fr_400_samp_type_21_200.blk",
+              "emitter": "pylon_pm3",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group_x2",
+            "name": "bl755",
+            "reqModification": "fr_400kg_type_21b",
+            "HideNodes": {
+              "node": "fuse_cap"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/pm3_5ba_bl755_x2.blk",
               "emitter": "pylon_pm3",
               "external": true,
               "separate": true,

@@ -61,7 +61,7 @@ function mkCharPart(rows, hasDupIds, hasAllUnlockables) {
     hasDupIds
     unlocksWhere
     function getAll() {
-      let list = hasAllUnlockables ? get_unlocks_blk() % "unlockable" : []
+      let list = hasAllUnlockables ? get_unlocks_blk().getAllByName("unlockable") : []
       if (list.len() < len)
         return unlocksWhere(qAll, null)
       list.resize(len)
@@ -209,7 +209,7 @@ function cache() {
   if (!isProfileReceived.get())
     return
 
-  cacheState.personalPart = mkListPart(get_personal_unlocks_blk() % "unlockable")
+  cacheState.personalPart = mkListPart(get_personal_unlocks_blk().getAllByName("unlockable"))
 }
 
 function invalidateCache() {

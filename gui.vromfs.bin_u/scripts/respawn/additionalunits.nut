@@ -20,7 +20,7 @@ function initAdditionalUnits(blk) {
   for (local i = 0; i < baseUnitsCount; i++) {
     let unitsBlock = blk.getBlock(i)
     let baseUnitName = unitsBlock.getBlockName()
-    let additionalUnits = unitsBlock % "additionalUnit"
+    let additionalUnits = unitsBlock.getAllByName("additionalUnit")
     res
       .append({ unitName = baseUnitName, baseUnitName })
       .extend(additionalUnits.map(@(u) { unitName = u, baseUnitName }))

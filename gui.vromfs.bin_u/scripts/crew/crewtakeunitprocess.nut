@@ -7,6 +7,7 @@ from "%appGlobals/debugTools/dbgEnum.nut" import getEnumValName
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountry
 from "%scripts/unit/unitStatus.nut" import isUnitBroken
 from "%scripts/tasker.nut" import addTask
+from "%scripts/money.nut" import zero_money
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
 from "%scripts/slotbar/slotbarState.nut" import selectCrew, flushSlotbarUpdate, suspendSlotbarUpdates
@@ -363,6 +364,18 @@ let CrewTakeUnitProcess = class {
     this.remove()
   }
 }
+function askBuyCrewSlot(country, onConfirm, onCancel) {
+  let cost = CrewTakeUnitProcess.getProcessCost(null, null, country)
+  if (!checkBalanceMsgBox(cost))
+    return onCancel()
+  if (cost <= zero_money)
+    return onConfirm()
+  let text = warningIfGold(format(loc("shop/needMoneyQuestion_purchaseCrew"), cost.getTextAccordingToBalance()), cost)
+  if (!purchaseConfirmation({ id = "need_money", text, callbackYes = onConfirm, callbackNo = onCancel }, cost))
+    onCancel()
+}
+
 return {
   CrewTakeUnitProcess
+  askBuyCrewSlot
 }

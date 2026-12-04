@@ -5,8 +5,11 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, 
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/loading/animBg.nut" import animBgLoad
 from "%scripts/login/loginManager.nut" import addLoginState
+from "%appGlobals/login/updaterState.nut" import setUpdaterField
+from "%appGlobals/login/platformLoginState.nut" import resetPlatformLogin
 from "string" import format
 from "math" import floor
+from "dagor.workcycle" import setInterval, clearTimer
 from "eventbus" import eventbus_subscribe
 from "%scripts/dagui_library.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
@@ -32,17 +35,23 @@ eventbus_subscribe(ContentUpdaterEventId, function (evt) {
     handler?.onUpdaterCallback(evt)
 })
 
+let getActiveUpdater = @() handlersManager.findHandlerClassInScene(get_gui_handler("UpdaterModal"))
+
+eventbus_subscribe("updater.cancel", @(_) getActiveUpdater()?.onCancel())
+
+const UPDATE_PERIOD_SEC = 1.0
+
+let updateActiveUpdater = @() getActiveUpdater()?.onUpdate()
+
+
 let UpdaterModal = class (BaseGuiHandler) {
   wndType = handlerType.MODAL
-  sceneBlkName = "%gui/login/updaterModal.blk"
+  sceneBlkName = "%gui/empty.blk"
   timeToShowCancel = 600
   timer = -1
 
   bgChangeInterval = 300
   bgTimer = -1
-
-  buttonCancelId = "btn_cancel"
-  buttonOkId = "btn_ok"
 
   configPath = ""
 
@@ -54,20 +63,18 @@ let UpdaterModal = class (BaseGuiHandler) {
   etaSec = 0
 
   isCancel = false
-  isCancelButtonVisible = false
   wasCancelButtonShownOnce = false
   isFinished = false
 
   onFinishCallback = null
 
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "updater" }]
+
   function initScreen() {
-    showObjById(this.buttonOkId, false, this.scene)
-    showObjById(this.buttonCancelId, false, this.scene)
-
-    this.scene.findObject("updater_timer").setUserData(this)
-
+    resetPlatformLogin() 
     this.resetTimer()
-    this.onUpdate(null, 0.0)
+    this.onUpdate()
+    setInterval(UPDATE_PERIOD_SEC, updateActiveUpdater)
 
     this.updateText()
 
@@ -75,15 +82,11 @@ let UpdaterModal = class (BaseGuiHandler) {
       this.onFinish()
   }
 
-  function changeBg() {
-    let dynamicBgContainer = this.scene.findObject("animated_bg_picture")
-    if (checkObj(dynamicBgContainer))
-      animBgLoad("", dynamicBgContainer)
-  }
+  onDestroy = @() clearTimer(updateActiveUpdater)
 
   function resetTimer() {
     this.timer = this.timeToShowCancel
-    showObjById(this.buttonCancelId, false, this.scene)
+    setUpdaterField("canCancel", false)
   }
 
   function onUpdaterCallback(evt) {
@@ -111,29 +114,19 @@ let UpdaterModal = class (BaseGuiHandler) {
   }
 
   function allowCancelCurrentStage() {
-    if (this.stage == UPDATER_DOWNLOADING || this.stage == UPDATER_DOWNLOADING_YUP) {
-      if (!this.isCancelButtonVisible) {
-        showObjById(this.buttonCancelId, true, this.scene)
-        this.isCancelButtonVisible = true
-      }
-      return true
-    }
-
-    if (this.isCancelButtonVisible) {
-      showObjById(this.buttonCancelId, false, this.scene)
-      this.isCancelButtonVisible = false
-    }
-    return false
+    let canCancel = this.stage == UPDATER_DOWNLOADING || this.stage == UPDATER_DOWNLOADING_YUP
+    setUpdaterField("canCancel", canCancel && !this.isCancel)
+    return canCancel
   }
 
-  function onUpdate(_obj, dt) {
-    this.bgTimer -= dt
+  function onUpdate() {
+    this.bgTimer -= UPDATE_PERIOD_SEC
     if (this.bgTimer <= 0) {
-      this.changeBg()
+      animBgLoad()
       this.bgTimer = this.bgChangeInterval
     }
 
-    this.timer -= dt
+    this.timer -= UPDATE_PERIOD_SEC
     if (this.timer < 0 && this.allowCancelCurrentStage()) {
       if (!this.wasCancelButtonShownOnce) {
         statsd.send_counter("sq.updater.longdownload", 1)
@@ -142,12 +135,7 @@ let UpdaterModal = class (BaseGuiHandler) {
     }
   }
 
-  function updateProgressbar() {
-    let blockObj = this.scene.findObject("loading_progress_box")
-    if (!checkObj(blockObj))
-      return
-    blockObj.setValue(100 * this.percent)
-  }
+  updateProgressbar = @() setUpdaterField("percent", this.percent)
 
   function onFinish() {
     if (this.isFinished)
@@ -198,15 +186,15 @@ let UpdaterModal = class (BaseGuiHandler) {
       }
     }
 
-    this.scene.findObject("msgText").setValue("".join(text))
-    this.scene.findObject("msgTextSub").setValue("".join(textSub))
+    setUpdaterField("text", "".join(text))
+    setUpdaterField("subText", "".join(textSub))
   }
 
   function onCancel() {
     this.isCancel = true
     statsd.send_counter("sq.updater.cancelled", 1)
     stop_updater()
-    showObjById(this.buttonCancelId, false, this.scene)
+    setUpdaterField("canCancel", false)
   }
 
   function onEventSignOut() {

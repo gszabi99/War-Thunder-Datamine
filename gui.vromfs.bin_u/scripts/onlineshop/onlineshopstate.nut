@@ -52,7 +52,7 @@ function searchEntitlementsByUnit(unitName) {
     if (ib?.hideWhenUnbought && !has_entitlement(entitlementName))
       continue
 
-    foreach (name in ib % "aircraftGift") {
+    foreach (name in ib.getAllByName("aircraftGift")) {
       if (name not in searchEntitlementsCache)
         searchEntitlementsCache[name] <- []
 
@@ -75,7 +75,7 @@ function getEntitlementsByFeature(name) {
   let feature = get_game_settings_blk()?.features?[name]
   if (feature == null)
     return entitlements
-  foreach (condition in (feature % "condition")) {
+  foreach (condition in feature.getAllByName("condition")) {
     if (condition instanceof String && (condition in getShopPriceBlk()))
       entitlements.append(condition)
   }
@@ -132,8 +132,8 @@ function getPurchaseData(goodsName) {
   let numBlocks = priceBlk.blockCount()
   for (local i = 0; i < numBlocks; i++) {
     let blk = priceBlk.getBlock(i)
-    if (!isInArray(goodsName, blk % "entitlementGift")
-        && !isInArray(goodsName, blk % "fingerprintController"))
+    if (!isInArray(goodsName, blk.getAllByName("entitlementGift"))
+        && !isInArray(goodsName, blk.getAllByName("fingerprintController")))
       continue
 
     let entitlement = blk.getBlockName()

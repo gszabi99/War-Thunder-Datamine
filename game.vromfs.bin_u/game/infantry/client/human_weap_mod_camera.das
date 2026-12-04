@@ -22,6 +22,7 @@ def set_lookat_from_sight_node(cur_time : float;
                                cam_fov_min : float;
                                cam_fov_max : float;
                                lens_only_zoom_cam_shift : float;
+                               camera__magnification : float;
                                gunmod_eid : EntityId;
                                gunmod__bipodScopeOffset : float;
                                bipod_enabled : bool;
@@ -63,7 +64,7 @@ def set_lookat_from_sight_node(cur_time : float;
       rotzTM(-aimOffset.y, rotTm)
       aimTm = human__aimTm * rotTm
     let lookDir = use_scope_axis ? float3(nodeDir) : normalize(aimTm[0])
-    let rawShift = is_lens_only_zoom_enabled() ? lens_only_zoom_cam_shift : cvt(fov, cam_fov_min, cam_fov_max, cam_shift_min, cam_shift_max)
+    let rawShift = is_lens_only_zoom_enabled() ? lens_only_zoom_cam_shift * camera__magnification : cvt(fov, cam_fov_min, cam_fov_max, cam_shift_min, cam_shift_max)
     let baseShift = bipod_enabled ? lerp(gunmod__bipodScopeOffset, rawShift, zoomPosition) : rawShift
     let shift = baseShift + human_weap__gunOffset.x * gunmod__gunOffsetMult
     let threshold = 0.5
@@ -98,6 +99,7 @@ def optics_lookat_camera_impl(cur_time : float;
                               human_weap__currentScope : EntityId;
                               action__running : bool;
                               bipod__enabled : bool;
+                              camera__magnification : float;
                               var camera__look_at : DPoint3&;
                               var camera__gunAimOffset : float2&;
                               var camera__lastValidScopeAimOffset : float3&)
@@ -142,6 +144,7 @@ def optics_lookat_camera_impl(cur_time : float;
                                gunmod__camShiftMin, gunmod__camShiftMax,
                                gunmod__camFovMin, gunmod__camFovMax,
                                gunmod__lensOnlyZoomCamShift >= 0.0 ? gunmod__lensOnlyZoomCamShift : gunmod__camShiftMin,
+                               camera__magnification,
                                gunScopeEid,
                                gunmod__bipodScopeOffset,
                                bipod__enabled,
@@ -168,10 +171,11 @@ def human_optics_lookat_camera_es(info : UpdateStageInfoAct;
                                   var camera__lastValidScopeAimOffset : float3&;
                                   action__running : bool = false;
                                   isInVehicle : bool = false;
-                                  bipod__enabled : bool = false)
+                                  bipod__enabled : bool = false;
+                                  camera__magnification : float = 1.0)
   optics_lookat_camera_impl(info.curTime, isInVehicle, human__aimTm, human_net_phys, human_weap__currentGunEid,
                             human_weap__gunOffset, bindedCamera, human_weap__currentScope,
-                            action__running, bipod__enabled,
+                            action__running, bipod__enabled, camera__magnification,
                             camera__look_at, camera__gunAimOffset, camera__lastValidScopeAimOffset)
 
 
@@ -188,8 +192,9 @@ def human_seat_optics_lookat_es(evt : CmdHumanSeatBake;
                                 var camera__lastValidScopeAimOffset : float3&;
                                 action__running : bool = false;
                                 isInVehicle : bool = false;
-                                bipod__enabled : bool = false)
+                                bipod__enabled : bool = false;
+                                camera__magnification : float = 1.0)
   optics_lookat_camera_impl(evt.curTime, isInVehicle, human__aimTm, human_net_phys, human_weap__currentGunEid,
                             human_weap__gunOffset, bindedCamera, human_weap__currentScope,
-                            action__running, bipod__enabled,
+                            action__running, bipod__enabled, camera__magnification,
                             camera__look_at, camera__gunAimOffset, camera__lastValidScopeAimOffset)

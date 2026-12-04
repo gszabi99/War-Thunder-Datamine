@@ -91,6 +91,26 @@
   "skins": {
     "defSkin": "ui/gameuiskin"
   },
+  "showroomMap": {
+    "vehicleColor": [
+      20,
+      101,
+      222,
+      255
+    ],
+    "teleportColor": [
+      187,
+      85,
+      0,
+      255
+    ],
+    "hoverColor": [
+      0,
+      160,
+      255,
+      255
+    ]
+  },
   "battleAreaColorPresets": {
     "battleRoyale": {
       "color": [
@@ -396,7 +416,9 @@
     "maxZoomFactor": 10.0,
     "maxZoomFactorAirplane": 150.0,
     "captureZoneAlpha": 1.0,
-    "captureZoneSectorsShowRadius": 200.0,
+    "fadedCaptureZoneIconAlpha": 0.4,
+    "supplyZonesGroupMinViewSize": 2500.0,
+    "captureZoneSectorsMaxViewSize": 1000.0,
     "textOffset": [
       3.0,
       3.0
@@ -423,7 +445,7 @@
     ],
     "fontFxScale": 64,
     "font": "tiny_text_hud",
-    "fontForZones": "small_text_hud",
+    "fontForZones": "tiny_text_hud",
     "playerColor": [
       102,
       255,
@@ -604,6 +626,27 @@
     "satelliteMapTypes": {
       "type": "infantry"
     },
+    "submarineContacts": {
+      "icon": "circle_gradient_white",
+      "rayColor": [
+        0,
+        140,
+        255,
+        180
+      ],
+      "zoneColor": [
+        0,
+        200,
+        255,
+        220
+      ],
+      "lockColor": [
+        40,
+        40,
+        230,
+        220
+      ]
+    },
     "iconTooltip": {
       "tooltipMouseOffset": [
         15.0,
@@ -638,6 +681,18 @@
         165,
         162,
         255
+      ]
+    },
+    "supplyLinks": {
+      "lineWidth": 1.0,
+      "dashLength": 8.0,
+      "gapLength": 6.0,
+      "teamLinkAlpha": 153,
+      "otherLinkColor": [
+        160,
+        160,
+        160,
+        153
       ]
     }
   },
@@ -935,7 +990,8 @@
     "airfieldLineMinLength": 12.0,
     "specialIcons": {
       "iconKamikazeDrone": "def_kamikaze_radar.svg:16:16:K",
-      "iconScoutDrone": "def_scouting_radar.svg:16:16:K"
+      "iconScoutDrone": "def_scouting_radar.svg:16:16:K",
+      "iconGarrisonBot": "gnd_wheeled_radar.svg:10:10:K"
     },
     "tankHudIcons": {
       "iconLightTank": "gnd_light_tank_radar.svg:13:7:K",
@@ -1735,6 +1791,22 @@
       0.8
     ],
     "shipMinReloadTimeForHud": 1.5,
+    "groundTargetMarks": {
+      "tickFrom": 0.533,
+      "tickTo": 0.733,
+      "lineHalfWidth": 0.017,
+      "outlineHalfWidth": 0.05,
+      "outlineColor": [
+        0,
+        0,
+        0,
+        84
+      ],
+      "opticsDotSize": 0.067,
+      "opticsDotOutlineSize": 0.133,
+      "inertialTrackingAge": 0.2,
+      "blinkFreq": 2.0
+    },
     "aimingPointsMemMap": {
       "worldAimPointIcon": "ap.svg:25:25:K",
       "weaponLinkedMarkIcon": "ap_add_projectile.svg:25:25:K",
@@ -2840,8 +2912,8 @@
     "iconHumanAmmoBox": "human_ammo_box.svg:48:48:K",
     "iconHumanExplosiveBox": "human_explosives_box.svg:48:48:K",
     "iconHumanMedBox": "human_med_box.svg:48:48:K",
-    "iconSupplyLoading": "confrontation_supplies_loading_icon_bw.svg:48:48:K",
-    "iconSupply": "confrontation_supplies_icon_bw.svg:48:48:K",
+    "iconSupplyLoading": "cargo_box_map.svg:48:48:K",
+    "iconSupply": "cargo_box_map.svg:48:48:K",
     "iconSupplyLaptop": "supply_laptop_icon_bw.svg:48:48:K",
     "iconKnockedDownTeammate": "medic_status_indicator.svg:48:48:K",
     "iconSquadMember0": "infantry_1.svg:24:24:K",
@@ -2849,6 +2921,7 @@
     "iconSquadMember2": "infantry_3.svg:24:24:K",
     "iconSquadMember3": "infantry_4.svg:24:24:K",
     "iconSquadMember4": "infantry_5.svg:24:24:K",
+    "iconSquadMemberSelf": "infantry_self.svg:24:24:K",
     "iconHumanSelected0": "infantry_1_selected.svg:24:24:K",
     "iconHumanSelected1": "infantry_2_selected.svg:24:24:K",
     "iconHumanSelected2": "infantry_3_selected.svg:24:24:K",
@@ -2998,6 +3071,7 @@
     "fontScaleCaptureZoneHud": 0.8,
     "fontOffsetCaptureZoneHud": 5.0,
     "fontOpacityCaptureZoneHud": 0.8,
+    "fontForZones": "tiny_text_hud",
     "opacityRearmZoneHud": 0.8,
     "iconBurav": "atomic_burav_unit_icon.svg:38:20:K",
     "iconLootIndicator": "bombingzone_inner_axis.svg:30:30:K",
@@ -3117,7 +3191,6 @@
     "numDialogItems": 5,
     "numDamageItems": 8,
     "numUnderRadarItems": 2,
-    "numChatItems": 10,
     "position": [
       640.0,
       74.0
@@ -3192,12 +3265,6 @@
       255,
       255
     ],
-    "fontChatColor": [
-      255,
-      255,
-      255,
-      255
-    ],
     "fontDeathReasonColor": [
       255,
       255,
@@ -3250,14 +3317,6 @@
     "topBottomHeight": [
       10.0,
       10.0
-    ],
-    "chatPos": [
-      30.0,
-      360.0
-    ],
-    "chatSize": [
-      320.0,
-      240.0
     ],
     "deathReasonPos": [
       100.0,
@@ -4673,6 +4732,9 @@
       },
       "supply_unload": {
         "shortcutIdx": 7
+      },
+      "purchased_vehicle_access": {
+        "shortcutIdx": -1
       }
     },
     "wheelActions": {

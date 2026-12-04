@@ -36,7 +36,7 @@ let NameFilterHandler = class (BaseGuiHandlerWT) {
   }
 
   function goBack() {
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
     this.goBackCb?()
   }
 }

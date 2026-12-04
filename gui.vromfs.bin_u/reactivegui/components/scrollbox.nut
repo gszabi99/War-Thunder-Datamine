@@ -17,8 +17,10 @@ let wheelStep = px("12*@scrn_tgt/100.0") / (is_windows ? 120.0 : 100.0)
 function scrollBox(p, content) {
   let [w, h] = p.size
   let { contentHeight, isBarLeft = false } = p
+  let heightWatch = type(contentHeight) == "integer" || type(contentHeight) == "float" ? null : contentHeight
+  let getHeight = @() heightWatch == null ? contentHeight : contentHeight.get()
   let offset = p?.scrollOffsY ?? Watched(0)
-  let maxOffset = @() max(0, contentHeight.get() - h)
+  let maxOffset = @() max(0, getHeight() - h)
   let shownOffset = @() clamp(offset.get(), 0, maxOffset())
   let scrollBy = @(delta) offset.set(clamp(shownOffset() + delta, 0, maxOffset()))
   let onWheelScroll = @(delta) scrollBy(-delta)
@@ -33,6 +35,7 @@ function scrollBox(p, content) {
   
   let viewKey = {}
   let barSf = Watched(0)
+  let barWatch = heightWatch == null ? [offset, barSf] : [offset, heightWatch, barSf]
   let knob = {
     key = "knob"
     size = [flex(1), flex(h)]
@@ -44,7 +47,7 @@ function scrollBox(p, content) {
       : cssColors.scrollbarSliderColor
     let coloredKnob = knob.__merge({ color = knobColor })
     return {
-      watch = [offset, contentHeight, barSf]
+      watch = barWatch
       pos = [isBarLeft ? 0 : w - barW, 0]
       size = [barW, h]
       behavior = Behaviors.Slider
@@ -69,13 +72,13 @@ function scrollBox(p, content) {
   }
   let inners = {}
   return function() {
-    let hasBar = contentHeight.get() > h
+    let hasBar = getHeight() > h
     let innerW = hasBar ? w - barPlaceW : w
     if (innerW not in inners)
       inners[innerW] <- content(innerW, offset, h)
     let inner = inners[innerW]
     return {
-      watch = contentHeight
+      watch = heightWatch
       size = [w, h]
       children = [
         {

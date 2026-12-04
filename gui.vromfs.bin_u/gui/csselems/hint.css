@@ -1,28 +1,3 @@
-subtitles {
-  font:@fontNormal;
-  behaviour:textarea;
-  re-type:textarea;
-  color:@white;
-  wrap-indent:0;
-  paragraph-indent:0;
-}
-
-subtitles, subtitlesHint {
-  background-color:@transparent;
-  tabStop:no;
-  margin:2*@sf/@pf_outdated, 0;
-
-  behaviour:basicTransparency;
-  transp-base:0;
-  transp-end:255;
-  transp-time:-500;
-  transp-func:square;
-}
-
-subtitles[animShow=show], subtitlesHint[animShow=show] {
-  transp-time:300;
-}
-
 hint {
   flow: vertical;
   position: relative;
@@ -61,7 +36,6 @@ hintRow > gamepadButton,
 hintRow > shortcutAxis,
 hintRow > keyboardButton,
 hintRow > combination,
-hintRow > timeBar,
 hintRow > keyboardAxis,
 hintRow > activationTypeImg {
   position: relative;
@@ -119,10 +93,6 @@ hintRow > combination > textareaNoTab {
   margin: 0.01@shHud,0;
 }
 
-hintRow > timeBar textareaNoTab {
-  font: @fontHudMedium;
-}
-
 loadingHint hintRow img {
   pos: 0, 0;
   size: 1@cIco, 1@cIco;
@@ -134,8 +104,7 @@ loadingHint[smallFont=yes] hintRow img {
   background-svg-size:1@sIco, 1@sIco;
 }
 
-loadingHint hintRow textareaNoTab,
-subtitlesHint hintRow textareaNoTab {
+loadingHint hintRow textareaNoTab {
   font: @fontNormal;
   color:@activeTextColor;
   shadeStyle:'';
@@ -153,98 +122,15 @@ loadingHint[isCommonHint=yes] hintRow textareaNoTab {
   color:@commonTextColor;
 }
 
-loadingHint hintRow > combination > textareaNoTab,
-subtitlesHint hintRow > combination > textareaNoTab {
+loadingHint hintRow > combination > textareaNoTab {
   margin: 1@blockInterval,0;
 }
 
 loadingHint hintRow > gamepadButton,
 loadingHint hintRow > shortcutAxis,
 loadingHint hintRow > keyboardButton,
-loadingHint hintRow > combination,
-loadingHint hintRow > timeBar,
-subtitlesHint hintRow > gamepadButton,
-subtitlesHint hintRow > shortcutAxis,
-subtitlesHint hintRow > keyboardButton,
-subtitlesHint hintRow > combination,
-subtitlesHint hintRow > timeBar {
+loadingHint hintRow > combination {
   top: 0;
-}
-
-action_item_content hintRow > activationTypeImg,
-second_action_shortcuts hintRow > activationTypeImg {
-  top:0.5ph - 0.5h;
-}
-
-chatHint hintRow textareaNoTab {
-  font: @fontSmall;
-  max-width: p.p.p.p.w;
-}
-
-chatHint hintRow  > combination > combinationBackground > textareaNoTab {
-  margin: 1@blockInterval,0;
-}
-
-action_item_content hintRow > textareaNoTab {
-  font: @fontHudSmall;
-}
-
-action_item_content hintRow > combination > combinationBackground > textareaNoTab {
-  font: @fontHudTiny;
-  margin: 0;
-}
-
-chatHint hintRow > gamepadButton,
-chatHint hintRow > shortcutAxis,
-chatHint hintRow > keyboardButton,
-chatHint hintRow > combination,
-chatHint hintRow > timeBar,
-chatHint hintRow > textareaNoTab,
-chatHint hintRow > activationTypeImg {
-  position: relative;
-  top: 50%ph - 50%h;
-}
-
-
-
-hint[animation=show],
-hint[animation=hide] {
-  transp-base:0;
-  transp-end:255;
-  transp-func:square;
-  _needAnim:yes;
-}
-
-hint[animation=show] {
-  transp-time:300;
-  blend-time:0;
-}
-
-hint[animation=hide] {
-  transp-time:-600;
-  blend-time:200;
-}
-
-hint[animation=wink] {
-  transp-base:170;
-  transp-end:255;
-  transp-time:1500;
-  transp-func:sin;
-  transp-cycled:yes;
-  _needAnim:yes;
-}
-
-hint[_transp-timer=0][animation=hide] {
-  _needAnim:no;
-  display:hide;
-}
-
-hint[_transp-timer=1][animation=show] {
-  _needAnim:no;
-}
-
-hint[_needAnim=yes] {
-  behaviour:massTransparency;
 }
 
 shortcutContent {

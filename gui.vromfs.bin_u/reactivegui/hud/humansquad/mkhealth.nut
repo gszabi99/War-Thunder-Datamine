@@ -27,7 +27,7 @@ isWeaponsListVisible.subscribe(@(v) v ? anim_start(XRAY_ANIM_START_DISAPPEAR) : 
 isXrayBlockAttached.subscribe(@(v) (v && isWeaponsListVisible.get())
   ? anim_start(XRAY_ANIM_START_DISAPPEAR) : null)
 
-let bleedingImage = {
+let bleedingImage = @() {
   size = const [bleedImgSize, bleedImgSize]
   rendObj = ROBJ_IMAGE
   image = Picture($"ui/gameuiskin#icon_bleeding.svg:{bleedImgSize}:{bleedImgSize}:P")

@@ -1,15 +1,41 @@
 from "hangar" import hangar_enable_controls
 from "%globalScripts/guiBehaviourConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 
 
 
 
 
+
+
+
+
+let isActivatePushedPID = dagui_propid_add_name_id("_isActivatePushed")
+
+let attachedObjs = []
+
+function onHctBaseHandlerSwitch(_) {
+  foreach (obj in attachedObjs)
+    if (obj.isValid())
+      obj.setIntProp(isActivatePushedPID, 0)
+  hangar_enable_controls(false)
+}
 
 class HangarControlTracking {
-  eventMask = EV_MOUSE_L_BTN | EV_MOUSE_EXT_BTN | EV_MOUSE_NOT_ON_OBJ | EV_MOUSE_HOVER_CHANGE
-  isActivatePushedPID     = dagui_propid_add_name_id("_isActivatePushed")
+  eventMask = EV_MOUSE_L_BTN | EV_MOUSE_EXT_BTN | EV_MOUSE_NOT_ON_OBJ | EV_MOUSE_HOVER_CHANGE | EV_ON_CMD
+
+  function onAttach(obj) {
+    attachedObjs.append(obj)
+    return RETCODE_NOTHING
+  }
+
+  function onModalChange(obj, isModal) {
+    if (!isModal)
+      return
+    obj.setIntProp(isActivatePushedPID, 0)
+    hangar_enable_controls(false)
+  }
 
   function onMouseHover(obj, _isHover) {
     if (this.isActivatePushed(obj))
@@ -44,25 +70,29 @@ class HangarControlTracking {
   }
 
   function onDetach(obj) {
+    attachedObjs.replace_with(attachedObjs.filter(@(o) o.isValid() && !o.isEqual(obj)))
     this.onActivateUnpushed(obj)
     hangar_enable_controls(false)
     return RETCODE_NOTHING
   }
 
-  isActivatePushed = @(obj) obj.getIntProp(this.isActivatePushedPID, 0) == 1
+  isActivatePushed = @(obj) obj.getIntProp(isActivatePushedPID, 0) == 1
 
   function onActivatePushed(obj) {
-    obj.setIntProp(this.isActivatePushedPID, 1)
+    obj.setIntProp(isActivatePushedPID, 1)
   }
 
   function onActivateUnpushed(obj) {
     if (!this.isActivatePushed(obj))
       return false
-    obj.setIntProp(this.isActivatePushedPID, 0)
+    obj.setIntProp(isActivatePushedPID, 0)
     hangar_enable_controls(obj.isHovered())
     return true
   }
-
 }
+
+addListenersWithoutEnv({
+  SwitchedBaseHandler = onHctBaseHandlerSwitch
+})
 
 replace_script_gui_behaviour("hangarControlTracking", HangarControlTracking)

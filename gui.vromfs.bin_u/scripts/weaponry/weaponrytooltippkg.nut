@@ -1,16 +1,16 @@
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/money.nut" import Cost
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty, getCurrentGameMode, getRequiredUnitTypes, getCurrentGameModeEdiff
+from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty, getCurrentGameMode, getRequiredUnitTypes
 from "%scripts/weaponry/itemInfo.nut" import getByCurBundle, canBeResearched, isModInResearch, getDiscountPath, getItemStatusTbl, getRepairCostCoef, isResearchableItem
   , countWeaponsUpgrade, getItemUpgradesList
 from "%scripts/weaponry/bulletsInfo.nut" import isBullets, isWeaponTierAvailable, isBulletsGroupActiveByMod, getBulletsNamesBySet, getModificationInfo, getModificationName, isBulletsWithoutTracer
-  , getBulletsSetData, isPairBulletsGroup
+  , getBulletsSetData, isPairBulletsGroup, getFakeBulletsModByName, isModificationIsShell
 from "%scripts/weaponry/bulletsVisual.nut" import addBulletsParamToDesc, buildBulletsData, addArmorPiercingToDesc, addArmorPiercingToDescForBullets, checkBulletParamsBeforeRender
 from "%scripts/weaponry/weaponryInfo.nut" import WEAPON_TYPE, TRIGGER_TYPE, CONSUMABLE_TYPES, NOT_WEAPON_TYPES, getPrimaryWeaponsList, isWeaponEnabled, addWeaponsFromBlk
   , getWeaponExtendedInfo, getWeaponNameByBlkPath, isMissileWeapon, isGuidedBomb, getAdditionalWeaponMarkupTypes, getWeaponGameModeRestrictionsInfo, isItemMrankLocked, isWeaponBlkPathMrankLocked, getMrankLockText
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponInfoText, getModItemName, getReqModElements, getFullItemCostText, makeWeaponInfoData
-from "%scripts/weaponry/infantryWeapons.nut" import getPresetCompositionViewParams
+from "%scripts/weaponry/infantryWeapons.nut" import getPresetWeaponIcons
 from "%scripts/weaponry/infantryArmor.nut" import getUnitArmorData, getArmorIconViewData
 from "%scripts/weaponry/modificationInfo.nut" import isModResearched, isModificationEnabled, getModificationByName, getModificationBulletsGroup, calcHumanModEffects
 from "%scripts/hud/hudActionBarInfo.nut" import getActionItemAmountText, getActionItemModificationName
@@ -37,6 +37,7 @@ from "%scripts/utils_sa.nut" import getAmountAndMaxAmountText, roman_numerals
 
 let weaponryEffects = require("%scripts/weaponry/weaponryEffects.nut")
 let UnitBulletsManager = require("%scripts/weaponry/unitBulletsManager.nut")
+let { getAmmoRoleTooltipView } = require("%scripts/weaponry/ammoRoleTooltip.nut")
 
 
 let TYPES_ARMOR_PIERCING = [TRIGGER_TYPE.ROCKETS, TRIGGER_TYPE.BOMBS, TRIGGER_TYPE.ATGM,
@@ -81,38 +82,22 @@ function updateSpareType(spare) {
     spare.type <- weaponsItem.spare
 }
 
-function getPresetWeaponsDescArrayForHuman(unit, item, ediff, maxSoldiersActive) {
-  let presetsWeapons = []
-  let { compositionIcons } = getPresetCompositionViewParams(unit, item, ediff)
-  if (!compositionIcons.len())
-    return presetsWeapons
+function getPresetWeaponsDescArrayForHuman(unit, item) {
+  let icons = getPresetWeaponIcons(unit, item)
+  if (!icons.len())
+    return []
 
-  foreach(idx, soldierIcons in compositionIcons) {
-    if (maxSoldiersActive != null && idx >= maxSoldiersActive)
-      continue
-
-    let isSoldierDisabled = soldierIcons.disabledSoldier
-
-    let presetParamsWithImg = []
-    foreach (weapon in soldierIcons.icons) {
-      presetParamsWithImg.append({
-        weaponNameStr = loc($"weapons/{weapon.weaponName}")
-        itemImg = weapon.itemImg
-        isDisabled = isSoldierDisabled
-      })
-    }
-    if (maxSoldiersActive == 1) {
-      let armorViewData = getArmorIconViewData(unit)
-      if (armorViewData != null)
-        presetParamsWithImg.append({
-          weaponNameStr = loc($"modification/{armorViewData.weaponName}")
-          itemImg = armorViewData.itemImg
-          isDisabled = false
-        })
-    }
-    presetsWeapons.append({ presetParamsWithImg, hasPresetParamsWithImg = true })
-  }
-  return presetsWeapons
+  let presetParamsWithImg = icons.map(@(weapon) {
+    weaponNameStr = loc($"weapons/{weapon.weaponName}")
+    itemImg = weapon.itemImg
+  })
+  let armorViewData = getArmorIconViewData(unit)
+  if (armorViewData.weaponName != "")
+    presetParamsWithImg.append({
+      weaponNameStr = loc($"modification/{armorViewData.weaponName}")
+      itemImg = armorViewData.itemImg
+    })
+  return [{ presetParamsWithImg, hasPresetParamsWithImg = true }]
 }
 
 
@@ -159,7 +144,7 @@ function getPresetWeaponsDescArray(unit, weaponInfoData, params) {
         ediff = params?.curEdiff
         optionalMarkupTypes = !needAdditionalMarkupInShellDesc ? null
           : getAdditionalWeaponMarkupTypes(weapon)
-        canAddNestedTooltips = true
+        canAddNestedTooltips = params?.canAddNestedTooltips ?? true
       }
       let presetParams = getWeaponExtendedInfo(weapon, unit, paramsForWeaponExtendedInfo)
       let presetDesc = { presetName, presetParams}
@@ -342,7 +327,8 @@ function getTierDescTbl(unit, params) {
   addMrankLockToDescTbl(res, isWeaponBlkPathMrankLocked(unit, params.blk))
 
   let additionalWeaponryDesc = addWeaponry
-    ? getWeaponDescTbl(unit, getTierTooltipParams(addWeaponry, presetName, tierId))
+    ? getWeaponDescTbl(unit, getTierTooltipParams(addWeaponry, presetName, tierId)
+        .__update({ canAddNestedTooltips = params?.canAddNestedTooltips }))
     : null
 
   
@@ -422,7 +408,7 @@ function getBasesEstimatedDamageRewardArray(unit, item) {
   local customPresetWeaponTable = {}
 
   if (isDataBlock(item?.weaponsBlk) && unit.hasWeaponSlots) {
-    foreach (w in item.weaponsBlk % "Weapon") {
+    foreach (w in item.weaponsBlk.getAllByName("Weapon")) {
       let {preset = null} = w
       if (preset != null)
         itemPresetList[preset] <- (itemPresetList?[preset] ?? 0) + 1
@@ -437,7 +423,7 @@ function getBasesEstimatedDamageRewardArray(unit, item) {
           if (weaponKey != "") {
             let weaponAmount = val.getParamValue(0) * itemPresetList[key]
             customPresetWeaponTable[weaponKey] <- (customPresetWeaponTable?[weaponKey] ?? 0) + weaponAmount
-            itemPresetList.rawdelete(key)
+            itemPresetList.$rawdelete(key)
             return
           }
         })
@@ -481,7 +467,7 @@ function getReqModificationsTip(unit, modName, descriptionLocId = "") {
 }
 
 function getTipForBullet(unit, item) {
-  let bulletsManager = UnitBulletsManager(unit, {isForcedAvailable = true})
+  let bulletsManager = UnitBulletsManager(unit, { isForcedAvailable = true, isReadOnly = true })
   let bulGroup = bulletsManager.getBulletGroupBySelectedMod(item)
   let bullets = bulGroup?.bullets
   if (!bullets)
@@ -501,7 +487,7 @@ function getTipForBullet(unit, item) {
 }
 
 function getTipForCountermeasures(unit, item) {
-  let bulletsManager = UnitBulletsManager(unit)
+  let bulletsManager = UnitBulletsManager(unit, { isReadOnly = true })
   let bulGroup = bulletsManager.getBulletGroupBySelectedMod(item)
   let bullets = bulGroup?.bullets
   if (!bullets || !isPairBulletsGroup(bullets) || bullets?.items[1].enabled == true)
@@ -535,7 +521,7 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
   let statusTbl = getItemStatusTbl(unit, item)
   local currentPrice = statusTbl.showPrice ? getFullItemCostText(unit, item) : ""
 
-  let { isBulletCard = false, hasPlayerInfo = true, isPurchaseInfoHidden = false,
+  let { isBulletCard = false, useDargBulletActions = false, hasPlayerInfo = true, isPurchaseInfoHidden = false,
     alwaysShowReqMod = false, needAdditionalMarkupInShellDesc = false } = params
 
   if (hasPlayerInfo
@@ -573,8 +559,7 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
     if (!params?.needDescInArrayForm)
       desc = getWeaponInfoText(unit, makeWeaponInfoData(unit, weaponInfoParams))
     else if (unit.isHuman()) {
-      let { curEdiff = getCurrentGameModeEdiff(), maxSoldiersActive = null } = params
-      res.presetsWeapons <- getPresetWeaponsDescArrayForHuman(unit, item, curEdiff, maxSoldiersActive)
+      res.presetsWeapons <- getPresetWeaponsDescArrayForHuman(unit, item)
       local maxPresetsInRow = PRESETS_IN_ROW
       foreach (presetWeapons in res.presetsWeapons)
         maxPresetsInRow = max(maxPresetsInRow, presetWeapons.presetParamsWithImg.len())
@@ -685,17 +670,20 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
     if (item.type == weaponsItem.modification)
       res.modificationAnimation <- item?.modificationAnimation
 
-    addBulletsParamToDesc(res, unit, item, { isBulletCard, needAdditionalMarkupInShellDesc })
+    let graphBullet = (params?.respawnUnitHold ?? false) && isInFlight() ? params?.graphBullet : null
+    addBulletsParamToDesc(res, unit, item, { isBulletCard, needAdditionalMarkupInShellDesc, useDargBulletActions, graphBullet })
+    if (isBulletCard)
+      res.__update(getAmmoRoleTooltipView(unit, item) ?? {})
     let { pairModName = null } = params
     if (pairModName != null) {
       let pairMod = getModificationByName(unit, pairModName)
       if (pairMod != null) {
         name = ""
         let pairBulletsParam = {}
-        addBulletsParamToDesc(pairBulletsParam, unit, pairMod, { isBulletCard })
-        res.bulletAnimations.extend(pairBulletsParam.bulletAnimations)
-        res.bulletActions.extend(pairBulletsParam.bulletActions )
-        res.hasBulletAnimation = res.hasBulletAnimation || pairBulletsParam.hasBulletAnimation
+        addBulletsParamToDesc(pairBulletsParam, unit, pairMod, { isBulletCard, useDargBulletActions })
+        res.bulletAnimations <- [...res?.bulletAnimations, ...pairBulletsParam?.bulletAnimations]
+        res.bulletActions <- [...res?.bulletActions, ...pairBulletsParam?.bulletActions]
+        res.hasBulletAnimation <- res.bulletAnimations.len() > 0
         let set = getBulletsSetData(unit, pairModName)
         if (set != null) {
           let { annotation } = getBulletsNamesBySet(set)
@@ -845,11 +833,72 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
   return res
 }
 
+
+function getModificationDescTbl(unitName, modName, params = {}) {
+  let unit = getAircraftByName(unitName)
+  let mod = unit == null ? null : (getModificationByName(unit, modName) ?? getFakeBulletsModByName(unit, modName))
+  if (mod == null)
+    return null
+  let descParams = isModificationIsShell(unit, mod)
+    ? { ...params, isBulletCard = true }
+    : params
+  updateModType(unit, mod)
+  return getItemDescTbl(unit, mod, descParams)
+}
+
+
+function addPurchaseInfo(descTbl, unit, item, params) {
+  let { isPurchaseInfoHidden = false } = params
+  let curExp = shop_get_module_exp(unit.name, item.name)
+  let is_researched = !isResearchableItem(item) || ((item.name.len() > 0) && isModResearched(unit, item))
+  let is_researching = isModInResearch(unit, item)
+  let is_paused = canBeResearched(unit, item, true) && curExp > 0
+  let hasPurchaseInfo = !isPurchaseInfoHidden && (is_researching || is_paused || !is_researched)
+
+  if (hasPurchaseInfo) {
+    if ((("reqExp" in item) && item.reqExp > curExp) || is_paused) {
+      local expText = ""
+      if (is_researching || is_paused)
+        expText = "".concat(loc("currency/researchPoints/name"), loc("ui/colon"),
+          colorize("activeTextColor",
+            "".concat(Cost().setRp(curExp).toStringWithParams({ isRpAlwaysShown = true }),
+              loc("ui/slash"), Cost().setRp(item.reqExp).tostring())))
+      else
+        expText = "".concat(loc("shop/required_rp"), " ", "<color=@activeTextColor>",
+          Cost().setRp(item.reqExp).tostring(), "</color>")
+
+      let diffExp = Cost().setRp((params?.diffExp ?? 0)).tostring()
+      if (diffExp.len())
+        expText = $"{expText} (+{diffExp})"
+      descTbl.expText <- expText
+    }
+  }
+  else if (params?.hasPlayerInfo ?? true)
+    descTbl.showPrice <- ("currentPrice" in descTbl) || ("noDiscountPrice" in descTbl)
+
+  if (descTbl?.showPrice || descTbl?.amountText || descTbl?.expText)
+    descTbl.showFooter <- true
+}
+
+
+function completeWeaponDescTbl(descTbl, unit, item, params) {
+  addPurchaseInfo(descTbl, unit, item, params)
+  checkBulletParamsBeforeRender(descTbl)
+  descTbl.hasSweepRange <- item?.hasSweepRange
+}
+
+
+function getWeaponTooltipView(unit, item, params, effect, onUpdate) {
+  let self = callee()
+  let descTbl = getItemDescTbl(unit, item, params, effect, @(eff) onUpdate(self(unit, item, params, eff, onUpdate)))
+  completeWeaponDescTbl(descTbl, unit, item, params)
+  return descTbl
+}
+
 function updateWeaponTooltip(obj, unit, item, handler, params = {}, effect = null) {
   let {
     markupFileName = "%gui/weaponry/weaponTooltip.tpl"
     checkItemBeforeGetDescFn = null
-    isPurchaseInfoHidden = false
   } = params
   let descTbl = getItemDescTbl(unit, item, params, effect,
     function(effect_) {
@@ -895,53 +944,21 @@ function updateWeaponTooltip(obj, unit, item, handler, params = {}, effect = nul
       }
     })
 
-  let curExp = shop_get_module_exp(unit.name, item.name)
-  let is_researched = !isResearchableItem(item) || ((item.name.len() > 0) && isModResearched(unit, item))
-  let is_researching = isModInResearch(unit, item)
-  let is_paused = canBeResearched(unit, item, true) && curExp > 0
-  let hasPurchaseInfo = !isPurchaseInfoHidden && (is_researching || is_paused || !is_researched)
-
-  if (hasPurchaseInfo) {
-    if ((("reqExp" in item) && item.reqExp > curExp) || is_paused) {
-      local expText = ""
-      if (is_researching || is_paused)
-        expText = "".concat(loc("currency/researchPoints/name"), loc("ui/colon"),
-          colorize("activeTextColor",
-            "".concat(Cost().setRp(curExp).toStringWithParams({ isRpAlwaysShown = true }),
-              loc("ui/slash"), Cost().setRp(item.reqExp).tostring())))
-      else
-        expText = "".concat(loc("shop/required_rp"), " ", "<color=@activeTextColor>",
-          Cost().setRp(item.reqExp).tostring(), "</color>")
-
-      let diffExp = Cost().setRp((params?.diffExp ?? 0)).tostring()
-      if (diffExp.len())
-        expText = $"{expText} (+{diffExp})"
-      descTbl.expText <- expText
-    }
-  }
-  else if (params?.hasPlayerInfo ?? true)
-    descTbl.showPrice <- ("currentPrice" in descTbl) || ("noDiscountPrice" in descTbl)
-
-  if (descTbl?.showPrice || descTbl?.amountText || descTbl?.expText)
-    descTbl.showFooter <- true
-
-  checkBulletParamsBeforeRender(descTbl)
-
+  completeWeaponDescTbl(descTbl, unit, item, params)
   if (markupFileName == "%gui/weaponry/weaponsPresetTooltip.tpl")
     setWidthForWeaponsPresetTooltip(obj, descTbl)
-
-  descTbl.hasSweepRange <- item?.hasSweepRange
   let data = handyman.renderCached(markupFileName, descTbl)
   obj.getScene().replaceContentFromText(obj, data, data.len(), handler)
 }
 
 
 function getInfantryWeaponParamToDesc(weaponName) {
-  let descTbl = {
+  if (weaponName == "infantry_empty" || weaponName == "")
+    return null
+  return {
     name = colorize("activeTextColor", loc($"weapons/{weaponName}"))
     desc = loc($"weapons/{weaponName}/desc")
   }
-  return descTbl
 }
 
 function getArmorDescArrayElement(partName, partThickness, partMaterial, isMainPart = false) {
@@ -988,6 +1005,8 @@ function getArmorDescArray(armorData) {
 }
 
 function getInfantryArmorParamToDesc(unitName, armorName) {
+  if (armorName == "bulletproof_vest_empty")
+    return null
   let descTbl = {
     name = colorize("activeTextColor", loc($"modification/{armorName}"))
   }
@@ -1023,12 +1042,14 @@ let defaultWeaponTooltipParamKeys = [
   "weaponsFilterFunc"
   "curEdiff"
   "isInHudActionBar"
+  "noDaguiFallback"
   "diffExp"
   "weaponBlkPath"
   "pairModName"
   "isPurchaseInfoHidden"
   "isModalTooltip"
   "mrankDelta"
+  "graphBullet"
 ]
 function validateWeaponryTooltipParams(params) {
   if (params == null)
@@ -1044,9 +1065,13 @@ return freeze({
   updateModType
   getTierTooltipParams
   getTierDescTbl
+  getItemDescTbl
+  addPurchaseInfo
+  getModificationDescTbl
   getSingleWeaponDescTbl
   updateSpareType
   updateWeaponTooltip
+  getWeaponTooltipView
   validateWeaponryTooltipParams
   setWidthForWeaponsPresetTooltip
   getInfantryWeaponParamToDesc

@@ -136,6 +136,7 @@ function updateShortQueueInfo(timerObj, textObj, iconObj, txt = null) {
 }
 
 return freeze({
+  getQueueInfo
   createQueueViewByCountries
   updateQueueViewByCountries
   updateShortQueueInfo

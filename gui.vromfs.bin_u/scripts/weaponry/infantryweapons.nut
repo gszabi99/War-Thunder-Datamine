@@ -1,31 +1,22 @@
+import "%scripts/g_listener_priority.nut" as g_listener_priority
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
 from "%scripts/unit/unitWeaponryCustomPresets.nut" import getWeaponryCustomPresets
-from "%scripts/weaponry/weaponryPresets.nut" import isCustomPreset, CUSTOM_PRESET_PREFIX, getUnitPresets, INF_MAX_SOLDIERS_COUNT, INF_ADD_SOLDIERS_COUNT, getUnitWeaponSlots
-from "%scripts/crew/crewInfo.nut" import getCrewByAir
-from "%scripts/difficulty.nut" import get_difficulty_by_ediff
-from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
+from "%scripts/weaponry/weaponryPresets.nut" import getUnitPresets, getUnitWeaponSlots, INF_PRESETS_MAX_COUNT, CUSTOM_PRESET_PREFIX
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
-from "%globalScripts/templates.nut" import getTemplateCompValue
 from "%sqstd/datablock.nut" import blkFromPath, convertBlk
-from "%sqstd/string.nut" import cutPrefix
-from "%sqstd/underscore.nut" import deep_clone
 from "%scripts/dagui_library.nut" import *
 from "types" import Array
 
 let { GUI } = require("%scripts/utils/configs.nut")
-let { skillParametersRequestType } = require("%scripts/crew/skillParametersRequestType.nut")
 
 let isEqualWeapon = @(a, b) a.name == b.name
 
-const INF_SOLDIERS_BASE_COUNT_PARAM = "unit_crew__count"
-const INF_SOLDIER_EMPTY = "infantry_empty"
-let soldiersMinMaxValues = {
-  min = {}
-  addMax = {}
-}
+const INF_WEAPON_EMPTY = "infantry_empty"
+
 let weaponsForInfantryUnitCache = {}
-let presetsForInfantryUnitCache = {}
+let modsWndPresetsCache = {}
+let standardPresetsBlkCache = {}
 let infantryWeaponsSlotIdx = {
   special = 2
   nonUniqe = 4
@@ -34,27 +25,9 @@ let infantryWeaponsSlotIdx = {
 function createEmptyWeaponSlot(slot) {
   return {
     slot
-    name = INF_SOLDIER_EMPTY
+    name = INF_WEAPON_EMPTY
     type = weaponsItem.infantryWeapon
   }
-}
-
-function getSoldiersWeaponsListForPreset(preset) {
-  let res = {
-    specialWeaponsBySoldier = {}
-    nonUniqeBysoldier = {}
-  }
-  foreach (soldier in preset.soldiers) {
-    res.specialWeaponsBySoldier[soldier.index] <- ""
-    res.nonUniqeBysoldier[soldier.index] <- ""
-    foreach (weapon in soldier.weapons) {
-      if (weapon.slot == infantryWeaponsSlotIdx.special)
-        res.specialWeaponsBySoldier[soldier.index] <- weapon.name
-      if (weapon.slot == infantryWeaponsSlotIdx.nonUniqe)
-        res.nonUniqeBysoldier[soldier.index] <- weapon.name
-    }
-  }
-  return res
 }
 
 let getHumanWeaponIcons = @() GUI.get()?.human_additional_weapon_icons
@@ -75,7 +48,7 @@ function getWeaponsForInfantryUnit(unit) {
 
   foreach (slot in weaponSlots) {
     let slotWeapons = []
-    foreach (preset in (slot % "WeaponPreset")) {
+    foreach (preset in slot.getAllByName("WeaponPreset")) {
       let presetWeapon = convertBlk(preset)
       presetWeapon.slot <- slot.index
       presetWeapon.type <- weaponsItem.infantryWeapon
@@ -99,283 +72,109 @@ function getWeaponsForInfantryUnit(unit) {
   return res
 }
 
-function convertInfantryBlkPresetToData(presetBlk, name) {
-  if (!presetBlk)
-    return null
+function getStandardPresetsBlk(unitName) {
+  if (unitName not in standardPresetsBlkCache)
+    standardPresetsBlkCache[unitName] <- getUnitPresets(getFullUnitBlk(unitName))
+      .map(@(p) { name = p.name, blk = blkFromPath(p.blk) })
+      .filter(@(p) p.blk != null)
+  return standardPresetsBlkCache[unitName]
+}
 
-  let presetItem = {
+function convertInfantryBlkPresetToSinglePreset(presetBlk, name) {
+  let weapons = []
+  let soldier = presetBlk.getAllByName("soldier")?[0]
+  if (soldier)
+    foreach (w in soldier.getAllByName("weapon")) {
+      let presetName = w?.preset ?? ""
+      weapons.append({ name = presetName != "" ? presetName : INF_WEAPON_EMPTY, slot = w.slot })
+    }
+  return { name, weapons }
+}
+
+function createEmptyInfantryPreset(name) {
+  return {
     name
-    soldiers = []
-  }
-  foreach (soldier in presetBlk % "soldier"){
-    let weapons = []
-    foreach (w in soldier % "weapon") {
-      let weaponName = w.preset !="" ? w.preset : INF_SOLDIER_EMPTY
-      weapons.append({ name = weaponName, slot = w.slot })
-    }
-    presetItem.soldiers.append({
-      index = soldier.index
-      weapons
-    })
-  }
-
-  return presetItem
-}
-
-function getPresetSpecialWeapons(preset, maxSoldiersCount) {
-  let res = {}
-  if (!preset)
-    return res
-
-  foreach (soldier in preset.soldiers) {
-    if (soldier.index >= maxSoldiersCount)
-      return res
-    foreach (w in soldier.weapons) {
-      if (w.slot == infantryWeaponsSlotIdx.special && w.name != INF_SOLDIER_EMPTY)
-        res[w.name] <- soldier.index
-    }
-  }
-  return res
-}
-
-function getSoldiersAdditionalMaxCount(unit, difficulty) {
-  if (soldiersMinMaxValues.addMax?[unit.name][difficulty.crewSkillName])
-    return soldiersMinMaxValues.addMax[unit.name][difficulty.crewSkillName]
-  if (!soldiersMinMaxValues.addMax?[unit.name])
-    soldiersMinMaxValues.addMax[unit.name] <- {}
-
-  let addMaxCount = skillParametersRequestType.MAX_VALUES.getParameters(-1, unit)[difficulty.crewSkillName]?.groundService
-    .squadAdditionalSoldierCount.max_skill_level ?? INF_ADD_SOLDIERS_COUNT
-  soldiersMinMaxValues.addMax[unit.name][difficulty.crewSkillName] <- addMaxCount
-
-  return soldiersMinMaxValues.addMax[unit.name][difficulty.crewSkillName]
-}
-
-
-function getSoldiersAdditionalByPercentCount(count, crewSkillsPercent) {
-  if (crewSkillsPercent == 100)
-    return count
-  return (crewSkillsPercent * count.tofloat() / 100).tointeger()
-}
-
-function getSoldiersAdditionalCurrentCount(unit, difficulty) {
-  local addCurrCount = 0
-  let crewId = getCrewByAir(unit)?.id ?? -1
-  if (crewId == -1) {
-    addCurrCount = INF_ADD_SOLDIERS_COUNT
-    return addCurrCount
-  }
-
-  addCurrCount = skillParametersRequestType.CURRENT_VALUES.getParameters(crewId, unit)[difficulty.crewSkillName]?.groundService
-    .squadAdditionalSoldierCount.squadAdditionalSoldierCount ?? 0
-  return addCurrCount
-}
-
-function getSoldiersMinCount(unit) {
-  if (soldiersMinMaxValues.min?[unit.name])
-    return soldiersMinMaxValues.min[unit.name]
-
-  let { mainTemplateName } = getUnitTemplateNames(unit)
-  local res = INF_MAX_SOLDIERS_COUNT
-  if (mainTemplateName != "") {
-    let minCountFromTemplate = getTemplateCompValue(mainTemplateName, INF_SOLDIERS_BASE_COUNT_PARAM)
-    if (minCountFromTemplate != null)
-      res = minCountFromTemplate + 1 
-  }
-  soldiersMinMaxValues.min[unit.name] <- res
-  return res
-}
-
-function getSoldiersMinMaxCount(unit, difficulty) {
-  let minCount = getSoldiersMinCount(unit)
-  let maxCount = min((minCount + getSoldiersAdditionalMaxCount(unit, difficulty)), INF_MAX_SOLDIERS_COUNT)
-
-  return { minCount, maxCount }
-}
-
-function getSoldiersCount(unit, curEdiff, crewSkillsPercent = null) {
-  let difficulty = get_difficulty_by_ediff(curEdiff)
-  let { minCount, maxCount } = getSoldiersMinMaxCount(unit, difficulty)
-  let leftToMaxCount = INF_MAX_SOLDIERS_COUNT - minCount
-  let addCurrCount = min(
-    crewSkillsPercent != null ? getSoldiersAdditionalByPercentCount(maxCount - minCount, crewSkillsPercent)
-      : getSoldiersAdditionalCurrentCount(unit, difficulty)
-    leftToMaxCount
-  )
-  let res = {
-    minCount
-    maxCount
-    addCurrCount
-  }
-  return res
-}
-
-function initInfantryPresetsCompositionForUnit(unit) {
-  let res = {}
-  presetsForInfantryUnitCache[unit.name] <- res
-
-  let fullUnitBlk = getFullUnitBlk(unit.name)
-
-  let presetsFromBlk = getUnitPresets(fullUnitBlk)
-  foreach (preset in presetsFromBlk) {
-    let presetBlk = blkFromPath(preset.blk)
-    if (!presetBlk)
-      continue
-    let presetItem = convertInfantryBlkPresetToData(presetBlk, preset.name)
-    res[presetItem.name] <- presetItem
-  }
-
-  let customPresetsConfig = getWeaponryCustomPresets(unit)
-  foreach (customPresetBlk in customPresetsConfig) {
-    if (!customPresetBlk?.weaponsBlk)
-      continue
-    let customPresetItem = convertInfantryBlkPresetToData(customPresetBlk.weaponsBlk, customPresetBlk["name"])
-    res[customPresetItem.name] <- customPresetItem
+    weapons = infantryWeaponsSlotIdx.values().map(@(slot) { name = INF_WEAPON_EMPTY, slot })
   }
 }
 
-function getPresetCompositionByName(unit, presetName) {
+function initModsWndPresets(unit) {
+  let standardPresets = getStandardPresetsBlk(unit.name)
+  let customPresets = getWeaponryCustomPresets(unit)
+  let res = []
+  for (local idx = 0; idx < INF_PRESETS_MAX_COUNT; idx++) {
+    let name = $"{CUSTOM_PRESET_PREFIX}{idx}"
+    let customPresetBlk = customPresets.findvalue(@(p) p.name == name)?.weaponsBlk
+    let standardPreset = standardPresets?[idx]
+    if (customPresetBlk != null)
+      res.append(convertInfantryBlkPresetToSinglePreset(customPresetBlk, name))
+    else if (standardPreset != null)
+      res.append(convertInfantryBlkPresetToSinglePreset(standardPreset.blk, standardPreset.name))
+    else
+      res.append(createEmptyInfantryPreset(name))
+  }
+  modsWndPresetsCache[unit.name] <- res
+}
+
+function getModsWndPresets(unit) {
   if (!unit?.isHuman())
-    return null
-  if (!presetsForInfantryUnitCache?[unit.name])
-    initInfantryPresetsCompositionForUnit(unit)
-
-  return presetsForInfantryUnitCache[unit.name]?[presetName]
+    return []
+  if (unit.name not in modsWndPresetsCache)
+    initModsWndPresets(unit)
+  return modsWndPresetsCache[unit.name]
 }
 
-function updateCustomInfantryPresetsCache(unit, newPreset) {
-  presetsForInfantryUnitCache[unit.name][newPreset.name] <- newPreset
-}
+let getModsWndPresetByName = @(unit, presetName)
+  getModsWndPresets(unit).findvalue(@(p) p.name == presetName)
 
-function createCustomInfantryPreset(unit, preset) {
-  let customPreset = deep_clone(preset)
-
-  let idx = getWeaponryCustomPresets(unit).filter(isCustomPreset).reduce(
-    @(res, value) max(res, cutPrefix(value.name, CUSTOM_PRESET_PREFIX).tointeger() + 1), 0)
-  customPreset.name <- $"{CUSTOM_PRESET_PREFIX}{idx}"
-  return customPreset
-}
-
-function makeEmptyPresetComposition() {
-  let emptyPreset = {
-    soldiers = array(INF_MAX_SOLDIERS_COUNT).map(@(_, soldierIdx) {
-      index = soldierIdx
-      weapons = infantryWeaponsSlotIdx.values().map(@(slot) createEmptyWeaponSlot(slot))
-    })
-  }
-  return emptyPreset
-}
-
-function createEmptyInfantryPreset(unit) {
-  return createCustomInfantryPreset(unit, makeEmptyPresetComposition())
-}
-
-function getPresetCompositionViewParams(unit, item, ediff) {
+function getPresetWeaponIcons(unit, item) {
   
   
-  let res = {
-    compositionIcons = []
-    deleteButtonCanShow = false
-  }
-
-  let { minCount, maxCount, addCurrCount } = getSoldiersCount(unit, ediff)
-  let availableSoldiersCount = minCount + addCurrCount
-
-  let preset = getPresetCompositionByName(unit, item.name)
-    ?? convertInfantryBlkPresetToData(item?.weaponsBlk, item.name)
-  if (!preset)
-    return res
-
-  res.deleteButtonCanShow = isCustomPreset(preset)
+  local preset = getModsWndPresetByName(unit, item.name)
+  if (preset == null && item?.weaponsBlk != null)
+    preset = convertInfantryBlkPresetToSinglePreset(item.weaponsBlk, item.name)
+  if (preset == null)
+    return []
 
   let weaponIcons = getHumanWeaponIcons()
-
-  foreach (solIdx, soldier in preset.soldiers) {
-    if (solIdx >= maxCount)
-      break
-    let iconsForSoldier = { icons = [], disabledSoldier = solIdx >= availableSoldiersCount }
-    foreach (wIdx, weapon in soldier.weapons) {
-      let icon = {
-        weaponName = weapon.name
-        itemImg = weaponIcons?[weapon.name] ?? ""
-        hasMargin = wIdx == 0
-      }
-      iconsForSoldier.icons.append(icon)
-    }
-    res.compositionIcons.append(iconsForSoldier)
-  }
-  return res
+  return preset.weapons.map(@(weapon) {
+    weaponName = weapon.name
+    itemImg = weaponIcons?[weapon.name] ?? ""
+  })
 }
 
-function isEmptyPresetAlreadyExist(unit) {
-  let currentPresets = presetsForInfantryUnitCache?[unit.name]
-  if ((currentPresets?.len() ?? 0) == 0)
-    return false
-  foreach (preset in currentPresets) {
-    if (!isCustomPreset(preset))
-      continue
-
-    let presetHasWeapons = preset.soldiers.findvalue(function(s) {
-      let soldierHasWeapon = s.weapons.findvalue(@(w) w.name != INF_SOLDIER_EMPTY) != null
-      return soldierHasWeapon
-    }) != null
-    if (!presetHasWeapons)
-      return true
-  }
-  return false
+function invalidateInfantryPresetsCache() {
+  modsWndPresetsCache.clear()
 }
 
+function invalidateUnitInfantryPresetsCache(unitName) {
+  modsWndPresetsCache.$rawdelete(unitName)
+}
 
-
-function getWeaponDataByWeaponInfo(unit, weaponInfo) {
-  let weapons = getWeaponsForInfantryUnit(unit)
-  local res = null
-  foreach (weaponType in weapons) {
-    foreach (weaponData in weaponType)
-      if (weaponData.name == weaponInfo.name && weaponData.slot == weaponInfo.slot) {
-        res = weaponData
-        return res
-      }
-  }
-  return res
+function onCustomPresetChanged(params) {
+  let { unitName } = params
+  if (getAircraftByName(unitName)?.isHuman())
+    invalidateUnitInfantryPresetsCache(unitName)
 }
 
 addListenersWithoutEnv({
-  function CustomPresetChanged(params) {
-    let { unitName, presetId } = params
-    let unit = getAircraftByName(unitName)
-    if (!unit?.isHuman())
-      return
-    let newPresetBlk = getWeaponryCustomPresets(unit).findvalue(@(p) p?.name == presetId)
-    if (!newPresetBlk)
-      return
-    let newPreset = convertInfantryBlkPresetToData(newPresetBlk.weaponsBlk, presetId)
-    updateCustomInfantryPresetsCache(unit, newPreset)
+  function SignOut(_p) {
+    standardPresetsBlkCache.clear()
+    invalidateInfantryPresetsCache()
   }
-
-  function CustomPresetRemoved(params) {
-    let { unitName, presetId } = params
-    let unit = getAircraftByName(unitName)
-    if (!unit?.isHuman())
-      return
-    presetsForInfantryUnitCache?[unit.name].rawdelete(presetId)
-  }
-})
+  ProfileReceived = @(_p) invalidateInfantryPresetsCache()
+  CustomPresetChanged = onCustomPresetChanged
+  CustomPresetRemoved = onCustomPresetChanged
+}, g_listener_priority.CONFIG_VALIDATION)
 
 return {
   getWeaponsForInfantryUnit
   infantryWeaponsSlotIdx
   createEmptyWeaponSlot
-  getPresetCompositionByName
-  getSoldiersWeaponsListForPreset
-  createCustomInfantryPreset
-  getPresetCompositionViewParams
-  isEmptyPresetAlreadyExist
-  createEmptyInfantryPreset
-  getPresetSpecialWeapons
-  getSoldiersCount
-  getWeaponDataByWeaponInfo
+  getModsWndPresetByName
+  getModsWndPresets
+  getPresetWeaponIcons
   getHumanWeaponIcons
 
-  INF_SOLDIER_EMPTY
+  INF_WEAPON_EMPTY
 }

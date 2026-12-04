@@ -124,7 +124,7 @@ let GampadCursorControlsSplash = class (BaseGuiHandlerWT) {
 
   function goBack() {
     this.markDisplayed()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
 

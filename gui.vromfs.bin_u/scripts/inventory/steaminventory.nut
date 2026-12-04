@@ -1,5 +1,5 @@
 from "eventbus" import subscribe_onehit
-from "steam" import generate_items, get_all_items, is_running, add_promo_item, grant_promo_items
+from "steam" import generate_items, get_all_items, steam_is_running, add_promo_item, grant_promo_items
 from "%scripts/dagui_library.nut" import *
 
 const LOG_PREFIX = "[Steam Inventory] "
@@ -9,7 +9,7 @@ const k_EResultOK = 1
 
 
 function requestAllItems(cb = null) {
-  if (!is_running())
+  if (!steam_is_running())
     return
 
   logS($"call requestAllItems")
@@ -46,7 +46,7 @@ function generateItems(itemsList) {
 }
 
 function grantPromoItems(cb = null) {
-  if (!is_running())
+  if (!steam_is_running())
     return
   logS($"call grantPromoItems")
   subscribe_onehit("steam.inventory_result", function(res) {

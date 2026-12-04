@@ -69,74 +69,42 @@ function createRwrTarget(index, settingsIn, objectStyle) {
     padding = 5
   })
   let targetTypeTextSize = calc_comp_size(targetTypeText)
+  let targetX = target.x * targetRadiusRel * 100.0
+  let targetY = target.y * targetRadiusRel * 100.0
   local targetType = @() {
     rendObj = ROBJ_SOLID
     color = backgroundColor
-    pos = [pw(target.x * 100.0 * targetRadiusRel - 0.16 * targetTypeTextSize[0]), ph(target.y * 100.0 * targetRadiusRel - 0.16 * targetTypeTextSize[1])]
+    pos = [pw(targetX - 0.16 * targetTypeTextSize[0]), ph(targetY - 0.16 * targetTypeTextSize[1])]
     children = targetTypeText
   }
 
-  let iconRadiusRel = iconRadiusBaseRel * objectStyle.scale
+  let iconRadius = iconRadiusBaseRel * objectStyle.scale * 100.0
 
   local background = null
 
   local icon = null
   if (directionGroup != null && directionGroup?.type != null) {
-    local backgroundCommands = null
-    local iconCommands = null
+    local iconPoints = null
     if (directionGroup.type == ThreatType.AI) {
-      backgroundCommands = [
-        [ VECTOR_POLY,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0 ]
-      ]
-      iconCommands = [
-        [ VECTOR_LINE,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0 ]
+      iconPoints = [
+        targetX - 0.50 * iconRadius, targetY - 0.50 * iconRadius,
+        targetX,                     targetY - 0.75 * iconRadius,
+        targetX + 0.50 * iconRadius, targetY - 0.50 * iconRadius
       ]
     }
     else if (directionGroup.type == ThreatType.SHIP) {
-      backgroundCommands = [
-        [ VECTOR_POLY,
-          target.x * targetRadiusRel * 100.0 - 0.60 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.40 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.60 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.40 * iconRadiusRel * 100.0 ]
-      ]
-      iconCommands = [
-        [ VECTOR_LINE,
-          target.x * targetRadiusRel * 100.0 - 0.60 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.40 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 - 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.50 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.75 * iconRadiusRel * 100.0,
-          target.x * targetRadiusRel * 100.0 + 0.60 * iconRadiusRel * 100.0,
-          target.y * targetRadiusRel * 100.0 + 0.40 * iconRadiusRel * 100.0 ]
+      iconPoints = [
+        targetX - 0.60 * iconRadius, targetY + 0.40 * iconRadius,
+        targetX - 0.50 * iconRadius, targetY + 0.75 * iconRadius,
+        targetX - 0.50 * iconRadius, targetY + 0.75 * iconRadius,
+        targetX + 0.50 * iconRadius, targetY + 0.75 * iconRadius,
+        targetX + 0.50 * iconRadius, targetY + 0.75 * iconRadius,
+        targetX + 0.60 * iconRadius, targetY + 0.40 * iconRadius
       ]
     }
-    if (backgroundCommands != null)
+    if (iconPoints != null) {
+      let backgroundCommands = [ [VECTOR_POLY].extend(iconPoints) ]
+      let iconCommands = [ [VECTOR_LINE].extend(iconPoints) ]
       background = @() {
         rendObj = ROBJ_VECTOR_CANVAS
         color = backgroundColor
@@ -145,7 +113,6 @@ function createRwrTarget(index, settingsIn, objectStyle) {
         size = FLEX
         commands = backgroundCommands
       }
-    if (iconCommands != null)
       icon = @() {
         rendObj = ROBJ_VECTOR_CANVAS
         color = color
@@ -154,6 +121,7 @@ function createRwrTarget(index, settingsIn, objectStyle) {
         size = FLEX
         commands = iconCommands
       }
+    }
   }
 
   let attackOpacityRwr = Computed(@() (target.launch && ((CurrentTime.get() * 4.0).tointeger() % 2) == 0 ? 0.0 : 1.0))

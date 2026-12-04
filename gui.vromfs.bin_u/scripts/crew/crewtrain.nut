@@ -5,12 +5,12 @@ from "%scripts/dagui_library.nut" import *
 
 function createBatchTrainCrewRequestBlk(requestData) {
   let requestBlk = DataBlock()
-  requestBlk.batchTrainCrew <- DataBlock()
+  requestBlk.addNewBlock("batchTrainCrew")
   foreach (requestItem in requestData) {
     let itemBlk = DataBlock()
-    itemBlk.crewId <- requestItem.crewId
-    itemBlk.unitName <- requestItem.airName
-    requestBlk.batchTrainCrew.trainCrew <- itemBlk
+    itemBlk.addParam("crewId", requestItem.crewId)
+    itemBlk.addParam("unitName", requestItem.airName)
+    requestBlk.batchTrainCrew.addNewBlock("trainCrew").setFrom(itemBlk)
   }
   return requestBlk
 }

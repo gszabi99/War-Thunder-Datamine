@@ -4,18 +4,18 @@ from "%scripts/dagui_library.nut" import *
 if (platform.isPS4)
   return {
     title = "#controls/help/dualshock4"
-    blk = "%gui/help/controllerDualshock.blk"
+    pageId = "controllerDualshock"
     btnBackLocId = "controls/help/dualshock4_btn_share"
   }
 else if (platform.isPS5)
   return {
     title = "#controls/help/dualsense"
-    blk = "%gui/help/controllerDualsense.blk"
+    pageId = "controllerDualsense"
     btnBackLocId = "controls/help/dualshock4_btn_share"
   }
 
 return {
   title = "#controls/help/xboxone"
-  blk = "%gui/help/controllerXboxOne.blk"
+  pageId = "controllerXboxOne"
   btnBackLocId = "xinp/Select"
 }

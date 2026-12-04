@@ -1,12 +1,11 @@
 from "%scripts/weaponry/weaponryPresetsParams.nut" import getSinglePresetView
 from "%scripts/weaponry/weaponryVisual.nut" import getWeaponItemViewParams
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getPresetsList
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryPresets.nut" import MIN_TIERS_COUNT
 
-function getSelectedPresetMarkup(unit) {
+function getSelectedPresetView(unit) {
   let selectedPresetName = getLastWeapon(unit.name)
   local preset = getSinglePresetView(unit, selectedPresetName)
   if (preset == null) {
@@ -29,10 +28,9 @@ function getSelectedPresetMarkup(unit) {
   let slotScale = tiersCount <= MIN_TIERS_COUNT ? 1
     : MIN_TIERS_COUNT.tofloat() / tiersCount
 
-  return handyman.renderCached("%gui/unitInfo/weaponryPreset.tpl",
-    { weaponryItem, tiersCount, slotScale, isTooltipByHold = showConsoleButtons.get() })
+  return { weaponryItem, tiersCount, slotScale, isTooltipByHold = showConsoleButtons.get() }
 }
 
 return freeze({
-  getSelectedPresetMarkup
+  getSelectedPresetView
 })

@@ -102,6 +102,16 @@ def asset_dependencies_tree(var asset : DagorAsset?; asset__manager : DagorAsset
 
 
 
+def asset_combo(combo_label : string; names : array<string>; var selected_idx : int&)
+  
+  if selected_idx >= length(names)
+    selected_idx = 0
+  if imgui::BeginCombo(combo_label, names[selected_idx])
+    for name, idx in names, iter_range(names)
+      if imgui::Selectable(name, selected_idx == idx)
+        selected_idx = idx
+    imgui::EndCombo()
+
 def view_dag_assets(assset_type : string; b : block<(arg1 : string const) : void>)
   static_let <|
     var selectedAssetIdx = 0
@@ -111,21 +121,12 @@ def view_dag_assets(assset_type : string; b : block<(arg1 : string const) : void
 
     get_filtered_assets(assset_type, string(asset__currentSearchFilter)) <| $(assetsNames)
 
-      if selectedAssetIdx >= length(assetsNames)
-        selectedAssetIdx = 0
-
       if (empty(assetsNames))
         imgui::Text("No assets {assset_type}")
+        selectedAssetIdx = 0
         return
       else
-        let firstName = assetsNames[selectedAssetIdx]
-        if imgui::BeginCombo("##", firstName)
-          for name, idx in assetsNames, iter_range(assetsNames)
-            let isSelected = selectedAssetIdx == idx
-            if imgui::Selectable(name, isSelected)
-              selectedAssetIdx = idx
-
-          imgui::EndCombo()
+        asset_combo("##", assetsNames, selectedAssetIdx)
         imgui::SameLine()
 
 

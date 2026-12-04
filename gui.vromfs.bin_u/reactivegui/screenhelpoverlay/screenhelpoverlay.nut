@@ -1,68 +1,106 @@
 from "%globalScripts/guiGeom/guiBox.nut" import GuiBox, cutBoxesAroundTargets
 from "%globalScripts/guiGeom/linesGenerator.nut" import LinesPriorities, createLinkLines
 from "%globalScripts/guiGeom/hintPlacement.nut" import findPlaceForHintByRect
-from "%rGui/screenHelpOverlay/screenHelpOverlayState.nut" import screenHelpItems, screenHelpSafeArea, closeScreenHelp
+from "%rGui/screenHelpOverlay/screenHelpOverlayState.nut" import screenHelpItems, screenHelpSafeArea, screenHelpStyle,
+  closeScreenHelp
 from "%rGui/hud/actionBarState.nut" import actionBarRect
 from "%rGui/globals/ui_library.nut" import *
+from "%rGui/dagui/units.nut" import px
+import "%rGui/style/cssColor.nut" as cssColor
+import "%rGui/style/fontsState.nut" as fontsState
 
-const DARK_COLOR = 0xCC000000
-const SIZE_INC_ADD = -2 
+let hudStyle = freeze({
+  darkColor = 0xCC000000
+  sizeIncAdd = -2 
+  hintMaxWidth = hdpx(500)
+  hintFont = Fonts.tiny_text_hud
+  hintBgColor = 0xEE0F1419
+  hintBorderColor = 0xFF37454D
+  hintPadding = [hdpx(8), hdpx(12)]
+  hintTextColor = 0xFFFFFFFF
+  hintTextOvr = {}
+  hintWrapCut = 0 
+  hintBorderOut = 0 
+  hintFillsWrap = false 
+  autoHintGap = hdpx(8) 
+  lineWidth = hdpx(2)
+  lineColor = 0xFFFFFFFF
+  lineInterval = hdpx(4) 
+  dotSize = hdpx(8)
+  dotColor = 0xFFFFFFFF
+  shadowColor = null
+  shadowOffset = 0
+  targetBorderColor = null
+})
 
-const DEFAULT_HINT_MAX_WIDTH = hdpx(500)
-const HINT_BG_COLOR = 0xEE0F1419
-const HINT_BORDER_COLOR = 0xFF37454D
-const HINT_PADDING = [hdpx(8), hdpx(12)]
-const HINT_TEXT_COLOR = 0xFFFFFFFF
-const AUTO_HINT_GAP = hdpx(8) 
 
-const HELP_LINE_WIDTH = hdpx(2)
-const LINE_COLOR = 0xFFFFFFFF
-const LINE_INTERVAL = hdpx(4) 
-const DOT_SIZE = hdpx(8)
-const DOT_COLOR = 0xFFFFFFFF
+let daguiHintPad = px("5*@sf/@pf_outdated")
+let daguiHintFont = fontsState.get("tiny")
+let daguiHelpStyle = freeze(hudStyle.__merge({
+  darkColor = cssColor("modalShadeColor")
+  hintMaxWidth = px("1.5@shopWidthMax")
+  hintFont = daguiHintFont
+  hintBgColor = cssColor("shadeBackgroundColor3")
+  hintBorderColor = cssColor("commonTextColor")
+  hintPadding = [daguiHintPad, daguiHintPad]
+  hintTextColor = cssColor("commonTextColor")
+  
+  hintTextOvr = { lineSpacing = 2, parSpacing = 2 }
+  hintFillsWrap = true
+  hintWrapCut = 2 * daguiHintPad + 4 + calc_str_box(" ", { font = daguiHintFont })[0]
+  hintBorderOut = 1
+  lineWidth = px("1@helpLineWidth")
+  lineInterval = px("1@helpLineInterval")
+  dotSize = px("5@dp")
+  shadowColor = 0x80000000 
+  shadowOffset = px("1@helpLineShadowOffset")
+  targetBorderColor = 0x70707070
+}))
 
-let mkSolidBox = @(box, color) {
-  pos = [box.c1[0], box.c1[1]]
+let mkSolidBox = @(box, color, offset = 0) {
+  pos = [box.c1[0] + offset, box.c1[1] + offset]
   size = [box.c2[0] - box.c1[0], box.c2[1] - box.c1[1]]
   rendObj = ROBJ_SOLID
   color
 }
 
-let mkDotRect = @(p) {
-  pos = [p.x - DOT_SIZE / 2, p.y - DOT_SIZE / 2]
-  size = DOT_SIZE
+let mkDotRect = @(p, size, color) {
+  pos = [p.x - size / 2, p.y - size / 2]
+  size
   rendObj = ROBJ_SOLID
-  color = DOT_COLOR
+  color
 }
 
-function calcHintSize(item) {
-  let { textMaxWidth = DEFAULT_HINT_MAX_WIDTH, text } = item
+function calcHintSize(item, style) {
+  let { textMaxWidth = style.hintMaxWidth, text } = item
   let textComp = {
-    maxWidth = textMaxWidth
+    maxWidth = textMaxWidth - style.hintWrapCut
     rendObj = ROBJ_TEXTAREA
     behavior = Behaviors.TextArea
-    color = HINT_TEXT_COLOR
-    font = Fonts.tiny_text_hud
+    color = style.hintTextColor
+    font = style.hintFont
     text
-  }
+  }.__update(style.hintTextOvr)
   let [ textW, textH ] = calc_comp_size(textComp)
-  let w = (textW + 2 * HINT_PADDING[1]).tointeger()
-  let h = (textH + 2 * HINT_PADDING[0]).tointeger()
+  let [ padY, padX ] = style.hintPadding
+  let isWrapped = style.hintFillsWrap && calc_str_box(text, { font = style.hintFont })[0] > textComp.maxWidth
+  let w = isWrapped ? textMaxWidth : (textW + 2 * padX).tointeger()
+  let h = (textH + 2 * padY).tointeger()
   return { w, h, textComp }
 }
 
-let mkHintRender = @(rect, textComp) {
-  pos = [rect.x, rect.y]
-  size = [rect.w, rect.h]
+let mkHintRender = @(rect, textComp, style) {
+  pos = [rect.x - style.hintBorderOut, rect.y - style.hintBorderOut]
+  size = [rect.w + 2 * style.hintBorderOut, rect.h + 2 * style.hintBorderOut]
   rendObj = ROBJ_BOX
-  fillColor = HINT_BG_COLOR
-  borderColor = HINT_BORDER_COLOR
+  fillColor = style.hintBgColor
+  borderColor = style.hintBorderColor
   borderWidth = dp(1)
-  padding = HINT_PADDING
+  padding = style.hintPadding
   children = textComp
 }
 
-function resolveHintLayouts(items, safeAreaRect, actionBarRectV) {
+function resolveHintLayouts(items, safeAreaRect, actionBarRectV, style) {
   let hintLayouts = []  
   let occupiedRects = []
   let pendingAuto = []
@@ -72,7 +110,7 @@ function resolveHintLayouts(items, safeAreaRect, actionBarRectV) {
 
   foreach (it in items) {
     let { targetRect } = it
-    let hintSize = calcHintSize(it)
+    let hintSize = calcHintSize(it, style)
     if (it?.hintPos != null) {
       let { halign = ALIGN_LEFT, valign = ALIGN_TOP } = it
       let dx = halign == ALIGN_CENTER ? -hintSize.w / 2
@@ -97,7 +135,7 @@ function resolveHintLayouts(items, safeAreaRect, actionBarRectV) {
 
   foreach (entry in pendingAuto) {
     let hintRect = findPlaceForHintByRect(entry.targetRect, occupiedRects,
-      { w = entry.hintSize.w, h = entry.hintSize.h }, AUTO_HINT_GAP, safeAreaRect)
+      { w = entry.hintSize.w, h = entry.hintSize.h }, style.autoHintGap, safeAreaRect)
     if (hintRect == null)
       continue
     hintLayouts.append({ targetRect = entry.targetRect, hintRect, textComp = entry.hintSize.textComp })
@@ -106,7 +144,7 @@ function resolveHintLayouts(items, safeAreaRect, actionBarRectV) {
   return hintLayouts
 }
 
-function buildLineGeometry(hintLayouts) {
+function buildLineGeometry(hintLayouts, style) {
   let pairs = []
   let targetBoxes = []
   let hintBoxes = []
@@ -120,17 +158,17 @@ function buildLineGeometry(hintLayouts) {
     pairs.append([targetBox, hintBox])
     targetBoxes.append(targetBox)
     hintBoxes.append(hintBox)
-    hintViews.append(mkHintRender(hintRect, textComp))
+    hintViews.append(mkHintRender(hintRect, textComp, style))
   }
   return { pairs, targetBoxes, hintBoxes, hintViews }
 }
 
-function mkHelpContent(helpItems, safeAreaRect, actionBarRectV) {
+function mkHelpContent(helpItems, safeAreaRect, actionBarRectV, style) {
   if (helpItems == null)
     return null
 
-  let hintLayouts = resolveHintLayouts(helpItems, safeAreaRect, actionBarRectV)
-  let { pairs, targetBoxes, hintBoxes, hintViews } = buildLineGeometry(hintLayouts)
+  let hintLayouts = resolveHintLayouts(helpItems, safeAreaRect, actionBarRectV, style)
+  let { pairs, targetBoxes, hintBoxes, hintViews } = buildLineGeometry(hintLayouts, style)
 
   let extraObstacles = []
   foreach (item in helpItems) {
@@ -146,28 +184,35 @@ function mkHelpContent(helpItems, safeAreaRect, actionBarRectV) {
       LinesPriorities.OBSTACLE)
     )
 
+  let { sizeIncAdd, lineWidth, lineColor, dotSize, dotColor, shadowColor, shadowOffset, targetBorderColor } = style
   let root = GuiBox(0, 0, sw(100), sh(100))
   let darkInputs = targetBoxes.map(@(b) b.cloneBox())
-  let dark = cutBoxesAroundTargets(root, darkInputs, SIZE_INC_ADD)
+  let dark = cutBoxesAroundTargets(root, darkInputs, sizeIncAdd)
 
   let obstacles = [].extend(targetBoxes, hintBoxes, extraObstacles)
-  let lines = createLinkLines(pairs, obstacles, LINE_INTERVAL, HELP_LINE_WIDTH)
+  let lines = createLinkLines(pairs, obstacles, style.lineInterval, lineWidth)
 
-  return dark.map(@(b) mkSolidBox(b, DARK_COLOR))
-    .extend(
-      lines.lines.map(@(b) mkSolidBox(b, LINE_COLOR)),
-      lines.dots0.map(mkDotRect),
-      hintViews
-    )
+  let res = dark.map(@(b) mkSolidBox(b, style.darkColor))
+  if (targetBorderColor != null)
+    res.extend(darkInputs.map(@(b) mkSolidBox(b, targetBorderColor).__update({ rendObj = ROBJ_FRAME, borderWidth = dp(1) })))
+  
+  if (shadowColor != null)
+    res.extend(lines.lines.map(@(b) mkSolidBox(b, shadowColor, shadowOffset)))
+  return res.extend(
+    lines.lines.map(@(b) mkSolidBox(b, lineColor)),
+    lines.dots0.map(@(p) mkDotRect(p, dotSize, dotColor)),
+    hintViews
+  )
 }
 
 let screenHelpOverlay = @() {
-  watch = [screenHelpItems, screenHelpSafeArea, actionBarRect]
+  watch = [screenHelpItems, screenHelpSafeArea, screenHelpStyle, actionBarRect]
   size = FLEX
   zOrder = Layers.Tooltip
   behavior = screenHelpItems.get() != null ? Behaviors.Button : null
   onClick = closeScreenHelp
-  children = mkHelpContent(screenHelpItems.get(), screenHelpSafeArea.get(), actionBarRect.get())
+  children = mkHelpContent(screenHelpItems.get(), screenHelpSafeArea.get(), actionBarRect.get(),
+    screenHelpStyle.get() ?? hudStyle)
 }
 
-return freeze({ screenHelpOverlay })
+return freeze({ screenHelpOverlay, daguiHelpStyle })

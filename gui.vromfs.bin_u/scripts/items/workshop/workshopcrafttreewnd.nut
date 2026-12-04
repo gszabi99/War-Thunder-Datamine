@@ -756,7 +756,7 @@ local handlerClass = class (BaseGuiHandlerWT) {
 
       let textBlocks = bodiesConfig[idx].textBlocks
         .filter((@(b) !this.workshopSet.isRequireExistItemsForDisplaying(b, this.itemsList)).bindenv(this))
-        .sortby(@(a) a.endPosY)
+        .sortby("endPosY")
       visibleItemsCountY = max(visibleItemsCountY ?? lastFilled.reduce(@(res, value) max(res, value), 0),
         textBlocks.len() > 0 ? (textBlocks.top().endPosY + 1) : 0)
 

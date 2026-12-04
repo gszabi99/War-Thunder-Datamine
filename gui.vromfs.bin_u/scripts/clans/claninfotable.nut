@@ -31,19 +31,19 @@ let emptyActivity = {
 
 let clanInfoTemplate = {
   function isRegionChangeAvailable() {
-    if (this.regionLastUpdate == 0) 
+    if (this.regionLastUpdate == 0)
       return true
 
-    return this.regionLastUpdate + getRegionUpdateCooldownTime() <= get_charserver_time_sec() 
+    return this.regionLastUpdate + getRegionUpdateCooldownTime() <= get_charserver_time_sec()
   }
 
   function getRegionChangeAvailableTime() {
-    return this.regionLastUpdate + getRegionUpdateCooldownTime() 
+    return this.regionLastUpdate + getRegionUpdateCooldownTime()
   }
 
   function getClanUpgradeCost() {
     let cost = this.clanType.getNextTypeUpgradeCost()
-    local resultingCostGold = cost.gold - this.spentForMemberUpgrades 
+    local resultingCostGold = cost.gold - this.spentForMemberUpgrades
     if (resultingCostGold < 0)
       resultingCostGold = 0
     cost.gold = resultingCostGold
@@ -89,7 +89,7 @@ let clanInfoTemplate = {
   }
 
   function getActivity() {
-    return this.astat?.activity ?? 0 
+    return this.astat?.activity ?? 0
   }
 }
 
@@ -97,11 +97,19 @@ let clanInfoTemplate = {
 function getFilteredClanData(clanData, isUgcAllowed, author = "") {
   if (clanData?.name == clan_get_my_clan_name()) {
     clanData.name = getMyClanName()
-    clanData.tag <- getMyClanTag()
+    if (u.isDataBlock(clanData))
+      clanData.setStr("tag", getMyClanTag())
+    else
+      clanData.tag <- getMyClanTag()
   }
 
-  if ("tag" in clanData)
-    clanData.tag = checkClanTagForDirtyWords(clanData.tag)
+  if ("tag" in clanData) {
+    let words = checkClanTagForDirtyWords(clanData.tag)
+    if (u.isDataBlock(clanData))
+      clanData.setStr("tag", words)
+    else
+      clanData.tag <- words
+  }
 
   let textFields = [
     "name"
@@ -173,7 +181,7 @@ function get_clan_info_table(isUgcAllowed, clanInfo = null) {
 
   clan.astat <- copyParamsToTable(clanInfo?.astat)
 
-  let clanMembersInfo = clanInfo % "members"
+  let clanMembersInfo = clanInfo.getAllByName("members")
   local clanActivityInfo = clanInfo?.activity
   if (!clanActivityInfo)
     clanActivityInfo = DataBlock()
@@ -211,7 +219,7 @@ function get_clan_info_table(isUgcAllowed, clanInfo = null) {
     clan.members.append(memberItem)
   }
 
-  let clanCandidatesInfo = clanInfo % "candidates";
+  let clanCandidatesInfo = clanInfo.getAllByName("candidates");
   clan.candidates <- []
 
   foreach (candidate in clanCandidatesInfo) {
@@ -221,7 +229,7 @@ function get_clan_info_table(isUgcAllowed, clanInfo = null) {
     clan.candidates.append(candidateTemp)
   }
 
-  let clanBlacklist = clanInfo % "blacklist"
+  let clanBlacklist = clanInfo.getAllByName("blacklist")
   clan.blacklist <- []
 
   foreach (person in clanBlacklist) {
@@ -237,7 +245,7 @@ function get_clan_info_table(isUgcAllowed, clanInfo = null) {
 
     let logObj = []
     eachBlock(clanInfo_[rewardBlockId], function(season, idx) {
-      foreach (title in season % "titles")
+      foreach (title in season.getAllByName("titles"))
         logObj.append(createSeasonRewardFromClanReward(title, idx, season, clan))
     })
     return logObj
@@ -246,7 +254,7 @@ function get_clan_info_table(isUgcAllowed, clanInfo = null) {
   let sortRewardsInlog = @(a, b) b.seasonTime <=> a.seasonTime
   let getBestRewardLog = function() {
     let logObj = []
-    foreach (reward in clanInfo % "clanBestRewards")
+    foreach (reward in clanInfo.getAllByName("clanBestRewards"))
       logObj.append({ seasonName = reward.seasonName, title = reward.title })
     return logObj
   }

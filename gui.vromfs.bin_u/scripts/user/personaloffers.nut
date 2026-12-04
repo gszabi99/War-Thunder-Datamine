@@ -55,7 +55,7 @@ let premiumAccountDescriptionArr = [
 let personalOfferWndStyles = {
   premium_account = {
     function fillOfferBody(obj, offerBlk) {
-      let entitlementPrize = (offerBlk % "i").findvalue(@(v) "entitlement" in v)
+      let entitlementPrize = offerBlk.getAllByName("i").findvalue(@(v) "entitlement" in v)
       let paramTbl =  getEntitlementLocParams().map(@(v) colorize("userlogColoredText", v))
       let data = handyman.renderCached("%gui/profile/premiumOfferBody.tpl", {
         title = utf8ToUpper(loc("charServer/entitlement/PremiumAccount"))
@@ -138,7 +138,7 @@ class PersonalOfferHandler (BaseGuiHandlerWT) {
   function prepareRewardsData() {
     this.groups = []
     let discount = this.offerBlk?.discountValue ?? 0
-    foreach(config in (this.offerBlk % "i")) {
+    foreach(config in this.offerBlk.getAllByName("i")) {
       local firstInBlock = false
 
       let localConfig = copyParamsToTable(config)
@@ -271,7 +271,7 @@ class PersonalOfferHandler (BaseGuiHandlerWT) {
     let cb = Callback(function() {
       clearOfferCache()
       this.goBack()
-      prizesRewardWnd({ configsArray = (this.offerBlk % "i").map(@(v) convertBlk(v)) })
+      prizesRewardWnd({ configsArray = this.offerBlk.getAllByName("i").map(@(v) convertBlk(v)) })
     }, this)
     addTask(taskId, { showProgressBox = true }, cb)
   }
@@ -316,7 +316,7 @@ class PersonalOfferHandler (BaseGuiHandlerWT) {
 
   function goBack() {
     markSeenPersonalOffer(this.offerName)
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 

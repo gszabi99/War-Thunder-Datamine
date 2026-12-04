@@ -47,18 +47,8 @@ let g_hint_tag = {
 enumsAddTypes(g_hint_tag, {
   TIMER = {
     typeName = "@"
-    getViewSlices = function(_tagName, params) {
-      let total = ((params?.time ?? 0) + 0.5).tointeger()
-      let offset = (params?.timeoffset ?? 0)
-      return [{
-               timer = {
-                 incFactor = total ? 360.0 / total : 0
-                 angle = (offset && total) ? (360 * offset / total).tointeger() : 0
-                 hideWhenStopped = (params?.hideWhenStopped ?? false)
-                 timerOffsetX = params?.timerOffsetX
-               }
-             }]
-    }
+    
+    getViewSlices = @(_tagName, _params) [{ timer = {} }]
   }
 
   SHORTCUT = {
@@ -76,18 +66,11 @@ enumsAddTypes(g_hint_tag, {
       foreach (i, expandedShortcut in expanded) {
         let shortcutType = g_shortcut_type.getShortcutTypeByShortcutId(expandedShortcut)
         let shortcutId = expandedShortcut
-        slices.append({
-          shortcut = needConfig
-            ? shortcutType.getFirstInput(shortcutId, getPreviewControlsPreset(),
-                { skipDeviceIds }).getConfig()
-            : function() {
-                let input = shortcutType.getFirstInput(shortcutId, getPreviewControlsPreset(),
-                  { showShortcutsNameIfNotAssign, skipDeviceIds })
-                return input.getMarkup()
-              }
-        })
+        let getInput = @() shortcutType.getFirstInput(shortcutId, getPreviewControlsPreset(),
+          { showShortcutsNameIfNotAssign, skipDeviceIds })
+        slices.append({ shortcut = needConfig ? getInput().getConfig() : @() getInput().getMarkup() })
         if (i < (shortcutsCount - 1))
-          slices.append({ text = { textValue = this.getSeparator() } })
+          slices.append({ text = [{ textValue = this.getSeparator() }] })
       }
       return slices
     }
@@ -100,7 +83,7 @@ enumsAddTypes(g_hint_tag, {
     colorParam = "color="
     sizeParam = "sizeStyle="
     delimiter = " "
-    getViewSlices = function(tagName, _params) {
+    getViewSlices = function(tagName, params) {
       let paramsList = split_by_chars(tagName, this.delimiter)
       let res = {
         image = cutPrefix(paramsList[0], this.typeName,  "")
@@ -111,6 +94,9 @@ enumsAddTypes(g_hint_tag, {
         res.color = res.color || cutPrefix(paramsList[i], this.colorParam)
         res.sizeStyle = res.sizeStyle || cutPrefix(paramsList[i], this.sizeParam)
       }
+      
+      if ((params?.needConfig ?? false) && (res.color?.startswith("@") ?? false))
+        res.color = get_main_gui_scene().getConstantValue(res.color.slice(1))
       return [res]
     }
     makeTag = function(params = null) {
@@ -161,7 +147,7 @@ enumsAddTypes(g_hint_tag, {
   }
 })
 
-g_hint_tag.types.sortby(@(a) a.checkOrder)
+g_hint_tag.types.sortby("checkOrder")
 
 
 enum HINT_PIECE_TYPE {
@@ -190,13 +176,9 @@ let getTextSlice = @(textsArray) {
 
 g_hints = {
   hintTags = ["{{", "}}"]
-  timerMark = g_hint_tag.TIMER.typeName
   colorTags = ["<color=", "</color>"]
   linkTags = ["<Link=", "</Link>"]
 }
-
-
-
 
 
 
@@ -210,15 +192,9 @@ g_hints.getHintSlices <- function getHintSlices(text, params = {}) {
   let rows = split_by_chars(text, "\n")
   let isWrapInRowAllowed = params?.isWrapInRowAllowed ?? false
   let view = {
-    id = params?.id
     style = (params?.style ?? "")
-    isOrderPopup = (params?.isOrderPopup ?? false)
     isWrapInRowAllowed = isWrapInRowAllowed
     flowAlign = (params?.flowAlign ?? "center")
-    animation = params?.animation
-    isVerticalAlignText = params?.isVerticalAlignText ?? false
-    topImages = params?.topImages
-    hasBackdrop = !!params?.hasBackdrop
     rows = []
   }
 
@@ -419,12 +395,30 @@ g_hints.getMaxHintTextWidthPx <- function getMaxHintTextWidthPx(texts, fontName,
 
 
 
+function resolveColorConsts(text) {
+  local res = text
+  local start = res.indexof("<color=@")
+  while (start != null) {
+    let nameEnd = res.indexof(">", start)
+    if (nameEnd == null)
+      break
+    let color = get_main_gui_scene().getConstantValue(res.slice(start + 8, nameEnd)) ?? "#FFFFFFFF"
+    res = "".concat(res.slice(0, start + 7), color, res.slice(nameEnd))
+    start = res.indexof("<color=@", start + 7)
+  }
+  return res
+}
+
+
 
 eventbus_subscribe("hints.requestConfig", function(msg) {
   let skipDeviceIds = {}
   foreach (id in msg?.skipDeviceIds ?? [])
     skipDeviceIds[id] <- true
-  let view = g_hints.getHintSlices(msg.text, { needConfig = true, skipDeviceIds })
+  let view = g_hints.getHintSlices(resolveColorConsts(msg.text), { needConfig = true, skipDeviceIds,
+    showKeyBoardShortcutsForMouseAim = msg?.showKeyBoardShortcutsForMouseAim ?? false,
+    isWrapInRowAllowed = msg?.isWrapInRowAllowed ?? false,
+    showShortcutsNameIfNotAssign = msg?.showShortcutsNameIfNotAssign ?? false })
   eventbus_send("hints.configResponse", { key = msg.key, rows = view?.rows ?? [] })
 })
 

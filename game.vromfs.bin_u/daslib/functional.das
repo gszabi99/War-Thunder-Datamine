@@ -1,6 +1,7 @@
 options gen2
 options indenting = 4
 options strict_smart_pointers = true
+options no_aliasing = false
 
 module functional shared public
 
@@ -525,8 +526,7 @@ def find_index(var src : iterator<auto(TT)>; blk : block<(what : TT -&) : bool>)
 
 def private partition_any(var src : iterator<auto(TT)>; predicate) : tuple<array<TT -const -&>, array<TT -const -&>> {
     
-    var yes : array<TT -const -&>
-    var no  : array<TT -const -&>
+    var yes, no : array<TT -const -&>
     for (x in src) {
         if (invoke(predicate, x)) {
             yes |> push(x)

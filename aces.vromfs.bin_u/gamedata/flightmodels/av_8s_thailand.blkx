@@ -2495,6 +2495,10 @@
         "blk": "gamedata/flightModels/weaponPresets/av_8s_thailand_default.blk"
       },
       {
+        "name": "av_8s_thailand_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/av_8s_thailand_bl755.blk"
+      },
+      {
         "name": "av_8s_thailand_rocket_aero_6a",
         "blk": "gamedata/flightModels/weaponPresets/av_8s_thailand_rocket_aero_6a.blk"
       },
@@ -2940,6 +2944,25 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": [
+                "pylon_i_l",
+                "pylon_i_l_upor"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "1000lb_mk_83_001",
+              "bullets": 1
+            }
+          },
+          {
             "iconType": "napalm_middle",
             "name": "mk77_mod4",
             "reqModification": "us_500lb_mk77_mod4",
@@ -3228,6 +3251,25 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/bombguns/us_1000lb_mk_83_ldgp.blk",
+              "emitter": "1000lb_mk_83_002",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "reqModification": "us_1000lb_mk83",
+            "ShowNodes": {
+              "node": [
+                "pylon_i_r",
+                "pylon_i_r_upor"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
               "emitter": "1000lb_mk_83_002",
               "bullets": 1
             }

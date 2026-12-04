@@ -13,7 +13,7 @@ require PropsManager
 def move_crew_out_es(evt : CmdMoveCrewOut;
                      eid : EntityId;
                      ownedByPlr : EntityId)
-  var player = player_get_by_eid(ownedByPlr)
+  let player = player_get_by_eid(ownedByPlr)
   if player == null
     return
   player_crew_get(*player) <| $(crew)

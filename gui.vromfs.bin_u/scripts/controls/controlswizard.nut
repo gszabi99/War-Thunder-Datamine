@@ -1,30 +1,30 @@
-from "dagor.workcycle" import defer
-import "%sqStdLibs/helpers/u.nut" as u
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child, move_mouse_on_obj
+from "dagor.workcycle" import defer, setInterval, clearTimer
+from "dagor.time" import get_time_msec
+from "eventbus" import eventbus_subscribe
+from "modules" import on_module_unload
+from "chard" import save_profile
+from "%appGlobals/controls/controlsWizardState.nut" import controlsWizard, wizardAxisValue, wizardInputText, wizardAxisName,
+  wizardDaguiModal
+from "%scripts/dargScreenBridge.nut" import mkComboItems, resolveColorTags
 from "%scripts/controls/controlsConsts.nut" import MAX_SHORTCUTS, CONTROL_TYPE
-from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%sqstd/platform.nut" import isSony, isXbox
 from "%scripts/controls/activeInputDevice.nut" import locByInputDevice
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/help/helpPreview.nut" import getHelpPreviewHandler
+from "%scripts/help/helpPreview.nut" import showHelpPreview, closeHelpPreview
 from "%scripts/controls/controlsUtils.nut" import getControlsPresetBySelectedType, canChangeHelpersMode
+from "%scripts/controls/controlsType.nut" import openWizardHost
 from "%scripts/controls/controlsCompatibility.nut" import joystickSetCurSettings, setShortcutsAndSaveControls, joystickGetCurSettings, getShortcuts
-from "%scripts/options/optionsExt.nut" import set_option, create_options_container, get_option
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
+from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/options/optionsExtNames.nut" import USEROPT_HELPERS_MODE, USEROPT_VIEWTYPE, USEROPT_HELPERS_MODE_GM, USEROPT_CONTROLS_PRESET
-from "%scripts/controls/controlsState.nut" import getCurControlsPreset, setPreviewControlsPreset, isPresetChanged
+from "%scripts/controls/controlsState.nut" import getCurControlsPreset, setPreviewControlsPresetByName, isPresetChanged
+from "%scripts/controls/controlsPresets.nut" import getControlsPresetFilename
 from "%scripts/controls/controlsManager.nut" import commitControls
 from "%scripts/controls/controlsTypeUtils.nut" import applyJoyPresetXchange
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
-from "string" import format
 from "math" import abs, ceil, fabs, floor
 from "globalEnv" import ControlHelpersMode
 from "steam" import steam_is_overlay_active
-from "controls" import setBindMode
+from "controls" import isXInputDevice, setBindMode
 from "%globalScripts/inputDeviceConsts.nut" import *
 from "%scripts/dagui_natives.nut" import joystick_get_default, is_axis_digital, get_axis_index
 from "%globalScripts/unitTypeConsts.nut" import *
@@ -34,7 +34,20 @@ from "types" import String, Array, Integer
 
 let { recommendedControlPresets } = require("%scripts/controls/controlsUtils.nut")
 let { getLocalizedControlName, remapAxisName, getShortcutText, addHotkeyTxt } = require("%scripts/controls/controlsVisual.nut")
-let ControlsPreset = require("%scripts/controls/controlsPreset.nut")
+let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
+
+const INPUT_TIMER_SEC = 0.03
+const KEY_ESCAPE = 1
+const XINPUT_START = 4
+const MAX_WIZARD_INPUTS = 3
+const DEVICES = {
+  keyboard = STD_KEYBOARD_DEVICE_ID
+  mouse = STD_MOUSE_DEVICE_ID
+  joystick = JOYSTICK_DEVICE_0_ID
+}
+
+local activeWizard = null
+local lastSessionId = 0
 
 let aircraft_controls_wizard_config = [
   { id = "helpers_mode"
@@ -332,7 +345,7 @@ function initControlsWizardConfig(arr) {
 function applySelectedPreset(presetName) {
   if (isInArray(presetName, ["keyboard", "keyboard_shooter"]))
     set_option(USEROPT_HELPERS_MODE, ControlHelpersMode.EM_MOUSE_AIM)
-  return $"config/hotkeys/hotkey.{presetName}.blk"
+  return getControlsPresetFilename(presetName)
 }
 
 function isInArrayRecursive(v, arr) {
@@ -345,19 +358,32 @@ function isInArrayRecursive(v, arr) {
   return false
 }
 
-register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
-  wndType = handlerType.MODAL
-  sceneBlkName = "%gui/controlsWizard.blk"
-  sceneNavBlkName = null
+let ControlsWizard = class {
+  owner = null
+  baseOwner = null
+  sessionId = 0
+  tickFn = null
+  lastTick = 0
+  nativeCapture = false
+  page = "presets"
+  pageTitle = ""
+  presetItems = null
+  presetIdx = 0
+  question = null
+  prompt = null
+  currentAssign = ""
+  gestureInProgress = false
+  statusText = ""
+  statusEnds = null
+  inputDev = null
+  inputBtn = null
 
-  unitType = ES_UNIT_TYPE_AIRCRAFT
   controls_wizard_config = null
 
   filter = null
   skipAllBefore = null
   skipList = null
 
-  curDivName = ""
   msgTimer = 0.0
   waitAxisAddTime = 3.0
 
@@ -367,11 +393,9 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
   shortcutNames = null
   shortcutItems = null
   shortcuts = null
-  deviceMapping = null
 
   curIdx = -1
   curItem = null
-  isPresetAlreadyApplied = false
   maxCheckSc = -1  
   isListenButton = false
   isListenAxis = false
@@ -393,29 +417,22 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
   selectedAxisNum = -1
   bindAxisFixVal = 0.0
   bindAxisCurVal = 0.0
-  isAxisVertical = false
   axisFixTime = 0.8
   axisCurTime = 0.0
-  axisFixed = false
-  axisFixDeviation = 1000
 
   lastTryAxisNum = -1
   lastTryTime = 0.0
 
-  lastNumButtons = 0
-  curBtnText = ""
 
   optionsToSave = null
 
-  msgButtons = null
   waitMsgButton = false
-  previewHandler = null
-
-
-  function initScreen() {
-    this.scene.findObject("input-listener").setUserData(this)
-    this.scene.findObject("update-timer").setUserData(this)
-
+  constructor(baseOwner, modalHost, sessionId) {
+    this.owner = modalHost ?? baseOwner
+    this.baseOwner = baseOwner
+    this.sessionId = sessionId
+    let wizard = this
+    this.tickFn = @() wizard.tick()
     this.skipList = []
     this.optionsToSave = []
     this.repeatItemsList = []
@@ -424,17 +441,66 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     this.shortcutItems = []
 
     this.curJoyParams = joystickGetCurSettings()
-    this.deviceMapping = u.copy(getCurControlsPreset().deviceMapping)
-
     this.initAxisPresetup()
-
-    this.loadPreview()
-    this.askPresetsWnd()
   }
 
-  function loadPreview() {
-    let container = this.scene.findObject("preview-wnd")
-    this.previewHandler = getHelpPreviewHandler({ scene = container })
+  function start() {
+    this.askPresetsWnd()
+    this.lastTick = get_time_msec()
+    setInterval(INPUT_TIMER_SEC, this.tickFn)
+  }
+
+  function publish() {
+    let isBinding = this.page == "binding"
+    let isListening = isBinding && (this.isListenButton || this.isListenAxis)
+    controlsWizard.set({
+      sessionId = this.sessionId
+      page = this.page
+      title = this.pageTitle
+      presets = this.presetItems
+      presetIdx = this.presetIdx
+      usePreset = this.presetSelected != ""
+      question = this.question
+      prompt = this.prompt
+      itemId = this.curItem?.id
+      itemText = isBinding ? loc(this.getItemText(this.curItem)) : ""
+      currentAssign = this.currentAssign
+      fixedAxis = this.selectedAxisNum >= 0 && this.selectedAxisNum == this.bindAxisNum
+      statusText = this.statusText
+      statusEnds = this.statusEnds
+      isListenButton = isBinding && this.isListenButton
+      isListenAxis = isBinding && this.isListenAxis
+      axisVertical = this.curItem?.isVertical ?? false
+      canClose = !isListening && this.page != "status"
+      canGoBack = this.page != "presets" && this.page != "status" && this.prevItems.len() > 0
+      canSwitch = isBinding && this.selectedAxisNum < 0 && !this.axisMaxChosen
+      canResetAxis = isBinding && (this.axisMaxChosen || this.selectedAxisNum >= 0)
+    })
+  }
+
+  function setCapture(value) {
+    if (this.nativeCapture == value)
+      return
+    this.nativeCapture = value
+    this.owner.guiScene?.sleepKeyRepeat(value)
+    setBindMode(value)
+  }
+
+  function tick() {
+    if (!handlersManager.isHandlerValid(this.owner))
+      return this.finish()
+    let now = get_time_msec()
+    let dt = (now - this.lastTick) * 0.001
+    this.lastTick = now
+    let isActive = this.owner.isSceneActiveNoModals()
+    this.setCapture(isActive && this.page == "binding" && this.isListenButton)
+    wizardDaguiModal.set(!isActive)
+    if (!isActive)
+      return
+    if (this.page == "binding")
+      this.onAxisInputTimer(dt)
+    if (this.page == "status")
+      this.onUpdate(dt)
   }
 
   function initShortcutsNames() {
@@ -493,7 +559,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
   }
 
   function nextItem() {
-    if (!checkObj(this.scene))
+    if (activeWizard != this)
       return
 
     this.isButtonsListenInCurBox = false
@@ -545,12 +611,10 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }
 
     if (this.curItem.type == CONTROL_TYPE.HEADER) {
-      this.scene.findObject("wizard-title").setValue(loc(this.getItemText(this.curItem)))
-      isItemOk = false
-      this.nextItem()
+      this.pageTitle = loc(this.getItemText(this.curItem))
+      return this.nextItem()
     }
     else if (this.curItem.type == CONTROL_TYPE.SHORTCUT || this.curItem.type == CONTROL_TYPE.SHORTCUT_GROUP) {
-      this.switchToDiv("shortcut-wnd")
       this.askShortcut()
     }
     else if (this.curItem.type == CONTROL_TYPE.AXIS) {
@@ -558,24 +622,18 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
       this.askAxis()
     }
     else if (this.curItem.type == CONTROL_TYPE.MSG_BOX) {
-      this.switchToDiv("msgBox-wnd")
-      this.showMsgBox()
+      this.showQuestion("choice")
     }
     else if (this.curItem.type == CONTROL_TYPE.LISTBOX) {
-      this.switchToDiv("listbox-wnd")
-      this.showMsgBox(true)
+      this.showQuestion("options")
     }
-    else {
-      isItemOk = false
-      this.nextItem()
-    }
+    else
+      return this.nextItem()
 
     if (isItemOk)
       this.prevItems.append(this.curIdx)
 
-    this.updateButtons()
-    showObjById("btn_prevItem", this.prevItems.len() > 0, this.scene)
-    showObjById("btn_controlsWizard", this.prevItems.len() == 0, this.scene)
+    this.publish()
   }
 
   function onPrevItem() {
@@ -590,11 +648,6 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     if (this.prevItems.len() == 0)
       return
 
-    if (this.msgTimer > 0) { 
-      this.msgTimer = 0
-      this.isRepeat = true
-    }
-
     this.repeatItemsList = []
 
     local lastIdx = this.prevItems[this.prevItems.len() - 1]
@@ -605,7 +658,6 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }
     else if (this.curItem.type == CONTROL_TYPE.AXIS && this.axisMaxChosen) {
       this.axisMaxChosen = false
-      this.axisFixed = false
       this.selectedAxisNum = -1
       this.askAxis()
     }
@@ -626,64 +678,32 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
 
       this.nextItem()
     }
-
-    this.updateButtons()
   }
 
-  function switchToDiv(divName) {
-    if (!checkObj(this.scene))
-      return
-
-    foreach (name in ["msgBox-wnd", "shortcut-wnd", "listbox-wnd", "options-wnd", "msg-wnd", "preview-wnd"]) {
-      let divObj = this.scene.findObject(name)
-      if (!checkObj(divObj))
-        continue
-
-      divObj.show(divName == name)
-    }
-
-    if (divName != "msg-wnd")
-      this.curDivName = divName
-
-    if (divName == "options-wnd")
-      this.scene.findObject("preview-wnd").show(true)
-
-    this.enableListenerObj(this.curDivName == "shortcut-wnd")
-  }
-
-  function enableListenerObj(isEnable) {
-    let obj = showObjById("input-listener", isEnable, this.scene)
-    if (isEnable)
-      obj.select()
+  function setPage(page) {
+    if (this.page == "presets" && page != "presets")
+      closeHelpPreview()
+    this.page = page
   }
 
   function askShortcut() {
-    if (!checkObj(this.scene))
-      return
-
+    this.setPage("binding")
     this.axisMaxChosen = false
-    this.scene.findObject("shortcut_text").setValue(loc(this.getItemText(this.curItem)))
-    let textObj = this.scene.findObject("hold_axis")
-    if (checkObj(textObj)) {
-      textObj.setValue(loc("hotkeys/msg/press_a_key"))
-      textObj.show(true)
-    }
-    this.scene.findObject("shortcut_image")["background-image"] = ""
-    showObjById("btn-reset-axis-input", false, this.scene)
-    this.clearShortcutInfo()
-
+    wizardAxisName.set("")
+    this.prompt = { text = loc("hotkeys/msg/press_a_key"), image = "" }
     this.isButtonsListenInCurBox = true
+    this.clearShortcutInfo()
     this.switchListenButton(true)
     this.setCurAssignedButtonsText()
+    this.publish()
   }
 
   function askAxis() {
-    this.switchToDiv("shortcut-wnd")
+    this.setPage("binding")
+    wizardAxisValue.set(0.5)
     this.axisApplyParams = null
-    this.scene.findObject("shortcut_text").setValue(loc(this.getItemText(this.curItem)))
 
     this.isButtonsListenInCurBox = !this.axisMaxChosen || this.axisTypeButtons
-    this.scene.findObject("shortcut_current_button").setValue(this.isButtonsListenInCurBox ? "?" : "")
     this.clearShortcutInfo()
     this.switchListenButton(this.isButtonsListenInCurBox)
 
@@ -696,7 +716,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     this.updateAxisPressKey()
     this.updateAxisName()
     this.setCurAssignedButtonsText()
-    this.updateButtons()
+    this.publish()
   }
 
   function setCurAssignedButtonsText() {
@@ -728,10 +748,10 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     if (assignText == "")
       assignText = "---"
 
-    this.scene.findObject("curAssign_text").setValue("".concat(loc("controls/currentAssign"), loc("ui/colon"), assignText))
+    this.currentAssign = resolveColorTags("".concat(loc("controls/currentAssign"), loc("ui/colon"), assignText))
   }
 
-  function updateAxisPressKey() {
+  function getAxisPrompt() {
     local imgId = 0
     local msgLocId = "hotkeys/msg/choose_maxValue"
     if (this.axisTypeButtons && this.axisMaxChosen) {
@@ -746,16 +766,12 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     if ("msgType" in this.curItem)
       msgLocId = "".concat(msgLocId, this.curItem.msgType)
 
-    let textObj = this.scene.findObject("hold_axis")
-    if (checkObj(textObj)) {
-      textObj.setValue(loc(msgLocId))
-      textObj.show(true)
-    }
+    let image = this.curItem?.images?[imgId]
+    return { text = loc(msgLocId), image = image == null ? "" : $"#ui/images/wizard/{image}" }
+  }
 
-    local image = ""
-    if (("images" in this.curItem) && (imgId in this.curItem.images))
-      image = $"#ui/images/wizard/{this.curItem.images[imgId]}"
-    this.scene.findObject("shortcut_image")["background-image"] = image
+  function updateAxisPressKey() {
+    this.prompt = this.getAxisPrompt()
   }
 
   function setAxisType(isButtons) {
@@ -767,94 +783,33 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
       this.switchListenButton(false)
     }
 
-    showObjById("btn-reset-axis-input", this.selectedAxisNum >= 0 || this.axisMaxChosen, this.scene)
   }
 
   function switchListenButton(value) {
     this.isListenButton = value
-    let obj = this.scene.findObject("shortcut_current_button")
-    if (checkObj(obj)) {
-      obj.show(value)
-      obj.setValue("?")
-    }
-
-    this.guiScene.sleepKeyRepeat(value)
-    setBindMode(value)
+    this.setInputText(value ? "?" : "")
+    this.setCapture(value && this.owner.isSceneActiveNoModals())
   }
 
   function switchListenAxis(value, reinitPresetup = false) {
     this.isListenAxis = value
-
-    this.isAxisVertical = ("isVertical" in this.curItem) ? this.curItem.isVertical : false
-    this.scene.findObject("test-axis").show(value && !this.isAxisVertical)
-    this.scene.findObject("test-axis-vert").show(value && this.isAxisVertical)
-    this.scene.findObject("bind-axis-name").show(value)
-
-    if (value) {
-      this.axisFixed = false
-      if (reinitPresetup)
-        this.initAxisPresetup()
-    }
-    showObjById("btn-reset-axis-input", this.axisMaxChosen, this.scene)
-  }
-
-  function updateSwitchModesButton() {
-    let isShow = this.curDivName == "shortcut-wnd" && this.selectedAxisNum < 0 && !this.axisMaxChosen
-    showObjById("btn_switchAllModes", isShow, this.scene)
-
-    if (!isShow)
+    if (!value)
       return
-
-    let isEnabled = this.isListenAxis || this.isListenButton
-    let sampleText = "".concat(loc("mainmenu/shortcuts"), " (%s", loc($"options/{isEnabled ? "enabled" : "disabled"}"), "%s)")
-    let coloredText = format(sampleText, $"<color=@{isEnabled ? "goodTextColor" : "warningTextColor"}>", "</color>")
-    let NotColoredText = format(sampleText, "", "")
-
-    setDoubleTextToButton(this.scene, "btn_switchAllModes", NotColoredText, coloredText)
+    if (reinitPresetup)
+      this.initAxisPresetup()
   }
 
-  function switchAllListenModes(_obj) {
+  function switchAllListenModes() {
+    if (this.page != "binding" || this.selectedAxisNum >= 0 || this.axisMaxChosen)
+      return
     this.axisCurTime = 0.0
-    let btnObj = this.scene.findObject("btn_switchAllModes")
-    if (!btnObj.isEnabled())
-      this.onResetAxisInput()
-    else {
-      this.clearShortcutInfo()
-      this.switchButtonMode()
-    }
-    this.updateButtons()
-  }
-
-  function switchButtonMode() {
-    if (this.curDivName != "shortcut-wnd")
-      return
+    this.clearShortcutInfo()
     let enable = !(this.isListenAxis || this.isListenButton)
-    this.enableListenerObj(enable)
-    this.scene.findObject("hold_axis").show(enable)
     if (this.isAxisListenInCurBox)
       this.switchListenAxis(enable, true)
     if (this.isButtonsListenInCurBox)
       this.switchListenButton(enable)
-  }
-
-  function updateButtons() {
-    let isInListenWnd = this.curDivName == "shortcut-wnd"
-    let isListening   = isInListenWnd && (this.isListenAxis || this.isListenButton)
-
-    if (showConsoleButtons.get()) {
-      foreach (name in ["keep_assign_btn", "btn_prevItem", "btn_controlsWizard", "btn_selectPreset"]) {
-        let btnObj = this.scene.findObject(name)
-        if (checkObj(btnObj)) {
-          btnObj.hideConsoleImage = isListening ? "yes" : "no"
-          btnObj.inactiveColor = isListening ? "yes" : "no"
-        }
-      }
-    }
-
-    this.updateSwitchModesButton()
-    showObjById("keep_assign_btn", isInListenWnd, this.scene)
-    showObjById("btn-reset-axis-input", isInListenWnd && (this.axisMaxChosen || this.selectedAxisNum >= 0), this.scene)
-    showObjById("btn_back", !isListening, this.scene)
+    this.publish()
   }
 
   function onButtonDone() {
@@ -878,16 +833,14 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     this.nextItem()
   }
 
-  function onButtonEntered(obj) {
-    if (this.isButtonsListenInCurBox && !this.isListenButton)
-      return
-
+  function onButtonEntered() {
+    let devs = this.inputDev
+    let btns = this.inputBtn
     this.switchListenButton(false)
-    let sc = this.readShortcutInfo(obj)
-    if (sc.dev.len() > 0 && sc.dev.len() == sc.btn.len())
-      if (this.bindShortcut(sc.dev, sc.btn))
-        return
-
+    if (devs.len() > 0 && this.bindShortcut(devs, btns)) {
+      this.publish()
+      return
+    }
     this.onButtonDone()
   }
 
@@ -994,7 +947,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     return res
   }
 
-  function onCancelButtonInput(_obj) {
+  function onCancelButtonInput() {
     if (this.isButtonsListenInCurBox || (this.curItem.type == CONTROL_TYPE.AXIS && !this.axisTypeButtons)) {
       this.switchListenButton(false)
       this.switchListenAxis(false)
@@ -1006,13 +959,61 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }
   }
 
-  function onButtonAdded(obj) {
-    if (!this.isButtonsListenInCurBox && !this.isListenButton)
+  function updateInputText() {
+    let count = this.inputDev.len()
+    this.setInputText("".concat(this.getShortcutText({ dev = this.inputDev, btn = this.inputBtn }),
+      count == 0 ? "?" : count < MAX_WIZARD_INPUTS ? " + ?" : ""))
+  }
+
+  function setInputText(text) {
+    wizardInputText.set(text)
+  }
+
+  function onInput(dev, btn, isDown) {
+    if (this.page != "binding" || !this.owner.isSceneActiveNoModals())
       return
 
-    let sc = this.readShortcutInfo(obj)
-    this.curBtnText = "".concat(this.getShortcutText(sc), ((this.lastNumButtons >= 3) ? "" : (this.lastNumButtons > 0) ? " + ?" : "?"))
-    this.scene.findObject("shortcut_current_button").setValue(this.curBtnText)
+    if (dev == JOYSTICK_DEVICE_0_ID && btn == XINPUT_START && isXInputDevice()) {
+      if (isDown)
+        return
+      if (this.selectedAxisNum >= 0 || this.axisMaxChosen)
+        this.onResetAxisInput()
+      else
+        this.switchAllListenModes()
+      return
+    }
+    if (dev == STD_KEYBOARD_DEVICE_ID && btn == KEY_ESCAPE) {
+      if (!isDown)
+        this.onCancelButtonInput()
+      return
+    }
+    if (!this.isListenButton)
+      return
+    if (!isAppActive() || steam_is_overlay_active()) {
+      if (this.inputDev.len() > 0) {
+        this.clearShortcutInfo()
+        this.updateInputText()
+      }
+      return
+    }
+    if (dev == STD_GESTURE_DEVICE_ID)
+      this.gestureInProgress = isDown
+    if (dev == STD_MOUSE_DEVICE_ID && this.gestureInProgress)
+      return
+    if (!isDown) {
+      if (this.inputDev.len() > 0)
+        this.onButtonEntered()
+      return
+    }
+    let joy = dev == JOYSTICK_DEVICE_0_ID ? joystick_get_default() : null
+    let buttons = this.inputBtn
+    if (this.inputDev.len() >= MAX_WIZARD_INPUTS || (joy != null && btn >= joy.getButtonCount())
+        || (dev == STD_KEYBOARD_DEVICE_ID && btn == 0)
+        || this.inputDev.findindex(@(d, idx) d == dev && buttons[idx] == btn) != null)
+      return
+    this.inputDev.append(dev)
+    this.inputBtn.append(btn)
+    this.updateInputText()
   }
 
   function getShortcutText(sc) {
@@ -1023,29 +1024,10 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     return " + ".join(text)
   }
 
-  function readShortcutInfo(obj) {
-    let res = { dev = [], btn = [] }
-    this.lastNumButtons = 0
-
-    for (local i = 0; i < 3; i++) {
-      if (obj[$"device{i}"] != "" && obj[$"button{i}"] != "") {
-        let devId = obj[$"device{i}"].tointeger()
-        let btnId = obj[$"button{i}"].tointeger()
-        res.dev.append(devId)
-        res.btn.append(btnId)
-        this.lastNumButtons++
-      }
-    }
-
-    return res
-  }
-
   function clearShortcutInfo() {
-    let obj = this.scene.findObject("input-listener")
-    for (local i = 0; i < 3; i++) {
-      obj[$"device{i}"] = ""
-      obj[$"button{i}"] = ""
-    }
+    this.inputDev = []
+    this.inputBtn = []
+    this.gestureInProgress = false
   }
 
   function onAxisSelected() {
@@ -1055,8 +1037,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
 
   function onAxisDone() {
     this.switchListenAxis(false)
-    foreach (name in ["keep_assign_btn", "btn_prevItem", "btn_controlsWizard", "btn_selectPreset", "btn-reset-axis-input"])
-      showObjById(name, false, this.scene)
+    this.switchListenButton(false)
 
     let config = this.presetupAxisRawValues[this.selectedAxisNum]
 
@@ -1085,8 +1066,8 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }
 
     let curPreset = getCurControlsPreset()
-    this.curBtnText = remapAxisName(curPreset, this.selectedAxisNum)
-    this.showMsg("\n".concat(loc("hotkeys/msg/axis_choosen"), this.curBtnText), config)
+    this.setInputText(remapAxisName(curPreset, this.selectedAxisNum))
+    this.showMsg("\n".concat(loc("hotkeys/msg/axis_choosen"), wizardInputText.get()), config)
   }
 
   function bindAxis() {
@@ -1133,7 +1114,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     foreach (binding in curBinding)
       actionText.append(loc(this.getItemName(binding)))
     let msg = loc("hotkeys/msg/unbind_axis_question", {
-      button = this.curBtnText, action = ", ".join(actionText)
+      button = wizardInputText.get(), action = ", ".join(actionText)
     })
     this.msgBox("controls_wizard_bind_existing_axis", msg, [
       ["add", function() { this.bindAxis() }],
@@ -1142,7 +1123,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
         this.bindAxis()
       }],
       ["cancel", function() { this.askAxis() }],
-      ["skip", function() { this.onCancelButtonInput(null) }],
+      ["skip", function() { this.onCancelButtonInput() }],
     ], "add")
   }
 
@@ -1161,23 +1142,13 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
   }
 
   function updateAxisName() {
-    let obj = this.scene.findObject("bind-axis-name")
-    if (!checkObj(obj))
-      return
-
-    obj.show(this.isAxisListenInCurBox)
-
     let device = joystick_get_default()
-    let curPreset = getCurControlsPreset()
-    let axisName = device ? remapAxisName(curPreset, this.bindAxisNum) : ""
-    obj.setValue(axisName)
-
-    let changeColor = (this.selectedAxisNum >= 0 && this.selectedAxisNum == this.bindAxisNum) ? "fixedAxis" : ""
-    obj.changeColor = changeColor
+    wizardAxisName.set(device != null ? remapAxisName(getCurControlsPreset(), this.bindAxisNum) : "")
   }
 
-  function getCurAxisNum(dt, checkLastTryAxis = true) {
-    let device = joystick_get_default()
+  function getCurAxisNum(device, dt, checkLastTryAxis = true) {
+    if (device == null)
+      return -1
     local foundAxis = -1
     let curPreset = getCurControlsPreset()
     let numAxes = curPreset.getNumAxes()
@@ -1233,7 +1204,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     return foundAxis
   }
 
-  function onAxisInputTimer(_obj, dt) {
+  function onAxisInputTimer(dt) {
     if (!this.isListenAxis || !isAppActive() || steam_is_overlay_active())
       return
 
@@ -1241,13 +1212,10 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     if (device == null)
       return
 
-    let foundAxis = this.getCurAxisNum(dt)
+    let foundAxis = this.getCurAxisNum(device, dt)
     if (this.selectedAxisNum < 0) {
       if (foundAxis != this.bindAxisNum) {
         this.bindAxisNum = foundAxis
-
-
-
         this.axisCurTime = 0.0
       }
     }
@@ -1255,13 +1223,15 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     if (this.lastBindAxisNum != this.bindAxisNum) {
       this.lastBindAxisNum = this.bindAxisNum
       this.updateAxisName()
-      if (is_axis_digital(this.bindAxisNum))
+      if (is_axis_digital(this.bindAxisNum)) {
         this.setAxisType(false)
+        this.publish()
+      }
     }
 
     if (this.bindAxisNum < 0) {
       this.bindAxisCurVal = 0
-      this.moveTestItem(0)
+      wizardAxisValue.set(0.5)
       return
     }
 
@@ -1271,7 +1241,7 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     local checkTime = true
     if (val != this.bindAxisCurVal) {
       this.bindAxisCurVal = val
-      this.moveTestItem(this.bindAxisCurVal)
+      wizardAxisValue.set(this.getAxisPosition(this.bindAxisCurVal))
       this.axisCurTime = 0.0
       if (fabs(val - this.bindAxisCurVal) > 1000)
         checkTime = false
@@ -1283,36 +1253,27 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
           this.selectedAxisNum = this.bindAxisNum
           this.bindAxisFixVal = this.bindAxisCurVal
           this.setAxisType(false)
-          this.scene.findObject("input-listener").select()
 
           this.updateAxisPressKey()
           this.updateAxisName()
-          this.updateButtons()
+          this.publish()
         }
         else if (fabs(val - this.bindAxisFixVal) > 12000)
           this.onAxisSelected()
   }
 
   function onResetAxisInput() {
-    if (this.curItem.type != CONTROL_TYPE.AXIS)
+    if (this.page != "binding" || this.curItem.type != CONTROL_TYPE.AXIS)
       return
     this.selectedAxisNum = -1
     this.axisMaxChosen = false
-    showObjById("btn-reset-axis-input", false, this.scene)
     this.initAxisPresetup()
     this.askAxis()
   }
 
-  function moveTestItem(value, obj = null) {
-    if (!obj)
-      obj = this.scene.findObject(this.isAxisVertical ? "test-real-box-vert" : "test-real-box")
-    if ("showInverted" in this.curItem && this.curItem.showInverted())
-      value = -value
-
-    if (this.isAxisVertical)
-      obj.pos = "".concat("0.5pw-0.5w, ", format("%.3f(ph - h)", ((32000 - value).tofloat() / 64000)))
-    else
-      obj.pos = "".concat(format("%.3f(pw - w)", ((value + 32000).tofloat() / 64000)), ", 0.5ph- 0.5h")
+  function getAxisPosition(raw) {
+    let value = this.curItem?.showInverted?() ? -raw : raw
+    return (32000 + ((this.curItem?.isVertical ?? false) ? -value : value)).tofloat() / 64000
   }
 
   function initAxisPresetup(fullInit = true) {
@@ -1339,81 +1300,38 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }
   }
 
-  function showMsgBox(isListbox = false) {
-    let msgText = this.getItemText(this.curItem)
-    local defValue = 0
-    this.msgButtons = []
-
-    if ("optionType" in this.curItem) {
-      let config = get_option(this.curItem.optionType)
-      this.msgButtons = config.items
-      defValue = config.value
+  function getQuestion() {
+    let config = "optionType" in this.curItem ? get_option(this.curItem.optionType) : null
+    let choices = config?.items ?? this.curItem?.options ?? []
+    return {
+      text = loc(this.getItemText(this.curItem))
+      choices = choices.len() == 0 ? const ["msgbox/btn_ok"] : choices
+      selected = config?.value ?? this.curItem?.defValue ?? 0
     }
-    else if ("options" in this.curItem) {
-      this.msgButtons = this.curItem.options
-      defValue = ("defValue" in this.curItem) ? this.curItem.defValue : 0
+  }
+
+  function showQuestion(page) {
+    this.setPage(page)
+    let { text, choices, selected } = this.getQuestion()
+    this.question = {
+      text
+      selected
+      items = choices.map(function(item) {
+        let label = item instanceof String ? item : item?.text ?? ""
+        let id = label.startswith("#") ? label.slice(1) : label
+        return { text = loc(id), hint = loc($"{id}/tooltip", "") }
+      })
     }
-
-    if (this.msgButtons.len() == 0)
-      this.msgButtons.append("msgbox/btn_ok")
-
-    if (!isListbox) {
-      this.scene.findObject("msgBox_text").setValue(loc(msgText))
-      local data = ""
-      foreach (idx, btn in this.msgButtons) {
-        let text = (btn.len() > 0 && btn.slice(0, 1) != "#") ? $"#{btn}" : btn
-        data = "".concat(data, format("Button_text { id:t='%d'; text:t='%s'; on_click:t='onMsgButton'; }",
-          idx, text))
-      }
-      let btnsHolder = this.scene.findObject("msgBox_buttons")
-      this.guiScene.replaceContentFromText(btnsHolder, data, data.len(), this)
-      move_mouse_on_obj(btnsHolder.findObject(defValue.tostring()))
-    }
-    else {
-      this.scene.findObject("listbox_text").setValue(loc(msgText))
-
-      let view = { items = [] }
-      foreach (idx, btn in this.msgButtons) {
-        local text = (btn?.text ?? "")
-        if (u.isString(btn))
-          text = btn
-
-        if (this.getStrSymbol(text, 0) != "#")
-          text = $"#{text}"
-
-        view.items.append({
-          id = idx.tostring()
-          text = text
-          tooltip =$"{text}/tooltip"
-        })
-      }
-
-      let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
-      let listObj = this.scene.findObject("listbox")
-      this.guiScene.replaceContentFromText(listObj, data, data.len(), this)
-      if (defValue in this.msgButtons)
-        listObj.setValue(defValue)
-      move_mouse_on_child(listObj, listObj.getValue())
-      this.onListboxSelect(null)
-    }
-
     this.waitMsgButton = true
   }
 
-  function getStrSymbol(str, i) {
-    if (i < str.len())
-      return str.slice(i, i + 1)
-    return null
-  }
-
-  function onMsgButton(obj) {
-    let value = obj.id.tointeger()
-    if (value == null || !(value in this.msgButtons) || !this.waitMsgButton)
+  function onMsgButton(value) {
+    if (!this.waitMsgButton || !(value in this.question.items))
       return
 
     this.waitMsgButton = false
     defer(function() {
-      if (this == null)
+      if (activeWizard != this)
         return
       if ("optionType" in this.curItem) {
         this.optionsToSave.append({ type = this.curItem.optionType, value = value })
@@ -1435,97 +1353,45 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     }.bindenv(this))
   }
 
-  function getCurListboxObj() {
-    let listObj = this.scene.findObject("listbox")
-    let value = listObj.getValue()
-    if (value >= 0 && value < listObj.childrenCount())
-      return listObj.getChild(value)
-    return null
-  }
-
-  function onListboxDblClick(_obj) {
-    let curObj = this.getCurListboxObj()
-    if (curObj)
-      this.onMsgButton(curObj)
-  }
-
-  function onListboxSelect(_obj) {
-    let curObj = this.getCurListboxObj()
-    if (!curObj)
-      return
-    this.scene.findObject("listbox-hint").setValue(curObj.tooltip)
-  }
-
   function askPresetsWnd() {
     this.curIdx = -1
-    showObjById("nav-help", false, this.scene)
-    this.switchToDiv("options-wnd")
-    let optObj = this.scene.findObject("optionlist")
-    if (!checkObj(optObj))
-      return
-
-    showObjById("btn_prevItem", false, this.scene)
-
-    let optionItems = [
-      [USEROPT_CONTROLS_PRESET, "spinner"],
-    ]
-    let container = create_options_container("preset_options", optionItems, false, 0.5, true, null, false)
-    this.guiScene.replaceContentFromText(optObj, container.tbl, container.tbl.len(), this)
-    this.processPresetValue(this.getOptionPresetValue())
-    move_mouse_on_obj(this.scene.findObject("controls_preset"))
-  }
-
-  function getOptionPresetValue() {
-    return get_option(USEROPT_CONTROLS_PRESET).value
-  }
-
-  function onSelectPreset(obj) {
-    this.processPresetValue(obj.getValue())
+    this.setPage("presets")
+    this.pageTitle = loc("hotkeys/msg/choose_preset_or_wizard")
+    this.switchListenButton(false)
+    this.switchListenAxis(false)
+    let option = get_option(USEROPT_CONTROLS_PRESET)
+    this.presetItems = mkComboItems(option.items)
+    this.processPresetValue(option.value)
   }
 
   function processPresetValue(presetValue) {
-    let opdata = get_option(USEROPT_CONTROLS_PRESET)
-    if (presetValue in opdata.values) {
-      this.presetSelected = opdata.values[presetValue]
-      showObjById("btn_controlsWizard", this.presetSelected == "", this.scene)
-      showObjById("btn_selectPreset", this.presetSelected != "", this.scene)
-
-      if (this.presetSelected == "") {
-        setPreviewControlsPreset(null)
-        this.previewHandler.showPreview()
-        return
-      }
-
-      let presetPath = ($"config/hotkeys/hotkey.{this.presetSelected}.blk")
-      let previewPreset = ControlsPreset(presetPath)
-      let currentPreset = getCurControlsPreset()
-
-      if (previewPreset.basePresetPaths?["default"] == currentPreset.basePresetPaths?["default"])
-        setPreviewControlsPreset(currentPreset)
-      else
-        setPreviewControlsPreset(previewPreset)
-
-      this.previewHandler.showPreview()
-    }
+    let values = get_option(USEROPT_CONTROLS_PRESET).values
+    if (!(presetValue in values))
+      return
+    this.presetIdx = presetValue
+    this.presetSelected = values[presetValue]
+    setPreviewControlsPresetByName(this.presetSelected)
+    showHelpPreview()
+    this.publish()
   }
 
-  function onPresetDone(_obj) {
-    this.applyPreset(applySelectedPreset(this.presetSelected))
+  function onPresetDone() {
+    if (this.page == "presets" && this.presetSelected != "")
+      this.applyPreset(applySelectedPreset(this.presetSelected))
   }
 
   function applyPreset(preset) {
     applyJoyPresetXchange(preset)
-    this.isPresetAlreadyApplied = true
-    this.goBack()
+    this.finish()
   }
 
   function startManualSetup() {
-    showObjById("nav-help", true, this.scene)
-    scene_msg_box("ask_unit_type", null, loc("mainmenu/askWizardForUnitType"),
-      [
-        [ "aviation", (@() this.startManualSetupForUnitType(ES_UNIT_TYPE_AIRCRAFT)).bindenv(this) ],
-        [ "army", (@() this.startManualSetupForUnitType(ES_UNIT_TYPE_TANK)).bindenv(this) ]
-      ], "aviation")
+    if (this.page != "presets")
+      return
+    this.msgBox("ask_unit_type", loc("mainmenu/askWizardForUnitType"), [
+      ["aviation", @() this.startManualSetupForUnitType(ES_UNIT_TYPE_AIRCRAFT)],
+      ["army", @() this.startManualSetupForUnitType(ES_UNIT_TYPE_TANK)]
+    ], "aviation")
   }
 
   function startManualSetupForUnitType(esUnitType) {
@@ -1544,76 +1410,70 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     this.nextItem()
   }
 
-  function onContinue(_obj) {
-    if (this.curIdx == -1 || !this.controls_wizard_config) {
-      this.startManualSetup()
-    }
-    else {
-      this.nextItem()
-    }
-  }
-
   function doApply() {
     foreach (option in this.optionsToSave)
       set_option(option.type, option.value)
     joystickSetCurSettings(this.curJoyParams)
     setShortcutsAndSaveControls(this.shortcuts, this.shortcutNames)
-    this.save(false)
+    save_profile(false)
+    this.finish()
+  }
+
+  function msgBox(id, text, buttons, defaultButton, options = {}) {
+    let wizard = this
+    return this.owner.msgBox(id, text, buttons.map(function(button) {
+      let callback = button?[1]
+      return callback == null ? button : [button[0], @() activeWizard == wizard ? callback.call(wizard) : null]
+    }), defaultButton, options)
   }
 
   function goBack() {
-    if (this.curIdx > 0 && !this.isPresetAlreadyApplied)
-      this.msgBox("ask_save", loc("hotkeys/msg/wizardSaveUnfinished"),
-        [
-          ["yes", function() { this.doApply() } ],
-          ["no", function() { BaseGuiHandlerWT.goBack.bindenv(this)() }],
-          ["cancel", @() null ],
-        ], "yes", { cancel_fn = function() {} })
+    if (this.curIdx > 0)
+      this.msgBox("ask_save", loc("hotkeys/msg/wizardSaveUnfinished"), [
+        ["yes", @() this.doApply()],
+        ["no", @() this.finish()],
+        ["cancel", @() null]
+      ], "yes", { cancel_fn = @() null })
     else
-      BaseGuiHandlerWT.goBack.bindenv(this)()
+      this.finish()
   }
 
-  function afterSave() {
-    BaseGuiHandlerWT.goBack.bindenv(this)()
+  function dispose() {
+    clearTimer(this.tickFn)
+    this.tickFn = null
+    this.setCapture(false)
+    wizardDaguiModal.set(false)
+    setPreviewControlsPresetByName("")
+    if (this.owner != this.baseOwner && handlersManager.isHandlerValid(this.owner))
+      this.owner.goBack()
   }
 
-  function onEventActiveHandlersChanged(_p) {
-    this.enableListenerObj(this.curDivName == "shortcut-wnd" && this.isSceneActiveNoModals())
-  }
-
-  function afterModalDestroy() {
-    this.guiScene.sleepKeyRepeat(false)
-    setBindMode(false)
+  function finish() {
+    if (activeWizard != this)
+      return
+    activeWizard = null
+    this.dispose()
+    closeHelpPreview()
+    controlsWizard.set(null)
     isPresetChanged.set(true)
-    setPreviewControlsPreset(null)
     broadcastEvent("ControlsPresetChanged")
   }
 
   function showMsg(msg = null, config = null, time = 1.0) {
-    this.switchToDiv("msg-wnd")
-    if (msg == null)
-      msg = loc("mainmenu/btnOk")
-    this.scene.findObject("msg_text").setValue(msg)
+    this.setPage("status")
+    this.statusText = msg ?? loc("mainmenu/btnOk")
     this.msgTimer = time + this.waitAxisAddTime
-
-    local showAxis = false
-    if (config && ("min" in config) && ("max" in config)) {
-      let name = this.isAxisVertical ? "msg-real-box-vert" : "msg-real-box"
-      this.moveTestItem(config.min, this.scene.findObject($"{name}1"))
-      this.moveTestItem(config.max, this.scene.findObject($"{name}2"))
-      showAxis = true
-    }
-    this.scene.findObject("msg-axis").show(showAxis && !this.isAxisVertical)
-    this.scene.findObject("msg-axis-vert").show(showAxis && this.isAxisVertical)
+    this.statusEnds = config == null ? null : [this.getAxisPosition(config.min), this.getAxisPosition(config.max)]
+    this.publish()
   }
 
-  function onUpdate(_obj, dt) {
+  function onUpdate(dt) {
     if (this.msgTimer > 0) {
       this.msgTimer -= dt
       if (this.msgTimer <= 0)
         this.afterMsg()
       else if (this.msgTimer <= this.waitAxisAddTime)
-        if (this.getCurAxisNum(dt, false) < 0) {
+        if (this.getCurAxisNum(joystick_get_default(), dt, false) < 0) {
           this.msgTimer = 0
           this.afterMsg()
         }
@@ -1626,4 +1486,53 @@ register_gui_handler("controlsWizardModalHandler", class (BaseGuiHandlerWT) {
     else
       this.nextItem()
   }
+}
+
+function openWizard(_) {
+  let baseOwner = handlersManager.getActiveBaseHandler()
+  if (activeWizard != null || baseOwner == null)
+    return
+  let hasControlsSurface = baseOwner.sceneBlkName == "%gui/controlsDargShell.blk"
+    || baseOwner.sceneBlkName == "%gui/options/optionsDargShell.blk"
+  let modalHost = hasControlsSurface ? null : openWizardHost()
+  if (!hasControlsSurface && modalHost == null)
+    return
+  lastSessionId++
+  activeWizard = ControlsWizard(baseOwner, modalHost, lastSessionId)
+  activeWizard.start()
+}
+
+let actions = freeze({
+  input = @(wizard, p) wizard.onInput(DEVICES[p.device], p.btn, p.isDown)
+  previous = @(wizard, _) wizard.onPrevItem()
+  cancel = @(wizard, _) wizard.goBack()
+  keep = @(wizard, _) wizard.onCancelButtonInput()
+  switch = @(wizard, _) wizard.switchAllListenModes()
+  resetAxis = @(wizard, _) wizard.onResetAxisInput()
+  preset = @(wizard, p) wizard.page == "presets" ? wizard.processPresetValue(p.idx) : null
+  applyPreset = @(wizard, _) wizard.onPresetDone()
+  manual = @(wizard, _) wizard.startManualSetup()
+  answer = @(wizard, p) (wizard.page == "choice" || wizard.page == "options") ? wizard.onMsgButton(p.idx) : null
 })
+
+function onAction(p) {
+  let wizard = activeWizard
+  if (wizard == null || p.sessionId != wizard.sessionId)
+    return
+  if (!handlersManager.isHandlerValid(wizard.owner) || p.action == "detach")
+    return wizard.finish()
+  if (!wizard.owner.isSceneActiveNoModals())
+    return
+
+  actions?[p.action](wizard, p)
+}
+
+eventbus_subscribe("controlsWizard.open", openWizard)
+eventbus_subscribe("controlsWizard.action", onAction)
+eventbus_subscribe("controls.bindGesture", @(p) activeWizard?.onInput(STD_GESTURE_DEVICE_ID, p.gesture, p.isDown))
+addListenersWithoutEnv({
+  AfterJoinEventRoom = @(_) activeWizard?.finish()
+  SwitchedBaseHandler = @(_) activeWizard != null && activeWizard.baseOwner != handlersManager.getActiveBaseHandler()
+    ? activeWizard.finish() : null
+})
+on_module_unload(@(isAppClosing) isAppClosing ? null : activeWizard?.dispose())

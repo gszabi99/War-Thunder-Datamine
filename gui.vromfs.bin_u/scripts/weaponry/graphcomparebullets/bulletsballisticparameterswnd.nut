@@ -1,7 +1,6 @@
 from "%scripts/weaponry/weaponryInfo.nut" import isMissileWeapon, isMissileBullet, isGuidedBomb
 from "%scripts/weaponry/graphCompareBullets/bulletsGraphState.nut" import getBulletCacheSaveId
 from "%scripts/weaponry/graphCompareBullets/graphCompareBulletsWnd.nut" import GraphCompareBulletsWnd
-from "%scripts/weaponry/graphCompareBullets/bulletsBallisticOptionsView.nut" import mkSliderMarkup, mkModeButtonsMarkup
 from "%scripts/weaponry/graphCompareBullets/armorPenetrationDataRequest.nut" import requestArmorPenetrationData
 from "console" import register_command
 from "%scripts/unit/unitCalcRequests.nut" import buildBallisticTrajectoryAngleData, buildBallisticTrajectoryRangeData
@@ -53,7 +52,6 @@ let shotAngleSetting = {
   step = 1
   value = 10
   getValueText = @(value) $"{value}{loc("measureUnits/deg")}"
-  getControlMarkup = mkSliderMarkup
   isVisible = @(settings) settings.shotMode == ShotMode.ANGLE
 }
 
@@ -65,7 +63,6 @@ let targetRangeSetting = {
   step = 100
   value = 1000
   getValueText = @(value) $"{value}{loc("measureUnits/meters_alt")}"
-  getControlMarkup = mkSliderMarkup
   isVisible = @(settings) settings.shotMode == ShotMode.RANGE
 }
 
@@ -165,7 +162,6 @@ let shotSettings = [
     value = ShotMode.ANGLE
     values = [ShotMode.ANGLE, ShotMode.RANGE]
     getItemText = @(value) loc(shotModeParams[value].setting.locId)
-    getControlMarkup = mkModeButtonsMarkup
   }
 ]
 

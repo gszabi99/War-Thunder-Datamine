@@ -23,10 +23,6 @@ let UnitLimitBase = class {
     this.nameLocId = params?.nameLocId
   }
 
-  function isSame(unitLimit) {
-    return this.name == unitLimit.name && this.getclass() == unitLimit.getclass()
-  }
-
   function getRespawnsLeftText() {
     return this.respawnsLeft == RESPAWNS_UNLIMITED ? loc("options/resp_unlimited") : this.respawnsLeft
   }

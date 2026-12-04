@@ -4,11 +4,6 @@ from "types" import Function
 
 const MAX_DOST = 5
 
-let images = {
-  dotHole = Picture("!ui/gameuiskin#dot_hole")
-  dotFilled = Picture("!ui/gameuiskin#dot_filled")
-}
-
 
 let moduleIconConstructor = function (params) {
   let { brokenCountState, cooldownState = null } = params
@@ -54,16 +49,16 @@ let moduleIconConstructor = function (params) {
 
 let dotAlive = @(broken_count) {
   rendObj = ROBJ_IMAGE
-  image = images.dotFilled
+  image = Picture("!ui/gameuiskin#dot_filled")
   color = broken_count > 0 ? colors.hud.damageModule.active : colors.hud.damageModule.inactive
   size = hdpx(10)
   margin = hdpx(2)
 }
 
 
-let dotDead = {
+let mkDotDead = @() {
   rendObj = ROBJ_IMAGE
-  image = images.dotHole
+  image = Picture("!ui/gameuiskin#dot_hole")
   color = colors.hud.damageModule.dmModuleDestroyed
   size = hdpx(10)
   margin = hdpx(2)
@@ -84,7 +79,7 @@ let dots = function (total_count, broken_count) {
   let children = []
   if (aliveCount > 0 && total_count > 0) {
     children.resize(aliveCount, dotAlive(broken_count))
-    children.resize(total_count, dotDead)
+    children.resize(total_count, mkDotDead())
   }
 
   return {

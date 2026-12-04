@@ -14,7 +14,7 @@ from "%scripts/unit/unitWeaponryInfo.nut" import getCurrentPreset, bombNbr, hasC
 from "%scripts/options/optionsManager.nut" import isTripleColorSmokeAvailable
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%scripts/user/playerCountry.nut" import switchProfileCountry
-from "%scripts/customization/skins.nut" import isPreviewingLiveSkin, setCurSkinToHangar
+from "%scripts/customization/skins.nut" import isPreviewingLiveSkin, setCurSkinToHangar, isAutoSkinOn, getAutoSkin
 from "%scripts/options/optionsExt.nut" import set_option, get_option, create_options_container
 from "%scripts/missionBuilder/testFlightBQInfo.nut" import sendStartTestFlightToBq
 from "%scripts/unit/unitInfo.nut" import getUnitName, getBattleTypeByUnit
@@ -56,6 +56,13 @@ function mergeToBlk(sourceTable, blk) {
   foreach (idx, val in sourceTable)
     blk[idx] = val
 }
+
+let TF_LEVEL_VARIANTS = freeze({
+  ["levels/firing_range.bin"] = {
+    summer = "levels/firing_range.bin"
+    winter = "levels/firing_range_snow.bin"
+  }
+})
 
 register_gui_handler("TestFlight", class (GenericOptionsModal) {
   wndType = handlerType.MODAL
@@ -207,14 +214,34 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
       loc("mainmenu/unitTypeLocked") : checkUnit.unitType.getTestFlightUnavailableText()
   }
 
+  function getTestFlightLevelVariants() {
+    if (this.unit == null || this.unit.testFlight == "")
+      return null
+    let misName = this.getTestFlightMisName(this.unit.testFlight)
+    let level = get_meta_mission_info_by_name(misName)?.level
+    return TF_LEVEL_VARIANTS?[level]
+  }
+
+  function getTestFlightLocationLevel() {
+    let variant = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)
+    return this.getTestFlightLevelVariants()?[variant]
+  }
+
   function updateOptionsArray() {
+    let isLocationVariantAvailable = this.getTestFlightLevelVariants() != null
     if (this.optionsConfig == null) {
       let diffOpt = get_option(USEROPT_DIFFICULTY)
       this.optionsConfig = { diffCode = diffOpt.diffCode[diffOpt.value] }
     }
+    this.optionsConfig.isTestFlightOptions <- true
+    this.optionsConfig.isWinterLocation <- isLocationVariantAvailable
+      && this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT) == "winter"
+    this.optionsConfig.skinLevelPath <- this.getTestFlightLocationLevel()
     this.options = [
       [USEROPT_DIFFICULTY, "spinner"],
     ]
+    if (isLocationVariantAvailable)
+      this.options.append([USEROPT_TEST_FLIGHT_LOCATION_VARIANT, "spinner"])
 
     let isAir = this.unit?.isAir()
     let isHelicopter = this.unit?.isHelicopter()
@@ -462,6 +489,13 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
 
     mergeToBlk(missionBuilderVehicleConfigForBlk, misBlk)
 
+    let locationLevel = this.getTestFlightLocationLevel()
+    if (locationLevel != null) {
+      misBlk.level = locationLevel
+      if (isAutoSkinOn(this.unit.name))
+        set_gui_option(USEROPT_SKIN, getAutoSkin(this.unit.name, locationLevel))
+    }
+
     select_training_mission(misBlk)
     actionBarInfo.cacheActionDescs(getActionBarUnitName())
     sendStartTestFlightToBq(this.unit.name)
@@ -645,6 +679,23 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
 
     set_option(option.type, obj.getValue(), option)
     this.updateOption(USEROPT_AIR_SPAWN_POINT)
+  }
+
+  function onTestFlightLocationVariantChange(obj) {
+    let option = this.get_option_by_id(obj?.id)
+    if (!option)
+      return
+
+    set_option(option.type, obj.getValue(), option)
+    let variant = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)
+    this.optionsConfig.isWinterLocation <- variant == "winter"
+    this.optionsConfig.skinLevelPath <- this.getTestFlightLocationLevel()
+    foreach (optType in [USEROPT_CLIME, USEROPT_SKIN]) {
+      let opt = this.findOptionInContainers(optType)
+      if (opt)
+        set_option(opt.type, this.getOptionControlValue(opt), opt)
+      this.updateOption(optType)
+    }
   }
 
   function checkRocketDisctanceFuseRow() {

@@ -27,7 +27,7 @@ function getUnitsByUnlock(unlockBlk, ediff) {
   let conditions = getUnlockConditions(modeBlk)
   let unitCond = conditions.findvalue(@(c) ["playerUnit", "offenderUnit"].contains(c.type))
   if (unitCond)
-    return (unitCond % "class")
+    return unitCond.getAllByName("class")
       .map(@(n) getAircraftByName(n))
       .filter(@(u) u != null && isUnitUnlocked(u))
 
@@ -35,19 +35,19 @@ function getUnitsByUnlock(unlockBlk, ediff) {
 
   let countryCond = conditions.findvalue(@(c) c.type == "playerCountry")
   if (countryCond) {
-    let countries = countryCond % "country"
+    let countries = countryCond.getAllByName("country")
     units = getAllUnits().filter(@(u) countries.contains(u.shopCountry))
   }
 
   let typeCond = conditions.findvalue(@(c) ["playerType", "offenderType"].contains(c.type))
   if (typeCond) {
-    let types = typeCond % "unitType"
+    let types = typeCond.getAllByName("unitType")
     units = (units ?? getAllUnits()).filter(@(u) types.contains(u.unitType.tag))
   }
 
   let tagConds = conditions.filter(@(c) ["playerTag", "offenderTag"].contains(c.type))
   foreach (tagCond in tagConds) {
-    let tags = tagCond % "tag"
+    let tags = tagCond.getAllByName("tag")
     units = (units ?? getAllUnits()).filter(@(u) u.tags.findindex(@(tag) tags.contains(tag)) != null)
   }
 
@@ -155,7 +155,7 @@ function getUnitListByUnlockId(unlockId) {
   if (!unitCond)
     return []
 
-  return (unitCond % "class").map(@(n) getAircraftByName(n))
+  return unitCond.getAllByName("class").map(@(n) getAircraftByName(n))
 }
 
 function hasMarkerByUnitName(unitName, ediff) {

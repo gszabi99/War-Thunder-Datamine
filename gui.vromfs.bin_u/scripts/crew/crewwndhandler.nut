@@ -13,13 +13,13 @@ from "%scripts/crew/skillsPageStatus.nut" import getPageStatus
 from "%scripts/crew/crewWndRoleToXrayParts.nut" import getPartsListToHighlight
 from "%scripts/crew/crewPointsText.nut" import getCrewSpText
 from "%scripts/crew/crewSpecType.nut" import getSpecTypeByCrewAndUnit, getSpecTypeByCrewAndUnitName
-from "%scripts/unit/unitInfo.nut" import getUnitName
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitTypesInCountries
 from "%scripts/crew/crew.nut" import isAllCrewsMinLevel, getCrewName, getCrewLevel, getMaxCrewLevel, getCrewSkillNewValue, getCrewSkillCost, getSkillCrewLevel
   , isCrewMaxLevel, getCrewSkillPointsToMaxAllSkills, createCrewBuyPointsHandler, getCrewUnit, getCrew, getCrewSkillValue, loadCrewSkills
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton, setColoredDoubleTextToButton
 from "%scripts/money.nut" import Cost
 from "%scripts/tasker.nut" import addTask
-from "%scripts/slotbar/crewsList.nut" import getCrewsList
+from "%scripts/slotbar/crewsList.nut" import getCrewsList, isCrewListOverrided
 from "%scripts/guiTutorial.nut" import gui_modal_tutor
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
@@ -89,25 +89,6 @@ let crewHelpPageLinks = [
   }
 ]
 
-let crewHelpHintsParams = [
-  { hintName = "hint_crew_cur_points_block",
-    objName = "crew_cur_points_block",
-    shiftY = "- h - 1@bh - 2@helpInterval",
-    posX = "sw/2 - w/2 - 1@bw"
-  },
-  { hintName = "hint_btn_buy",
-    objName = "btn_buy",
-    shiftY = "+ 1@buttonHeight - 1@bh + 2@helpInterval",
-    posX = "sw/2 + 0.7@sf - 1@bw - w"
-  },
-  { hintName = "hint_select_venicle",
-    objName = "wnd_frame",
-    shiftY = " + 2@helpInterval",
-    posX = "sw/2 - 0.7@sf - 1@bw"
-    sizeMults = [0, 1]
-  }
-]
-
 function isAllCrewsHasBasicSpec() {
   let basicCrewSpecType = crewSpecTypes.BASIC
   foreach (checkedCountrys in getCrewsList())
@@ -152,8 +133,6 @@ let CrewHandler = class (BaseGuiHandlerWT) {
 
   curUnit = null
   isCrewUpgradeInProgress = false
-
-  visibleSkillsIdx = 0
 
   needRecalcWndHeight = true
   needReduceWndHeight = false
@@ -336,7 +315,9 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     }
     this.updateSkillsHandlerPoints()
 
-    this.isMaxLevel = isCrewMaxLevel(this.crew, this.curUnit, this.getCurCountryName(), this.curCrewUnitType)
+    let maxLevel = getMaxCrewLevel(this.curCrewUnitType)
+    this.isMaxLevel = maxLevel > 0 && this.crewCurLevel >= maxLevel
+    this.checkMaxLevelMismatch(maxLevel)
     this.scene.findObject("crew_cur_skills").setValue(
       this.isMaxLevel ? "" : round_by_value(this.crewCurLevel, 0.5).tostring())
     this.scene.findObject("crew_max_skills").setValue("".concat(
@@ -349,6 +330,26 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     this.updatePointsText()
     this.updateBuyAllButton()
     this.updateAvailableSkillsIcons()
+  }
+
+  function checkMaxLevelMismatch(maxLevel) {
+    if (this.curCrewUnitType != this.curUnit?.getCrewUnitType())
+      return
+
+    let crewsList = getCrewsList()
+    let country = crewsList?[this.countryId].country
+    let isMaxLevelByCountry = isCrewMaxLevel(this.crew, this.curUnit, country, this.curCrewUnitType)
+    if (isMaxLevelByCountry == this.isMaxLevel)
+      return
+
+    logerr("".concat(
+      "[CREW_MAX_LEVEL] isCrewMaxLevel does not match the crew level ",
+      $"/*isCrewMaxLevel = {isMaxLevelByCountry}, level = {this.crewCurLevel} / {maxLevel}, ",
+      $"unit = {this.curUnit?.name}, crewUnitType = {this.curCrewUnitType}, crewId = {this.crew?.id}, ",
+      $"listedCrewId = {crewsList?[this.countryId].crews[this.idInCountry].id}, ",
+      $"countryId = {this.countryId}, wndCountry = {country}, crewCountry = {this.crew?.country}, ",
+      $"crewsListCountries = {toString(crewsList.map(@(c) c?.country))}, isOverrided = {isCrewListOverrided.get()}, ",
+      $"wndCountryUnitTypes = {toString(getUnitTypesInCountries()?[country])}*/"))
   }
 
   function getCurCountryName() {
@@ -719,7 +720,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     return deep_clone(crewHelpPageLinks)
   }
 
-  function calcSizeForDynamicElements() {
+  function calcHelpSizesAndLastSkillIdx() {
     
     let crewPagesList = this.scene.findObject("crew_pages_list")
     let lastPageLink = crewPagesList.getChild(crewPagesList.childrenCount() - 1)
@@ -733,26 +734,27 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     let skillsTablePos = skillsTable.getPos()
     let maxHelptableHeight = skillsTable.getParent().getSize()[1]
     local helpTableHeight = 0
-    this.visibleSkillsIdx = 0
-    foreach (skill in page.items) {
+    local childIdx = 0
+    local lastVisibleSkillIdx = -1
+    foreach (itemIdx, skill in page.items) {
       if (!skill.isVisible(this.curCrewUnitType))
         continue
-      let skillObj = skillsTable.getChild(this.visibleSkillsIdx)
+      if (childIdx >= skillsTable.childrenCount())
+        break
+      let skillObj = skillsTable.getChild(childIdx)
       if (!skillObj?.isValid())
         break
       let currHeight = skillObj.getPos()[1] + skillObj.getSize()[1] - skillsTablePos[1]
-      if (currHeight > maxHelptableHeight) {
-        this.visibleSkillsIdx--
+      if (currHeight > maxHelptableHeight)
         break
-      }
-      helpTableHeight = min(currHeight, maxHelptableHeight)
-      if (this.visibleSkillsIdx == skillsTable.childrenCount() - 1)
-        break
-      this.visibleSkillsIdx++
+      helpTableHeight = currHeight
+      lastVisibleSkillIdx = itemIdx
+      childIdx++
     }
 
     let skills_help_table = this.scene.findObject("skills_help_table")
     skills_help_table.height = $"{helpTableHeight}"
+    return lastVisibleSkillIdx
   }
 
   function getWndHelpConfig() {
@@ -767,9 +769,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     if (!isSkillPage)
       return res
 
-    this.calcSizeForDynamicElements()
-
-    let lastSkillProgressVisibleObjId = $"crewSpecs_{this.visibleSkillsIdx}"
+    let lastSkillProgressVisibleObjId = $"crewSpecs_{this.calcHelpSizesAndLastSkillIdx()}"
     res.links.append({ obj = [lastSkillProgressVisibleObjId], msgId = "hint_trained" })
 
     if (this.isMaxLevel)
@@ -781,10 +781,6 @@ let CrewHandler = class (BaseGuiHandlerWT) {
 
   function onHelp() {
     HelpInfoHandlerModal.openHelp(this)
-  }
-
-  function getCrewHelpHintParams() {
-    return deep_clone(crewHelpHintsParams)
   }
 
   function onDestroy() {
@@ -821,7 +817,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
   }
 
   function baseGoBack() {
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function goBack() {
@@ -902,7 +898,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
   }
 
   function baseGoForward(startFunc, needFade) {
-    base.goForward(startFunc, needFade)
+    BaseGuiHandlerWT.goForward.call(this, startFunc, needFade)
   }
 
   function goForward(startFunc, needFade = true) {
@@ -1119,7 +1115,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
         continue
       visibleUnitTypes.append(unitType)
     }
-    visibleUnitTypes.sortby(@(a) a.visualSortOrder)
+    visibleUnitTypes.sortby("visualSortOrder")
     let currentCrewTypes = []
     foreach (unitType in visibleUnitTypes)
       appendOnce(unitType.crewUnitType, currentCrewTypes)
@@ -1258,7 +1254,7 @@ let CrewWndModal = class (CrewHandler) {
   wndType = handlerType.MODAL
 
   function initScreen() {
-    base.initScreen()
+    CrewHandler.initScreen.call(this)
     let baseScene = handlersManager.getActiveBaseHandler()?.scene
     if (baseScene?.isValid())
       baseScene.show(false)
@@ -1268,7 +1264,7 @@ let CrewWndModal = class (CrewHandler) {
     let baseScene = handlersManager.getActiveBaseHandler()?.scene
     if (baseScene?.isValid())
       baseScene.show(true)
-    base.onDestroy()
+    CrewHandler.onDestroy.call(this)
   }
 }
 register_gui_handler("CrewWndModal", CrewWndModal)

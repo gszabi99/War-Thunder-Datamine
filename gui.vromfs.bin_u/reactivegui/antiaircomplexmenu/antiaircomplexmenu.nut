@@ -197,7 +197,6 @@ let mkCircularRadar = @(targetPictures) @() radarCanvas(null, {
   vignetteColor = 0xFF304054
   usePictureTargets = true
   ...targetPictures
-  screenHeight = sh(100)
   children = {
     margin = shortcutsBtnPadding
     vplace = ALIGN_BOTTOM

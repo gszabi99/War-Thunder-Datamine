@@ -12,13 +12,11 @@ from "dagor.random" import set_rnd_seed
 from "gameplayBinding" import isInFlight
 from "%scripts/dagui_library.nut" import *
 from "%scripts/dagui_natives.nut" import run_reactive_gui
-from "ecs" import clear_vm_entity_systems, start_es_loading, end_es_loading
+from "ecs" import start_es_loading, end_es_loading
 from "frp" import set_slow_subscriber_threshold_usec
 
 set_slow_subscriber_threshold_usec(1000000) 
 
-if (require_optional("daRg") == null) 
-  clear_vm_entity_systems()
 start_es_loading()
 
 require("%scripts/worldWar/worldWarConst.nut")
@@ -112,9 +110,7 @@ foreach (fn in [
 require("%scripts/matching/matchingGameSettings.nut")
 require("%scripts/sqDagui/elemUpdater/bhvUpdater.nut").setAssertFunction(script_net_assert_once)
 require("%scripts/clientState/elems/dlDataStatElem.nut")
-require("%scripts/clientState/elems/copyrightText.nut")
 require("%scripts/sqDagui/framework/progressMsg.nut").setTextLocIdDefault("charServer/purchase0")
-require("%scripts/options/bhvHarmonizedImage.nut")
 require("%scripts/hangar/initHangar.nut")
 
   

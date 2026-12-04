@@ -335,16 +335,6 @@ root {
               }
             }
           }
-
-          tdiv {
-            id:t='chooseImage'
-            position:t='root'
-            pos:t='(sw-w)/2, 1@maxAccountHeaderHeight + 3@sf/@pf'
-            width:t='0.75@rw'
-            max-width:t='0.75@maxProfileFrameWidth'
-            height:t='sh - 1@bh - 1@maxAccountHeaderHeight - 2*@buttonHeight - 4*@sf/@pf'
-            display:t='hide'
-          }
         }
 
         tdiv {
@@ -397,6 +387,16 @@ root {
           position:t='absolute'
           top:t='ph'
           left:t='(pw-w)/2'
+        }
+
+        tdiv {
+          id:t='chooseImage'
+          position:t='root'
+          pos:t='(sw-w)/2, 1@maxAccountHeaderHeight + 3@sf/@pf'
+          width:t='0.75@rw'
+          max-width:t='0.75@maxProfileFrameWidth'
+          height:t='sh - 1@bh - 1@maxAccountHeaderHeight - 2*@buttonHeight - 4*@sf/@pf'
+          display:t='hide'
         }
       }
     }

@@ -199,9 +199,7 @@ def private get_dst_type(src_tp : TypeDecl?; at : LineInfo) {
 }
 
 
-def private create_string_expr(name; at : LineInfo) {
-    return new ExprConstString(value := name, at = at);
-}
+def private create_string_expr(name; at : LineInfo) => new ExprConstString(value := name, at = at)
 
 def private fix_path_spelling(p : string) : string {
     var r = p |> replace("\\", "/")
@@ -301,9 +299,8 @@ def private is_quote_field_allowed(f_name, class_name, data) {
 
 }
 
-def private create_field_expr(name; var res_field; loc; flags) {
-    return new MakeFieldDecl(name := name, value = res_field, at := loc, flags = flags);
-}
+def private create_field_expr(name; var res_field; loc; flags) =>
+    new MakeFieldDecl(name := name, value = res_field, at := loc, flags = flags)
 
 def private convert_quote_struct_field(mod : Module?, data : uint8 const?,
                                        tstr : string, name : string,
@@ -426,7 +423,6 @@ def private convert_quote_expr(mod : Module?; var data : uint8 const?; info : Ty
         return convert_quote_structure(mod, data, tstr, info, field_loc);
     }
     panic("Unexpected type {tstr}!");
-    return null;
 }
 
 def convert_quote_to_expression(var arg_expr : Expression?; at : LineInfo) : Expression? {

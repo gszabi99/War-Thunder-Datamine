@@ -122,11 +122,6 @@ text[overlayTextColor=bad] {
 activeText[overlayTextColor=premium] {
   color:@userlogColoredText;
 }
-[overlayTextColor=premiumNotEarned] activeText,
-activeText[overlayTextColor=premiumNotEarned] {
-  color:@commonTextColor;
-}
-
 textareaNoTab[overlayTextColor=hotkey] {
   color:@hotkeyColor;
 }
@@ -137,6 +132,15 @@ textareaNoTab[overlayTextColor=sPlay] {
 
 textareaNoTab[overlayTextColor=sSelected] {
   color:@sessionSelectedColor;
+}
+
+textareaNoTab[visualStyle=default] {
+  color:@activeTextColor;
+}
+
+textareaNoTab[visualStyle=sessionSelected] {
+  background-color:@sessionSelectedColor;
+  color:@black;
 }
 
 textareaNoTab[overlayTextColor=gray] {
@@ -164,23 +168,14 @@ activeText[airCanBuy=no] {
   color:@weaponWarning;
 }
 
-crewUnitSpecUpgradeTooltip textarea,
 skillParametersTooltip textarea {
   font:@fontSmall;
   paragraph-indent:0;
   padding-left:0; padding-right:0;
 }
 
-crewUnitSpecUpgradeTooltip textareaNoTab[exp_upgrade_text_area=yes] {
-  font:@fontSmall;
-}
-
 mapNest[selected=yes] textareaNoTab{
   color:@hoverMenuButtonColor;
-}
-
-moveObjSizeDiv activeText[animateFontSize=yes] {
-  font-ht:ph;
 }
 
 activeText[text-align=center] {

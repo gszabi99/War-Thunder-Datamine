@@ -1,0 +1,183 @@
+{
+  "import": [
+    {
+      "scene": "gamedata/scenes/entities/hangar_field_premium_showroom_lights.blk"
+    },
+    {
+      "scene": "gamedata/scenes/entities/hangar_field_premium_showroom_objects.blk"
+    },
+    {
+      "scene": "gamedata/scenes/entities/hangar_field_premium_showroom_units.blk"
+    },
+    {
+      "scene": "gamedata/scenes/entities/hangar_field_premium_showroom_ny_objects.blk"
+    }
+  ],
+  "entity": [
+    {
+      "_template": "wt_sound_step_settings"
+    },
+    {
+      "_template": "reverb_sound",
+      "reverb_sound__path": "human/snapshots/reverb_indoor"
+    },
+    {
+      "_template": "sound_area",
+      "sound_area__event_name": "human/ambient/showroom",
+      "sound_area__use_height": true,
+      "sound_area__grid_step": 4.0,
+      "sound_area__area_names:list<t>": {
+        "item": "sound_reverb_area"
+      }
+    },
+    {
+      "_template": "wait_for_scene_entities"
+    },
+    {
+      "_template": "expo_anchor_pedestal",
+      "transform": [
+        [
+          0.721724,
+          0.0,
+          0.692181
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.692181,
+          0.0,
+          0.721724
+        ],
+        [
+          129.409,
+          5.43493,
+          -39.841
+        ]
+      ],
+      "expo_anchor_pedestal__radius": 25.0,
+      "expo_anchor_pedestal__sector": [
+        -60.0,
+        60.0
+      ],
+      "expo_anchor_pedestal__padding": 3.0
+    },
+    {
+      "_template": "expo_anchor_pier_ship",
+      "transform": [
+        [
+          -0.774899,
+          0.0,
+          -0.632084
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.632084,
+          0.0,
+          -0.774899
+        ],
+        [
+          12.045832,
+          1.0,
+          103.1598
+        ]
+      ],
+      "expo_anchor_pier__align": "left"
+    },
+    {
+      "_template": "expo_anchor_pier_boat",
+      "transform": [
+        [
+          0.632084,
+          0.0,
+          -0.774899
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.774899,
+          0.0,
+          0.632084
+        ],
+        [
+          3.06563,
+          0.999939,
+          -67.23603
+        ]
+      ],
+      "expo_anchor_pier__align": "fwd_right"
+    },
+    {
+      "_template": "expo_anchor_pier_hydroplane",
+      "transform": [
+        [
+          -0.776495,
+          0.0,
+          -0.630123
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.630123,
+          0.0,
+          -0.776495
+        ],
+        [
+          40.043236,
+          2.6,
+          97.27725
+        ]
+      ],
+      "expo_anchor_pier__align": "fwd_right"
+    },
+    {
+      "_template": "bullet_targets_cfg"
+    },
+    {
+      "_template": "tank_shell_carts_cfg"
+    },
+    {
+      "_template": "plane_shell_carts_cfg"
+    },
+    {
+      "_template": "expo_model_tracer"
+    },
+    {
+      "_template": "expo_teleport_point",
+      "transform": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          159.409,
+          5.43493,
+          -39.841
+        ]
+      ]
+    }
+  ]
+}

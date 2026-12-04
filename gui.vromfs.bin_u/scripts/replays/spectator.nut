@@ -1,8 +1,5 @@
 import "%sqStdLibs/helpers/u.nut" as u
-import "DataBlock" as DataBlock
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
+from "%scripts/hud/unitHudController.nut" import UnitHudController
 from "%scripts/replays/replayMetadata.nut" import restoreReplayScriptCommentsBlk
 from "%scripts/unit/unitInfoRoles.nut" import getUnitClassColor
 from "%scripts/user/remapNick.nut" import getPlayerName
@@ -14,12 +11,11 @@ from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/clientState/clientStates.nut" import getFromSettingsBlk
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/hud/hudActionBar.nut" import ActionBar, mkActionBarAir
-from "%scripts/hud/dargHudLayers.nut" import getDargLayerWidgets, mkMpScoreWidget
 from "%scripts/hud/actionBarState.nut" import updateActionBar
 from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu
 from "%scripts/tacticalMap.nut" import gui_start_tactical_map
 from "%scripts/chat/mpChatModel.nut" import getLogForBanhammer
-from "%scripts/replays/replaySystemWindow.nut" import replaySystemWindowOpen, replaySystemWindowClose
+from "%scripts/replays/replaySystemWindow.nut" import toggleReplaySystemWindow, closeReplaySystemForSpectator
 from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco
 from "%scripts/contacts/contactsInfo.nut" import getPlayerFullName, colorizeWhitePsnIcon
 from "%scripts/squads/squadState.nut" import isEqualSquadId
@@ -31,18 +27,19 @@ from "%scripts/options/consoleMode.nut" import getIsConsoleModeEnabled
 from "%scripts/statistics/squadIcon.nut" import initListLabelsSquad
 from "%scripts/matchingRooms/sessionLobbyState.nut" import resetSessionLobbyPlayersInfo
 from "%scripts/replays/backFromReplaysFn.nut" import getBackFromReplaysFn, setBackFromReplaysFn, isBackToReplays
-from "%scripts/missions/missionsUtils.nut" import getLevelMapBackgroundColors
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "matching.errors" import INVALID_SQUAD_ID
 from "hudState" import getHudUnitType
 from "guiSpectator" import onSpectatorMode, switchSpectatorTargetById, isArbiterMode, getSpectatorTargetId, getSpectatorTargetName
 from "replays" import get_time_speeds_list, is_replay_playing, get_replay_info, get_replay_props
 from "eventbus" import eventbus_subscribe
+from "dagor.workcycle" import setInterval, clearTimer
+from "dagor.time" import get_time_msec
 from "mission" import get_game_type, get_mplayers_list, GET_MPLAYERS_LIST, get_local_mplayer, get_mp_local_team
 from "gameplayBinding" import isInFlight
 from "console" import register_command
 from "scriptRespondent" import registerRespondent
-from "guiMission" import get_current_mission_desc, get_player_army_for_hud
+from "guiMission" import get_player_army_for_hud
 from "%globalScripts/gameTypeConsts.nut" import *
 from "%scripts/dagui_natives.nut" import mpstat_get_sort_func
 from "%scripts/dagui_library.nut" import *
@@ -51,22 +48,22 @@ from "%globalScripts/playerStateConsts.nut" import *
 from "hudMessages" import *
 from "%scripts/teamsConsts.nut" import Team
 from "%appGlobals/missions/missionStateShared.nut" import isModeWithTeams
-from "%appGlobals/hud/spectatorState.nut" import spectatorSession, spectatorCameraTarget, isReplaySystemWindowOpened,
-  spectatorToolbarShortcuts, spectatorTeams, spectatorAirHudOffsetX
+from "%appGlobals/hud/spectatorState.nut" import spectatorSession, spectatorCameraTarget,
+  spectatorToolbarShortcuts, spectatorTeams, spectatorTarget, spectatorMapSide, spectatorAirHudOffsetX
 
 let { g_hud_live_stats } = require("%scripts/hud/hudLiveStats.nut")
 let { HudBattleLog } = require("%scripts/hud/hudBattleLog.nut")
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let spectatorWatchedHero = require("%scripts/replays/spectatorWatchedHero.nut")
 let { currentReplay } = require("%scripts/replays/replayScreen.nut")
 
 const AUTHOR_USER_ID_UNKNOWN = -1
 const REPLAY_TIME_TOTAL_ZERO = 0.0
+const UPDATE_SEC = 0.3
+const REFRESH_MSEC = 500
+const UPDATE_TIMER_ID = "spectatorUpdate"
 
 enum SPECTATOR_MODE {
-  RESPAWN     
   SKIRMISH    
-  SUPERVISOR  
   REPLAY      
 }
 
@@ -96,11 +93,11 @@ let playerStateToStringMap = {
 }
 
 local debugMode = false
+local activeSpectator = null
 
-class Spectator (BaseGuiHandlerWT) {
-  scene  = null
-  sceneBlkName = "%gui/spectator.blk"
-  wndType      = handlerType.CUSTOM
+let Spectator = class (UnitHudController) {
+  layoutType   = "spectator"
+  hintAnchors  = ["hintBlock", "hintNest"]
 
   spectatorModeInited = false
   catchingFirstTarget = false
@@ -112,19 +109,15 @@ class Spectator (BaseGuiHandlerWT) {
   canControlTimeline  = false
   canControlCameras   = false
   canSeeMissionTimer  = false
-  canSeeOppositeTeam  = false
   isServerReplay      = false
 
   replayAuthorUserId = AUTHOR_USER_ID_UNKNOWN
   replayTimeTotal = REPLAY_TIME_TOTAL_ZERO
 
-  updateCooldown = 0.0
+  nextRefreshMsec = 0
   teams = [ { players = [] }, { players = [] } ]
   teammateStatIds = null
   lastTargetNick = ""
-  lastTargetData = {
-    id   = -1
-  }
   lastHudUnitType = ""
   lastFriendlyTeam = 0
 
@@ -147,18 +140,8 @@ class Spectator (BaseGuiHandlerWT) {
     "isInHeroSquad",
   ]
 
-  actionBarWeak = null
-
-  function getWidgetsList() {
-    let res = getDargLayerWidgets(this)
-      .append(mkMpScoreWidget("1@bhHud + 2@spectatorToolbarPadding + 1@spectatorToolbarBtnSize + 0.02@scrn_tgt"))
-    let transform = this.getWidgetParams("spectator_root")
-    if (transform != null)
-      res.append({ widgetId = DargWidgets.SCREEN, screen = "hud.spectator", transform })
-    return res
-  }
-
-  function initScreen() {
+  function init() {
+    activeSpectator = this
     this.gameType = get_game_type()
     let mplayerTable = get_local_mplayer() ?? {}
     let isReplay = is_replay_playing()
@@ -186,13 +169,6 @@ class Spectator (BaseGuiHandlerWT) {
     this.canControlTimeline  = this.mode == SPECTATOR_MODE.REPLAY && (replayProps?.timeSpeedAllowed ?? false)
     this.canControlCameras   = this.mode == SPECTATOR_MODE.REPLAY || this.gotRefereeRights
     this.canSeeMissionTimer  = !this.canControlTimeline && this.mode == SPECTATOR_MODE.SKIRMISH
-    this.canSeeOppositeTeam  = this.mode != SPECTATOR_MODE.RESPAWN
-
-    if (!this.isMultiplayer)
-      showObjectsByTable(this.scene, {
-          btn_tab_chat  = false
-          target_stats  = false
-      })
 
     if (this.mode == SPECTATOR_MODE.REPLAY) {
       let info = currentReplay.path.len() && get_replay_info(currentReplay.path)
@@ -201,19 +177,17 @@ class Spectator (BaseGuiHandlerWT) {
     }
     this.publishSession(replayProps?.sessionId ?? "")
     spectatorCameraTarget.set(null)
-    isReplaySystemWindowOpened.set(false)
 
     this.funcSortPlayersSpectator = this.mpstatSortSpectator.bindenv(this)
     this.funcSortPlayersDefault   = mpstat_get_sort_func(this.gameType)
     this.teammateStatIds = getSpectatorTeammateStatIds()
     spectatorTeams.set(null)
+    spectatorTarget.set(null)
 
-    g_hud_live_stats.init(this.scene, "spectator_live_stats_nest", false)
+    g_hud_live_stats.init(false)
 
     this.onUpdate()
-    this.scene.findObject("update_timer").setUserData(this)
-
-    this.setTacticalMapBackgroundColors()
+    setInterval(UPDATE_SEC, this.onUpdate.bindenv(this), UPDATE_TIMER_ID)
   }
 
   function publishSession(replaySessionId) {
@@ -249,45 +223,31 @@ class Spectator (BaseGuiHandlerWT) {
     let player = this.getTargetPlayer()
     let hasHud = player == null ? false
       : [PLAYER_READY_TO_START, PLAYER_IN_FLIGHT, PLAYER_IN_RESPAWN].contains(player.state)
-    let stickTo = (hasHud && hudUnitType == HUD_UNIT_TYPE.HUMAN) ? "left" : "right"
-    this.scene.findObject("map_div")["stickTo"] = stickTo
-
-    let toggleMapObj = this.scene.findObject("btnToggleMap")
-    toggleMapObj["stickTo"] = stickTo
-    toggleMapObj["attachSide"] = stickTo
-  }
-
-  function setTacticalMapBackgroundColors() {
-    let misBlk = DataBlock()
-    get_current_mission_desc(misBlk)
-    let { customMapBackColor } = getLevelMapBackgroundColors(misBlk?.level ?? "")
-    
-    let tacticalMapBgObj = this.scene.findObject("map_div_bg")
-    tacticalMapBgObj.bgcolor = customMapBackColor
-    
-    let tacticalMapLargeBgObj = this.scene.findObject("tactical_map_large_bg")
-    tacticalMapLargeBgObj.bgcolor = customMapBackColor
+    spectatorMapSide.set((hasHud && hudUnitType == HUD_UNIT_TYPE.HUMAN) ? "left" : "right")
   }
 
   function onDestroy() {
+    UnitHudController.onDestroy.call(this)
+    clearTimer(UPDATE_TIMER_ID)
+    closeReplaySystemForSpectator(this)
+    if (activeSpectator == this)
+      activeSpectator = null
     this.funcSortPlayersSpectator = null
     this.teams = [ { players = [] }, { players = [] } ]
     spectatorTeams.set(null)
+    spectatorTarget.set(null)
+    g_hud_live_stats.show(false)
   }
 
   function reinitScreen() {
-    g_hud_live_stats.update()
     if (this.isNeedRecreateActionBar())
       this.recreateActionBar()
     else
-      this.actionBarWeak?.reinit()
+      this.actionBar?.reinit()
     this.updateTarget(true)
   }
 
-  function onShowHud(_show = true, _needApplyPending = false) {
-  }
-
-  function onUpdate(_obj = null, dt = 0.0) {
+  function onUpdate() {
     if (!this.spectatorModeInited && isInFlight()) {
       if (!this.getTargetPlayer()) {
         this.spectatorModeInited = true
@@ -295,14 +255,10 @@ class Spectator (BaseGuiHandlerWT) {
         this.catchingFirstTarget = this.isMultiplayer && this.gotRefereeRights
         log($"Spectator: init {getEnumValName("SPECTATOR_MODE", SPECTATOR_MODE, this.mode)}")
       }
-      this.updateCooldown = 0.0
+      this.nextRefreshMsec = 0
     }
 
-    if (!checkObj(this.scene))
-      return
-
-    this.updateCooldown -= dt
-    let isUpdateByCooldown = this.updateCooldown <= 0.0
+    let isUpdateByCooldown = get_time_msec() >= this.nextRefreshMsec
 
     let targetNick  = getSpectatorTargetName()
     let hudUnitType = getHudUnitType()
@@ -331,7 +287,7 @@ class Spectator (BaseGuiHandlerWT) {
     this.updateControls(isTargetSwitched)
 
     if (isUpdateByCooldown) {
-      this.updateCooldown = 0.5
+      this.nextRefreshMsec = get_time_msec() + REFRESH_MSEC
 
       
       if (this.spectatorModeInited && this.catchingFirstTarget) {
@@ -436,53 +392,27 @@ class Spectator (BaseGuiHandlerWT) {
         : null
 
     let targetId = getSpectatorTargetId()
-    if (targetId >= 0)
-      return this.getPlayer(targetId)
-
-    return (this.mode == SPECTATOR_MODE.RESPAWN && this.lastTargetData.id >= 0)
-      ? this.getPlayer(this.lastTargetData.id)
-      : null
+    return targetId >= 0 ? this.getPlayer(targetId) : null
   }
 
   function setTargetInfo(player) {
-    let infoObj = this.scene.findObject("target_info")
-    let waitingObj = this.scene.findObject("waiting_for_target_spawn")
-    if (!checkObj(infoObj) || !checkObj(waitingObj))
-      return
-
-    infoObj.show(player != null && this.isMultiplayer)
-    waitingObj.show(player == null && this.catchingFirstTarget)
-
-    if (!player || !this.isMultiplayer)
-      return
-
-    this.guiScene.setUpdatesEnabled(false, false)
-
-    if (this.isMultiplayer) {
-      let statusObj = infoObj.findObject("target_state")
-      statusObj.setValue(this.getPlayerStateDesc(player))
-    }
-
-    this.guiScene.setUpdatesEnabled(true, true)
+    let isWaiting = player == null && this.catchingFirstTarget
+    let stateText = (player != null && this.isMultiplayer) ? this.getPlayerStateDesc(player) : null
+    let target = (isWaiting || stateText != null) ? { isWaiting, stateText } : null
+    if (!u.isEqual(target, spectatorTarget.get()))
+      spectatorTarget.set(target)
   }
 
   function recreateActionBar() {
     let hudUnitType = getHudUnitType()
     let isAircraftHud = airHudUnitTypes.contains(hudUnitType)
-    let nest = this.scene.findObject("spectator_hud_action_bar")
-    let actionBar = isAircraftHud
-      ? mkActionBarAir(nest)
-      : ActionBar(nest)
-    if (this.actionBarWeak?.scene)
-      this.actionBarWeak.scene = null
-    this.actionBarWeak = actionBar.weakref()
-    this.actionBarWeak?.reinit()
+    this.actionBar?.destroy()
+    this.actionBar = isAircraftHud ? mkActionBarAir() : ActionBar()
   }
 
   function isNeedRecreateActionBar() {
     let hudUnitType = getHudUnitType()
-    if (((hudUnitType == this.lastHudUnitType) && this.actionBarWeak)
-      || (hudUnitType == ""))
+    if (hudUnitType == this.lastHudUnitType || hudUnitType == "")
       return false
 
     if (this.lastHudUnitType == "")
@@ -490,7 +420,7 @@ class Spectator (BaseGuiHandlerWT) {
 
     let nowIsAircraftHud = airHudUnitTypes.contains(hudUnitType)
     let prevIsAircraftHud = airHudUnitTypes.contains(this.lastHudUnitType)
-    return (this.actionBarWeak == null) || (nowIsAircraftHud != prevIsAircraftHud)
+    return nowIsAircraftHud != prevIsAircraftHud
   }
 
   function updateTarget(targetSwitched = false) {
@@ -530,7 +460,7 @@ class Spectator (BaseGuiHandlerWT) {
   function openPlayerMenu(id, menuPos = null) {
     let player = this.getPlayer(id)
     if (player)
-      showSessionPlayerRClickMenu(this, player, getLogForBanhammer(), menuPos)
+      showSessionPlayerRClickMenu(this, player, { chatLog = getLogForBanhammer(), position = menuPos })
   }
 
   function switchTargetPlayer(id) {
@@ -558,29 +488,6 @@ class Spectator (BaseGuiHandlerWT) {
       guiStartMPStatScreen()
     else
       gui_start_tactical_map()
-  }
-
-  function onMapClick(_obj = null) {
-    let mapLargePanelObj = this.scene.findObject("map_large_div")
-    if (!mapLargePanelObj?.isValid())
-      return
-
-    let tacticalMapObj = mapLargePanelObj.findObject("tactical_map")
-    let toggle = !mapLargePanelObj.isVisible()
-    mapLargePanelObj.show(toggle)
-    tacticalMapObj.enable(toggle)
-  }
-
-  function onToggleButtonClick(obj) {
-    if (!checkObj(obj) || !("toggleObj" in obj))
-      return
-    let toggleObj = this.scene.findObject(obj?.toggleObj)
-    if (!checkObj(toggleObj))
-      return
-
-    let toggle = !toggleObj.isVisible()
-    toggleObj.show(toggle)
-    obj.toggled = toggle ? "yes" : "no"
   }
 
   function getTeamPlayers(teamId) {
@@ -635,7 +542,7 @@ class Spectator (BaseGuiHandlerWT) {
     let isPvP = !!(this.gameType & GT_VERSUS)
     let isTeamplay = isPvP && isModeWithTeams(this.gameType)
 
-    if (isTeamplay || !this.canSeeOppositeTeam) {
+    if (isTeamplay) {
       let isArbiter = isArbiterMode()
       let localTeam = isArbiter
         ? Team.A
@@ -659,15 +566,11 @@ class Spectator (BaseGuiHandlerWT) {
       }
     }
     else if (isMpMode) {
-      let teamId = isTeamplay ? get_mp_local_team() : GET_MPLAYERS_LIST
-      let color  = isTeamplay ? "blue" : "red"
-      let players = this.getTeamPlayers(teamId)
-
       _teams[0] = {
         active = true
-        players = players
-        color = color
-        clanTag = isTeamplay ? this.getTeamClanTag(players) : ""
+        players = this.getTeamPlayers(GET_MPLAYERS_LIST)
+        color = "red"
+        clanTag = ""
       }
       _teams[1] = {
         active = false
@@ -819,43 +722,7 @@ class Spectator (BaseGuiHandlerWT) {
       type = HudBattleLog.historyLogCustomMsgType
     })
   }
-
-  function setHotkeysToObjTooltips(scanObj, objects) {
-    if (checkObj(scanObj))
-      foreach (objId, keys in objects) {
-        let obj = scanObj.findObject(objId)
-        if (checkObj(obj)) {
-          local hotkeys = ""
-          if ("shortcuts" in keys) {
-            let shortcuts = getShortcuts(keys.shortcuts)
-            let locNames = []
-            foreach (idx, _data in shortcuts) {
-              let shortcutsText = getShortcutText({
-                shortcuts = shortcuts,
-                shortcutId = idx,
-                strip_tags = true
-              })
-              if (shortcutsText != "")
-                locNames.append(shortcutsText)
-            }
-            hotkeys = loc("ui/comma").join(locNames, true)
-          }
-          else if ("keys" in keys) {
-            let keysLocalized = keys.keys.map(loc)
-            hotkeys = loc("ui/comma").join(keysLocalized, true)
-          }
-
-          if (hotkeys != "") {
-            let tooltip = obj?.tooltip ?? ""
-            let add = "".concat("<color=@hotkeyColor>", loc("ui/parentheses/space", { text = hotkeys }), "</color>")
-            obj.tooltip = $"{tooltip}{add}"
-          }
-        }
-      }
-  }
 }
-
-register_gui_handler("Spectator", Spectator)
 
 function spectatorDebugMode() {
   debugMode = !debugMode
@@ -866,37 +733,23 @@ register_command(spectatorDebugMode, "debug.spectatorDebugMode")
 
 function on_player_requested_artillery(data) { 
   let { userId } = data
-  let handler = handlersManager.findHandlerClassInScene(Spectator)
-  if (handler)
-    handler.onPlayerRequestedArtillery(userId)
-}
-
-function on_spectator_tactical_map_request() { 
-  let handler = handlersManager.findHandlerClassInScene(Spectator)
-  if (handler)
-    handler.onMapClick()
+  activeSpectator?.onPlayerRequestedArtillery(userId)
 }
 
 function on_open_replay_system_window() {
   if (!hasFeature("ReplaySystemWindow"))
     return
 
-  if (handlersManager.findHandlerClassInScene(Spectator) == null)
+  if (activeSpectator == null)
     return
-  isReplaySystemWindowOpened.set(!isReplaySystemWindowOpened.get())
-  if (isReplaySystemWindowOpened.get())
-    replaySystemWindowOpen()
-  else
-    replaySystemWindowClose()
+  toggleReplaySystemWindow(activeSpectator)
 }
 
 eventbus_subscribe("on_player_requested_artillery", @(p) on_player_requested_artillery(p))
-eventbus_subscribe("on_spectator_tactical_map_request", @(_p) on_spectator_tactical_map_request())
 eventbus_subscribe("on_open_replay_system_window", @(_p) on_open_replay_system_window())
-eventbus_subscribe("spectatorOpenMpStats", @(_) handlersManager.findHandlerClassInScene(Spectator)?.openMpStatScreen())
-eventbus_subscribe("spectatorActivatePlayer",
-  @(p) handlersManager.findHandlerClassInScene(Spectator)?.onPlayerActivate(p.id, p?.menuPos))
-eventbus_subscribe("spectatorPlayerMenu", @(p) handlersManager.findHandlerClassInScene(Spectator)?.openPlayerMenu(p.id))
+eventbus_subscribe("spectatorOpenMpStats", @(_) activeSpectator?.openMpStatScreen())
+eventbus_subscribe("spectatorActivatePlayer", @(p) activeSpectator?.onPlayerActivate(p.id, p?.menuPos))
+eventbus_subscribe("spectatorPlayerMenu", @(p) activeSpectator?.openPlayerMenu(p.id))
 
 eventbus_subscribe("replayCommentsReady", @(_) restoreReplayScriptCommentsBlk("", true))
 

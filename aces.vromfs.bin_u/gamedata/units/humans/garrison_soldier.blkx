@@ -1,0 +1,183 @@
+{
+  "subclass": "human",
+  "ecsTemplate": "garrison_soldier_base",
+  "verifyEcsTemplate": false,
+  "overrideIndicatorIcon": "iconGarrisonBot",
+  "haveDamageableVisualModel": false,
+  "expClass": "exp_human",
+  "detectDistance": 600.0,
+  "instantDetectDistance": 60.0,
+  "isInertMovement": true,
+  "collisionRadius": 0.35,
+  "ccdRadius": 0.3,
+  "ccdSolveByNormal": true,
+  "speedCollisionHardness": 0.1,
+  "collideRiPosMinDiff": 0.0001,
+  "walkSphereCastRadius": 0.2,
+  "frictionGroundCoeff": 9.8,
+  "maxObstacleDownReach": 0.45,
+  "forceDownReachDists": [
+    0.1,
+    0.5
+  ],
+  "forceDownReachVel": 1.0,
+  "maxStepOverHeight": 0.5,
+  "canCrawl": false,
+  "canJump": false,
+  "canSprint": false,
+  "canSwim": false,
+  "moveType": "human",
+  "maxFwdSpeed": 100.0,
+  "maxRevSpeed": 100.0,
+  "maxAngSpeed": 360.0,
+  "maxAccel": 4.0,
+  "maxDecel": 8.0,
+  "maxAngAccel0": 20.0,
+  "maxAngAccelV": 0.0,
+  "maxAngAccel": 40.0,
+  "groundNormSmoothViscosity": 0.1,
+  "minDistBetween": 10.0,
+  "standState": {
+    "walkSpeed": 1.8,
+    "runSpeed": 1.8,
+    "sprintSpeed": 1.8,
+    "rotateAngles": [
+      -60.0,
+      60.0
+    ],
+    "rotateSpeed": 120.0,
+    "collisionCenterPos": [
+      0.1,
+      0.0,
+      0.0
+    ],
+    "collisionLinks": {
+      "offset": [
+        0.1,
+        0.7,
+        0.0
+      ],
+      "haveCollision": false,
+      "body": {
+        "offset": [
+          0.0,
+          0.6,
+          0.0
+        ],
+        "haveCollision": true
+      }
+    }
+  },
+  "crouchState": {
+    "walkSpeed": 1.0,
+    "runSpeed": 1.0,
+    "sprintSpeed": 1.0,
+    "rotateAngles": [
+      -60.0,
+      60.0
+    ],
+    "rotateSpeed": 120.0,
+    "collisionCenterPos": [
+      0.1,
+      0.0,
+      0.0
+    ],
+    "collisionLinks": {
+      "offset": [
+        0.1,
+        0.7,
+        0.0
+      ],
+      "haveCollision": false,
+      "body": {
+        "offset": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "haveCollision": true
+      }
+    }
+  },
+  "weapons": {
+    "primary": {
+      "holsterTime": 0.8,
+      "equipTime": 0.6,
+      "walkMoveMagnitude": 0.0,
+      "predictTime": 0.1,
+      "targetSpdVisc": 0.1,
+      "gunSpdVisc": 0.1,
+      "gunSpdDeltaMult": 1.0,
+      "maxGunSpd": 20.5,
+      "moveToSpd": 20.5,
+      "vertOffsetRestoreVisc": 0.65,
+      "vertOffsetMoveDownVisc": 0.75,
+      "breathShakeMagnitude": 0.02,
+      "crouchBreathShakeMagnitude": 0.012,
+      "crawlBreathShakeMagnitude": 0.007,
+      "gunLen": 0.4
+    },
+    "tertiary": {
+      "standingPosition": [
+        0.0,
+        1.6,
+        -0.15
+      ],
+      "standingAimingPosition": [
+        0.0,
+        1.6,
+        -0.05
+      ],
+      "crouchPosition": [
+        0.0,
+        1.2,
+        -0.15
+      ],
+      "crouchAimingPosition": [
+        0.0,
+        1.2,
+        -0.05
+      ],
+      "crawlPosition": [
+        0.7,
+        0.4,
+        -0.15
+      ],
+      "crawlAimingPosition": [
+        0.7,
+        0.45,
+        -0.05
+      ],
+      "equipSpeedMult": 1.0,
+      "holsterSwapSpeedMult": 1.0,
+      "holsterTime": 0.8,
+      "equipTime": 0.6,
+      "walkMoveMagnitude": 0.0,
+      "predictTime": 0.1,
+      "targetSpdVisc": 0.1,
+      "gunSpdVisc": 0.1,
+      "gunSpdDeltaMult": 1.0,
+      "maxGunSpd": 20.5,
+      "moveToSpd": 20.5,
+      "vertOffsetRestoreVisc": 0.65,
+      "vertOffsetMoveDownVisc": 0.75,
+      "breathShakeMagnitude": 0.02,
+      "crouchBreathShakeMagnitude": 0.012,
+      "crawlBreathShakeMagnitude": 0.007,
+      "gunLen": 0.4
+    }
+  },
+  "cockpit": {
+    "headPos": [
+      0.0,
+      2.5,
+      -3.0
+    ],
+    "headPosOnShooting": [
+      0.0,
+      1.6,
+      -0.3
+    ],
+    "detectionHeight": 2.0
+  }
+}

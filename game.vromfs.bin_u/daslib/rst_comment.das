@@ -5,7 +5,7 @@ options indenting = 4
 options no_aot = true
 options strict_smart_pointers = true
 
-module rst_comment shared private
+module rst_comment shared private !inscope
 
 
 
@@ -13,11 +13,13 @@ module rst_comment shared private
 
 
 
-require daslib/ast_boost
-require daslib/rst
-require daslib/fio
+
+
+
+require daslib/ast
+require fio_core
 require strings
-require daslib/strings_boost
+require daslib/rst_label
 
 enum ParserState {
     
@@ -72,11 +74,19 @@ def get_module_name(prog, mod) {
     let res = string(prog.thisModuleName)
     if (res != "") return res
 
-    return base_name(compiling_file_name()).split(".")[0]
+    let file_stem = base_name(compiling_file_name())
+    let dot = find(file_stem, ".")
+    return dot < 0 ? file_stem : slice(file_stem, 0, dot)
 }
 
 
-[comment_reader]
+[_macro, arch(at="ARCHITECTURE_RST.md#comment-reader-closure")]
+def private setup_rst_comment_reader() {
+    if (is_compiling_macros_in_module("rst_comment")) {
+        add_new_comment_reader("RstComment", new RstComment())
+    }
+}
+
 class RstComment : AstCommentReader {
     
     chars : array<uint8>
@@ -292,7 +302,7 @@ class RstComment : AstCommentReader {
     def override afterGlobalVariable ( name:string; prog:ProgramPtr; mod:Module?; info:LineInfo ) : void {
         debug_rst("afterGlobalVariable {name} // {global_comment}")
         if (global_comment != "") {
-            write_to_detail("variable-{get_module_name(prog, mod)}-{name}", global_comment)
+            write_to_detail("Variable-{get_module_name(prog, mod)}-{name}", global_comment)
         }
     }
     def override afterGlobalVariables ( prog:ProgramPtr; mod:Module?; info:LineInfo ) : void {

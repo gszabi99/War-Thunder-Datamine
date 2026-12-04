@@ -30,7 +30,7 @@ let UniversalSpare = class (BaseItemModClass) {
   getConditionsBlk = @(configBlk) configBlk?.universalSpareParams
 
   function initConditions(conditionsBlk) {
-    base.initConditions(conditionsBlk)
+    BaseItemModClass.initConditions.call(this, conditionsBlk)
     this.numSpares = conditionsBlk?.numSpares ?? 1
     this.isCoveringAllRanks = this.rankRange.x == 1 && this.rankRange.y == maxCountryRank.get()
   }
@@ -45,7 +45,7 @@ let UniversalSpare = class (BaseItemModClass) {
   getDescriptionOutroArray = @() [ colorize("fadedTextColor", loc("items/universalSpare/description")) ]
 
   function getName(colored = true) {
-    let name = base.getName(colored)
+    let name = BaseItemModClass.getName.call(this, colored)
     let conditions = this._getConditionsText()
     return conditions != ""
       ? " ".concat(name, loc("ui/parentheses", {text = conditions}))

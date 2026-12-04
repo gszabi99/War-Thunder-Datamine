@@ -3,6 +3,7 @@ import "%rGui/style/cssColor.nut" as cssColor
 from "%rGui/ctrlsState.nut" import cursorVisible
 from "%rGui/options/options.nut" import shipHitIconsVisibilityStateFlags
 from "%globalScripts/shipHitIconsConsts.nut" import ShipHitIconId, IS_SHIP_HIT_NOTIFICATIONS_VISIBLE
+from "%appGlobals/hud/hitCameraState.nut" import hitCameraBox
 from "dagor.workcycle" import setTimeout
 from "eventbus" import eventbus_subscribe
 from "blkLoad" import tryLoadBlk
@@ -188,7 +189,6 @@ let hitBoxHideAnimTrigger = {}
 let specialHitAnimShowTrigger = {}
 let torpedoHitAnimShowTrigger = {}
 let hitNotificationVisible = Watched(false)
-let hudHitCameraState = mkWatched(persist, "hudHitCameraState", null)
 let hits = Watched([])
 
 function resetHitBox() {
@@ -269,19 +269,12 @@ shellHitDamageEvents.crewKilled.subscribe(@(v) appendHitIndicator(v, ShipHitIcon
 
 eventbus_subscribe("specialHitEvent", onSpecialHitEvent)
 
-eventbus_subscribe("setHudHitCameraState", function(params) {
-  hudHitCameraState.set(params ? {
-    pos = params.pos
-    size = params.size
-  } : null)
-})
-
-let isHitcamSet = Computed(@() hudHitCameraState.get() != null)
+let isHitcamSet = Computed(@() hitCameraBox.get() != null)
 let hitboxY = Computed(@() isHitcamSet.get()
-  ? hudHitCameraState.get().pos[1] + hudHitCameraState.get().size[1] + hdpx(35)
+  ? hitCameraBox.get().pos[1] + hitCameraBox.get().size[1] + hdpx(35)
   : 0)
 let hitboxX = Computed(@() isHitcamSet.get()
-  ? hudHitCameraState.get().pos[0]
+  ? hitCameraBox.get().pos[0]
   : 0)
 
 let citadelHitNotification = {
@@ -314,12 +307,12 @@ let citadelHitNotification = {
     }
   ]
   children = [
-    {
+    @() {
       size = const [hdpx(266), hdpx(66)]
       rendObj = ROBJ_IMAGE
       image = Picture($"ui/gameuiskin#ship_hit_citadel_icon_backgroud.avif:{hdpxi(266)}:{hdpxi(66)}:P")
     }
-    {
+    @() {
       size = const [hdpx(156), hdpx(33)]
       hplace = ALIGN_CENTER
       vplace = ALIGN_BOTTOM
@@ -329,7 +322,7 @@ let citadelHitNotification = {
   ]
 }
 
-let torpedoHintImage = {
+let torpedoHintImage = @() {
   children = [
     {
       size = const [hdpx(266), hdpx(50)]
@@ -398,7 +391,7 @@ let torpedoHitNotification = {
 let simpleHitNotifications = function() {
   let { resetDuration, alignHitCamera } = getConfig()
   let res = {
-    watch = [hitNotificationVisible, hits, hitboxX, hitboxY, isHitcamSet]
+    watch = [hitNotificationVisible, hits, hitboxX, hitboxY, isHitcamSet, hitCameraBox]
     gap = hdpx(7)
     opacity = 0
     pos = [hitboxX.get(), hitboxY.get()]
@@ -453,7 +446,7 @@ let simpleHitNotifications = function() {
       hplace = ALIGN_CENTER
       size = FLEX_V
       pos = isHitcamSet.get()
-        ? [0, hudHitCameraState.get().pos[1] + hudHitCameraState.get().size[1]/1.15]
+        ? [0, hitCameraBox.get().pos[1] + hitCameraBox.get().size[1]/1.15]
         : const [0, hdpx(-140)]
     })
   }

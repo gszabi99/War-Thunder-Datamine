@@ -15,7 +15,7 @@ local class TrophyRewardListByCategory (BaseGuiHandlerWT) {
   currentCategoryId = null
 
   function initScreen() {
-    base.initScreen()
+    BaseGuiHandlerWT.initScreen.call(this)
     let generatorId = this.chestItem.getGenerator()?.id ?? -1
     if (generatorId >= 0 && this?.chestItem.needShowTextChances()) {
       let chancesData = getChestChancesData(generatorId,

@@ -56,7 +56,7 @@ function getSmallTeamsDesc(event) {
 
 function getGameModeByTagPrefix(event, tagPrefix) {
   let modes = getGameModesByEconomicName(getEventEconomicName(event))
-  modes.sortby(@(a) a.gameModeId)
+  modes.sortby("gameModeId")
   foreach (gm in modes)
     if (startswith(gm?.tag ?? "", tagPrefix))
       return gm

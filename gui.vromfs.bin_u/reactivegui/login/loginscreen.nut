@@ -1,9 +1,11 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, constText, roundPx
-from "%rGui/components/commonBg.nut" import commonBg
+from "%rGui/components/commonBg.nut" import commonBg, mkPattern
+from "%rGui/components/battleButtonView.nut" import battleButtonBg, mkBattleButtonText
 from "%rGui/components/text.nut" import mkText
 from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/components/wndFrame.nut" import closeButton
+from "%rGui/login/loginFrame.nut" import centerPos, mkMenuLink, mkPlate, titleLogo, companyLogo, mkTopBarBg, bottomPanel
 import "%rGui/components/comboBox.nut" as comboBox
 import "%rGui/components/editBox.nut" as editBox
 import "%rGui/components/navButtons.nut" as mkNavButtons
@@ -24,21 +26,12 @@ import "%appGlobals/style/cssColors.nut" as cssColors
 
 const SHADE_COLOR = 0x91020509
 const RED_LIGHT_COLOR = 0x00550000
-const BATTLE_BTN_COLOR = 0xFFFFB867
-const BATTLE_BTN_DISABLED_COLOR = 0xFFFF1414
-const BATTLE_WINK_COLOR = 0x00FF1414
-const BATTLE_GLANCE_COLOR = 0x000F0D08
-const BATTLE_GLANCE_DISABLED_COLOR = 0x2B220E0E
-const COMPANY_LOGO_SHADE_COLOR = 0x80000000
 const HELP_LINE_COLOR = 0xFFFFFFFF
-const PATTERN_TILE = 32
 
 let fontNormal = fontsState.get("normal")
 let fontSmall = fontsState.get("small")
-let fontNormalBold = fontsState.get("normalBold")
 
 let pct = @(size, percent) roundPx(size * percent / 100.0)
-let centerPos = @(outer, inner) roundPx((outer - inner) / 2.0)
 
 let screenW = px("sw")
 let screenH = px("sh")
@@ -46,7 +39,6 @@ let bwPx = cssConst("bw")
 let bhPx = cssConst("bh")
 let topBarH = cssConst("topBarHeight")
 let bottomBarH = cssConst("bottomBarHeight")
-let bottomPanelH = cssConst("bottomMenuPanelHeight")
 let blockInterval = cssConst("blockInterval")
 let framePadding = cssConst("framePadding")
 let btnH = cssConst("navBarBattleButtonHeight")
@@ -54,7 +46,6 @@ let btnImgPadding = cssConst("buttonImgPadding")
 let btnTextPadding = cssConst("buttonTextPadding")
 let btnPadding = [btnImgPadding, btnTextPadding]
 let hintSize = cssConst("cIco")
-let lineW = px("(@sf/@pf) $max 1")
 let editH = px("@cIco + 2@buttonImgPadding")
 
 let colX = px("@bw + 10%@rw")
@@ -70,19 +61,12 @@ let innerX = colX + plateX + mainPadX + blockInterval
 let formX = innerX + centerPos(mainInnerW, formW)
 let helpX = colX + colW + px("70@sf/@pf")
 let helpW = px("400@sf/@pf")
-let logoScale = cssConst("loginLogoScale")
-let shadePadW = cssConst("titleLogoShadePaddingW")
-let shadePadH = cssConst("titleLogoShadePaddingH")
 let normalTextH = calc_str_box("A", { font = fontNormal })[1]
 
-let styleW = Computed(@() loginScreen.get().style)
-let isOpenedW = Computed(@() loginScreen.get().isExistingAccountOpened)
 let isHelpShownW = Computed(@() loginScreen.get().isHelpShown)
 let shardItemsW = Computed(@() loginScreen.get().shardItems)
 let langsW = Computed(@() loginScreen.get().langs)
 let versionTextW = Computed(@() loginScreen.get().versionText)
-let copyrightTextW = Computed(@() loginScreen.get().copyrightText)
-let titleLogoW = Computed(@() loginScreen.get().titleLogo)
 let focusSeqW = keepref(Computed(@() loginScreen.get().focusSeq))
 
 let sendAction = @(action, params = {}) eventbus_send("loginScreen.action", params.__merge({ action }))
@@ -94,55 +78,19 @@ function changeValue(id, value) {
 
 let withBg = @(bg, content, ovr = {}) { children = [].extend(commonBg(bg), [content]) }.__update(ovr)
 
-let mkPattern = @(image, size, ovr = {}) {
-  size
-  children = commonBg({ image, repeat = "repeat", position = "1,2", tile = PATTERN_TILE, size })
-}.__update(ovr)
-
-function mkPlate(w, h, content) {
-  let redW = w - 2 * shadePadW
-  let redH = h - 2 * shadePadH
-  let patternSize = [redW - 2 * shadePadW, redH - 2 * shadePadH]
-  let pattern = mkPattern("#ui/gameuiskin#pattern_dark_diag_lines", patternSize, { pos = [shadePadW, shadePadH] })
-  pattern.children.append(content(patternSize))
-  return {
-    size = [w, h]
-    children = [].extend(commonBg({ image = "#ui/gameuiskin#window_body_shadow", repeat = "expand", position = "6" }), [{
-      pos = [shadePadW, shadePadH]
-      size = [redW, redH]
-      children = [].extend(commonBg({ image = "#ui/gameuiskin#red_plate", repeat = "expand", position = "6" }), [pattern])
-    }])
-  }
-}
-
-let mkUnderline = @(color) { size = [flex(), lineW], vplace = ALIGN_BOTTOM, rendObj = ROBJ_SOLID, color }
-
 function mkLink(id, text, action) {
-  let sf = Watched(0)
   let item = loginItemW(id)
+  let link = mkMenuLink(text, @() sendAction(action))
   return @() {
-    watch = [sf, item]
-    children = !isShownItem(id, item.get()) ? null : {
-      behavior = Behaviors.Button
-      onElemState = @(s) sf.set(s)
-      onClick = function() {
-        playSound("click")
-        sendAction(action)
-      }
-      children = [
-        mkText(text, fontSmall, (sf.get() & S_ACTIVE) ? cssColors.pushedMenuButtonColor
-          : (sf.get() & S_HOVER) ? cssColors.hoverMenuButtonColor
-          : cssColors.commonMenuButtonColor)
-        mkUnderline((sf.get() & S_HOVER) ? cssColors.hoverMenuButtonColor : cssColors.commonMenuButtonColor)
-      ]
-    }
+    watch = item
+    children = !isShownItem(id, item.get()) ? null : link
   }
 }
 
 function mkButtonContent(hint, content) {
   let isHintShown = hint != null
   return {
-    size = flex()
+    size = FLEX
     padding = btnPadding
     flow = FLOW_HORIZONTAL
     halign = isHintShown ? ALIGN_LEFT : ALIGN_CENTER
@@ -152,38 +100,9 @@ function mkButtonContent(hint, content) {
 }
 
 function battleButtonView(text, isEnabled, sf, size, hint) {
-  let [w, h] = size
-  let isHover = isEnabled && (sf & S_HOVER) != 0
-  let isPushed = isEnabled && (sf & S_ACTIVE) != 0
-  let image = !isEnabled ? "#ui/gameuiskin#button_bright_normal"
-    : isPushed ? "#ui/gameuiskin#button_bright_active"
-    : isHover ? "#ui/gameuiskin#button_bright_hover"
-    : "#ui/gameuiskin#button_bright_"
-  return [].extend(
-    commonBg({ image, repeat = "expand", position = "3, 7, 3, 7",
-      bgcolor = isEnabled ? BATTLE_BTN_COLOR : BATTLE_BTN_DISABLED_COLOR }),
-    [
-      mkPattern("#ui/gameuiskin#pattern_bright_texture", size, { pos = [2, 2] })
-      !isEnabled ? null : {
-        size = flex()
-        children = commonBg({ image = "#ui/gameuiskin#button_bright_glow", repeat = "expand",
-          position = "3, 7, 3, 7", bgcolor = BATTLE_WINK_COLOR })
-        animations = [{ prop = AnimProp.opacity, from = 1.0, to = 170 / 255.0, duration = 3.0,
-          easing = CosineFull, loop = true, play = true }]
-      }
-      isEnabled
-        ? { size = [w, pct(h, 60)], children = commonBg({ image = "#ui/gameuiskin#button_glance",
-            repeat = "expand", position = "1", bgcolor = BATTLE_GLANCE_COLOR }) }
-        : { pos = [2, 2], size = [w - 4, pct(h, 65) - 4], rendObj = ROBJ_SOLID, color = BATTLE_GLANCE_DISABLED_COLOR }
-      mkButtonContent(hint,
-        mkText(text, fontNormalBold,
-          !isEnabled ? cssColors.inactiveButtonTextColor
-            : isPushed ? cssColors.pushedBattleButtonColor
-            : isHover ? cssColors.hoverBattleButtonColor
-            : cssColors.battleButtonColor,
-          { vplace = ALIGN_CENTER, fontFx = FFT_GLOW, fontFxColor = 0x55000000, fontFxFactor = 48 })
-      )
-    ])
+  let shownSf = isEnabled ? sf : 0
+  return battleButtonBg(isEnabled, shownSf, size)
+    .append(mkButtonContent(hint, mkBattleButtonText(text, isEnabled, shownSf)))
 }
 
 function plainButtonView(text, isEnabled, sf, size, hint) {
@@ -204,13 +123,13 @@ function plainButtonView(text, isEnabled, sf, size, hint) {
 
 let btnSize = [mainInnerW, btnH]
 
-function mkStyledButton(id, text, action, isBattleFn, hotkey, ovr = {}) {
+function mkStyledButton(id, text, action, mkButtonView, hotkey, ovr = {}) {
   let sf = Watched(0)
   let item = loginItemW(id)
   let hotkeys = [[$"^{hotkey}"]]
   let hintParams = { height = hintSize, vplace = ALIGN_CENTER }
   return @() {
-    watch = [sf, item, styleW, isHelpShownW, showConsoleButtons]
+    watch = [sf, item, showConsoleButtons]
     size = FLEX_H
     children = !isShownItem(id, item.get()) ? null : {
       key = id
@@ -224,22 +143,21 @@ function mkStyledButton(id, text, action, isBattleFn, hotkey, ovr = {}) {
         playSound("click")
         sendAction(action)
       }
-      children = (isBattleFn() ? battleButtonView : plainButtonView)(text, item.get()?.enabled ?? true, sf.get(), btnSize,
+      children = mkButtonView(text, item.get()?.enabled ?? true, sf.get(), btnSize,
         showConsoleButtons.get() ? mkImageCompByDargKey(hotkey, null, hintParams) : null)
     }.__update(ovr)
   }
 }
 
 let signInBtn = mkStyledButton("login_action_button", loc("msgbox/btn_signIn"), "ok",
-  @() styleW.get() != "guestFirst" || isHelpShownW.get(), "J:X")
+  battleButtonView, "J:X")
 
 let guestBtn = mkStyledButton("guest_login_action_button", loc("mainmenu/loginWithGuest"), "guest",
-  @() styleW.get() != "usual" && !isHelpShownW.get(), "J:LT", { margin = [0, 0, blockInterval, 0] })
+  plainButtonView, "J:LT", { margin = [0, 0, blockInterval, 0] })
 
 const NAV_ACTIONS = {
   steam_login_action_button = "steam"
   sso_login_action_button = "sso"
-  usual_login_btn = "existingAccount"
 }
 let { textButton, linkButton } = mkNavButtons(loginItemW, @(id) sendAction(NAV_ACTIONS[id]), HIDDEN_BY_DEFAULT)
 
@@ -265,7 +183,7 @@ function focusNextEdit() {
   set_kb_focus(tabOrder[(idx + 1) % tabOrder.len()])
 }
 
-let editSize = [flex(), editH]
+let editSize = [FLEX, editH]
 
 function mkEditBox(id, isPassword, returnAction) {
   let item = loginItemW(id)
@@ -342,7 +260,7 @@ let shardSelector = @() {
 
 let checkTopMargin = px("0.015@scrn_tgt")
 let checkboxesBlock = {
-  size = [flex(), SIZE_TO_CONTENT]
+  size = FLEX_H
   flow = FLOW_VERTICAL
   children = [
     mkCheckbox("loginbox_remote_comp", null, "options/remote_device")
@@ -359,10 +277,10 @@ let checkboxesBlock = {
 
 let mkHelpBox = @(text, width, ovr) withBg({ bgcolor = cssColors.frameBackgroundColor, border = true, borderColor = cssColors.frameBorderColor },
   {
-    size = [width == null ? SIZE_TO_CONTENT : flex(), SIZE_TO_CONTENT]
+    size = [width == null ? SIZE_TO_CONTENT : FLEX, SIZE_TO_CONTENT]
     padding = blockInterval + px("10@sf/@pf")
     children = {
-      size = [width == null ? SIZE_TO_CONTENT : flex(), SIZE_TO_CONTENT]
+      size = [width == null ? SIZE_TO_CONTENT : FLEX, SIZE_TO_CONTENT]
       rendObj = ROBJ_TEXTAREA
       behavior = Behaviors.TextArea
       font = fontNormal
@@ -400,7 +318,7 @@ let credentialsHelpView = [
   mkHelpLink(formW, helpX - formX, 0, editH),
   mkHelpLink(formW, helpX - formX, editH + normalTextH, editH))
 
-let mkHelpShown = @(view) @() { watch = isHelpShownW, size = flex(), children = isHelpShownW.get() ? view : null }
+let mkHelpShown = @(view) @() { watch = isHelpShownW, size = FLEX, children = isHelpShownW.get() ? view : null }
 let credentialsHelp = mkHelpShown(credentialsHelpView)
 
 let credentialsBlock = {
@@ -428,15 +346,11 @@ let signInHelpView = [mkHelpBox(loc("login/signin_help"), null, { pos = [helpX -
 
 let signInHelp = mkHelpShown(signInHelpView)
 
-let openAnimation = [{ prop = AnimProp.scale, from = [1, 0], to = [1, 1], duration = 0.2, easing = OutCubic,
-  play = true, onFinish = @() sendAction("existingAccountOpened") }]
-
 let existingAccountContent = {
   key = "existing_account_block"
   size = FLEX_H
   flow = FLOW_VERTICAL
   padding = [0, 0, 2 * framePadding, 0]
-  transform = { pivot = [0.5, 0] }
   onAttach = @() gui_scene.resetTimeout(0.01, applyFocus)
   children = [
     {
@@ -450,34 +364,6 @@ let existingAccountContent = {
     ssoBtn
   ]
 }
-let existingAccountOpening = existingAccountContent.__merge({ animations = openAnimation })
-
-let existingAccountBlock = @() {
-  watch = [isOpenedW, styleW]
-  size = FLEX_H
-  children = !isOpenedW.get() ? null
-    : styleW.get() == "compact" ? existingAccountOpening
-    : existingAccountContent
-}
-
-let existingAccountLabel = mkText(loc("mainmenu/existingAccount"), fontNormal, cssColors.commonTextColor,
-  { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER })
-let existingAccountBtnFading = {
-  key = "usual_login_btn_fading"
-  size = flex()
-  animations = [{ prop = AnimProp.opacity, from = 1, to = 0, duration = 0.2, easing = InCubic, playFadeOut = true }]
-  children = textButton("usual_login_btn", loc("mainmenu/existingAccount"), "J:LB", { size = btnSize })
-}
-
-let compactHeader = @() {
-  watch = [styleW, isOpenedW]
-  size = FLEX_H
-  children = styleW.get() != "compact" ? null : {
-    size = [flex(), btnH]
-    margin = [0, 0, blockInterval, 0]
-    children = [existingAccountLabel, isOpenedW.get() ? null : existingAccountBtnFading]
-  }
-}
 
 let frameBg = { bgcolor = cssColors.frameBackgroundColor, border = true, borderColor = cssColors.frameBorderColor }
 
@@ -485,7 +371,7 @@ let mainFrame = withBg(frameBg, {
   size = FLEX_H
   padding = blockInterval
   flow = FLOW_VERTICAL
-  children = [compactHeader, existingAccountBlock, guestBtn]
+  children = [existingAccountContent, guestBtn]
 }, { key = "main_panel_frame", size = FLEX_H })
 
 let linksItem = loginItemW("links_block")
@@ -500,33 +386,10 @@ let linksList = {
 }
 let linksFrame = withBg(frameBg, @() {
   watch = linksItem
-  size = flex()
+  size = FLEX
   padding = blockInterval
   children = isShownItem("links_block", linksItem.get()) ? linksList : null
-}, { size = flex(), margin = [blockInterval, 0, 0, 0] })
-
-let titleLogoSize = [256 * logoScale, 128 * logoScale]
-function titleLogo(size) {
-  let pos = [centerPos(size[0], titleLogoSize[0]), centerPos(size[1], titleLogoSize[1])]
-  return @() {
-    watch = titleLogoW
-    size
-    children = titleLogoW.get() == "" ? null
-      : { pos, size = titleLogoSize, rendObj = ROBJ_IMAGE, image = Picture(titleLogoW.get()) }
-  }
-}
-
-let companyLogoSize = [cssConst("companyLogoW"), cssConst("companyLogoH")]
-let companyLogo = @(size) {
-  pos = [centerPos(size[0], companyLogoSize[0]), centerPos(size[1], companyLogoSize[1])]
-  size = companyLogoSize
-  children = [
-    { size = flex(), rendObj = ROBJ_IMAGE, image = Picture("ui/gaijin_logo_shadow"),
-      keepAspect = KEEP_ASPECT_FIT, color = COMPANY_LOGO_SHADE_COLOR }
-    { size = flex(), rendObj = ROBJ_IMAGE, keepAspect = KEEP_ASPECT_FIT, color = 0xFFFFFFFF,
-      image = Picture($"!ui/gaijin_logo.svg:{companyLogoSize[0]}:{companyLogoSize[1]}:K") }
-  ]
-}
+}, { size = FLEX, margin = [blockInterval, 0, 0, 0] })
 
 let versionTextH = px("0.03@scrn_tgt")
 let versionText = {
@@ -585,37 +448,14 @@ let langSelector = @() {
 }
 
 let topPanel = @() {
-  size = [flex(), topBarH]
-  children = [
-    { size = [flex(), bhPx], rendObj = ROBJ_SOLID, color = cssColors.gameModeColor }
-    { size = flex(), children = commonBg({ image = "#ui/gameuiskin#top_bar", repeat = "expand", position = "1, 6, 1, 2" }) }
-    {
-      pos = [-bwPx, bhPx]
-      hplace = ALIGN_RIGHT
-      flow = FLOW_HORIZONTAL
-      valign = ALIGN_CENTER
-      children = [langSelector, closeButton(@() sendAction("exit"))]
-    }
-  ]
-}
-
-let copyrightOvr = { pos = [-bwPx, 0], hplace = ALIGN_RIGHT, vplace = ALIGN_CENTER, padding = [0, px("0.04@sf"), 0, 0] }
-let copyrightText = @() {
-  watch = copyrightTextW
-  size = flex()
-  children = mkText(copyrightTextW.get(), fontNormal, cssColors.commonTextColor, copyrightOvr)
-}
-
-let bottomPanel = {
-  pos = [0, screenH - bottomPanelH - bhPx]
-  size = [flex(), bottomPanelH]
-  rendObj = ROBJ_SOLID
-  color = cssColors.bottomBarBackgroundColor
-  children = [
-    { size = [flex(), px("1@dp")], rendObj = ROBJ_SOLID, color = cssColors.bottomBarForegroundColor }
-    copyrightText
-    { pos = [0, bottomPanelH], size = [flex(), bhPx], rendObj = ROBJ_SOLID, color = cssColors.gameModeColor }
-  ]
+  size = [FLEX, topBarH]
+  children = mkTopBarBg().append({
+    pos = [-bwPx, bhPx]
+    hplace = ALIGN_RIGHT
+    flow = FLOW_HORIZONTAL
+    valign = ALIGN_CENTER
+    children = [langSelector, closeButton(@() sendAction("exit"))]
+  })
 }
 
 let bugDisclaimerItem = loginItemW("browser_bug_disclaimer")

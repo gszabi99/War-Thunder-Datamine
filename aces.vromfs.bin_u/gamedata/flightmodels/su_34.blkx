@@ -3913,6 +3913,10 @@
         "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_kab_500lg.blk"
       },
       {
+        "name": "su_34_bomb_kab_500l_k",
+        "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_kab_500l_k.blk"
+      },
+      {
         "name": "su_34_bomb_upab_500b",
         "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_upab_500b.blk"
       },
@@ -3931,6 +3935,14 @@
       {
         "name": "su_34_bomb_umpk_3000",
         "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_umpk_3000.blk"
+      },
+      {
+        "name": "su_34_bomb_umpk_500m62",
+        "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_umpk_500m62.blk"
+      },
+      {
+        "name": "su_34_bomb_umpk_rbk_500_shoab",
+        "blk": "gamedata/flightModels/weaponPresets/su_34_bomb_umpk_rbk_500_shoab.blk"
       }
     ]
   },
@@ -5467,6 +5479,28 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot3",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bd3",
+                "pylon_3_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_3_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 7
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot3",
             "reqModification": "su_kab_gps",
@@ -5480,6 +5514,50 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_upab_500b.blk",
+              "emitter": "pylon_3_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 7
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "umpk_500m62_slot3",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bd3",
+                "pylon_3_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_500m62.blk",
+              "emitter": "pylon_3_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 7
+            }
+          },
+          {
+            "iconType": "glide_bombs_small",
+            "name": "umpk_rbk_500_shoab_slot3",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bd3",
+                "pylon_3_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_rbk_500_shoab.blk",
               "emitter": "pylon_3_fab_500m_62",
               "bullets": 1,
               "external": true,
@@ -6962,6 +7040,27 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot4",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_11",
+                "pylon_11_bd3",
+                "pylon_11_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_11_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot4",
             "reqModification": "su_kab_gps",
@@ -6975,6 +7074,48 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_upab_500b.blk",
+              "emitter": "pylon_11_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "umpk_500m62_slot4",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_11",
+                "pylon_11_bd3",
+                "pylon_11_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_500m62.blk",
+              "emitter": "pylon_11_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_bombs_small",
+            "name": "umpk_rbk_500_shoab_slot4",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_11",
+                "pylon_11_bd3",
+                "pylon_11_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_rbk_500_shoab.blk",
               "emitter": "pylon_11_fab_500m_62",
               "bullets": 1,
               "external": true,
@@ -7685,6 +7826,27 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot5",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_9",
+                "pylon_9_bd3",
+                "pylon_9_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_9_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot5",
             "reqModification": "su_kab_gps",
@@ -8119,6 +8281,28 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_kab_500lg.blk",
+              "emitter": "pylon_1_kab_1500_l",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 7
+            }
+          },
+          {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot7",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "pylon_1_bd4_uskm_1_b",
+                "pylon_1_bd4_uskm_1_b_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
               "emitter": "pylon_1_kab_1500_l",
               "bullets": 1,
               "external": true,
@@ -9386,6 +9570,27 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot8",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_10",
+                "pylon_10_bd3",
+                "pylon_10_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_10_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot8",
             "reqModification": "su_kab_gps",
@@ -10286,6 +10491,27 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot9",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_12",
+                "pylon_12_bd3",
+                "pylon_12_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_12_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot9",
             "reqModification": "su_kab_gps",
@@ -10299,6 +10525,48 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_upab_500b.blk",
+              "emitter": "pylon_12_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "umpk_500m62_slot9",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_12",
+                "pylon_12_bd3",
+                "pylon_12_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_500m62.blk",
+              "emitter": "pylon_12_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_bombs_small",
+            "name": "umpk_rbk_500_shoab_slot9",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_12",
+                "pylon_12_bd3",
+                "pylon_12_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_rbk_500_shoab.blk",
               "emitter": "pylon_12_fab_500m_62",
               "bullets": 1,
               "external": true,
@@ -11215,6 +11483,28 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot10",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bd3",
+                "pylon_4_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_4_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 8
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot10",
             "reqModification": "su_kab_gps",
@@ -11228,6 +11518,50 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_upab_500b.blk",
+              "emitter": "pylon_4_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 8
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "umpk_500m62_slot10",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bd3",
+                "pylon_4_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_500m62.blk",
+              "emitter": "pylon_4_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 8
+            }
+          },
+          {
+            "iconType": "glide_bombs_small",
+            "name": "umpk_rbk_500_shoab_slot10",
+            "reqModification": "su_kab_gps",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bd3",
+                "pylon_4_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_umpk_rbk_500_shoab.blk",
               "emitter": "pylon_4_fab_500m_62",
               "bullets": 1,
               "external": true,

@@ -9,11 +9,14 @@ from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/missions/missionsText.nut" import getMissionName, getMissionTimeText, getWeatherLocName
-from "%scripts/sqDagui/daguiUtil.nut" import countSizeInItems, move_mouse_on_child_by_value, select_editbox
+from "%scripts/sqDagui/daguiUtil.nut" import countSizeInItems, move_mouse_on_child_by_value
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/replays/replayName.nut" import autosaveReplayPrefix, isValidReplayName, replayName, replayNameTitle
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu
+from "%scripts/mainmenu/guiStartMainmenu.nut" import openAfterMainMenuReturn
 from "%scripts/dmViewer/hitsAnalysis.nut" import canOpenHitsAnalysisWindow, openHitsAnalysisWindow
 from "%scripts/viewUtils/paginator.nut" import generatePaginator
+from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/matchingRooms/sessionLobbyState.nut" import resetSessionLobbyPlayersInfo
 from "%scripts/statistics/buildMpTables.nut" import buildMpTable
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
@@ -31,6 +34,7 @@ from "%scripts/dagui_library.nut" import *
 from "%scripts/teamsConsts.nut" import Team
 from "app" import is_dev_version
 from "%scripts/utils_sa.nut" import buildTableRowNoPad
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 
 let { g_mplayer_param_type } = require("%scripts/mplayerParamType.nut")
 let { g_mission_type } = require("%scripts/missions/missionType.nut")
@@ -46,23 +50,18 @@ local canPlayReplay = @(replay) replay != null && is_replay_turned_on()
   && (!isCorruptedReplay(replay) || is_dev_version())
 
 const autosaveReplayMaxCount = 100
-const autosaveReplayPrefix = "#"
 const replayFileExt = "wrpl"
 
 let currentReplay = mkHardPersist("replays.replayScreen")("currentReplay", { path = "" })
 
 function guiStartReplays() {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
   loadHandler(get_gui_handler("ReplayScreen"))
-}
-
-function guiStartMenuReplays() {
-  gui_start_mainmenu()
-  guiStartReplays()
 }
 
 function backToReplays() {
   resetSessionLobbyPlayersInfo()
-  guiStartMenuReplays()
+  openAfterMainMenuReturn(guiStartReplays)
 }
 
 function getReplayUrlBySessionId(sessionId) {
@@ -151,7 +150,8 @@ function autosaveReplay() {
 }
 
 let ReplayScreen = class (BaseGuiHandlerWT) {
-  wndType = handlerType.MODAL
+  wndType = handlerType.BASE
+  shouldBlurSceneBgFn = needUseHangarDof
   sceneBlkName = "%gui/chapterModal.blk"
   sceneNavBlkName = "%gui/navReplays.blk"
   replays = null
@@ -177,6 +177,7 @@ let ReplayScreen = class (BaseGuiHandlerWT) {
   }
 
   function initScreen() {
+    this.backSceneParams = backToMainMenuWithoutChecks()
     set_presence_to_player("menu")
     this.scene.findObject("chapter_name").setValue(loc("mainmenu/btnReplays"))
     this.scene.findObject("chapter_include_block").show(true)
@@ -553,7 +554,7 @@ let ReplayScreen = class (BaseGuiHandlerWT) {
     this.isReplayPressed = true
     HudBattleLog.reset()
     setBackFromReplaysFn(null)
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onViewReplay() {
@@ -615,11 +616,12 @@ let ReplayScreen = class (BaseGuiHandlerWT) {
     if (index < 0 || index >= this.replays.len())
       return
 
-    handlersManager.requestHandlerRestore(this, get_gui_handler("MainMenu"))
     defer(function() {
       if (this == null)
         return
-      openHitsAnalysisWindow(this.replays[index].path)
+      let path = this.replays[index].path
+      if (openHitsAnalysisWindow(path) != null)
+        currentReplay.path = path
     }.bindenv(this))
   }
 
@@ -636,79 +638,35 @@ let ReplayScreen = class (BaseGuiHandlerWT) {
     this.replaysPerPage = countSizeInItems(replaysListObj, 1, "1@baseTrHeight", 0, 0).itemsCountY
   }
 
-  function getHandlerRestoreData() {
-    return {
-      openData = {
-      }
-      stateData = {
-        index = this.getCurrentReplayIndex()
-      }
-    }
-  }
-
-  function restoreHandler(stateData) {
-    let { index } = stateData
-    this.refreshList(index)
-  }
 }
 register_gui_handler("ReplayScreen", ReplayScreen)
 
 
 
 let RenameReplayHandler = class (BaseGuiHandlerWT) {
-  function initScreen() {
-    if (!this.scene)
-      return this.goBack();
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "replayName" }]
 
+  function initScreen() {
     this.baseName = this.baseName ?? ""
     this.baseName = startsWith(this.baseName, autosaveReplayPrefix) ?
       this.baseName.slice(autosaveReplayPrefix.len()) : this.baseName
-    this.scene.findObject("edit_box_window_header").setValue(loc(this.title));
-
-    let editBoxObj = this.scene.findObject("edit_box_window_text")
-    editBoxObj.show(true)
-    editBoxObj.enable(true)
-    editBoxObj.setValue(this.baseName)
-    select_editbox(editBoxObj)
+    replayName.set(this.baseName)
+    replayNameTitle.set(this.title)
   }
 
-  function checkName(newName) {
-    if (!newName || newName == "")
-      return false;
-    foreach (c in "\\|/<>:?*\"")
-      if (newName.indexof(c.tochar()) != null)
-        return false
-    if (startsWith(newName, autosaveReplayPrefix))
-      return false;
-    return true;
-  }
-
-  function onChangeValue(_obj) {
-    let newName = this.scene.findObject("edit_box_window_text").getValue()
-    let btnOk = this.scene.findObject("btn_ok")
-    if (checkObj(btnOk))
-      btnOk.inactiveColor = this.checkName(newName) ? "no" : "yes"
-  }
-
-  function onOk() {
-    let newName = this.scene.findObject("edit_box_window_text").getValue();
-    if (!this.checkName(newName)) {
+  function onOk(newName) {
+    if (!isValidReplayName(newName)) {
       this.msgBox("RenameReplayHandler_invalidName", loc("msgbox/invalidReplayFileName"),
         [["ok", function() {} ]], "ok");
       return;
     }
-    if (newName && newName != "") {
-      if (this.afterRenameFunc && newName != this.baseName) {
-        if (rename_file(this.basePath, newName))
-          this.afterRenameFunc.call(this.funcOwner, newName);
-        else
-          this.msgBox("RenameReplayHandler_error", loc("msgbox/cantRenameReplayFile"),
-            [["ok", function() {} ]], "ok");
-      }
-
-      if (this.afterFunc)
-        this.afterFunc.call(this.funcOwner, newName);
+    if (this.afterRenameFunc && newName != this.baseName) {
+      if (rename_file(this.basePath, newName))
+        this.afterRenameFunc.call(this.funcOwner, newName)
+      else
+        this.msgBox("RenameReplayHandler_error", loc("msgbox/cantRenameReplayFile"), [["ok", @() null]], "ok")
     }
+    this.afterFunc?.call(this.funcOwner, newName)
     defer(function() {
       if (this == null)
         return
@@ -725,10 +683,15 @@ let RenameReplayHandler = class (BaseGuiHandlerWT) {
   afterFunc = null
 
   wndType = handlerType.MODAL
-  sceneBlkName = "%gui/editBoxWindow.blk"
+  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
   title = "mainmenu/replayName"
 }
 register_gui_handler("RenameReplayHandler", RenameReplayHandler)
+
+subscribeScreenActions("replayName.action", RenameReplayHandler, {
+  close = @(h, _) h.goBack()
+  apply = @(h, p) h.onOk(p.name)
+}.map(whenNoModals))
 
 return {
   guiStartReplayBattle

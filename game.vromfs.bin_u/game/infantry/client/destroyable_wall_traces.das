@@ -69,10 +69,14 @@ def mining_wall_check_availablity_on_update(evt : ParallelUpdateFrameDelayed;
     let relDist = length(human__aimTm[3] - traceResPos)
     if (riFlags & int(MineWallFlag.CAN_MINE)) != 0
       if human_mining_wall__bombEid != INVALID_ENTITY_ID
-        human_mining_wall__isPlantingAvailable = (relDist <= human_mining_wall__plantingMaxDist)
-        human_mining_wall__isContinuePlantingAvailable = true
-        human_mining_wall__plantingPos = traceResPos
-        human_mining_wall__wallEid = find_ri_extra_eid(riDesc.riExtraHandle)
+        let wallEid = find_ri_extra_eid(riDesc.riExtraHandle)
+        let wallMined = find_query() <| $ [es(REQUIRE=wallBomb)] (wall_bomb__wallEid : EntityId)
+          return wall_bomb__wallEid == wallEid
+        if !wallMined
+          human_mining_wall__isPlantingAvailable = (relDist <= human_mining_wall__plantingMaxDist)
+          human_mining_wall__isContinuePlantingAvailable = true
+          human_mining_wall__plantingPos = traceResPos
+          human_mining_wall__wallEid = wallEid
 
     if human_input__standState == int(HumanPhysControlType.HCT_CRAWL)
       return

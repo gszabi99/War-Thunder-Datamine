@@ -31,7 +31,9 @@ class SlotbarUnitDnD (BaseGuiHandlerWT) {
   hoveredSlotbarCrewId = -1
 
   function initScreen() {
-    let canSendToVacation = getCurrentSlotbarPreset(this.country).units.len() > 1 || !hasDefaultUnitsInCountry(this.country)
+    
+    let canSendToVacation = (getCurrentSlotbarPreset(this.country)?.units.len() ?? 0) > 1
+      || !hasDefaultUnitsInCountry(this.country)
 
     this.trashBin = this.scene.findObject("unitTrashBin")
 

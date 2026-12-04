@@ -52,7 +52,7 @@ function updateGroupsList() {
       groupsList.get()[idx].capZones += 1
     groupsList.get()[idx].count += 1
   })
-  groupsList.get().sortby(@(a) a.groupName)
+  groupsList.get().sortby("groupName")
   groupsList.trigger()
 }
 

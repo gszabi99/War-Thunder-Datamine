@@ -18,19 +18,23 @@ def loc_short(id : string) : string
   return does_loc_text_exist(shortId) ? loc(shortId) : loc(id)
 
 class Radar
+  def static getMode(name_id : int; is_visible : bool) : tuple<key : string; english : string>
+    if name_id >= 0 && name_id < radarModeNames |> length()
+      return radarModeNames[name_id]
+    if !is_visible
+      return (key = "", english = "")
+    return get_radar_hud_is_irst() ? (key = "hud/irst", english = "IRST") : (key = "hud/radarEmitting", english = "╎")
+
   def static getModeName()
-    let nameId = get_radar_hud_mode_name_id()
-    let defaultStr = get_radar_hud_is_visible() ? (get_radar_hud_is_irst() ? "hud/irst" : "hud/radarEmitting") : ""
-    return nameId >= 0 && nameId < radarModeNames |> length() ? radarModeNames[nameId] : defaultStr
+    return Radar`getMode(get_radar_hud_mode_name_id(), get_radar_hud_is_visible()).key
 
-  def static getModeNameLoc()
-    return loc(Radar`getModeName())
+  def static getModeNameLoc(english : bool)
+    let mode = Radar`getMode(get_radar_hud_mode_name_id(), get_radar_hud_is_visible())
+    return english ? mode.english : loc(mode.key)
 
-  def static getModeNameLoc(langId : int)
-    if langId < 0
-      return Radar`getModeNameLoc()
-    let modeName = Radar`getModeName()
-    return loc_for_lang_id(modeName, langId)
+  def static getMode2NameLoc(english : bool)
+    let mode = Radar`getMode(get_radar_hud_mode_name2_id(), get_radar_hud_is_visible2())
+    return english ? mode.english : loc(mode.key)
 
   def static getCueHeights(var hmin : float &; var hmax : float &) : bool
     return Radar`getScanHeightsAtDistanceRel(get_radar_hud_cue_distance(), hmin, hmax)

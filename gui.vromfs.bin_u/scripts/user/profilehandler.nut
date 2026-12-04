@@ -20,7 +20,6 @@ from "%appGlobals/clientState/platform.nut" import isMeXBOXPlayer, isMePS4Player
 from "%scripts/onlineShop/url.nut" import openUrl
 from "%scripts/login/logout.nut" import startLogout
 from "%scripts/user/viralAcquisition.nut" import getViralAcquisitionDesc, showViralAcquisitionWnd
-from "%scripts/promo/promoActions.nut" import addPromoAction
 from "%scripts/user/userInfoStats.nut" import fillProfileSummary, getProfileInfo, getPlayerSummary
 from "%scripts/seen/bhvUnseen.nut" import makeConfigStrByList
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
@@ -48,6 +47,7 @@ from "%scripts/user/skins/skinsHandler.nut" import openSkinsPage
 from "%scripts/user/decals/decalsHandler.nut" import openDecalsPage
 from "%scripts/user/achievements/achievementsHandler.nut" import openAchievementsPage
 from "%scripts/user/avatars.nut" import getAvatarIconIdByUserInfo
+from "%scripts/unlocks/specEventsState.nut" import getSpecEventKeyByAchievementsGroup, getSpecEventKeyByUnlockId
 from "%scripts/clans/clanTextInfo.nut" import checkUGCAllowed
 from "%scripts/money.nut" import Cost
 from "%scripts/unlocks/unlocksAction.nut" import buyUnlock
@@ -96,12 +96,22 @@ function getUnlockFiltersList(uType, getCategoryFunc) {
 }
 
 function guiStartProfile(params = {}) {
+  local loadHandlerFunc = @() loadHandler(get_gui_handler("Profile"), params)
+  if (params?.initialSheet == "UnlockAchievement") {
+    let eventKey = getSpecEventKeyByAchievementsGroup(params?.curAchievementGroupName ?? "")
+      ?? getSpecEventKeyByUnlockId(params?.initialUnlockId ?? "")
+    if (eventKey != null)
+      loadHandlerFunc = function() {
+        handlersManager.releaseMainMenuUnlessResearchOpen()
+        loadHandler(get_gui_handler("SpecEvents"), { selectedEventKey = eventKey })
+      }
+  }
   let guiScene = get_gui_scene()
   if (guiScene?.isInAct()) {
-    defer(@() loadHandler(get_gui_handler("Profile"), params))
+    defer(loadHandlerFunc)
     return
   }
-  loadHandler(get_gui_handler("Profile"), params)
+  loadHandlerFunc()
 }
 
 let Profile = class (UserCardHandler) {
@@ -430,6 +440,9 @@ let Profile = class (UserCardHandler) {
   }
 
   function setEditMode(val) {
+    if (val && !isInMenu.get())
+      return
+
     this.isEditModeEnabled = val
     this.updateButtons()
     if (val) {
@@ -1024,7 +1037,7 @@ let Profile = class (UserCardHandler) {
       return
     }
 
-    base.goBack()
+    UserCardHandler.goBack.call(this)
   }
 
   
@@ -1036,7 +1049,7 @@ let Profile = class (UserCardHandler) {
       return
     }
 
-    base.goBack()
+    UserCardHandler.goBack.call(this)
   }
 
   onLeaderboard = @() loadHandler(LeaderboardWindow, { userId = userIdInt64.get() })
@@ -1148,14 +1161,14 @@ let Profile = class (UserCardHandler) {
 
   function getCanNotBuyItemsList() {
     let canNotBuyItemsList = colorize("unlockHeaderColor", "\n".join(this.itemsCanNotBuy.map(@(i) i.unlockName)))
-    return "".concat(loc("msgbox/has_items_can_not_buy", { items = canNotBuyItemsList }))
+    return loc("msgbox/has_items_can_not_buy", { items = canNotBuyItemsList })
   }
 
   function getCanBuyItemsList() {
     let canBuyItemsList = colorize("unlockHeaderColor","\n".join(this.itemsCanBuy.map(@(i) i.unlockName)))
-    return "".concat(loc("msgbox/has_items_to_buy_before", {
+    return loc("msgbox/has_items_to_buy_before", {
         items = canBuyItemsList, price = Cost(0, this.purchaseCostGoldTotal)
-      }))
+      })
   }
 
   function resetUnsavedIconAndFrame() {
@@ -1549,29 +1562,6 @@ let Profile = class (UserCardHandler) {
   }
 }
 register_gui_handler("Profile", Profile)
-
-let openProfileSheetParamsFromPromo = {
-  UnlockAchievement = @(p1, p2, ...) {
-    curAchievementGroupName = p2 == "" ? p1 : $"{p1}/{p2}"
-  }
-  Medal = @(p1, _p2, ...) { filterCountryName = p1 }
-  UnlockSkin = @(p1, p2, p3) {
-    filterCountryName = p1
-    filterUnitTag = p2
-    initSkinId = p3
-  }
-  UnlockDecal = @(p1, _p2, ...) { filterGroupName = p1 }
-}
-
-function openProfileFromPromo(params, sheet = null) {
-  sheet = sheet ?? params?[0]
-  let launchParams = openProfileSheetParamsFromPromo?[sheet](
-    params?[1], params?[2] ?? "", params?[3] ?? "") ?? {}
-  launchParams.__update({ initialSheet = sheet })
-  guiStartProfile(launchParams)
-}
-
-addPromoAction("profile", @(_handler, params, _obj) openProfileFromPromo(params))
 
 return freeze({
   Profile

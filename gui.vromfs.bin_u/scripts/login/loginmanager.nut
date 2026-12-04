@@ -2,7 +2,6 @@ import "samsung" as samsung
 import "statsd" as statsd
 import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
-from "%scripts/login/waitForLoginWnd.nut" import WaitForLoginWnd
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%sqstd/platform.nut" import is_windows, platformId, is_gdk, isSony
 from "%scripts/bigQuery/bigQueryClient.nut" import bqSendLoginState
@@ -57,7 +56,7 @@ function onAuthorizeChanged() {
 
   if (!disableNetwork)
     handlersManager.animatedSwitchScene(function() {
-      loadHandler(WaitForLoginWnd)
+      loadHandler(get_gui_handler("WaitForLoginWnd"))
     })
 }
 
@@ -114,7 +113,7 @@ function statsdOnLogin() {
     local haveUserSkin = false
     for (local i = 0; i < userSkins.blockCount(); i++) {
       let air = userSkins.getBlock(i)
-      let skins = air % "skin"
+      let skins = air.getAllByName("skin")
       foreach (skin in skins) {
         let folder = skin.name
         if (folder.indexof("template") == null) {
@@ -144,7 +143,7 @@ function statsdOnLogin() {
     let lcfg = DataBlock()
     get_localization_blk_copy(lcfg)
     if (lcfg.locTable != null) {
-      let files = lcfg.locTable % "file"
+      let files = lcfg.locTable.getAllByName("file")
       foreach (file in files)
         if (file.indexof("usr_") != null) {
           anyUG = true

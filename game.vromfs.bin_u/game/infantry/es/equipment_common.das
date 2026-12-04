@@ -31,7 +31,7 @@ def item_change_hide_counter(hidden_eid : EntityId; hide : int)
 
 def get_part_data_node_id(parts : Object;
                           part_name : string) : int
-  var part = get_ecs_object(parts, part_name)
+  let part = get_ecs_object(parts, part_name)
   if part == null
     return -1
 

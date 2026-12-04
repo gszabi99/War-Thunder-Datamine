@@ -49,12 +49,49 @@ module style_lint shared private
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 require daslib/ast_boost
 require daslib/dupe_detect
+require daslib/fio
 require daslib/is_local
 require daslib/lint_config
+require daslib/lint_fixups
+require daslib/match_solver
+require daslib/option
+require daslib/result
+require daslib/strings_boost
 require math
 require strings
+require daslib/cmp
+
+let STYLE042_MAX_LINE = 100
+
+let private INT64_MIN_V = -9223372036854775807l - 1l
+let private INT64_MAX_V = 9223372036854775807l
+
+
+
+struct private Ivl {
+    lo : int64
+    hi : int64
+}
 
 
 let MAX_CONCAT_ARITY = 8
@@ -70,6 +107,8 @@ struct UnsafeFrame {
     
     count : int
     has_non_local_let_ref : bool
+    @do_not_delete op : Expression?    
+    @do_not_delete node : Expression?  
 }
 
 struct St041Scan {
@@ -109,6 +148,834 @@ struct St041Candidate {
     msg : string
 }
 
+def private byte_at(s : string; i : int) : int {
+    var b = -1
+    peek_data(s) $(d) {
+        if (i >= 0 && i < length(d)) {
+            b = int(d[i])
+        }
+    }
+    return b
+}
+
+def private code_find(s, two : string) : int {
+    let first_ch = byte_at(two, 0)
+    let second_ch = byte_at(two, 1)
+    var found = -1
+    peek_data(s) $(d) {
+        var quote = 0
+        var escaped = false
+        for (c, i in d, count()) {
+            let ch = int(c)
+            if (quote != 0) {
+                if (escaped) {
+                    escaped = false
+                } elif (ch == '\\') {
+                    escaped = true
+                } elif (ch == quote) {
+                    quote = 0
+                }
+            } elif (ch == '"' || ch == '\'') {
+                quote = ch
+            } elif (ch == first_ch && i + 1 < length(d) && int(d[i + 1]) == second_ch) {
+                found = i
+                break
+            }
+        }
+    }
+    return found
+}
+
+
+
+struct private St047Key {
+    text : string
+    greater : bool
+}
+
+
+
+class private St047Speller : AstVisitor {
+    va : uint64
+    vb : uint64
+    flip : bool
+    @do_not_delete lets : table<uint64; Expression?>
+    def override visitExprVar(var expr : ExprVar?) : Expression? {
+        let v = intptr(expr.variable)
+        let name = (v == va) != flip ? "_" : "#"
+        if (v == va || v == vb) return new ExprVar(at = expr.at, name := name)
+        var init = unsafe(lets?[v]) ?? null
+        if (init == null) return expr
+        var spelled = clone_expression(init)
+        make_visitor(self) $(adapter) {
+            spelled = visit(spelled, adapter)
+        }
+        return spelled
+    }
+    def override visitExprCall(var expr : ExprCall?) : Expression? {
+        while (!empty(expr.arguments) && (back(expr.arguments) is ExprFakeContext
+                || back(expr.arguments) is ExprFakeLineInfo)) {
+            expr.arguments |> pop()
+        }
+        return expr
+    }
+}
+
+
+
+def private st047_spell(var sp : St047Speller?; e : Expression?; flip : bool) : string {
+    var text = ""
+    ast_gc_guard() {
+        var spelled = clone_expression(e)
+        sp.flip = flip
+        make_visitor(*sp) $(adapter) {
+            spelled = visit(spelled, adapter)
+        }
+        let refs <- find_var_refs(spelled)
+        let reads_self = find_index_if(refs, $(v) => v.name == "_") >= 0
+        if (reads_self && find_index_if(refs, $(v) => v.name == "#") < 0) {
+            text = describe(spelled)
+            text = spelled is ExprOp2 ? slice(text, 1, -1) : text
+        }
+    }
+    return text
+}
+
+
+
+def private st047_key(var sp : St047Speller?; l, r : Expression?; greater : bool) : St047Key {
+    for (flip in [false, true]) {
+        let text = st047_spell(sp, l, flip)
+        if (!empty(text) && text == st047_spell(sp, r, !flip)) {
+            return St047Key(text = text, greater = greater != flip)
+        }
+    }
+    return St047Key()
+}
+
+
+
+def private st047_op(var sp : St047Speller?; e : Expression?; op : string) : St047Key {
+    if (!(e is ExprOp2) || (e as ExprOp2).op != op) return St047Key()
+    return st047_key(sp, (e as ExprOp2).left, (e as ExprOp2).right, op == ">")
+}
+
+
+
+def private st047_branch(var sp : St047Speller?; cond, t, f : Expression?;
+                         var keys : array<St047Key>) : bool {
+    let ne = st047_op(sp, cond, "!=").text
+    let tested = empty(ne) ? st047_op(sp, cond, "==").text : ne
+    var one : array<St047Key>
+    if (empty(tested) || !st047_keys(sp, empty(ne) ? f : t, one)
+            || length(one) != 1 || one[0].text != tested) return false
+    keys |> push(one[0])
+    let rest = empty(ne) ? t : f
+    return rest == null || st047_keys(sp, rest, keys)
+}
+
+
+
+def private st047_block_keys(var sp : St047Speller?; blk : ExprBlock?;
+                             var keys : array<St047Key>) : bool {
+    for (s, i in blk.list, count()) {
+        if (i + 1 == length(blk.list)) return st047_keys(sp, s, keys)
+        if (s is ExprLet) {
+            for (v in (s as ExprLet).variables) {
+                return false if (v.init == null)
+                sp.lets[intptr(v)] = v.init
+            }
+        } elif (!(s is ExprIfThenElse)) {
+            return false
+        } else {
+            let ite = s as ExprIfThenElse
+            let guard = ite.if_false == null && st047_branch(sp, ite.cond, ite.if_true, null, keys)
+            return false if (!guard)
+        }
+    }
+    return false
+}
+
+
+
+
+def private st047_keys(var sp : St047Speller?; e : Expression?; var keys : array<St047Key>) : bool {
+    if (e is ExprBlock) return st047_block_keys(sp, e as ExprBlock, keys)
+    if (e is ExprReturn) return st047_keys(sp, (e as ExprReturn).subexpr, keys)
+    if (e is ExprIfThenElse) {
+        let ite = e as ExprIfThenElse
+        return ite.if_false != null && st047_branch(sp, ite.cond, ite.if_true, ite.if_false, keys)
+    }
+    if (e is ExprOp3) {
+        let op3 = e as ExprOp3
+        return st047_branch(sp, op3.subexpr, op3.left, op3.right, keys)
+    }
+    if (e is ExprOp2 && (e as ExprOp2).op == "||") {
+        let rest = (e as ExprOp2).right
+        if (!(rest is ExprOp2) || (rest as ExprOp2).op != "&&") return false
+        let tie = rest as ExprOp2
+        return st047_branch(sp, tie.left, tie.right, (e as ExprOp2).left, keys)
+    }
+    var key = st047_op(sp, e, "<")
+    key = empty(key.text) ? st047_op(sp, e, ">") : key
+    keys |> push(key)
+    return !empty(key.text)
+}
+
+
+
+def private st047_body_keys(body : Expression?; va, vb : Variable?) : array<St047Key> {
+    var keys : array<St047Key>
+    var sp = new St047Speller(va = intptr(va), vb = intptr(vb))
+    if (!st047_keys(sp, body, keys)) {
+        keys |> clear()
+    }
+    unsafe {
+        delete sp
+    }
+    return <- keys
+}
+
+
+
+def private st047_span_text(at : LineInfo; from, to : int2) : string {
+    return build_string() $(var w) {
+        for (ln in range(from.x, to.x + 1)) {
+            let src = lint_source_line(at, ln)
+            w |> write(slice(src, ln == from.x ? from.y : 0, ln == to.x ? to.y : length(src)))
+            w |> write(ln != to.x ? "\n" : "")
+        }
+    }
+}
+
+
+
+struct private St047Site {
+    @do_not_delete fn : Function?
+    @do_not_delete node : Expression?
+    message : string
+    edits : array<LintFix>
+}
+
+let ST048_MAX_ALTS = 8
+let ST048_MAX_SUBJECTS = 4
+
+enum private St048Kind {
+    eq
+    lo
+    hi
+    variant_case
+}
+
+struct St048Atom {
+    
+    
+    
+    subject : string
+    kind : St048Kind
+    text : string
+    cell : SolverCell
+    column : SolverColumn
+}
+
+struct St048Alt {
+    
+    
+    atoms : array<St048Atom>
+    guard : bool
+}
+
+struct St048Arm {
+    
+    
+    alts : array<St048Alt>
+    is_else : bool
+    
+    
+    synthetic : bool
+    body : string
+    
+    @do_not_delete node : ExprIfThenElse const?
+}
+
+struct St048Chain {
+    
+    
+    arms : array<St048Arm>
+    flattened : bool
+}
+
+struct St048Pattern {
+    
+    
+    pats : table<string; string>
+    cells : table<string; SolverCell>
+    guard : bool
+}
+
+struct St048Row {
+    
+    
+    
+    src : int
+    cells : array<array<string>>
+    arm : SolverArm
+    arms : array<int>
+}
+
+def private st048_subject_path(e : Expression?) : bool {
+    if (e is ExprRef2Value) return st048_subject_path((e as ExprRef2Value).subexpr)
+    if (e is ExprVar) {
+        let v = (e as ExprVar).variable
+        return v != null && !v.flags.generated && !starts_with(string(v.name), "__")
+    }
+    return (e is ExprField && (e as ExprField).name != "__rtti" &&
+            st048_subject_path((e as ExprField).value))
+}
+
+def private st048_subject_text(e : Expression?) : string {
+    if (e is ExprRef2Value) return st048_subject_text((e as ExprRef2Value).subexpr)
+    return describe(e)
+}
+
+def private st048_const_text(e : Expression?) : string {
+    
+    
+    if (e is ExprRef2Value) return st048_const_text((e as ExprRef2Value).subexpr)
+    var text = ""
+    if (e.at.fileInfo != null && e.at.line != 0u && e.at.line == e.at.last_line &&
+            e.at.last_column > e.at.column) {
+        get_file_source_line(e.at.fileInfo, e.at.line) $(line) {
+            let start = int(e.at.column)
+            let finish = int(e.at.last_column)
+            if (start >= 0 && finish <= length(line)) {
+                text = strip(slice(line, start, finish))
+            }
+        }
+    }
+    return empty(text) ? describe(e) : text
+}
+
+def private st048_succ_text(text : string; past : Option<int64>) : string {
+    
+    
+    return text if (is_none(past))
+    var suffix = ""
+    for (s in ["ul", "UL", "u", "U", "l", "L"]) {
+        if (ends_with(text, s)) {
+            suffix = s
+            break
+        }
+    }
+    let hex = starts_with(text, "0x") || starts_with(text, "0X")
+    return hex ? "0x{fmt(":X", unwrap(past))}{suffix}" : "{unwrap(past)}{suffix}"
+}
+
+def private st048_int(e : Expression?) : Option<int64> {
+    
+    if (e is ExprRef2Value) return st048_int((e as ExprRef2Value).subexpr)
+    return some(int64((e as ExprConstInt).value)) if (e is ExprConstInt)
+    return some(int64((e as ExprConstUInt).value)) if (e is ExprConstUInt)
+    return some((e as ExprConstInt64).value) if (e is ExprConstInt64)
+    if (e is ExprConstUInt64 && (e as ExprConstUInt64).value <= uint64(LONG_MAX)) {
+        return some(int64((e as ExprConstUInt64).value))
+    }
+    return none(type<int64>)
+}
+
+def private st048_key(e : Expression?) : string {
+    
+    
+    if (e is ExprRef2Value) return st048_key((e as ExprRef2Value).subexpr)
+    if (e is ExprConstEnumeration) {
+        let ce = e as ExprConstEnumeration
+        return "{ce.enumType.name}.{ce.value}"
+    }
+    return describe(e)
+}
+
+def private st048_const(e : Expression?) : bool {
+    if (e is ExprRef2Value) return st048_const((e as ExprRef2Value).subexpr)
+    return is_expr_const(e)
+}
+
+def private st048_column(t : TypeDeclPtr) : SolverColumn {
+    
+    
+    if (t.isEnum && t.enumType != null) {
+        let names <- [for (e in t.enumType.list); "{t.enumType.name}.{e.name}"]
+        return <- SolverColumn(domain <- some(names))
+    } elif (t.baseType == Type.tBool) {
+        return <- SolverColumn(domain <- some(["true", "false"]))
+    } elif (t.isVariant) {
+        return <- SolverColumn(domain <- some([for (n in t.argNames); string(n)]))
+    }
+    return <- SolverColumn()
+}
+
+def private st048_span(sname : string; kind : St048Kind; text : string;
+                       lo, hi : Option<int64>) : Option<St048Atom> {
+    
+    
+    return none(type<St048Atom>) if (is_none(lo) || is_none(hi))
+    return some(St048Atom(subject = sname, kind = kind, text = text,
+                          cell = SolverCell(spans <- [interval(unwrap(lo), unwrap(hi))])))
+}
+
+def private st048_compare(op : string; subj, k : Expression?) : Option<St048Atom> {
+    return none(type<St048Atom>) if (!st048_subject_path(subj) || !st048_const(k))
+    let t = subj._type
+    let sname = st048_subject_text(subj)
+    let ktext = st048_const_text(k)
+    let integral = (t != null && (t.baseType == Type.tInt || t.baseType == Type.tUInt ||
+                    t.baseType == Type.tInt64 || t.baseType == Type.tUInt64))
+    if (integral) {
+        let n = st048_int(k)
+        let past = is_some(n) && unwrap(n) < LONG_MAX ? some(unwrap(n) + 1l) : none(type<int64>)
+        if (op == "==") return st048_span(sname, St048Kind.eq, ktext, n, past)
+        if (op == ">=") return st048_span(sname, St048Kind.lo, ktext, n, some(LONG_MAX))
+        if (op == ">") {
+            let lo_text = st048_succ_text(ktext, past)
+            return st048_span(sname, St048Kind.lo, lo_text, past, some(LONG_MAX))
+        }
+        if (op == "<") return st048_span(sname, St048Kind.hi, ktext, some(LONG_MIN), n)
+        if (op == "<=") {
+            let hi_text = st048_succ_text(ktext, past)
+            return st048_span(sname, St048Kind.hi, hi_text, some(LONG_MIN), past)
+        }
+        return none(type<St048Atom>)
+    }
+    let keyed = (t != null &&
+                 (t.isInteger || t.isEnum || t.isString || t.baseType == Type.tBool))
+    return none(type<St048Atom>) if (op != "==" || !keyed)
+    return some(St048Atom(subject = sname, kind = St048Kind.eq, text = ktext,
+                          cell = SolverCell(keys <- [st048_key(k)]), column = st048_column(t)))
+}
+
+def private st048_flag(e : Expression?) : Option<St048Atom> {
+    
+    
+    let negated = e is ExprOp1 && (e as ExprOp1).op == "!"
+    let flag = negated ? (e as ExprOp1).subexpr : e
+    let bool_flag = (st048_subject_path(flag) && flag._type != null &&
+                     flag._type.baseType == Type.tBool)
+    return none(type<St048Atom>) if (!bool_flag)
+    let value = negated ? "false" : "true"
+    return some(St048Atom(subject = st048_subject_text(flag), kind = St048Kind.eq, text = value,
+                          cell = SolverCell(keys <- [value]), column = st048_column(flag._type)))
+}
+
+def private st048_variant(e : ExprIsVariant?) : Option<St048Atom> {
+    return none(type<St048Atom>) if (!st048_subject_path(e.value))
+    let name = string(e.name)
+    return some(St048Atom(subject = st048_subject_text(e.value), kind = St048Kind.variant_case,
+                          text = name,
+                          cell = SolverCell(keys <- [name]), column = st048_column(e.value._type)))
+}
+
+def private st048_leaf(e : Expression?) : Option<St048Atom> {
+    if (e is ExprRef2Value) return st048_leaf((e as ExprRef2Value).subexpr)
+    return st048_variant(e as ExprIsVariant) if (e is ExprIsVariant)
+    var flag <- st048_flag(e)
+    return <- flag if (is_some(flag))
+    return none(type<St048Atom>) if (!(e is ExprOp2))
+    let op = string((e as ExprOp2).op)
+    var direct <- st048_compare(op, (e as ExprOp2).left, (e as ExprOp2).right)
+    return <- direct if (is_some(direct))
+    let flipped = op == "<" ? ">" : op == "<=" ? ">=" : op == ">" ? "<" : op == ">=" ? "<=" : op
+    return st048_compare(flipped, (e as ExprOp2).right, (e as ExprOp2).left)
+}
+
+def private st048_cross(a, b : array<St048Alt>) : array<St048Alt> {
+    
+    var res : array<St048Alt>
+    res |> reserve(length(a) * length(b))
+    for (x in a) {
+        for (y in b) {
+            var atoms := x.atoms
+            atoms |> push_clone_from(y.atoms)
+            res |> emplace(St048Alt(atoms <- atoms, guard = x.guard || y.guard))
+        }
+    }
+    return <- res
+}
+
+def private st048_dnf(e : Expression?) : array<St048Alt> {
+    
+    
+    if (e is ExprRef2Value) return <- st048_dnf((e as ExprRef2Value).subexpr)
+    let is_or = e is ExprOp2 && (e as ExprOp2).op == "||"
+    if (is_or || (e is ExprOp2 && (e as ExprOp2).op == "&&")) {
+        var l <- st048_dnf((e as ExprOp2).left)
+        let r <- st048_dnf((e as ExprOp2).right)
+        let width = is_or ? length(l) + length(r) : length(l) * length(r)
+        if (empty(l) || empty(r) || width > ST048_MAX_ALTS) {
+            return <- array<St048Alt>()
+        }
+        return <- st048_cross(l, r) if (!is_or)
+        l |> push_clone_from(r)
+        return <- l
+    }
+    var leaf <- st048_leaf(e)
+    return <- [St048Alt(atoms <- [move_unwrap(leaf)])] if (is_some(leaf))
+    return <- [St048Alt(guard = true)]
+}
+
+def private st048_inner_if(body : Expression?) : ExprIfThenElse? {
+    
+    var b = body
+    return null if (b == null)
+    while (b is ExprBlock) {
+        let blk = b as ExprBlock
+        return null if (length(blk.list) != 1 || !empty(blk.finalList))
+        b = blk.list[0]
+    }
+    return (b as ExprIfThenElse) if (b is ExprIfThenElse &&
+                                     !(b as ExprIfThenElse).if_flags.isStatic)
+    return null
+}
+
+def private st048_body_text(body : Expression?) : string {
+    let nothing = body == null || (body is ExprBlock && empty((body as ExprBlock).list))
+    return nothing ? "" : describe(body)
+}
+
+def private st048_flatten(alts : array<St048Alt>; body : Expression?; node : ExprIfThenElse const?;
+                          var seen : table<uint64>) : St048Chain {
+    
+    
+    
+    let inner = st048_inner_if(body)
+    return St048Chain() if (inner == null)
+    var inscope inner_seen : table<uint64>
+    var nested <- st048_collect(inner, inner_seen)
+    let guarded = has_value([for (arm in nested.arms);
+                             has_value([for (alt in arm.alts); alt.guard], true)], true)
+    return St048Chain() if (empty(nested.arms) || guarded)
+    for (k in keys(inner_seen)) {
+        seen |> insert(k)
+    }
+    var res = St048Chain(flattened = true)
+    res.arms |> reserve(length(nested.arms) + 1)
+    for (ia in nested.arms) {
+        var arm_alts <- ia.is_else ? clone_to_move(alts) : st048_cross(alts, ia.alts)
+        res.arms |> emplace(St048Arm(alts <- arm_alts, body = ia.body, node = ia.node))
+    }
+    if (!nested.arms[length(nested.arms) - 1].is_else) {
+        res.arms |> emplace(St048Arm(alts := alts, synthetic = true, node = node))
+    }
+    return <- res
+}
+
+def private st048_collect(head : ExprIfThenElse?; var seen : table<uint64>) : St048Chain {
+    
+    
+    
+    var chain : St048Chain
+    var node = head
+    while (node != null) {
+        seen |> insert(intptr(node))
+        var alts <- st048_dnf(node.cond)
+        return <- St048Chain() if (empty(alts))
+        var nested <- st048_flatten(alts, node.if_true, node, seen)
+        if (empty(nested.arms)) {
+            let body = st048_body_text(node.if_true)
+            chain.arms |> emplace(St048Arm(alts <- alts, body = body, node = node))
+        } else {
+            chain.flattened = true
+            chain.arms |> push_clone_from(nested.arms)
+        }
+        let if_false = node.if_false
+        var next : ExprIfThenElse?
+        if (if_false != null) {
+            next = (if_false is ExprIfThenElse ? (if_false as ExprIfThenElse)
+                                               : st048_inner_if(if_false))
+        }
+        if (next == null && if_false != null) {
+            let body = st048_body_text(if_false)
+            chain.arms |> emplace(St048Arm(is_else = true, body = body, node = node))
+        }
+        node = next
+    }
+    return <- chain
+}
+
+def private st048_fold(alt : St048Alt) : St048Pattern {
+    
+    
+    
+    var res = St048Pattern(guard = alt.guard)
+    var inscope lo, hi : table<string; string>
+    var inscope bounds : table<string; SolverCell>
+    for (a in alt.atoms) {
+        if (a.kind == St048Kind.lo || a.kind == St048Kind.hi) {
+            let lo_bound = a.kind == St048Kind.lo
+            let taken = lo_bound ? key_exists(lo, a.subject) : key_exists(hi, a.subject)
+            if (taken) {
+                res.guard = true
+                continue
+            }
+            if (a.kind == St048Kind.lo) {
+                lo |> insert(a.subject, a.text)
+            } else {
+                hi |> insert(a.subject, a.text)
+            }
+            if (!key_exists(bounds, a.subject)) {
+                bounds |> emplace(a.subject, SolverCell())
+            }
+            bounds[a.subject].all_of |> push_clone(a.cell)
+        } elif (key_exists(res.pats, a.subject)) {
+            res.guard = true
+        } else {
+            let pat = a.kind == St048Kind.variant_case ? "{a.text}(...)" : a.text
+            res.pats |> insert(a.subject, pat)
+            res.cells |> insert_clone(a.subject, a.cell)
+        }
+    }
+    for (s in keys(bounds)) {
+        if (!key_exists(lo, s) || !key_exists(hi, s) || key_exists(res.pats, s)) {
+            res.guard = true
+            continue
+        }
+        res.pats |> insert(s, "{lo?[s] ?? ""}..{hi?[s] ?? ""}")
+        get(bounds, s) $(cell) {
+            res.cells |> insert_clone(s, cell)
+        }
+    }
+    return <- res
+}
+
+def private st048_subjects(chain : St048Chain;
+                           folded : array<array<St048Pattern>>) : array<string> {
+    
+    
+    
+    var inscope arms_testing : table<string; int>
+    for (pats in folded) {
+        var inscope tested : table<string>
+        for (p in pats) {
+            for (s in keys(p.pats)) {
+                tested |> insert(s)
+            }
+        }
+        for (s in keys(tested)) {
+            arms_testing[s] = (arms_testing?[s] ?? 0) + 1
+        }
+    }
+    let least = chain.flattened ? 1 : 2
+    var subjects : array<string>
+    for (arm in chain.arms) {
+        for (alt in arm.alts) {
+            for (a in alt.atoms) {
+                if ((arms_testing?[a.subject] ?? 0) >= least && !has_value(subjects, a.subject)) {
+                    subjects |> push(a.subject)
+                }
+            }
+        }
+    }
+    return <- subjects
+}
+
+def private st048_rows(chain : St048Chain; folded : array<array<St048Pattern>>;
+                       subjects : array<string>) : array<St048Row> {
+    
+    
+    
+    var rows : array<St048Row>
+    rows |> reserve(length(chain.arms))
+    for (arm, pats, ai in chain.arms, folded, count()) {
+        var guarded = false
+        var alts : array<array<SolverCell>>
+        alts |> reserve(length(pats) + 1)
+        for (p in pats) {
+            let dropped = has_value([for (s in keys(p.pats)); has_value(subjects, s)], false)
+            guarded ||= p.guard || dropped
+            var row : array<SolverCell>
+            row |> reserve(length(subjects))
+            for (s in subjects) {
+                var cell = SolverCell(any = true)
+                get(p.cells, s) $(c) {
+                    cell := c
+                }
+                row |> emplace(cell)
+            }
+            alts |> emplace(row)
+        }
+        if (arm.is_else) {
+            alts |> emplace([for (_s in subjects); SolverCell(any = true)])
+        }
+        var guard <- guarded ? SolverGuard(opaque) : SolverGuard(unguarded)
+        rows |> emplace(St048Row(src = ai,
+                                 cells <- [for (p in pats);
+                                           [for (s in subjects); p.pats?[s] ?? "_"]],
+                                 arm = SolverArm(rows <- alts, guard <- guard)))
+    }
+    return <- rows
+}
+
+def private st048_guard(row : St048Row) : bool => !(row.arm.guard is unguarded)
+
+def private st048_pays(chain : St048Chain; rows : array<St048Row>) : bool {
+    
+    
+    
+    var arms = 0
+    var guarded = 0
+    var has_variant = false
+    for (row in rows) {
+        assume arm = chain.arms[row.src]
+        continue if (arm.is_else)
+        return false if (st048_guard(row) && length(row.cells) > 1)
+        arms++ if (!empty(arm.body))
+        guarded++ if (st048_guard(row))
+        has_variant ||= has_value([for (alt in arm.alts);
+                                   has_value([for (a in alt.atoms);
+                                              a.kind == St048Kind.variant_case], true)], true)
+    }
+    return guarded * 2 <= arms && (arms >= 3 || (arms >= 2 && (chain.flattened || has_variant)))
+}
+
+def private st048_requires_match(prog : ProgramPtr; mod : Module?) : bool {
+    
+    
+    var seen = false
+    if (mod != null) {
+        program_for_each_module(prog) $(m) {
+            seen ||= m.name == "match" && is_visible_directly(mod, m)
+        }
+    }
+    return seen
+}
+
+def private st048_coverage(chain : St048Chain; rows : array<St048Row>;
+                           subjects : array<string>) : Result<SolverCoverage; SolverUnsupported> {
+    
+    
+    var inscope columns : array<SolverColumn>
+    columns |> reserve(length(subjects))
+    for (s in subjects) {
+        var column : SolverColumn
+        for (arm in chain.arms) {
+            for (alt in arm.alts) {
+                for (a in alt.atoms) {
+                    if (a.subject == s && column.domain is none) {
+                        column := a.column
+                    }
+                }
+            }
+        }
+        columns |> emplace(column)
+    }
+    var inscope arms <- [for (row in rows); clone_to_move(row.arm)]
+    return <- solve_coverage(columns, arms)
+}
+
+def private st048_clear_between(rows : array<St048Row>; cov : SolverCoverage; i, j : int) : bool {
+    
+    
+    
+    for (k in range(i + 1, j)) {
+        for (a in rows[k].arms) {
+            for (b in rows[j].arms) {
+                return false if (arms_overlap(cov, a, b))
+            }
+        }
+    }
+    return true
+}
+
+def private st048_merge_bodies(chain : St048Chain; var rows : array<St048Row>;
+                               cov : SolverCoverage) : void {
+    
+    
+    var j = 1
+    while (j < length(rows)) {
+        var target = -1
+        let body = chain.arms[rows[j].src].body
+        if (!chain.arms[rows[j].src].is_else && !st048_guard(rows[j]) && !empty(body)) {
+            for (i in range(j)) {
+                let same = !st048_guard(rows[i]) && chain.arms[rows[i].src].body == body
+                if (same && st048_clear_between(rows, cov, i, j)) {
+                    target = i
+                    break
+                }
+            }
+        }
+        if (target < 0) {
+            j++
+            continue
+        }
+        rows[target].cells |> push_clone_from(rows[j].cells)
+        rows[target].arm.rows |> push_clone_from(rows[j].arm.rows)
+        rows[target].arms |> push_from(rows[j].arms)
+        rows |> erase(j)
+    }
+}
+
+def private st048_single_diff(a, b : array<string>) : int {
+    
+    
+    var slot = -1
+    for (x, y, k in a, b, count()) {
+        continue if (x == y)
+        return -1 if (slot >= 0 || x == "_" || y == "_")
+        slot = k
+    }
+    return slot
+}
+
+def private st048_factor(var cells : array<array<string>>) : void {
+    
+    
+    var a = 0
+    while (a < length(cells)) {
+        var merged = false
+        for (b in range(a + 1, length(cells))) {
+            let slot = st048_single_diff(cells[a], cells[b])
+            if (slot >= 0) {
+                cells[a][slot] = "{cells[a][slot]} | {cells[b][slot]}"
+                cells |> erase(b)
+                merged = true
+                break
+            }
+        }
+        a = merged ? 0 : a + 1
+    }
+}
+
+def private st048_render(chain : St048Chain; rows : array<St048Row>; subjects : array<string>;
+                         cov : SolverCoverage; else_dead : bool) : string {
+    
+    
+    var arms : array<string>
+    arms |> reserve(length(rows) + 1)
+    for (row in rows) {
+        assume arm = chain.arms[row.src]
+        if (arm.is_else) {
+            arms |> push("_")
+            continue
+        }
+        var inscope alts <- [for (c in row.cells);
+                             length(subjects) > 1 ? "({join(c, ", ")})" : c[0]]
+        let guard = st048_guard(row) ? " && <guard>" : ""
+        let nothing = empty(arm.body) ? " => \{\}" : ""
+        arms |> push("{join(alts, " | ")}{guard}{nothing}")
+    }
+    let has_else = !empty(rows) && chain.arms[rows[length(rows) - 1].src].is_else
+    if (!has_else && !is_exhaustive(cov)) {
+        arms |> push("_ => \{\}")
+    }
+    let listed = !has_else && missing_fully_listed(cov) && cov.all_finite
+    let unmatched = listed ? " [unmatched: {(cov.missing as named).text}]" : ""
+    let dead_else = else_dead ? " [the else branch never runs]" : ""
+    let note = chain.flattened ? " [nested if flattened]" : ""
+    return "match ({join(subjects, ", ")}) \{ {join(arms, " / ")} \}{unmatched}{dead_else}{note}"
+}
+
+
+def private fix_reads(var e : Expression?; v : Variable?) : bool =>
+    key_exists(lint_name_counts(e), string(v.name))
+
 class StyleLintVisitor : AstVisitor {
     compile_time_errors : bool
     comment_hygiene : bool = false
@@ -134,10 +1001,164 @@ class StyleLintVisitor : AstVisitor {
     used_modules : table<string>
     unresolved_call_names : table<string>
     @do_not_delete st041_candidates : table<Variable?; St041Candidate>
+    st048_seen : table<uint64>
+    st048_sees_match : bool
+    st047_sites : array<St047Site>
+
+    
+    def st047_check_comparator(var expr : ExprCall?) : void {
+        if (expr.genFlags.generated || current_function == null
+                || root_generic(current_function)._module != this_module) return
+        var written = length(expr.arguments) - 1
+        while (written >= 0 && (expr.arguments[written] is ExprFakeContext
+                || expr.arguments[written] is ExprFakeLineInfo)) {
+            written--
+        }
+        if (written < 0 || !(expr.arguments[written] is ExprMakeBlock)) return
+        var mb = expr.arguments[written] as ExprMakeBlock
+        var blk = mb._block as ExprBlock
+        if (mb.at.fileInfo != current_function.at.fileInfo || length(blk.arguments) != 2
+                || blk.returnType.baseType != Type.tBool) return
+        let keys <- st047_body_keys(blk, blk.arguments[0], blk.arguments[1])
+        if (empty(keys)) return
+        let args <- [for (k in keys); !k.greater ? k.text
+            : starts_with(k.text, "-") || find(k.text, " ") >= 0 ? "-({k.text})" : "-{k.text}"]
+        let text = "cmp_by({join(args, ", ")})"
+        let identity = length(keys) == 1 && keys[0].text == "_" && !keys[0].greater
+        let message = (identity ? "STYLE047: this comparator is the default '<' - drop it"
+            : "STYLE047: this comparator compares keys one by one; "
+            + "write it as '{text}' (daslib/cmp)")
+        var site = St047Site(fn = current_function, node = mb, message = message)
+        let enc = expr.atEnclosure
+        let after = enc.fileInfo == mb.at.fileInfo && (mb.at.line > enc.last_line
+            || (mb.at.line == enc.last_line && mb.at.column >= enc.last_column))
+        let first = blk.arguments[0].at
+        let from = (after ? int2(int(enc.last_line), int(enc.last_column))
+            : int2(int(first.line), max(int(first.column) - 2, 0)))
+        let to = int2(int(mb.at.last_line), int(mb.at.last_column))
+        let span = st047_span_text(mb.at, from, to)
+        let head = strip_left(span)
+        let opens = starts_with(head, "$(") || (after && starts_with(head, "<|"))
+        let commented = code_find(span, "//") >= 0 || code_find(span, "/*") >= 0
+        if (opens && (after || !identity) && !commented) {
+            site.edits |> push(LintFix(line = from.x, column = from.y,
+                                       last_line = to.x, last_column = to.y,
+                                       replacement = identity ? "" : after ? " <| {text}" : text))
+        }
+        st047_sites |> emplace(site)
+    }
+
+    
+    
+    def st047_check_operator(var fn : FunctionPtr) : void {
+        if (fn.name != "<" || fn.flags.generated || fn.fromGeneric != null
+                || fn._module != this_module || length(fn.arguments) != 2) return
+        let st = fn.arguments[0]._type.structType
+        if (st == null || st.flags.isClass || fn.arguments[1]._type.structType != st
+                || fn.result.baseType != Type.tBool) return
+        let keys <- st047_body_keys(fn.body, fn.arguments[0], fn.arguments[1])
+        if (empty(keys)) return
+        var args : array<string>
+        var in_order = length(keys) == length(st.fields)
+        for (k, i in keys, count()) {
+            let name = slice(k.text, 2)
+            if (starts_with(k.text, "_.") && find_structure_field(st, name) != null) {
+                in_order &&= !k.greater && st.fields[i].name == name
+                args |> push(k.greater ? "{name} = greater" : name)
+            } elif (!k.greater && ends_with(k.text, "(_)")
+                    && find(k.text, "(") == length(k.text) - 3) {
+                in_order = false
+                args |> push("key = {slice(k.text, 0, -3)}")
+            } else {
+                return
+            }
+        }
+        let annotation = in_order ? "[ordered]" : "[ordered({join(args, ", ")})]"
+        let message = ("STYLE047: operator < on '{st.name}' compares its fields one by one; "
+            + "annotate the structure '{annotation}' instead (daslib/cmp)")
+        var site = St047Site(fn = fn, message = message)
+        let decl = fn.atDecl
+        let first = int(decl.line)
+        let last_at = int2(int(decl.last_line), int(decl.last_column))
+        let code = st047_span_text(fn.at, int2(first, 0), last_at)
+        let tail = slice(lint_source_line(fn.at, last_at.x), last_at.y)
+        let commented = code_find(code, "//") >= 0 || code_find(code, "/*") >= 0
+        if (st.at.fileInfo == fn.at.fileInfo && !commented && empty(strip(tail))) {
+            let st_line = int(st.at.line)
+            let src = lint_source_line(st.at, st_line)
+            let indent = slice(src, 0, length(src) - length(strip_left(src)))
+            var last = int(decl.last_line) + 1
+            let blank_before = empty(strip(lint_source_line(fn.at, first - 1)))
+            if (blank_before && empty(strip(lint_source_line(fn.at, last)))) {
+                last++
+            }
+            site.edits <- [
+                LintFix(line = st_line, last_line = st_line,
+                        replacement = "{indent}{annotation}\n"),
+                LintFix(line = first, last_line = last)
+            ]
+        }
+        st047_sites |> emplace(site)
+    }
+
+    
+    
+    def st047_report(prog : ProgramPtr) : void {
+        if (empty(st047_sites)) return
+        sort(st047_sites) <| cmp_by(int(_.node != null ? _.node.at.line : _.fn.at.line))
+        var need_require = this_module != null
+        program_for_each_module(prog) $(m) {
+            need_require &&= !(m.name == "cmp" && is_visible_directly(this_module, m))
+        }
+        var saved = current_function
+        for (site in st047_sites) {
+            current_function = site.fn
+            let at = site.node != null ? site.node.at : site.fn.at
+            var inscope edits := site.edits
+            if (!empty(edits) && need_require) {
+                var ln = 1
+                for (i in range(1, int(at.line))) {
+                    let text = lint_source_line(at, i)
+                    if (starts_with(text, "require ")) {
+                        ln = i
+                        break
+                    }
+                    if (starts_with(text, "options ") || starts_with(text, "module ")
+                            || starts_with(text, "expect ")) {
+                        ln = i + 1
+                    }
+                }
+                edits |> push(LintFix(line = ln, last_line = ln,
+                                      replacement = "require daslib/cmp\n"))
+                need_require = false
+            }
+            var fix = LintFix()
+            if (!empty(edits)) {
+                sort(edits) <| cmp_by(_.line, _.column)
+                let text = build_string() $(var w) {
+                    for (e, i in edits, count()) {
+                        if (i > 0) {
+                            let prev = edits[i - 1]
+                            let gap = st047_span_text(at, int2(prev.last_line, prev.last_column),
+                                                      int2(e.line, e.column))
+                            w |> write(gap)
+                        }
+                        w |> write(e.replacement)
+                    }
+                }
+                let last = edits |> back()
+                fix = LintFix(line = edits[0].line, column = edits[0].column,
+                              last_line = last.last_line, last_column = last.last_column,
+                              replacement = text)
+            }
+            style_warning(site.message, at, fix)
+        }
+        current_function = saved
+    }
 
     def report_key(at : LineInfo; code : string) : uint64 {
         
-        let pos = uint64(at.line) | (uint64(at.column) << uint64(20))
+        let pos = uint64(at.line) | (uint64(at.column) << 20ul)
         return (pos ^ (intptr(at.fileInfo) * 1099511628211ul)) ^ hash(code)
     }
 
@@ -153,7 +1174,7 @@ class StyleLintVisitor : AstVisitor {
         return is_lint_suppressed(at, code)
     }
 
-    def style_warning(text : string; at : LineInfo) : void {
+    def style_warning(text : string; at : LineInfo; fix : LintFix = LintFix()) : void {
         if (!is_user_authored_body(current_function) || is_suppressed(text, at)) return
         let key = report_key(at, extract_lint_code(text))
         if (key_exists(reported_locations, key)) return
@@ -170,12 +1191,14 @@ class StyleLintVisitor : AstVisitor {
             }
         }
         if (compile_time_errors) {
-            compiling_program() |> macro_style_warning(at, msg)
+            compiling_program() |> macro_style_warning(at, lint_fix_message(msg, fix))
         } elif (collect_warnings) {
-            warnings |> push("style warning: {msg} at {describe(at)}")
-            issues |> push(make_lint_issue(msg, at))
+            warnings |> push("style warning: {lint_fix_message(msg, fix)} at {describe(at)}")
+            var issue = make_lint_issue(msg, at)
+            issue.fix = fix
+            issues |> push(issue)
         } else {
-            to_log(LOG_WARNING, "style warning: {msg} at {describe(at)}\n")
+            to_log(LOG_WARNING, "style warning: {lint_fix_message(msg, fix)} at {describe(at)}\n")
         }
     }
 
@@ -191,12 +1214,677 @@ class StyleLintVisitor : AstVisitor {
         return result
     }
 
+    
+    
+    def fix_operand(e : Expression? const) : string {
+        let text = lint_operand_text(peel_ref2value_const(e))
+        return lint_has_comment(text) ? "" : text
+    }
+
+    
+    
+    
+    def fix_isolated(e : Expression? const; parent : Expression? const) : bool {
+        if (parent == null) return false
+        if (parent is ExprLet || parent is ExprReturn || parent is ExprBlock) return true
+        if (parent is ExprCopy) return (parent as ExprCopy).right == e
+        if (parent is ExprMove) return (parent as ExprMove).right == e
+        if (parent is ExprClone) return (parent as ExprClone).right == e
+        return parent is ExprCall && (e.at.line != parent.at.line
+                                      || e.at.column != parent.at.column)
+    }
+
+    
+    def fix_parent(depth : int) : Expression? {
+        let n = length(unsafe_stack)
+        return n > depth ? unsafe_stack[n - 1 - depth].node : null
+    }
+
+    
+    
+    def fix_assignment(stmt : Expression? const) : tuple<op : string; value : Expression?> {
+        if (stmt is ExprMove) return (op = "<-", value = (stmt as ExprMove).right)
+        if (stmt is ExprClone) return (op = ":=", value = (stmt as ExprClone).right)
+        if (stmt is ExprCopy && !(stmt as ExprCopy).copy_flags.allowCopyTemp) return (op = "=",
+            value = (stmt as ExprCopy).right)
+        return (op = "", value = null)
+    }
+
+    
+    
+    def fix_run_ok(blk : ExprBlock?; first, count : int) : bool {
+        for (k in range(first, first + count)) {
+            if (!lint_fills_lines(blk.list[k], true)
+                || (k > first
+                    && blk.list[k].at.line != blk.list[k - 1].at.last_line + 1u)) return false
+        }
+        return true
+    }
+
+    
+    def fix_declares_only(e : Expression?; v : Variable?) : bool =>
+        e is ExprLet && length((e as ExprLet).variables) == 1 && (e as ExprLet).variables[0] == v
+
+    
+    
+    def st001_pipe_fix(mk : ExprMakeBlock?; eblk : ExprBlock?) : LintFix {
+        if (mk.at.column < 3u) return LintFix()
+        let to = empty(eblk.arguments) ? eblk.at : mk.at
+        var at = mk.at
+        at.column = mk.at.column - 3u
+        at.last_line = to.line
+        at.last_column = to.column
+        let text = lint_span_text(at)
+        return text == "<| " || text == "<| $() " || text == "<| $ " ? lint_fix(at, "") : LintFix()
+    }
+
+    def st005_fix(ifte : ExprIfThenElse?; blk : ExprBlock?; term : Expression? const) : LintFix =>
+        blk.at.line == ifte.at.line ? lint_replace_fix(blk, lint_expr_text(term)) : LintFix()
+
+    def st006_fix(expr : ExprOp2?) : LintFix {
+        let left_is_call = is_string_rtti_comparison(expr.left)
+        let call = peel_ref2value_const(left_is_call ? expr.left : expr.right)
+        let named = peel_ref2value_const(left_is_call ? expr.right : expr.left)
+        if (!lint_fix_site_ok(expr, current_function, false) || !(named is ExprConstString)
+            || !lint_module_visible(current_function, "ast_boost")) return LintFix()
+        let name = string((named as ExprConstString).value)
+        if (find_annotation("ast_core", name) == null
+            || lint_expr_text(named) != "\"{name}\"") return LintFix()
+        let field = peel_ref2value_const((call as ExprCall).arguments[0]) as ExprField
+        let subject = fix_operand(field.value)
+        return empty(subject) ? LintFix() : lint_replace_fix(expr, "{subject} is {name}")
+    }
+
+    
+    def st010_fix(ifte : ExprIfThenElse?) : LintFix {
+        if (!(ifte.if_true is ExprBlock) || lint_expr_text(ifte.cond) != "true") return LintFix()
+        let blk = ifte.if_true as ExprBlock
+        return lint_replace_fix(ifte, blk.genFlags.generated && length(blk.list) == 1
+                ? lint_expr_text(blk.list[0]) : lint_expr_text(blk))
+    }
+
+    
+    
+    def st011_fix(blk : ExprBlock?; assign : Expression?; v : Variable?) : LintFix {
+        for (k in range(1, length(blk.list))) {
+            continue if (blk.list[k] != assign)
+            let decl = blk.list[k - 1]
+            var a = fix_assignment(assign)
+            if (!fix_run_ok(blk, k - 1, 2) || !fix_declares_only(decl, v) || v.init != null
+                || a.value == null || fix_reads(a.value, v)) return LintFix()
+            let value = lint_expr_text(a.value)
+            return empty(value) ? LintFix() : lint_fix(lint_range(decl.at, assign.at),
+                                                       "{lint_expr_text(decl)} {a.op} {value}")
+        }
+        return LintFix()
+    }
+
+    
+    
+    def st012_fix(var blk : ExprBlock?; idx, count : int; v : Variable?) : LintFix {
+        if (!fix_run_ok(blk, idx, count + 1) || !fix_declares_only(blk.list[idx], v)
+            || v.init != null || v._type.firstType == null) return LintFix()
+        var items : array<string>
+        items |> reserve(count)
+        for (k in range(count)) {
+            var call = blk.list[idx + 1 + k] as ExprCall
+            let arg = peel_ref2value_const(call.arguments[1])
+            let text = lint_expr_text(arg)
+            let is_emplace = call.func.fromGeneric.name == "emplace"
+            if (empty(text) || fix_reads(call.arguments[1], v) || (is_emplace && !(arg is ExprVar))
+                    || !is_same_type(v._type.firstType, arg._type, RefMatters.no, ConstMatters.no,
+                                     TemporaryMatters.no)) return LintFix()
+            items |> push(is_emplace ? "<-{text}" : text)
+        }
+        return lint_fix(lint_range(blk.list[idx].at, blk.list[idx + count].at),
+                        "{lint_expr_text(blk.list[idx])} <- [{join(items, ", ")}]")
+    }
+
+    
+    
+    def st013_fix(blk : ExprBlock?; idx, count : int; v : Variable?) : LintFix {
+        let is_new = v.init != null && v.init is ExprNew
+        let st = is_new ? v._type.firstType.structType : v._type.structType
+        if (!fix_run_ok(blk, idx, count + 1) || !fix_declares_only(blk.list[idx], v) || st == null
+            || st.flags.isClass || !(is_new || (v.init != null && v.init is ExprMakeStruct))
+                || is_new && (v.init as ExprNew).func != null
+                && !(v.init as ExprNew).func.flags.generated) return LintFix()
+        let init = lint_expr_text(v.init)
+        if (!ends_with(init, "()")) return LintFix()
+        var fields : array<string>
+        fields |> reserve(count)
+        var seen : table<string>
+        for (k in range(count)) {
+            let stmt = blk.list[idx + 1 + k]
+            let field = field_name_of(stmt)
+            var a = fix_assignment(stmt)
+            let value = lint_expr_text(a.value)
+            if (empty(value) || key_exists(seen, field) || fix_reads(a.value, v)) return LintFix()
+            seen |> insert(field)
+            fields |> push("{field} {a.op} {value}")
+        }
+        let assign = is_new || v._type.canCopy ? "=" : "<-"
+        let head = lint_span_text(lint_range(blk.list[idx].at, v.at))
+        return lint_fix(lint_range(blk.list[idx].at, blk.list[idx + count].at),
+                        "{head} {assign} {slice(init, 0, length(init) - 2)}({join(fields, ", ")})")
+    }
+
+    def st016_or_operand(cond : Expression?) : string {
+        let text = lint_expr_text(cond)
+        if (lint_has_comment(text)) return ""
+        return peel_ref2value_const(cond) is ExprOp3 ? "({text})" : text
+    }
+
+    
+    
+    def st016_fix(first, second : ExprIfThenElse?) : LintFix {
+        let a = st016_or_operand(first.cond)
+        let b = st016_or_operand(second.cond)
+        if (empty(a) || empty(b) || first.genFlags.generated
+            || second.genFlags.generated) return LintFix()
+        var dropped = second.at
+        dropped.line = first.at.last_line
+        dropped.column = first.at.last_column
+        if (lint_has_comment(lint_span_text(dropped))) return LintFix()
+        return lint_merge_fixes(first.at,
+                                [lint_fix(first.cond.at, "{a} || {b}"), lint_fix(dropped, "")])
+    }
+
+    
+    
+    def st017_fix(ifte : ExprIfThenElse?; last : Expression?; b1 : bool) : LintFix {
+        let cond = b1 ? lint_expr_text(ifte.cond) : fix_operand(ifte.cond)
+        if (ifte.genFlags.generated || last.genFlags.generated || empty(cond)) return LintFix()
+        let at = lint_range(ifte.at, last == ifte.if_false ? ifte.at : last.at)
+        return lint_span_fix(at, b1 ? "return {cond}" : "return !{cond}")
+    }
+
+    def st018_fix(expr : ExprOp2?; operand, literal : Expression? const;
+                  positive : bool) : LintFix {
+        let lit = lint_expr_text(literal)
+        let text = fix_operand(operand)
+        if (expr.genFlags.generated || (lit != "true" && lit != "false")
+            || empty(text)) return LintFix()
+        return lint_replace_fix(expr, positive ? text : "!{text}")
+    }
+
+    def fix_number(e0 : Expression? const; var value : double&) : bool {
+        let e = peel_ref2value_const(e0)
+        if (e is ExprOp1 && (e as ExprOp1).op == "-") {
+            let ok = fix_number((e as ExprOp1).subexpr, value)
+            value = -value
+            return ok
+        }
+        if (e is ExprConstInt) {
+            value = double((e as ExprConstInt).value)
+        } elif (e is ExprConstUInt) {
+            value = double((e as ExprConstUInt).value)
+        } elif (e is ExprConstInt64) {
+            value = double((e as ExprConstInt64).value)
+        } elif (e is ExprConstUInt64) {
+            value = double((e as ExprConstUInt64).value)
+        } elif (e is ExprConstFloat) {
+            value = double((e as ExprConstFloat).value)
+        } elif (e is ExprConstDouble) {
+            value = (e as ExprConstDouble).value
+        } else {
+            return false
+        }
+        return true
+    }
+
+    
+    
+    
+    def st019_fix(expr : ExprCall?) : LintFix {
+        let bt = expr._type != null ? expr._type.baseType : Type.none
+        let is_float = bt == Type.tFloat || bt == Type.tDouble
+        if (!lint_fix_site_ok(expr, current_function, false)
+            || !(is_float || bt == Type.tInt || bt == Type.tUInt || bt == Type.tInt64
+                 || bt == Type.tUInt64)) return LintFix()
+        let outer_min = expr.func.name == "min"
+        let inner_first = is_math_call(expr.arguments[0], outer_min ? "max" : "min")
+        let inner = peel_ref2value_const(expr.arguments[inner_first ? 0 : 1]) as ExprCall
+        let bound = expr.arguments[inner_first ? 1 : 0]
+        var bound_value = 0.0lf
+        var limit_value = 0.0lf
+        let x_first = !fix_number(inner.arguments[0], limit_value)
+        if (x_first && !fix_number(inner.arguments[1], limit_value)
+            || !fix_number(bound, bound_value)
+            || (is_float && (!outer_min || !inner_first || !x_first))) return LintFix()
+        let lo = outer_min ? limit_value : bound_value
+        let hi = outer_min ? bound_value : limit_value
+        if (is_float ? lo >= hi : lo > hi) return LintFix()
+        let x = lint_expr_text(inner.arguments[x_first ? 0 : 1])
+        let limit = lint_expr_text(inner.arguments[x_first ? 1 : 0])
+        let bound_text = lint_expr_text(bound)
+        if (empty(x) || empty(limit) || empty(bound_text)) return LintFix()
+        return lint_replace_fix(expr, outer_min ? "clamp({x}, {limit}, " +
+            "{bound_text})" : "clamp({x}, {bound_text}, {limit})")
+    }
+
+    def st020_fix(expr : ExprCall?) : LintFix {
+        let n = length(expr.arguments)
+        if (!lint_fix_site_ok(expr, current_function, false) || n < 2
+            || expr.arguments[n - 1]._type == null
+                || expr.arguments[n - 1].at.fileInfo != expr.at.fileInfo
+                || expr.arguments[n - 1]._type.baseType != expr._type.baseType) return LintFix()
+        let value = fix_operand(expr.arguments[0])
+        var number = 0.0lf
+        let fallback = fix_number(expr.arguments[n - 1],
+            number) ? lint_expr_text(expr.arguments[n - 1]) : fix_operand(expr.arguments[n - 1])
+        if (empty(value) || empty(fallback)) return LintFix()
+        return lint_replace_fix(expr, fix_isolated(expr, fix_parent(1)) ? "{value} ?? " +
+            "{fallback}" : "({value} ?? {fallback})")
+    }
+
+    def st022_fix(expr : ExprOp2?; name : string) : LintFix {
+        let target = fix_operand(expr.left)
+        let rhs = peel_ref2value_const(expr.right)
+        let bit = rhs is ExprConstBitfield || (rhs is ExprOp1 && (rhs as ExprOp1).op == "~"
+                && peel_ref2value_const((rhs as ExprOp1).subexpr) is ExprConstBitfield)
+        if (expr.genFlags.generated || empty(target) || !bit) return LintFix()
+        return lint_replace_fix(expr, "{target}.{name} = {expr.op == "|=" ? "true" : "false"}")
+    }
+
+    def st023_fix(expr : ExprOp2?; op2 : ExprOp2 const?; name : string) : LintFix {
+        let target = fix_operand(op2.left)
+        if (expr.genFlags.generated || empty(target)
+            || !(peel_ref2value_const(op2.right) is ExprConstBitfield)) return LintFix()
+        return lint_replace_fix(expr, expr.op == "!=" ? "{target}.{name}" : "!{target}.{name}")
+    }
+
+    def st042_written_body(fn : FunctionPtr) : ExprBlock? {
+        if (fn.flags.generated || fn.body == null || !(fn.body is ExprBlock) || foreign_module_code()) return null
+        var body = fn.body as ExprBlock
+        if (fn.flags.isClassMethod && length(body.list) == 1 && body.list[0] is ExprWith) {
+            let wbody = (body.list[0] as ExprWith).body
+            return null if (wbody == null || !(wbody is ExprBlock))
+            body = wbody as ExprBlock
+        }
+        return body
+    }
+
+    def st042_fix(body : ExprBlock?) : LintFix {
+        let first_ln = int(body.at.line)
+        let last_ln = int(body.at.last_line)
+        let first = lint_source_line(body.at, first_ln)
+        let last = lint_source_line(body.at, last_ln)
+        let open_col = int(body.at.column)
+        var close_col = int(body.at.last_column) - 1
+        if (byte_at(last, close_col) != '}') {
+            close_col++
+        }
+        if (byte_at(first, open_col) != '{' || byte_at(last, close_col) != '}') return LintFix()
+        let middle = last_ln - first_ln == 2 ? lint_source_line(body.at, first_ln + 1) : ""
+        let pieces <- (first_ln == last_ln ? [slice(first, open_col + 1, close_col)]
+            : [slice(first, open_col + 1), middle, slice(last, 0, close_col)])
+        var inner, comment : string
+        for (piece in pieces) {
+            let at = code_find(piece, "//")
+            let code = strip(at >= 0 ? slice(piece, 0, at) : piece)
+            if ((at >= 0 && !empty(comment)) || (!empty(code) && !empty(inner))) return LintFix()
+            if (at >= 0) {
+                comment = strip(slice(piece, at))
+            }
+            if (!empty(code)) {
+                inner = code
+            }
+        }
+        if (!starts_with(inner, "return ")) return LintFix()
+        var expr = strip(slice(inner, 7))
+        if (ends_with(expr, ";")) {
+            expr = strip(slice(expr, 0, length(expr) - 1))
+        }
+        let tail_text = slice(last, close_col + 1)
+        if (starts_with(expr, "\{") || starts_with(expr, "<- \{") || code_find(expr, "..") >= 0) {
+            return LintFix(line = -1)
+        }
+        if (empty(expr) || code_find(expr, "/*") >= 0 || (!empty(comment) && !empty(strip(tail_text)))) return LintFix()
+        if (!empty(comment)) {
+            expr = "{expr}  {comment}"
+        }
+        let tail = length(tail_text)
+        let indent = length(first) - length(strip_left(first))
+        let one_line = open_col + 3 + length(expr) + tail <= STYLE042_MAX_LINE
+        if (!one_line && code_find(pieces[0], "//") >= 0) return LintFix(line = -1)
+        let lead = byte_at(first, open_col - 1) == ' ' ? "" : " "
+        let replacement = one_line ? "{lead}=> {expr}" : "{lead}=>\n{repeat(" ", indent + 4)}{expr}"
+        return LintFix(line = first_ln, column = open_col, last_line = last_ln, last_column = close_col + 1, replacement = replacement)
+    }
+
+    
+    
+    def st024_unwrap_expr_fix(expr : Expression?; parent : Expression? const) : LintFix {
+        if (expr.genFlags.generated || lint_has_comment(lint_expr_text(expr))) return LintFix()
+        let ln = int(expr.at.line)
+        let col = int(expr.at.column) - 7
+        let head = lint_token_fix(expr.at, ln, col, "unsafe(", "")
+        let tail = lint_token_fix(expr.at, int(expr.at.last_line), int(expr.at.last_column), ")",
+                                  "")
+        if (head.line == 0 || tail.line == 0) return LintFix()
+        if (!lint_is_operand(peel_ref2value_const(expr))
+            && !fix_isolated(expr, parent)) return lint_token_fix(expr.at, ln, col, "unsafe", "")
+        return lint_merge_fixes(expr.at, [head, tail])
+    }
+
+    
+    
+    
+    def st024_unwrap_edits(var u : ExprUnsafe?) : array<LintFix> {
+        var edits : array<LintFix>
+        if (current_function == null || current_function.body == null || u.body == null
+            || !(u.body is ExprBlock)) return <- edits
+        var blk = u.body as ExprBlock
+        if (!lint_fills_lines(u, false) || empty(blk.list) || !empty(blk.finalList)) return <- edits
+        let first = blk.list[0]
+        let last = blk.list |> back()
+        var head = u.at
+        head.last_line = first.at.line
+        head.last_column = first.at.column
+        var tail = u.at
+        tail.line = last.at.last_line
+        tail.column = last.at.last_column
+        if (first.genFlags.generated || last.genFlags.generated
+            || strip(lint_span_text(head)) != "unsafe \{"
+            || strip(lint_span_text(tail)) != "\}") return <- edits
+        let fn_names <- lint_name_counts(current_function.body)
+        let blk_names <- lint_name_counts(blk)
+        for (st in blk.list) {
+            return <- edits if (st.at.line != st.at.last_line)
+            continue if (!(st is ExprLet))
+            for (v in (st as ExprLet).variables) {
+                return <- edits if (v.flags.inScope
+                        || fn_names?[string(v.name)] ?? 0 != blk_names?[string(v.name)] ?? 0)
+            }
+        }
+        let top = int(u.at.line)
+        let bottom = int(u.at.last_line)
+        let col = int(u.at.column)
+        if (top == bottom) {
+            edits |> push(lint_fix(head, ""))
+            edits |> push(lint_fix(tail, ""))
+            return <- edits
+        }
+        if (int(first.at.line) != top + 1 || int(last.at.last_line) != bottom - 1) return <- edits
+        edits |> push(
+                      LintFix(line = top, column = 0, last_line = top + 1, last_column = 0,
+                              replacement = ""))
+        for (ln in range(int(first.at.line), int(last.at.last_line) + 1)) {
+            let line = lint_source_line(u.at, ln)
+            continue if (empty(strip(line)))
+            if (lint_indent_of(line) < col + 4) {
+                edits |> clear()
+                return <- edits
+            }
+            edits |> push(
+                          LintFix(line = ln, column = col, last_line = ln, last_column = col + 4,
+                                  replacement = ""))
+        }
+        edits |> push(
+                      LintFix(line = bottom, column = 0, last_line = bottom + 1, last_column = 0,
+                              replacement = ""))
+        return <- edits
+    }
+
+    def st024_unwrap_block_fix(var u : ExprUnsafe?) : LintFix =>
+        lint_merge_fixes(u.at, st024_unwrap_edits(u))
+
+    
+    
+    def st025_fix(var u : ExprUnsafe?; op : Expression?) : LintFix {
+        if (op == null
+            || !(op is ExprRef2Ptr || op is ExprAddr || op is ExprCall || op is ExprCast
+                 || op is ExprAt || op is ExprSafeAt
+                || op is ExprAsVariant || op is ExprSafeAsVariant || op is ExprField
+                || op is ExprNew
+                || op is ExprOp1 || op is ExprOp2 || op is ExprOp3)) return LintFix()
+        var edits <- st024_unwrap_edits(u)
+        let wrap = lint_replace_fix(op, "unsafe({lint_expr_text(op)})")
+        if (empty(edits) || wrap.line == 0) return LintFix()
+        edits |> push(wrap)
+        return lint_merge_fixes(u.at, edits)
+    }
+
+    
+    def st034_fix(expr : ExprCast?) : LintFix {
+        if (expr.genFlags.generated || expr.subexpr.genFlags.generated) return LintFix()
+        var head_at = expr.at
+        head_at.last_line = expr.subexpr.at.line
+        head_at.last_column = expr.subexpr.at.column
+        let head = lint_span_text(head_at)
+        let wrapped = ends_with(head, ">(unsafe(")
+        if (!starts_with(head, "reinterpret<")
+            || !(wrapped || ends_with(head, ">("))) return LintFix()
+        let target = lint_expr_text((expr.subexpr as ExprRef2Ptr).subexpr)
+        return lint_replace_fix(expr,
+                                "addr{slice(head, 11, length(head) - (wrapped ? 8 : 1))}({target})")
+    }
+
+    
+    
+    def st036_fix(expr : ExprCast?; inert : string) : LintFix {
+        if (expr.genFlags.generated || expr.subexpr.genFlags.generated
+            || expr.subexpr.at.line != expr.at.line) return LintFix()
+        let ln = int(expr.at.line)
+        let col = int(expr.at.column)
+        let head = slice(lint_source_line(expr.at, ln), col, int(expr.subexpr.at.column))
+        let at = find(head, " {inert}")
+        if (at < 0 || find(head, " {inert}", at + 1) >= 0) return LintFix()
+        return LintFix(line = ln, column = col + at, last_line = ln,
+                       last_column = col + at + length(inert) + 1, replacement = "")
+    }
+
+    def st_same_type(a, b : TypeDecl?) : bool =>
+        a != null && b != null && b.canCopy && is_same_type(a, b, RefMatters.no, ConstMatters.no,
+                                                            TemporaryMatters.no)
+
+    
+    
+    
+    def st_item_text(var stmt : Expression?; v : Variable?) : string {
+        let set_like = v._type.secondType == null || v._type.secondType.baseType == Type.tVoid
+        if (stmt is ExprCall) {
+            var call = stmt as ExprCall
+            let fname = call.func.fromGeneric != null ? string(call.func.fromGeneric.name) : ""
+            let n = length(call.arguments)
+            return "" if ((fname != "push" && fname != "insert") || set_like != (n == 2))
+            return st_item_of(call.arguments[1], n == 3 ? call.arguments[2] : null, v)
+        }
+        if (!set_like && stmt is ExprCopy && (stmt as ExprCopy).left is ExprAt) {
+            var copy = stmt as ExprCopy
+            return st_item_of((copy.left as ExprAt).index, copy.right, v)
+        }
+        return ""
+    }
+
+    
+    
+    
+    def st_item_of(var key, value : Expression?; v : Variable?) : string {
+        let key_text = lint_expr_text(key)
+        if (empty(key_text) || !st_same_type(key._type, v._type.firstType)
+            || fix_reads(key, v)) return ""
+        if (value == null) return key_text
+        let value_text = lint_expr_text(value)
+        return empty(value_text) || !st_same_type(value._type,
+            v._type.secondType) || fix_reads(value, v) ? "" : "{key_text} => {value_text}"
+    }
+
+    
+    
+    
+    def st029_require_spelling(req_name : string implicit; mod, target : Module?) : string {
+        if (target == null || mod == null) return ""
+        let tfile = string(target.fileName)
+        if (empty(tfile)) return string(target.name)
+        let mfile = string(mod.fileName)
+        if (empty(mfile) || dir_name(tfile) != dir_name(mfile)
+            || stem(mfile) != base_name(req_name)) return ""
+        return "{slice(req_name, 0, length(req_name) - length(base_name(req_name)))}{stem(tfile)}"
+    }
+
+    
+    def st029_fix(at : LineInfo; req_name : string implicit; spelling : string) : LintFix {
+        if (empty(spelling)
+            || strip(lint_source_line(at, int(at.line))) != "require {req_name}") return LintFix()
+        return lint_token_fix(at, int(at.line), int(at.column), req_name, spelling)
+    }
+
+    
+    
+    
+    def st030_fix(at : LineInfo; req_name : string implicit) : LintFix {
+        let ln = int(at.line)
+        let line = strip(lint_source_line(at, ln))
+        let whole = (empty(req_name) ? starts_with(line, "require [") && ends_with(line, "]")
+                     && !lint_has_comment(line)
+            : line == "require {req_name}")
+        return whole ? LintFix(line = ln, column = 0, last_line = ln + 1, last_column = 0,
+                               replacement = "") : LintFix()
+    }
+
+    
+    
+    def st039_fix(at : LineInfo) : LintFix {
+        let ln = int(at.line)
+        let line = lint_source_line(at, ln)
+        let from = int(at.column)
+        let to = int(at.last_column)
+        if (int(at.last_line) != ln || to <= from || to > length(line)
+            || find(slice(line, 0, from + 1), "\"") < 0) return LintFix()
+        let text = build_string() $(var w) {
+            peek_data(line) $(d) {
+                for (i in range(from, to)) {
+                    let b = int(d[i])
+                    if (b < 128) {
+                        w |> write_char(b)
+                    } else {
+                        w |> write("\\x{b:02X}")
+                    }
+                }
+            }
+        }
+        return LintFix(line = ln, column = from, last_line = ln, last_column = to,
+                       replacement = text)
+    }
+
+    
+    
+    
+    def st027_fix(var blk : ExprBlock?; idx : int; v : Variable?; isArray : bool) : LintFix {
+        let decl = blk.list[idx]
+        var forE = blk.list[idx + 1] as ExprFor
+        var fbody = forE.body as ExprBlock
+        if (!lint_fills_lines(decl, true) || !fix_declares_only(decl, v) || forE.genFlags.generated
+            || v.init != null || forE.at.line != decl.at.line + 1u
+            || length(fbody.list) != 1) return LintFix()
+        let span = lint_range(decl.at, forE.at)
+        var stmt = fbody.list[0]
+        var ifte = stmt is ExprIfThenElse ? stmt as ExprIfThenElse : null
+        if (ifte != null
+            && (ifte.if_false != null || !(ifte.if_true is ExprBlock)
+                || length((ifte.if_true as ExprBlock).list) != 1
+            || fix_reads(ifte.cond, v))) return LintFix()
+        let where_clause = ifte != null ? "; where {lint_expr_text(ifte.cond)}" : ""
+        let item = st_item_text(ifte != null ? (ifte.if_true as ExprBlock).list[0] : stmt, v)
+        var header_at = forE.at
+        header_at.last_line = fbody.at.line
+        header_at.last_column = fbody.at.column
+        let header = strip(lint_span_text(header_at))
+        if (empty(item)) return LintFix()
+        let text = (isArray ? "var {v.name} <- [{header}; {item}{where_clause}]"
+                : "var {v.name} <- \{{header}; {item}{where_clause}\}")
+        return lint_span_fix(span, text)
+    }
+
+    
+    
+    def st031_fix(var blk : ExprBlock?; idx, count : int; v : Variable?) : LintFix {
+        if (!fix_run_ok(blk, idx, count + 1) || !fix_declares_only(blk.list[idx], v)
+            || v.init != null) return LintFix()
+        var items : array<string>
+        items |> reserve(count)
+        for (k in range(count)) {
+            let item = st_item_text(blk.list[idx + 1 + k], v)
+            if (empty(item)) return LintFix()
+            items |> push(item)
+        }
+        let one_line = "var {v.name} <- \{ {join(items, ", ")} \}"
+        let col = int(blk.list[idx].at.column)
+        let pad = repeat(" ", col + 4)
+        let sep = ",\n{pad}"
+        return lint_fix(lint_range(blk.list[idx].at, blk.list[idx + count].at),
+                        (col + length(one_line) <= STYLE042_MAX_LINE ? one_line
+            : "var {v.name} <- \{\n{pad}{join(items, sep)}\n{repeat(" ", col)}\}"))
+    }
+
+    
+    
+    def st032_fix(var blk : ExprBlock?; idx, count : int; v : Variable?) : LintFix {
+        if (!fix_run_ok(blk, idx, count + 1) || !fix_declares_only(blk.list[idx], v)
+            || v.init != null
+            || (count > 1 && !lint_module_visible(current_function, "linq"))) return LintFix()
+        var sources : array<string>
+        sources |> reserve(count)
+        for (k in range(count)) {
+            var src = (blk.list[idx + 1 + k] as ExprCall).arguments[1]
+            let text = lint_expr_text(src)
+            if (empty(text) || fix_reads(src, v)) return LintFix()
+            sources |> push(text)
+        }
+        let init = count == 1 ? ":= {sources[0]}" : "<- concat({join(sources, ", ")})"
+        return lint_fix(lint_range(blk.list[idx].at, blk.list[idx + count].at),
+                        "var {v.name} {init}")
+    }
+
+    
+    
+    def st033_fix(var blk : ExprBlock?; i, count : int; fname : string) : LintFix {
+        var recv = (blk.list[i] as ExprCall).arguments[0]
+        let recv_names <- lint_name_counts(recv)
+        if (!fix_run_ok(blk, i, count) || empty(recv_names)) return LintFix()
+        var sources : array<string>
+        sources |> reserve(count)
+        for (k in range(count)) {
+            var src = (blk.list[i + k] as ExprCall).arguments[1]
+            let text = lint_expr_text(src)
+            if (empty(text)) return LintFix()
+            for (name in keys(lint_name_counts(src))) {
+                return LintFix() if (key_exists(recv_names, name))
+            }
+            sources |> push(text)
+        }
+        return lint_fix(lint_range(blk.list[i].at, blk.list[i + count - 1].at),
+                        "{lint_expr_text(recv)} |> {fname}({join(sources, ", ")})")
+    }
+
+    def check_style042_expression_body(fn : FunctionPtr) : void {
+        let body = st042_written_body(fn)
+        if (body == null || body.genFlags.generated || length(body.list) != 1 || !empty(body.finalList)
+                || int(body.at.last_line) - int(body.at.line) > 2) return
+        let ret = body.list[0]
+        if (!(ret is ExprReturn) || ret.genFlags.generated) return
+        let r = ret as ExprReturn
+        if (r.subexpr == null) return
+        let full = string(root_generic(fn).name)
+        let name = fn.flags.isClassMethod ? slice(full, rfind(full, "`") + 1) : full
+        let fix = st042_fix(body)
+        return if (fix.line < 0)
+        let arrow = r.returnFlags.moveSemantics ? "=> <- EXPR" : "=> EXPR"
+        style_warning("STYLE042: function '{name}' body is a single 'return'; write it as an expression body - 'def {name}(...) {arrow}'", fn.at, fix)
+    }
+
     def override preVisitFunction(var fn : FunctionPtr) : void {
         current_function = fn
         unsafe_block_stack |> push(0)
         complexity_stack |> push(1)
         st041_candidates |> clear()
         check_defer_pipe(fn)
+        check_legacy_match_arms(fn)
+        check_block_match_arms(fn)
+        check_style042_expression_body(fn)
+        st047_check_operator(fn)
         if (analyze_requires && fn._module == this_module) {
             for (a in fn.annotations) {
                 if (a != null && a.annotation != null) st029_note_module(a.annotation._module)
@@ -204,15 +1892,162 @@ class StyleLintVisitor : AstVisitor {
         }
     }
 
+    def written_span(fn : FunctionPtr) : LineInfo =>
+        fn.atDecl.line != 0u ? fn.atDecl : fn.body.at
+
+    def code_line(at : LineInfo; ln : int) : string {
+        let src = lint_source_line(at, ln)
+        let comment_pos = code_find(src, "//")
+        return strip(comment_pos >= 0 ? slice(src, 0, comment_pos) : src)
+    }
+
+    def match_head_open(code : string) : int {
+        
+        let kw = starts_with(code, "static_match") ? 12 : (starts_with(code, "match") ? 5 : -1)
+        return -1 if (kw < 0)
+        let rest = strip_left(slice(code, kw))
+        return starts_with(rest, "(") ? length(code) - length(rest) : -1
+    }
+
+    def match_arms_first_line(at : LineInfo; ln, last : int) : string {
+        
+        var depth = 0
+        for (l in range(ln, last + 1)) {
+            let code = code_line(at, l)
+            let start = l == ln ? match_head_open(code) : 0
+            var close = -1
+            peek_data(code) $(bytes) {
+                for (ch, i in bytes, count()) {
+                    continue if (i < start)
+                    depth += int(ch) == '(' ? 1 : (int(ch) == ')' ? -1 : 0)
+                    if (depth == 0) {
+                        close = i
+                        break
+                    }
+                }
+            }
+            continue if (close < 0)
+            let after = strip(slice(code, close + 1))
+            return "" if (!starts_with(after, "\{"))
+            let same_line = strip(slice(after, 1))
+            return same_line if (!empty(same_line))
+            for (next in range(l + 1, last + 1)) {
+                let arm = code_line(at, next)
+                return arm if (!empty(arm))
+            }
+            return ""
+        }
+        return ""
+    }
+
+    def check_legacy_match_arms(fn : FunctionPtr) : void {
+        if (fn.flags.generated || fn.body == null || fn.at.fileInfo == null || fn.at.line == 0u) return
+        let last = int(fn.body.at.last_line)
+        for (ln in range(int(fn.body.at.line), last + 1)) {
+            continue if (match_head_open(code_line(fn.at, ln)) < 0)
+            let arm = match_arms_first_line(fn.at, ln, last)
+            continue if (!starts_with(arm, "if (") && !starts_with(arm, "if("))
+            var at = fn.at
+            at.line = uint(ln)
+            at.last_line = uint(ln)
+            style_warning("STYLE044: 'if (pattern)' match arms are deprecated; write 'pattern => $ \{ body \}' arms - '$v(n)' becomes the bare name 'n', and a bare name that compared becomes 'match_expr(name)'", at)
+        }
+    }
+
+    def in_match_arms(at : LineInfo; ln, first : int) : bool {
+        
+        
+        var depth = 0
+        for (back in range(ln - first)) {
+            let code = code_line(at, ln - 1 - back)
+            peek_data(code) $(bytes) {
+                for (ch in bytes) {
+                    depth += int(ch) == '}' ? 1 : (int(ch) == '{' ? -1 : 0)
+                }
+            }
+            return match_head_open(code) >= 0 if (depth < 0)
+        }
+        return false
+    }
+
+    def is_arm_expression(code : string) : bool {
+        
+        
+        
+        return false if (empty(code) || code_find(code, " if (") >= 0 || code_find(code, "<-") >= 0
+            || ends_with(code, ";"))
+        for (kw in ["return", "let", "var", "if", "elif", "else", "for", "while", "break",
+                    "continue", "delete",
+                    "unsafe", "yield", "pass", "assume", "static_if", "try", "goto", "label"]) {
+            return false if (code == kw || starts_with(code, "{kw} ") || starts_with(code, "{kw}("))
+        }
+        var assigns = false
+        var in_string = false
+        var prev = 0
+        peek_data(code) $(bytes) {
+            for (ch, i in bytes, count()) {
+                let c = int(ch)
+                if (in_string) {
+                    in_string = !(c == '"' && prev != '\\')
+                } elif (c == '"') {
+                    in_string = true
+                } elif (c == '{' || c == '}') {
+                    assigns = true
+                } elif (c == '=') {
+                    let next = i + 1 < length(bytes) ? int(bytes[i + 1]) : 0
+                    assigns ||= (prev != '=' && prev != '!' && prev != '<' && prev != '>'
+                        && next != '=' && next != '>')
+                }
+                prev = c
+            }
+        }
+        return !assigns
+    }
+
+    def check_block_match_arms(fn : FunctionPtr) : void {
+        return if (fn.flags.generated || fn.body == null || fn.at.fileInfo == null
+            || fn.at.line == 0u)
+        let first = int(fn.body.at.line)
+        let last = int(fn.body.at.last_line)
+        for (ln in range(first, last + 1)) {
+            let head = lint_source_line(fn.at, ln)
+            let arrow = code_find(head, "=> $")
+            let code = strip(head)
+            continue if (arrow < 0 || code_line(fn.at, ln) != code
+                || !starts_with(slice(head, arrow), "=> $ \{"))
+            var fix = LintFix(line = ln, column = arrow, last_line = ln)
+            var expr = ""
+            if (ends_with(code, "=> $ \{") && ln + 2 <= last) {
+                let body = lint_source_line(fn.at, ln + 1)
+                let close = lint_source_line(fn.at, ln + 2)
+                let indent = length(head) - length(strip_left(head))
+                continue if (code_find(body, "//") >= 0 || strip(close) != "\}"
+                    || length(close) - length(strip_left(close)) != indent)
+                expr = strip(body)
+                fix.last_line = ln + 2
+                fix.last_column = length(close)
+            } elif (ends_with(code, "\}")) {
+                let close = length(strip_right(head)) - 1
+                expr = strip(slice(head, arrow + 6, close))
+                fix.last_column = close + 1
+            }
+            continue if (empty(expr) || arrow + 3 + length(expr) > STYLE042_MAX_LINE
+                || !is_arm_expression(expr) || !in_match_arms(fn.at, ln, first))
+            fix.replacement = "=> {expr}"
+            var at = fn.at
+            at.line = uint(ln)
+            at.last_line = uint(ln)
+            style_warning("STYLE046: this match arm's block holds one expression; " +
+                "write it without the block - 'pattern => {expr}'", at, fix)
+        }
+    }
+
     def check_defer_pipe(fn : FunctionPtr) : void {
         if (fn.body == null || fn.at.fileInfo == null || fn.at.line == 0u) return
-        let body_at = fn.body.at
-        for (ln in range(int(body_at.line), int(body_at.last_line) + 1)) {
-            var src = ""
-            get_file_source_line(fn.at.fileInfo, uint(ln)) $(line) {
-                src := line
-            }
-            let comment_pos = find(src, "//")
+        let span = written_span(fn)
+        for (ln in range(int(span.line), int(span.last_line) + 1)) {
+            let src = lint_source_line(fn.at, ln)
+            let comment_pos = code_find(src, "//")
             let defer_pos = find(src, "defer")
             if (defer_pos < 0 || (comment_pos >= 0 && comment_pos < defer_pos)) continue
             if (defer_pos > 0) {
@@ -241,10 +2076,17 @@ class StyleLintVisitor : AstVisitor {
             at.column = uint(defer_pos)
             at.last_line = uint(ln)
             at.last_column = uint(defer_pos + 5)
+            let fix = (
+                       starts_with(after_pipe, "$()") ? lint_token_fix(fn.at, ln, defer_pos + 5,
+                " <| $() ", "() ")
+                : starts_with(after_pipe, "\{") ? lint_token_fix(fn.at, ln, defer_pos + 5, " <| ",
+                                                                 "() ") : LintFix())
             if (starts_with(after_pipe, "$()")) {
-                style_warning("STYLE002: remove <| pipe and $() for parameterless block; use direct trailing block", at)
+                style_warning("STYLE002: remove <| pipe and $() for parameterless block; use " +
+                    "direct trailing block", at, fix)
             } else {
-                style_warning("STYLE001: remove <| pipe before block argument; use direct trailing block syntax", at)
+                style_warning("STYLE001: remove <| pipe before block argument; use direct " +
+                    "trailing block syntax", at, fix)
             }
         }
     }
@@ -252,7 +2094,7 @@ class StyleLintVisitor : AstVisitor {
     def override visitFunction(var fn : FunctionPtr) : FunctionPtr {
         st037_pop_and_check("function '{fn.name}'", "split it into smaller functions", fn.at)
         if (fn.body != null) {
-            st038_check_length("function '{fn.name}'", "split it into smaller functions", fn.at, fn.body.at)
+            st038_check_length("function '{fn.name}'", "split it into smaller functions", fn.at, written_span(fn))
         }
         st041_flush()
         current_function = null
@@ -260,10 +2102,11 @@ class StyleLintVisitor : AstVisitor {
         return <- fn
     }
 
-    def st038_check_length(what : string; fix : string; at : LineInfo; body_at : LineInfo) : void {
+    def st038_check_length(what : string; fix : string; at : LineInfo; decl_at : LineInfo) : void {
+        
         if (max_function_length <= 0 || at.line == 0u || foreign_module_code()
                 || (current_function != null && current_function.flags.generated)) return
-        let nlines = int(body_at.last_line) - int(at.line) + 1
+        let nlines = int(decl_at.last_line) - int(at.line) + 1
         if (nlines > max_function_length) {
             style_warning("STYLE038: {what} is {nlines} lines long (max {max_function_length}); {fix}", at)
         }
@@ -277,10 +2120,7 @@ class StyleLintVisitor : AstVisitor {
     def foreign_module_code() : bool {
         if (current_function == null || this_module == null) return false
         if (current_function._module != this_module) return true
-        var root = current_function.fromGeneric
-        while (root != null && root.fromGeneric != null) {
-            root = root.fromGeneric
-        }
+        let root = root_generic(current_function.fromGeneric)
         return root != null && root._module != this_module
     }
 
@@ -307,16 +2147,17 @@ class StyleLintVisitor : AstVisitor {
         if (!expr.genFlags.generated) st037_bump()
     }
 
-    def check_block_pipe(call_at : LineInfo; var arguments : dasvector`ptr`Expression) : void {
+    def check_block_pipe(call_at : LineInfo; var arguments : dasvector`ptr`Expression;
+                         fixable : bool) : void {
         let nargs = length(arguments)
         if (nargs == 0) return
         for (i in range(nargs)) {
-            var arg = arguments[i]
+            let arg = arguments[i]
             if (arg is ExprMakeBlock) {
-                var mkblk = arg as ExprMakeBlock
-                var blk = mkblk._block
+                let mkblk = arg as ExprMakeBlock
+                let blk = mkblk._block
                 if (blk is ExprBlock) {
-                    var eblk = blk as ExprBlock
+                    let eblk = blk as ExprBlock
                     if (eblk.blockFlags.isClosure) {
                         let block_arg_count = length(eblk.arguments)
                         let src = source_line_between(call_at, eblk.at)
@@ -330,10 +2171,15 @@ class StyleLintVisitor : AstVisitor {
                                 let brace_pos = find(after_pipe, "\{")
                                 let is_lambda_shorthand = arrow_pos >= 0 && (brace_pos < 0 || arrow_pos < brace_pos)
                                 if (!is_lambda_shorthand) {
+                                    let fix = fixable ? st001_pipe_fix(mkblk, eblk) : LintFix()
                                     if (block_arg_count == 0) {
-                                        style_warning("STYLE002: remove <| pipe and $() for parameterless block; use direct trailing block", call_at)
+                                        style_warning("STYLE002: remove <| pipe and $() for " +
+                                            "parameterless block; use direct trailing block",
+                                            call_at, fix)
                                     } else {
-                                        style_warning("STYLE001: remove <| pipe before block argument; use direct trailing block syntax", call_at)
+                                        style_warning("STYLE001: remove <| pipe before block " +
+                                            "argument; use direct trailing block syntax", call_at,
+                                            fix)
                                     }
                                 }
                             }
@@ -349,15 +2195,18 @@ class StyleLintVisitor : AstVisitor {
         st029_record_func(expr.func)
         st029_record_unresolved_call(expr)
         st029_record_module_getter(expr)
-        check_block_pipe(expr.at, expr.arguments)
+        check_block_pipe(expr.at, expr.arguments, true)
         check_style019_clamp(expr)
         check_style020_from_jv(expr)
+        st047_check_comparator(expr)
+        check_style050_051_literal_cast(expr)
         if (lowered_unsafe_delete(expr)) {
             mark_unsafe_in_stack()
             return
         }
         if (expr.genFlags.generated) return
-        if (call_func_needs_unsafe(expr.func, expr.flags.isForLoopSource)) {
+        if (call_func_needs_unsafe(expr.func, expr.flags.isForLoopSource)
+                || call_binds_typed_pointer_to_void_ref(expr)) {
             mark_unsafe_in_stack()
             return
         }
@@ -381,15 +2230,6 @@ class StyleLintVisitor : AstVisitor {
                 || bt == Type.tBool  || bt == Type.tString)
     }
 
-    def root_generic(fn : Function const?) : Function const? {
-        
-        var cur = fn
-        while (cur != null && cur.fromGeneric != null) {
-            cur = cur.fromGeneric
-        }
-        return cur
-    }
-
     def check_style020_from_jv(expr : ExprCall?) : void {
         if (expr.func == null || length(expr.arguments) < 2) return
         let root = root_generic(expr.func)
@@ -405,7 +2245,8 @@ class StyleLintVisitor : AstVisitor {
             return if (in_cf || in_fg)
         }
         if (!is_supported_jv_scalar(expr._type)) return
-        style_warning("STYLE020: from_JV(v, type<T>, defV) on a supported scalar - use 'v ?? defV' (operator ?? from json_boost)", expr.at)
+        style_warning("STYLE020: from_JV(v, type<T>, defV) on a supported scalar - use 'v ?? " +
+            "defV' (operator ?? from json_boost)", expr.at, st020_fix(expr))
     }
 
     def is_math_call(expr : Expression? const; fname : string) : bool {
@@ -425,16 +2266,18 @@ class StyleLintVisitor : AstVisitor {
         if (outer_name != "min" && outer_name != "max") return
         let inner_name = outer_name == "min" ? "max" : "min"
         if (is_math_call(expr.arguments[0], inner_name)) {
-            style_warning("STYLE019: nested {outer_name}({inner_name}(...)) - use 'clamp(x, lo, hi)' from math module", expr.at)
+            style_warning("STYLE019: nested {outer_name}({inner_name}(...)) - use 'clamp(x, lo, " +
+                "hi)' from math module", expr.at, st019_fix(expr))
             return
         }
         if (is_math_call(expr.arguments[1], inner_name)) {
-            style_warning("STYLE019: nested {outer_name}({inner_name}(...)) - use 'clamp(x, lo, hi)' from math module", expr.at)
+            style_warning("STYLE019: nested {outer_name}({inner_name}(...)) - use 'clamp(x, lo, " +
+                "hi)' from math module", expr.at, st019_fix(expr))
         }
     }
 
     def override preVisitExprInvoke(var expr : ExprInvoke?) : void {
-        check_block_pipe(expr.at, expr.arguments)
+        check_block_pipe(expr.at, expr.arguments, true)
         check_style028_self_arrow(expr)
     }
 
@@ -450,36 +2293,26 @@ class StyleLintVisitor : AstVisitor {
         }
         if (arg0 == null || !(arg0 is ExprField)) return
         let f = arg0 as ExprField
-        if (expr.at.fileInfo == null || expr.at.line == 0u) return
-        var lineTxt = ""
-        get_file_source_line(expr.at.fileInfo, expr.at.line) $(s) {
-            lineTxt := s
+        var recv = length(expr.arguments) > 1 ? peel_ref2value_const(expr.arguments[1]) : null
+        if (recv != null && recv is ExprCast) {
+            recv = peel_ref2value_const((recv as ExprCast).subexpr)
         }
-        let col = expr.at.column
-        let llen = length(lineTxt) |> uint
-        if (col + 1u >= llen) return
-        var is_arrow = false
-        peek_data(lineTxt) $(data) {
-            is_arrow = int(data[col]) == '-' && int(data[col + 1u]) == '>'
-        }
-        if (!is_arrow) return
-        let prefix = strip_right(slice(lineTxt, 0, col |> int))
-        if (!ends_with(prefix, "self")) return
-        let plen = length(prefix)
-        if (plen > 4) {
-            var prev_ok = false
-            peek_data(prefix) $(pd) {
-                let ch = int(pd[plen - 5])
-                prev_ok = !(is_alpha(ch) || is_number(ch) || ch == '_')
-            }
-            if (!prev_ok) return
-        }
-        style_warning("STYLE028: 'self->{f.name}(...)' on the class instance is optional; drop 'self->' and call '{f.name}(...)' directly (compiler auto-promotes to the same method invoke). Use 'self.{f.name}(...)' if you prefer an explicit receiver", expr.at)
+        if (recv == null || !(recv is ExprVar) || (recv as ExprVar).name != "self"
+            || recv.at.line != recv.at.last_line || f.atField.line != recv.at.line) return
+        var arrow = recv.at
+        arrow.column = recv.at.last_column
+        arrow.last_column = f.atField.column
+        if (strip(lint_span_text(arrow)) != "->") return
+        arrow.column = recv.at.column
+        style_warning("STYLE028: 'self->{f.name}(...)' on the class instance is optional; drop " +
+            "'self->' and call '{f.name}(...)' directly (compiler auto-promotes to the same " +
+            "method invoke). Use 'self.{f.name}(...)' if you prefer an explicit receiver", expr.at,
+            lint_fix(arrow, ""))
     }
 
 
     def override preVisitExprMakeGenerator(var expr : ExprMakeGenerator?) : void {
-        check_block_pipe(expr.at, expr.arguments)
+        check_block_pipe(expr.at, expr.arguments, false)
     }
 
     def override preVisitExprMakeStruct(var expr : ExprMakeStruct?) : void {
@@ -521,16 +2354,17 @@ class StyleLintVisitor : AstVisitor {
                 }
             }
         }
-        var blk = expr._block
+        let blk = expr._block
         if (!(blk is ExprBlock)) return
-        var eblk = blk as ExprBlock
+        let eblk = blk as ExprBlock
         if (!eblk.blockFlags.isClosure || eblk.blockFlags.isLambdaBlock || !empty(eblk.arguments)) return
         let src = source_line_between(expr.at, eblk.at)
         let dollar_pos = find(src, "$()")
         if (dollar_pos < 0 || find(src, "<|") >= 0) return
         let after_dollar = strip_left(slice(src, dollar_pos + 3))
         if (starts_with(after_dollar, ":")) return
-        style_warning("STYLE003: remove redundant $() for parameterless block; use $ \{", expr.at)
+        style_warning("STYLE003: remove redundant $() for parameterless block; use $ \{", expr.at,
+                      lint_token_fix(expr.at, int(expr.at.line), int(expr.at.column), "$() ", "$ "))
     }
 
     def peel_ref2value_const(e : Expression? const) : Expression? const {
@@ -632,6 +2466,32 @@ class StyleLintVisitor : AstVisitor {
         style_warning("STYLE035: non-int numeric variable '{v.name}' is compared with a cast character literal; make '{v.name}' int and compare directly with the character literal", v.at)
     }
 
+    def check_style050_051_literal_cast(var call : ExprCall?) : void {
+        if (call.func == null || length(call.arguments) != 1) return
+        var arg = call.arguments[0]
+        let negative = arg is ExprOp1 && (arg as ExprOp1).op == "-"
+        if (negative) {
+            arg = (arg as ExprOp1).subexpr
+        }
+        if (!(arg is ExprConstInt)) return
+        let magnitude = int64((arg as ExprConstInt).value)
+        if (negative && magnitude == 0l) return
+        let digits = negative ? "-{magnitude}" : "{magnitude}"
+        let spelling = "{call.func.name}({digits})"
+        if (lint_expr_text(call) != spelling) return
+        let value = negative ? -magnitude : magnitude
+        let literal = lint_int_literal_as(string(call.func.name), value, digits)
+        if (empty(literal)) return
+        let fixable = lint_fix_site_ok(call, current_function, true)
+        let fix = fixable ? lint_replace_fix(call, literal) : LintFix()
+        let advice = "{spelling} casts an integer literal; write the literal {literal}"
+        if (call.func.name == "uint8") {
+            style_warning("STYLE051: {advice}", call.at, fix)
+        } else {
+            style_warning("STYLE050: {advice}", call.at, fix)
+        }
+    }
+
     def string_has_non_ascii(s : string const implicit; var badOffset : int&; var badByte : int&) : bool {
         var hit = false
         peek_data(s) $(arr) {
@@ -675,7 +2535,9 @@ class StyleLintVisitor : AstVisitor {
         if (!ascii_strings || expr.genFlags.generated
                 || !string_has_non_ascii(string(expr.value), badOffset, badByte)
                 || !source_span_has_non_ascii(expr.at)) return
-        style_warning("STYLE039: non-ASCII byte {badByte} at offset {badOffset} in string literal; emitted strings must be ASCII - spell it out (e.g. '-' for an em-dash), or '// nolint:STYLE039' when the character is intended", expr.at)
+        style_warning("STYLE039: non-ASCII byte {badByte} at offset {badOffset} in string " +
+            "literal; emitted strings must be ASCII - spell it out (e.g. '-' for an em-dash), or " +
+            "'// nolint:STYLE039' when the character is intended", expr.at, st039_fix(expr.at))
     }
 
     def override preVisitExprOp2(expr : ExprOp2?) : void {
@@ -686,7 +2548,8 @@ class StyleLintVisitor : AstVisitor {
         }
         if (expr.op == "==") {
             if (is_string_rtti_comparison(expr.left) || is_string_rtti_comparison(expr.right)) {
-                style_warning("STYLE006: string(__rtti) comparison should use `is` operator; e.g. expr is ExprFoo", expr.at)
+                style_warning("STYLE006: string(__rtti) comparison should use `is` operator; " +
+                    "e.g. expr is ExprFoo", expr.at, st006_fix(expr))
             }
         }
         if (expr.op == "==" || expr.op == "!=") {
@@ -699,7 +2562,9 @@ class StyleLintVisitor : AstVisitor {
                 let cval = (const_side as ExprConstBool).value
                 let positive = (expr.op == "==" && cval) || (expr.op == "!=" && !cval)
                 let suggestion = positive ? "b" : "!b"
-                style_warning("STYLE018: redundant boolean comparison - use '{suggestion}' directly (drop the '{expr.op} {cval}')", expr.at)
+                style_warning("STYLE018: redundant boolean comparison - use '{suggestion}' " +
+                    "directly (drop the '{expr.op} {cval}')", expr.at,
+                    st018_fix(expr, lbool ? expr.right : expr.left, const_side, positive))
             }
         }
         if (expr.op == "|=" || expr.op == "&=") {
@@ -788,7 +2653,9 @@ class StyleLintVisitor : AstVisitor {
         let positive = expr.op == "!="
         let recv = describe(op2.left)
         let suggestion = positive ? "{recv}.{bit_name}" : "!{recv}.{bit_name}"
-        style_warning("STYLE023: bitfield test via int-cast can be written directly - use '{suggestion}' instead (drop the cast and the '{expr.op} 0' compare)", expr.at)
+        style_warning("STYLE023: bitfield test via int-cast can be written directly - use " +
+            "'{suggestion}' instead (drop the cast and the '{expr.op} 0' compare)", expr.at,
+            st023_fix(expr, op2, bit_name))
     }
 
     def check_style022_bitfield_set_clear(expr : ExprOp2?) : void {
@@ -797,7 +2664,9 @@ class StyleLintVisitor : AstVisitor {
         if (expr.op == "|=") {
             let name = extract_single_bit_name(expr.right, bf_type)
             if (empty(name)) return
-            style_warning("STYLE022: 'foo |= BfT.{name}' on a bitfield is the bit-set idiom; write 'foo.{name} = true' instead (bitfield-as-field assignment)", expr.at)
+            style_warning("STYLE022: 'foo |= BfT.{name}' on a bitfield is the bit-set idiom; " +
+                "write 'foo.{name} = true' instead (bitfield-as-field assignment)", expr.at,
+                st022_fix(expr, name))
         } elif (expr.op == "&=") {
             var inner = expr.right
             if (inner != null && inner is ExprRef2Value) {
@@ -808,7 +2677,9 @@ class StyleLintVisitor : AstVisitor {
                 if (op1.op != "~") return
                 let name = extract_single_bit_name(op1.subexpr, bf_type)
                 if (empty(name)) return
-                style_warning("STYLE022: 'foo &= ~BfT.{name}' on a bitfield is the bit-clear idiom; write 'foo.{name} = false' instead (bitfield-as-field assignment)", expr.at)
+                style_warning("STYLE022: 'foo &= ~BfT.{name}' on a bitfield is the bit-clear " +
+                    "idiom; write 'foo.{name} = false' instead (bitfield-as-field assignment)",
+                    expr.at, st022_fix(expr, name))
                 return
             }
             if (inner != null && inner is ExprConstBitfield) {
@@ -826,7 +2697,9 @@ class StyleLintVisitor : AstVisitor {
                 }
                 if (idx < 0 || idx >= length(bf_type.argNames)) return
                 let name = string(bf_type.argNames[idx])
-                style_warning("STYLE022: 'foo &= ~BfT.{name}' on a bitfield is the bit-clear idiom; write 'foo.{name} = false' instead (bitfield-as-field assignment)", expr.at)
+                style_warning("STYLE022: 'foo &= ~BfT.{name}' on a bitfield is the bit-clear " +
+                    "idiom; write 'foo.{name} = false' instead (bitfield-as-field assignment)",
+                    expr.at, st022_fix(expr, name))
             }
         }
     }
@@ -885,21 +2758,262 @@ class StyleLintVisitor : AstVisitor {
         return null
     }
 
+    
+
+    
+    
+    
+
+    def private ivl_full() : array<Ivl> {
+        var r : array<Ivl>
+        r |> push(Ivl(lo = INT64_MIN_V, hi = INT64_MAX_V))
+        return <- r
+    }
+
+    
+    
+    def private ivl_from_cmp(op : string; c : int64) : array<Ivl> {
+        var r : array<Ivl>
+        if (op == "==") {
+            r |> push(Ivl(lo = c, hi = c))
+        } elif (op == "!=") {
+            if (c > INT64_MIN_V) {
+                r |> push(Ivl(lo = INT64_MIN_V, hi = c - 1l))
+            }
+            if (c < INT64_MAX_V) {
+                r |> push(Ivl(lo = c + 1l, hi = INT64_MAX_V))
+            }
+        } elif (op == "<") {
+            if (c > INT64_MIN_V) {
+                r |> push(Ivl(lo = INT64_MIN_V, hi = c - 1l))
+            }
+        } elif (op == "<=") {
+            r |> push(Ivl(lo = INT64_MIN_V, hi = c))
+        } elif (op == ">") {
+            if (c < INT64_MAX_V) {
+                r |> push(Ivl(lo = c + 1l, hi = INT64_MAX_V))
+            }
+        } elif (op == ">=") {
+            r |> push(Ivl(lo = c, hi = INT64_MAX_V))
+        }
+        return <- r
+    }
+
+    def private ivl_isect(a, b : array<Ivl>) : array<Ivl> {
+        var r : array<Ivl>
+        for (x in a) {
+            for (y in b) {
+                let lo = max(x.lo, y.lo)
+                let hi = min(x.hi, y.hi)
+                if (lo <= hi) {
+                    r |> push(Ivl(lo = lo, hi = hi))
+                }
+            }
+        }
+        return <- ivl_normalize(r)
+    }
+
+    def private ivl_unite(a, b : array<Ivl>) : array<Ivl> {
+        var r : array<Ivl> 
+        r |> push_from(a)
+        r |> push_from(b)
+        return <- ivl_normalize(r)
+    }
+
+    
+    def private ivl_normalize(var v : array<Ivl>) : array<Ivl> {
+        var out : array<Ivl>
+        if (empty(v)) return <- out
+        v |> sort() <| cmp_by(_.lo)
+        var cur = v[0]
+        for (i in range(1, length(v))) {
+            let nx = v[i]
+            if (nx.lo <= cur.hi || (cur.hi < INT64_MAX_V && nx.lo == cur.hi + 1l)) {
+                cur.hi = max(cur.hi, nx.hi)
+            } else {
+                out |> push(cur)
+                cur = nx
+            }
+        }
+        out |> push(cur)
+        return <- out
+    }
+
+    def private ivl_invert(a : array<Ivl>) : array<Ivl> {
+        var r : array<Ivl>
+        var at = INT64_MIN_V
+        var first = true
+        for (x in a) {
+            if (x.lo > at || (first && x.lo > INT64_MIN_V)) {
+                if (x.lo > INT64_MIN_V && at <= x.lo - 1l) {
+                    r |> push(Ivl(lo = at, hi = x.lo - 1l))
+                }
+            }
+            first = false
+            if (x.hi >= INT64_MAX_V) return <- ivl_normalize(r)
+            at = x.hi + 1l
+        }
+        r |> push(Ivl(lo = at, hi = INT64_MAX_V))
+        return <- ivl_normalize(r)
+    }
+
+    
+    
+    def private ivl_render(a : array<Ivl>; vname : string) : string {
+        if (length(a) == 1) {
+            let x = a[0]
+            if (x.lo == INT64_MIN_V && x.hi == INT64_MAX_V) return ""       
+            if (x.lo == x.hi) return "{vname} == {x.lo}"
+            if (x.lo == INT64_MIN_V) return "{vname} <= {x.hi}"
+            if (x.hi == INT64_MAX_V) return "{vname} >= {x.lo}"
+            return ""                                                       
+        }
+        
+        if (length(a) == 2 && a[0].lo == INT64_MIN_V && a[1].hi == INT64_MAX_V
+            && a[1].lo - a[0].hi == 2l) {
+            return "{vname} != {a[0].hi + 1l}"
+        }
+        return ""
+    }
+
+    
+    
+    
+    def private style045_leaf(e : Expression? const; var vr : Variable?&;
+                              var vs : array<Ivl>) : bool {
+        let ex = peel_ref2value_const(e)
+        if (ex == null || !(ex is ExprOp2)) return false
+        let o2 = ex as ExprOp2
+        var op = "{o2.op}"
+        var lhs = peel_ref2value_const(o2.left)
+        var rhs = peel_ref2value_const(o2.right)
+        if (lhs == null || rhs == null) return false
+        var cval = 0l
+        var v : Variable? = null
+        if (lhs is ExprVar && rhs is ExprConstInt) {
+            v = (lhs as ExprVar).variable
+            cval = int64((rhs as ExprConstInt).value)
+        } elif (rhs is ExprVar && lhs is ExprConstInt) {
+            v = (rhs as ExprVar).variable
+            cval = int64((lhs as ExprConstInt).value)
+            if (op == "<") {
+                op = ">"
+            } elif (op == "<=") {
+                op = ">="
+            } elif (op == ">") {
+                op = "<"
+            } elif (op == ">=") {
+                op = "<="
+            }
+        } else {
+            return false
+        }
+        if (v == null || v._type == null || v._type.baseType != Type.tInt
+            || (op != "==" && op != "!=" && op != "<" && op != "<=" && op != ">" && op != ">=")
+            || (vr != null && vr != v)) return false
+        vr = v
+        vs <- ivl_from_cmp(op, cval)   
+        return true
+    }
+
+    
+    
+    
+    def private style045_eval(e : Expression? const; var vr : Variable?&;
+                              var leaves : int&; var vs : array<Ivl>) : bool {
+        let ex = peel_ref2value_const(e)
+        if (ex == null) return false
+        if (ex is ExprOp1 && "{(ex as ExprOp1).op}" == "!") {
+            var inner : array<Ivl>
+            if (!style045_eval((ex as ExprOp1).subexpr, vr, leaves, inner)) return false
+            vs <- ivl_invert(inner)   
+            return true
+        }
+        if (ex is ExprOp2) {
+            let op = "{(ex as ExprOp2).op}"
+            if (op == "&&" || op == "||") {
+                var l, r : array<Ivl>
+                if (!style045_eval((ex as ExprOp2).left, vr, leaves, l)
+                    || !style045_eval((ex as ExprOp2).right, vr, leaves, r)) return false
+                vs <- op == "&&" ? ivl_isect(l, r) : ivl_unite(l, r)   
+                return true
+            }
+        }
+        if (!style045_leaf(ex, vr, vs)) return false
+        leaves++
+        return true
+    }
+
+    def private check_style045(ifte : ExprIfThenElse?) : void {
+        var vr : Variable? = null
+        var leaves = 0
+        var vs : array<Ivl>
+        if (!style045_eval(ifte.cond, vr, leaves, vs) || leaves < 2 || vr == null) return
+        let simpler = ivl_render(vs, "{vr.name}")
+        if (!empty(simpler)) {
+            style_warning("STYLE045: this condition is equivalent to '{simpler}'; " +
+                "the comparisons collapse over the integers", ifte.at)
+        }
+    }
+
+    def check_style048(ifte : ExprIfThenElse?) : void {
+        return if (!st048_sees_match || key_exists(st048_seen, intptr(ifte)))
+        let chain <- st048_collect(ifte, st048_seen)
+        let folded <- [for (arm in chain.arms); [for (alt in arm.alts); st048_fold(alt)]]
+        let subjects <- st048_subjects(chain, folded)
+        return if (empty(subjects) || length(subjects) > ST048_MAX_SUBJECTS)
+        var rows <- st048_rows(chain, folded, subjects)
+        var solved <- st048_coverage(chain, rows, subjects)
+        return if (solved is err)
+        let cov <- solved as ok
+        for (row, ri in rows, count()) {
+            row.arms |> push(ri)
+        }
+        var dead_arms = false
+        for (ai in cov.unreachable) {
+            assume arm = chain.arms[rows[ai].src]
+            if (!arm.synthetic && !arm.is_else) {
+                dead_arms = true
+                let why = "the arms before it already take every value it tests"
+                style_warning("STYLE048: this if/elif arm can never run; {why}", arm.node.at)
+            }
+        }
+        return if (dead_arms || !empty(cov.dead_alternatives) || !st048_pays(chain, rows))
+        let else_dead = has_value([for (row, ai in rows, count());
+                                   chain.arms[row.src].is_else && !is_reachable(cov, ai)], true)
+        let unreachable = length(cov.unreachable)
+        for (k in range(unreachable)) {
+            rows |> erase(cov.unreachable[unreachable - 1 - k])
+        }
+        st048_merge_bodies(chain, rows, cov)
+        for (row in rows) {
+            st048_factor(row.cells)
+        }
+        let hint = st048_render(chain, rows, subjects, cov, else_dead)
+        let what = "if/elif chain compares the same values against constants"
+        style_warning("STYLE048: {what}; rewrite it as {hint}", ifte.at)
+    }
+
     def override preVisitExprIfThenElse(ifte : ExprIfThenElse?) : void {
         if (ifte.if_flags.isStatic || ifte.genFlags.generated) return
         st037_bump()
-        var cond = ifte.cond
+        check_style045(ifte)
+        check_style048(ifte)
+        let cond = ifte.cond
         if (cond is ExprConstBool) {
-            var cbool = cond as ExprConstBool
+            let cbool = cond as ExprConstBool
             if (cbool.value && ifte.if_false == null) {
-                style_warning("STYLE010: if (true) is always taken; use a bare block instead", ifte.at)
+                style_warning("STYLE010: if (true) is always taken; use a bare block instead",
+                              ifte.at, st010_fix(ifte))
             }
         }
         let outer_term = single_terminator_body(ifte.if_true)
         if (ifte.if_false == null && outer_term != null && ifte.if_true is ExprBlock) {
             let blk = ifte.if_true as ExprBlock
             if (blk.at.line != outer_term.at.line || blk.at.column != outer_term.at.column) {
-                style_warning("STYLE005: braces around a single-statement early exit are noise; use 'if (cond) <terminator>' or postfix '<terminator> if (cond)'", ifte.at)
+                style_warning("STYLE005: braces around a single-statement early exit are noise; " +
+                    "use 'if (cond) <terminator>' or postfix '<terminator> if (cond)'", ifte.at,
+                    st005_fix(ifte, blk, outer_term))
             }
         }
         if (outer_term != null && ifte.if_false != null) {
@@ -918,7 +3032,8 @@ class StyleLintVisitor : AstVisitor {
                 var b2 = false
                 if (is_const_bool_return(outer_term, b1) && is_const_bool_return(else_term, b2) && b1 != b2) {
                     let suggestion = b1 ? "return cond" : "return !cond"
-                    style_warning("STYLE017: 'if (cond) return {b1}; else return {b2}' - use '{suggestion}' directly", ifte.at)
+                    style_warning("STYLE017: 'if (cond) return {b1}; else return {b2}' - use " +
+                        "'{suggestion}' directly", ifte.at, st017_fix(ifte, ifte.if_false, b1))
                 }
             }
         }
@@ -943,7 +3058,85 @@ class StyleLintVisitor : AstVisitor {
         return (inner as ExprVar.variable)
     }
 
-    def override preVisitExprBlock(blk : ExprBlock?) : void {
+    def st043_decl(e : ExpressionPtr) : ExprLet const? {
+        if (!(e is ExprLet) || e.genFlags.generated || code_find(lint_source_line(e.at, int(e.at.line)), "//") >= 0) return null
+        let decl = e as ExprLet
+        for (v in decl.variables) {
+            if (v.init != null || v.flags.generated || !empty(v.annotation) || find(string(v.name), "`") >= 0) return null
+        }
+        return decl
+    }
+
+    def st043_same(a, b : ExprLet const?) : bool {
+        let va = a.variables[0]
+        let vb = b.variables[0]
+        return va.flags.inScope == vb.flags.inScope && describe(va._type) == describe(vb._type)
+    }
+
+    def check_style049_dead_after_no_return(blk : ExprBlock?) : void {
+        for (i in range(length(blk.list) - 1)) {
+            let cur = blk.list[i]
+            continue if (!(cur is ExprCall) || cur.genFlags.generated)
+            let call = cur as ExprCall
+            continue if (call.func == null || !call.func.moreFlags2.noReturn)
+            let nxt = blk.list[i + 1]
+            return if (nxt is ExprLabel || nxt.genFlags.generated)
+            style_warning("STYLE049: this statement never runs - `{call.func.name}` before it " +
+                "does not return; delete it", nxt.at, style049_fix(blk, i))
+            return
+        }
+    }
+    def style049_fix(blk : ExprBlock?; call_index : int) : LintFix {
+        
+        let call = blk.list[call_index]
+        let first = blk.list[call_index + 1]
+        let a = int(first.at.line)
+        let b = int(blk.list[length(blk.list) - 1].at.last_line)
+        return LintFix() if (first.at.fileInfo == null || b < a || int(call.at.last_line) >= a
+            || !starts_with(strip(lint_source_line(first.at, b + 1)), "}"))
+        for (ln in range(a, b + 1)) {
+            let text = lint_source_line(first.at, ln)
+            return LintFix() if (code_find(text, "//") >= 0 || code_find(text, "/*") >= 0)
+        }
+        let blank_before = a > 1 && empty(strip(lint_source_line(first.at, a - 1)))
+        return LintFix(line = blank_before ? a - 1 : a, last_line = b + 1)
+    }
+    def check_style043_declaration_runs(blk : ExprBlock?) : void {
+        if (current_function == null || foreign_module_code()) return
+        let n = length(blk.list)
+        var i = 0
+        while (i < n - 1) {
+            let first = st043_decl(blk.list[i])
+            var j = i + 1
+            while (first != null && j < n) {
+                let next = st043_decl(blk.list[j])
+                break if (next == null || !st043_same(first, next) || int(blk.list[j].at.line) != int(blk.list[j - 1].at.line) + 1)
+                j++
+            }
+            if (j - i >= 2) {
+                let names = build_string() $(var w) {
+                    for (k in range(i, j)) {
+                        for (v in st043_decl(blk.list[k]).variables) {
+                            w |> write(", {v.name}")
+                        }
+                    }
+                }
+                let first_names = build_string() $(var w) {
+                    for (v in first.variables) {
+                        w |> write(", {v.name}")
+                    }
+                }
+                let head = first.variables |> back()
+                let tail = st043_decl(blk.list[j - 1]).variables |> back()
+                style_warning("STYLE043: consecutive declarations share one type; declare them together - '{slice(names, 2)}'", blk.list[i].at,
+                    LintFix(line = int(head.at.line), column = int(head.at.column) + length(string(head.name)),
+                        last_line = int(tail.at.line), last_column = int(tail.at.column) + length(string(tail.name)), replacement = slice(names, length(first_names))))
+            }
+            i = j
+        }
+    }
+
+    def override preVisitExprBlock(var blk : ExprBlock?) : void {
         if (blk.blockFlags.isClosure) {
             unsafe_block_stack |> push(0)
             if (!blk.genFlags.generated) complexity_stack |> push(1)
@@ -951,6 +3144,8 @@ class StyleLintVisitor : AstVisitor {
         check_style012_chain_runs(blk)
         check_style033_existing_runs(blk)
         check_style033_existing_chain_runs(blk)
+        check_style043_declaration_runs(blk)
+        check_style049_dead_after_no_return(blk)
         let n = length(blk.list)
         for (i in range(n - 1)) {
             let cur = blk.list[i]
@@ -965,7 +3160,8 @@ class StyleLintVisitor : AstVisitor {
                 if (nxt_if.if_false == null) {
                     let nxt_term = single_terminator_body(nxt_if.if_true)
                     if (nxt_term != null && terminators_payload_equal(outer_term, nxt_term)) {
-                        style_warning("STYLE016: adjacent guards leading to identical early-exit can be combined with '||'", outer_if.at)
+                        style_warning("STYLE016: adjacent guards leading to identical early-exit " +
+                            "can be combined with '||'", outer_if.at, st016_fix(outer_if, nxt_if))
                         continue
                     }
                 }
@@ -974,7 +3170,8 @@ class StyleLintVisitor : AstVisitor {
             var b2 = false
             if (is_const_bool_return(outer_term, b1) && is_const_bool_return(nxt, b2) && b1 != b2) {
                 let suggestion = b1 ? "return cond" : "return !cond"
-                style_warning("STYLE017: 'if (cond) return {b1}; return {b2}' - use '{suggestion}' directly", outer_if.at)
+                style_warning("STYLE017: 'if (cond) return {b1}; return {b2}' - use " +
+                    "'{suggestion}' directly", outer_if.at, st017_fix(outer_if, nxt, b1))
             }
         }
     }
@@ -989,22 +3186,28 @@ class StyleLintVisitor : AstVisitor {
         return blk
     }
 
-    def override preVisitExprBlockExpression(blk : ExprBlock?; expr : ExpressionPtr) : void {
+    def override preVisitExprBlockExpression(var blk : ExprBlock?; expr : ExpressionPtr) : void {
         if (!empty(pending_uninit_vars)) {
             if (expr is ExprCopy) {
                 let v = find_assign_var((expr as ExprCopy).left)
                 if (v != null && pending_uninit_vars |> has_value(v)) {
-                    style_warning("STYLE011: variable declaration followed by immediate assignment; combine into single declaration with initialization", expr.at)
+                    style_warning("STYLE011: variable declaration followed by immediate " +
+                        "assignment; combine into single declaration with initialization", expr.at,
+                        st011_fix(blk, expr, v))
                 }
             } elif (expr is ExprClone) {
                 let v = find_assign_var((expr as ExprClone).left)
                 if (v != null && pending_uninit_vars |> has_value(v)) {
-                    style_warning("STYLE011: variable declaration followed by immediate assignment; combine into single declaration with initialization", expr.at)
+                    style_warning("STYLE011: variable declaration followed by immediate " +
+                        "assignment; combine into single declaration with initialization", expr.at,
+                        st011_fix(blk, expr, v))
                 }
             } elif (expr is ExprMove) {
                 let v = find_assign_var((expr as ExprMove).left)
                 if (v != null && pending_uninit_vars |> has_value(v)) {
-                    style_warning("STYLE011: variable declaration followed by immediate assignment; combine into single declaration with initialization", expr.at)
+                    style_warning("STYLE011: variable declaration followed by immediate " +
+                        "assignment; combine into single declaration with initialization", expr.at,
+                        st011_fix(blk, expr, v))
                 }
             }
             pending_uninit_vars |> resize(0)
@@ -1258,7 +3461,7 @@ class StyleLintVisitor : AstVisitor {
         st041_candidates |> clear()
     }
 
-    def check_style012_array_init(blk : ExprBlock?; elet : ExprLet?) : void {
+    def check_style012_array_init(var blk : ExprBlock?; elet : ExprLet?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         var idx = -1
         let n = length(blk.list)
@@ -1280,7 +3483,11 @@ class StyleLintVisitor : AstVisitor {
                 count++
             }
             if (count >= 2) {
-                style_warning("STYLE012: array<T> initialized by a run of push/emplace calls; use an array literal `var a <- [x, <-y, z]` (or `var a <- array<T>(x, y, z)` when you need an explicit element type, e.g. for polymorphic upcasts)", v.at)
+                style_warning("STYLE012: array<T> initialized by a run of push/emplace calls; " +
+                    "use an array literal `var a <- [x, <-y, z]` (or `var a <- array<T>(x, y, " +
+                    "z)` when you need an explicit element type, e.g. for polymorphic upcasts)",
+                    v.at,
+                    st012_fix(blk, idx, count, v))
             }
         }
     }
@@ -1504,7 +3711,7 @@ class StyleLintVisitor : AstVisitor {
                 count++
             }
             if (count >= 2) {
-                var field_names : array<string>
+                var inscope field_names : array<string>
                 for (j in range(idx + 1, idx + 1 + count)) {
                     let name = field_name_of(blk.list[j])
                     if (!empty(name)) field_names |> push(name)
@@ -1527,7 +3734,7 @@ class StyleLintVisitor : AstVisitor {
                     }
                     w |> write(")`")
                 }
-                style_warning(msg, v.at)
+                style_warning(msg, v.at, st013_fix(blk, idx, count, v))
             }
         }
     }
@@ -1545,7 +3752,7 @@ class StyleLintVisitor : AstVisitor {
         
         if (v.init == null) return v._type != null && v._type.baseType == Type.tStructure
         if (v.init is ExprMakeStruct) {
-            var ms = v.init as ExprMakeStruct
+            let ms = v.init as ExprMakeStruct
             if (ms._block != null) return false
             for (row in ms.structs) {
                 for (_mf in *row) {
@@ -1555,7 +3762,7 @@ class StyleLintVisitor : AstVisitor {
             return true
         }
         if (v.init is ExprNew) {
-            var en = v.init as ExprNew
+            let en = v.init as ExprNew
             return empty(en.arguments)
         }
         return false
@@ -1659,7 +3866,7 @@ class StyleLintVisitor : AstVisitor {
         }
     }
 
-    def check_style027_for_loop_comprehension(blk : ExprBlock?; elet : ExprLet?) : void {
+    def check_style027_for_loop_comprehension(var blk : ExprBlock?; elet : ExprLet?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         var idx = -1
         let n = length(blk.list)
@@ -1685,7 +3892,10 @@ class StyleLintVisitor : AstVisitor {
             let rewriteForm = (isArray
                 ? "var {v.name} <- [for (x in SRC); EXPR; where COND]"
                 : "var {v.name} <- \{for (x in SRC); KEY => VAL; where COND\}")
-            style_warning("STYLE027: var {kindLabel} '{v.name}' followed by a for-loop that only push/insert into it; use a comprehension `{rewriteForm}` (drop `; where COND` when there is no filter)", v.at)
+            style_warning("STYLE027: var {kindLabel} '{v.name}' followed by a for-loop that only " +
+                "push/insert into it; use a comprehension `{rewriteForm}` (drop `; where COND` " +
+                "when there is no filter)", v.at,
+                st027_fix(blk, idx, v, isArray))
         }
     }
 
@@ -1771,7 +3981,7 @@ class StyleLintVisitor : AstVisitor {
         return (arg as ExprVar).variable == target
     }
 
-    def check_style032_clone_init(blk : ExprBlock?; elet : ExprLet?) : void {
+    def check_style032_clone_init(var blk : ExprBlock?; elet : ExprLet?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         var idx = -1
         let n = length(blk.list)
@@ -1795,9 +4005,16 @@ class StyleLintVisitor : AstVisitor {
                 count++
             }
             if (count == 1) {
-                style_warning("STYLE032: array<T> '{v.name}' default-initialized then filled by a single `push_from`/`push_clone_from`; that is a clone of the source - use `var {v.name} := SRC` (clone-assign)", v.at)
+                style_warning("STYLE032: array<T> '{v.name}' default-initialized then filled by " +
+                    "a single `push_from`/`push_clone_from`; that is a clone of the source - use " +
+                    "`var {v.name} := SRC` (clone-assign)", v.at,
+                    st032_fix(blk, idx, count, v))
             } elif (count >= 2 && count <= MAX_CONCAT_ARITY) {
-                style_warning("STYLE033: array<T> '{v.name}' default-initialized then filled by a run of {count} `push_from`/`push_clone_from` from arrays - that is a concatenation; use `var {v.name} <- concat(s1, s2, ...)` (needs `require daslib/linq`)", v.at)
+                style_warning("STYLE033: array<T> '{v.name}' default-initialized then filled by " +
+                    "a run of {count} `push_from`/`push_clone_from` from arrays - that is a " +
+                    "concatenation; use `var {v.name} <- concat(s1, s2, ...)` (needs `require " +
+                    "daslib/linq`)", v.at,
+                    st032_fix(blk, idx, count, v))
             }
         }
     }
@@ -1853,7 +4070,7 @@ class StyleLintVisitor : AstVisitor {
         return false
     }
 
-    def check_style033_existing_runs(blk : ExprBlock?) : void {
+    def check_style033_existing_runs(var blk : ExprBlock?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         let n = length(blk.list)
         var i = 0
@@ -1875,7 +4092,10 @@ class StyleLintVisitor : AstVisitor {
                 && target._type != null && target._type.firstType != null
                 && target._type.firstType.canCloneFromConst
                 && !run_preceded_by_empty_array_decl(blk, i, target)) {
-                style_warning("STYLE033: run of {count} `{fname}` calls into '{target.name}' - collapse to one variadic call `{target.name} |> {fname}(s1, s2, ...)`", blk.list[i].at)
+                style_warning("STYLE033: run of {count} `{fname}` calls into '{target.name}' - " +
+                    "collapse to one variadic call `{target.name} |> {fname}(s1, s2, ...)`",
+                    blk.list[i].at,
+                    st033_fix(blk, i, count, fname))
             }
             i += count
         }
@@ -1898,7 +4118,7 @@ class StyleLintVisitor : AstVisitor {
         return recv
     }
 
-    def check_style033_existing_chain_runs(blk : ExprBlock?) : void {
+    def check_style033_existing_chain_runs(var blk : ExprBlock?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         let n = length(blk.list)
         var i = 0
@@ -1920,7 +4140,9 @@ class StyleLintVisitor : AstVisitor {
                     && recv._type != null && recv._type.firstType != null
                     && recv._type.firstType.canCloneFromConst) {
                 let cd = chain_describe(recv)
-                style_warning("STYLE033: run of {count} `{fname}` calls into '{cd}' - collapse to one variadic call `{cd} |> {fname}(s1, s2, ...)`", blk.list[i].at)
+                style_warning("STYLE033: run of {count} `{fname}` calls into '{cd}' - collapse " +
+                    "to one variadic call `{cd} |> {fname}(s1, s2, ...)`", blk.list[i].at,
+                    st033_fix(blk, i, count, fname))
             }
             i += count
         }
@@ -2006,7 +4228,7 @@ class StyleLintVisitor : AstVisitor {
         return jv
     }
 
-    def check_style031_table_init(blk : ExprBlock?; elet : ExprLet?) : void {
+    def check_style031_table_init(var blk : ExprBlock?; elet : ExprLet?) : void {
         if (current_function != null && current_function.fromGeneric != null) return
         var idx = -1
         let n = length(blk.list)
@@ -2029,9 +4251,14 @@ class StyleLintVisitor : AstVisitor {
                 continue if (st031_jv_const_key_run(blk, idx, n, v) >= 2)
             }
             if (isSet) {
-                style_warning("STYLE031: table<K> set initialized by a run of insert calls; use a set literal move-assign `var {v.name} <- \{k1, k2, ...\}`", v.at)
+                style_warning("STYLE031: table<K> set initialized by a run of insert calls; use " +
+                    "a set literal move-assign `var {v.name} <- \{k1, k2, ...\}`", v.at,
+                    st031_fix(blk, idx, count, v))
             } else {
-                style_warning("STYLE031: table<K;V> initialized by a run of insert/`[]=` statements; use a table literal move-assign `var {v.name} <- \{k1 => v1, k2 => v2, ...\}`", v.at)
+                style_warning("STYLE031: table<K;V> initialized by a run of insert/`[]=` " +
+                    "statements; use a table literal move-assign `var {v.name} <- \{k1 => v1, k2 " +
+                    "=> v2, ...\}`", v.at,
+                    st031_fix(blk, idx, count, v))
             }
         }
     }
@@ -2235,6 +4462,9 @@ class StyleLintVisitor : AstVisitor {
     def st029_check_requires(prog : ProgramPtr) : void {
         if (!analyze_requires || this_module == null) return
         let this_name = "{this_module.name}"
+        program_for_each_module(prog) $(mod) {
+            if (is_typedef_used(prog, mod)) st029_note_module(mod)
+        }
         var module_files : table<string>
         let primary = string(this_module.fileName)
         if (!empty(primary)) module_files |> insert(primary)
@@ -2273,8 +4503,9 @@ class StyleLintVisitor : AstVisitor {
         st030_report_requires(prog, module_files, this_name, hook_reach)
     }
 
-    [arch(at="ARCHITECTURE_LINT.md#style-lint-require-group")]
-    def st030_report_requires(prog : ProgramPtr; module_files : table<string>; this_name : string; hook_reach : table<string; int>) : void {
+    [arch(at="ARCHITECTURE_STYLE_LINT.md#style-lint-require-group")]
+    def st030_report_requires(prog : ProgramPtr; module_files : table<string>; 
+                              this_name : string; hook_reach : table<string; int>) : void {
         var group_line : table<string; bool>
         prog |> for_each_require_declaration() $ [unused_argument(req_name, file)] (mod, req_name, file, pub, at) {
             if (mod == null || pub || at.fileInfo == null || !key_exists(module_files, string(at.fileInfo.name))) return
@@ -2284,8 +4515,7 @@ class StyleLintVisitor : AstVisitor {
             }
         }
         var keep : table<string; bool>
-        var verdict : table<string; string>
-        var members : table<string; string>
+        var verdict, members, respell : table<string; string>
         prog |> for_each_require_declaration() $ [unused_argument(file)] (mod, req_name, file, pub, at) {
             if (mod == null || pub
                 || at.fileInfo == null || !key_exists(module_files, string(at.fileInfo.name))) return
@@ -2318,6 +4548,8 @@ class StyleLintVisitor : AstVisitor {
                     return
                 }
                 verdict["{key}|{req_name}"] = "029:{mods}"
+                respell["{key}|{req_name}"] = st029_require_spelling(req_name, mod,
+                    reached?[mods] ?? null)
                 return
             }
             if (used_count > 0 || st029_hook_only_through(reached, hook_reach, null)) {
@@ -2337,22 +4569,25 @@ class StyleLintVisitor : AstVisitor {
             if (v == "") return
             if (starts_with(v, "029:")) {
                 let mods = slice(v, 4)
-                style_warning("STYLE029: require {req_name} is used only for the module it re-exports ({mods}); require it directly and drop {req_name}", at)
+                style_warning("STYLE029: require {req_name} is used only for the module it " +
+                    "re-exports ({mods}); require it directly and drop {req_name}", at,
+                    st029_fix(at, req_name, respell?["{key}|{req_name}"] ?? ""))
                 return
             }
             if (group_line?[key] ?? false) {
                 if (group_reported?[key] ?? false) return
                 group_reported[key] = true
-                style_warning("STYLE030: require [group] is unused - no symbol from any member ({members?[key] ?? ""}) or a module it re-exports is referenced; drop it", at)
+                style_warning("STYLE030: require [group] is unused - no symbol from any member " +
+                    "({members?[key] ?? ""}) or a module it re-exports is referenced; drop it", at,
+                    st030_fix(at, ""))
                 return
             }
-            style_warning("STYLE030: require {req_name} is unused - no symbol from it (or a module it re-exports) is referenced; drop it", at)
+            style_warning("STYLE030: require {req_name} is unused - no symbol from it (or a " +
+                "module it re-exports) is referenced; drop it", at, st030_fix(at, req_name))
         }
     }
 
-    def st030_decl_key(at : LineInfo) : string {
-        return "{at.fileInfo.name}:{at.line}:{at.column}"
-    }
+    def st030_decl_key(at : LineInfo) : string => "{at.fileInfo.name}:{at.line}:{at.column}"
 
     def st030_is_group_line(src : string) : bool {
         
@@ -2396,8 +4631,7 @@ class StyleLintVisitor : AstVisitor {
         if (mod == null) return
         var file_first_decl : table<string; uint>
         var fn_file : array<string>
-        var fn_starts : array<uint>
-        var fn_ends : array<uint>
+        var fn_starts, fn_ends : array<uint>
         var fn_private : array<bool>
         for_each_function(mod, "") $(var fn) {
             if (fn.body == null || fn.at.fileInfo == null || fn.at.line == 0u
@@ -2623,7 +4857,7 @@ class StyleLintVisitor : AstVisitor {
             arg = (arg as ExprRef2Value.subexpr)
         }
         if (arg is ExprField) {
-            var field = arg as ExprField
+            let field = arg as ExprField
             return field.name == "__rtti"
         }
         return false
@@ -2650,21 +4884,28 @@ class StyleLintVisitor : AstVisitor {
         }
     }
 
-    def override preVisitExpression(expr : ExpressionPtr) : void {
+    def override preVisitExpression(var expr : ExpressionPtr) : void {
         
-        unsafe_stack |> push(UnsafeFrame())
+        unsafe_stack |> push(UnsafeFrame(node = expr))
     }
 
     def override visitExpression(var expr : ExpressionPtr) : ExpressionPtr {
         
+        
         let n = length(unsafe_stack)
-        let frame = unsafe_stack[n - 1]
+        var frame = unsafe_stack[n - 1]
         unsafe_stack |> pop
+        if (frame.count > 0 && frame.op == null) {
+            frame.op = expr
+        }
         if (frame.count > 0 || frame.has_non_local_let_ref) {
             unsafeExprs |> insert(expr, frame)
             let m = length(unsafe_stack)
             if (m > 0) {
                 unsafe_stack[m - 1].count = unsafe_stack[m - 1].count + frame.count
+                if (unsafe_stack[m - 1].op == null) {
+                    unsafe_stack[m - 1].op = frame.op
+                }
                 if (frame.has_non_local_let_ref) {
                     unsafe_stack[m - 1].has_non_local_let_ref = true
                 }
@@ -2674,7 +4915,9 @@ class StyleLintVisitor : AstVisitor {
             && (current_function == null || current_function.fromGeneric == null)
             && !(skip_userSaidItsSafe |> has_value(expr))
             && frame.count == 0) {
-            style_warning("STYLE024: redundant 'unsafe(...)' wrap; the inner expression has no operation that requires unsafe - drop the wrap", expr.at)
+            style_warning("STYLE024: redundant 'unsafe(...)' wrap; the inner expression has no " +
+                "operation that requires unsafe - drop the wrap", expr.at,
+                st024_unwrap_expr_fix(expr, fix_parent(0)))
         }
         return expr
     }
@@ -2704,6 +4947,19 @@ class StyleLintVisitor : AstVisitor {
             || (func.moreFlags.unsafeOutsideOfFor && !is_for_loop_src))
     }
 
+    
+    def call_binds_typed_pointer_to_void_ref(expr : ExprCall?) : bool {
+        return false if (expr.func == null || expr.func.flags.builtIn)
+        for (arg, param in expr.arguments, expr.func.arguments) {
+            let passed = arg._type
+            let wanted = param._type
+            if (passed == null || wanted == null) continue
+            return true if (wanted.flags.ref && !wanted.flags.constant
+                && wanted.isVoidPointer && passed.isPointer && !passed.isVoidPointer)
+        }
+        return false
+    }
+
     def override preVisitExprDelete(expr : ExprDelete?) : void {
         if (expr.genFlags.generated) return
         if (expr.subexpr == null || expr.subexpr._type == null || !expr.subexpr._type.isSafeToDelete) {
@@ -2711,9 +4967,8 @@ class StyleLintVisitor : AstVisitor {
         }
     }
 
-    def is_lowered_unsafe_delete(expr : ExpressionPtr) : bool {
-        return expr is ExprCall && lowered_unsafe_delete(expr as ExprCall)
-    }
+    def is_lowered_unsafe_delete(expr : ExpressionPtr) : bool =>
+        expr is ExprCall && lowered_unsafe_delete(expr as ExprCall)
 
     def variable_owns_unsafe(v : VariablePtr) : bool {
         let vt = v._type
@@ -2831,14 +5086,17 @@ class StyleLintVisitor : AstVisitor {
                 && expr.castType != null && expr.castType.baseType == Type.tPointer
                 && expr.subexpr != null && expr.subexpr is ExprRef2Ptr
                 && !expr.subexpr.genFlags.generated) {
-            style_warning("STYLE034: reinterpret<{describe(expr.castType)}>(addr(...)) collapses to addr<{describe(expr.castType)}>(...); one unsafe() covers both halves", expr.at)
+            style_warning("STYLE034: reinterpret<{describe(expr.castType)}>(addr(...)) collapses " +
+                "to addr<{describe(expr.castType)}>(...); one unsafe() covers both halves", expr.at,
+                st034_fix(expr))
         }
         if (!expr.genFlags.generated && expr.castType != null
                 && (current_function == null || current_function.fromGeneric == null)) {
             let inert = style036_inert_contract(expr.castType)
             if (!empty(inert)) {
                 let tail = inert == "-const" ? "; drop it, along with any 'const' it was meant to cancel" : "; drop it"
-                style_warning("STYLE036: '{inert}' does nothing on the already-resolved cast type {describe(expr.castType)}{tail}", expr.at)
+                style_warning("STYLE036: '{inert}' does nothing on the already-resolved cast " +
+                    "type {describe(expr.castType)}{tail}", expr.at, st036_fix(expr, inert))
             }
         }
     }
@@ -2935,21 +5193,21 @@ class StyleLintVisitor : AstVisitor {
         }
     }
 
-    def override preVisitExprUnsafe(expr : ExprUnsafe?) : void {
+    def override preVisitExprUnsafe(var expr : ExprUnsafe?) : void {
         let n = length(unsafe_block_stack)
         if (expr != null && !expr.genFlags.generated
             && (current_function == null || current_function.fromGeneric == null)
             && n > 0 && unsafe_block_stack[n - 1] > 0) {
-            style_warning("STYLE026: nested 'unsafe \{ ... }' block; the outer 'unsafe' already covers this scope - drop the inner wrap", expr.at)
+            style_warning("STYLE026: nested 'unsafe \{ ... }' block; the outer 'unsafe' already " +
+                "covers this scope - drop the inner wrap", expr.at, st024_unwrap_block_fix(expr))
         }
         if (n > 0) {
             unsafe_block_stack[n - 1]++
         }
     }
 
-    def is_module_with(expr : ExpressionPtr) : bool {
-        return expr is ExprWith && !empty((expr as ExprWith).moduleName)
-    }
+    def is_module_with(expr : ExpressionPtr) : bool =>
+        expr is ExprWith && !empty((expr as ExprWith).moduleName)
 
     def override preVisitExprWith(var expr : ExprWith?) : void {
         if (with_module_is_unsafe && !expr.genFlags.generated && !empty(expr.moduleName)) {
@@ -2968,7 +5226,8 @@ class StyleLintVisitor : AstVisitor {
         let blk = expr.body as ExprBlock
         let frame = unsafe_frame_for(blk)
         if (frame.count == 0 && !frame.has_non_local_let_ref) {
-            style_warning("STYLE024: redundant 'unsafe \{ ... }' block; no statement requires unsafe - drop the wrap", expr.at)
+            style_warning("STYLE024: redundant 'unsafe \{ ... }' block; no statement requires " +
+                "unsafe - drop the wrap", expr.at, st024_unwrap_block_fix(expr))
         } elif (frame.count == 1 &&
                 !(blk.list[0] is ExprYield ||
                   blk.list[0] is ExprDelete ||
@@ -2996,7 +5255,10 @@ class StyleLintVisitor : AstVisitor {
                 }
             }
             if (narrowable) {
-                style_warning("STYLE025: 'unsafe \{ ... }' block scope is too broad; only one operation requires unsafe - narrow to 'unsafe(<sub-expr>)' wrapping that operation", expr.at)
+                style_warning("STYLE025: 'unsafe \{ ... }' block scope is too broad; only one " +
+                    "operation requires unsafe - narrow to 'unsafe(<sub-expr>)' wrapping that " +
+                    "operation", expr.at,
+                    n > 0 && unsafe_block_stack[n - 1] > 0 ? LintFix() : st025_fix(expr, frame.op))
             }
         }
         return expr
@@ -3028,9 +5290,8 @@ def private ascii_strings_for(prog : ProgramPtr) : bool {
 }
 
 
-def private strict_smart_pointers_for(prog : ProgramPtr) : bool {
-    return prog._options |> find_arg("strict_smart_pointers") ?as tBool ?? true
-}
+def private strict_smart_pointers_for(prog : ProgramPtr) : bool =>
+    prog._options |> find_arg("strict_smart_pointers") ?as tBool ?? true
 
 def private duplicate_regions_for(prog : ProgramPtr) : bool {
     let configured = prog._options |> find_arg("_duplicate_regions")
@@ -3070,6 +5331,7 @@ def public style_lint(prog : ProgramPtr; compile_time_errors : bool; disabled_co
     astVisitor.strict_smart_pointers = strict_smart_pointers_for(prog)
     astVisitor.with_module_is_unsafe = (prog._options |> find_arg("with_module_is_unsafe")) ?as tBool ?? false
     astVisitor.this_module = prog.getThisModule
+    astVisitor.st048_sees_match = st048_requires_match(prog, astVisitor.this_module)
     let empty_enabled : table<string>
     astVisitor.analyze_requires = astVisitor.this_module != null && require_analysis_enabled(disabled_codes, empty_enabled)
     make_visitor(*astVisitor) $(astVisitorAdapter) {
@@ -3080,6 +5342,7 @@ def public style_lint(prog : ProgramPtr; compile_time_errors : bool; disabled_co
     }
     astVisitor->st029_check_requires(prog)
     astVisitor->st040_check_duplicates(prog)
+    astVisitor->st047_report(prog)
     if (!empty(astVisitor.unsafe_stack)) {
         panic("style_lint internal: unsafe_stack not balanced after walk (size={length(astVisitor.unsafe_stack)})")
     }
@@ -3111,6 +5374,7 @@ def public style_lint_collect(prog : ProgramPtr; var warnings : array<string>;
     astVisitor.strict_smart_pointers = strict_smart_pointers_for(prog)
     astVisitor.with_module_is_unsafe = (prog._options |> find_arg("with_module_is_unsafe")) ?as tBool ?? false
     astVisitor.this_module = prog.getThisModule
+    astVisitor.st048_sees_match = st048_requires_match(prog, astVisitor.this_module)
     astVisitor.analyze_requires = astVisitor.this_module != null && require_analysis_enabled(disabled_codes, enabled_codes)
     make_visitor(*astVisitor) $(astVisitorAdapter) {
         visit_with_generics(prog, astVisitorAdapter)
@@ -3120,6 +5384,7 @@ def public style_lint_collect(prog : ProgramPtr; var warnings : array<string>;
     }
     astVisitor->st029_check_requires(prog)
     astVisitor->st040_check_duplicates(prog)
+    astVisitor->st047_report(prog)
     if (!empty(astVisitor.unsafe_stack)) {
         panic("style_lint internal: unsafe_stack not balanced after walk (size={length(astVisitor.unsafe_stack)})")
     }
@@ -3144,6 +5409,7 @@ def public style_lint_collect_issues(prog : ProgramPtr; var issues : array<LintI
     astVisitor.strict_smart_pointers = strict_smart_pointers_for(prog)
     astVisitor.with_module_is_unsafe = (prog._options |> find_arg("with_module_is_unsafe")) ?as tBool ?? false
     astVisitor.this_module = prog.getThisModule
+    astVisitor.st048_sees_match = st048_requires_match(prog, astVisitor.this_module)
     astVisitor.analyze_requires = astVisitor.this_module != null && require_analysis_enabled(disabled_codes, enabled_codes)
     make_visitor(*astVisitor) $(astVisitorAdapter) {
         visit_with_generics(prog, astVisitorAdapter)
@@ -3153,6 +5419,7 @@ def public style_lint_collect_issues(prog : ProgramPtr; var issues : array<LintI
     }
     astVisitor->st029_check_requires(prog)
     astVisitor->st040_check_duplicates(prog)
+    astVisitor->st047_report(prog)
     if (!empty(astVisitor.unsafe_stack)) {
         panic("style_lint internal: unsafe_stack not balanced after walk (size={length(astVisitor.unsafe_stack)})")
     }

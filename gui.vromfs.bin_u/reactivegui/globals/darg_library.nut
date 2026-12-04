@@ -26,4 +26,4 @@ return frp.__merge(
     colorArr,
     WtBhv = require("wt.behaviors")
   }
-) 
+)

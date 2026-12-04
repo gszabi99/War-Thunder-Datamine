@@ -9,12 +9,16 @@ from "%sqstd/underscore.nut" import isDataBlock
 from "%sqstd/datablock.nut" import convertBlk
 from "%scripts/dagui_library.nut" import *
 from "%scripts/contacts/contactsConsts.nut" import contactEvent
+from "eventbus" import eventbus_send, eventbus_subscribe
+from "gameplayBinding" import isInFlight
+from "%scripts/baseGuiHandlerManagerWT.nut" import canOpenBattleDargModal
 
 const CUSTOM_NICKS_SAVE_ID = "contacts/custom_nicks"
 const CUSTOM_NICK_MARKER = "*"
 const MAX_NICK_LENGHT = 16
 
-let validateNickRegexp = regexp2(@"[^_0-9a-zA-Z]")
+const NICK_CHARS = "_0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+let validateNickRegexp = regexp2($"[^{NICK_CHARS}]")
 
 local isInited = false
 local uidToCustomNick = {}
@@ -65,28 +69,42 @@ function getCustomNick(contact) {
     : null
 }
 
-let openNickEditBox = @(contact) openEditBoxDialog({
-  title = loc("mainmenu/chooseName")
-  label = loc("choose_nickname_req")
-  maxLen = MAX_NICK_LENGHT
-  validateFunc = @(nick) validateNickRegexp.replace("", nick)
-  editboxWarningTooltip = loc("invalid_nickname")
-  checkWarningFunc = isNamePassing
-  canCancel = true
-  value = cutPlayerNamePrefix(cutPlayerNamePostfix(contact.name))
-
-  function okFunc(nick) {
-    if (nick == "" || !isNamePassing(nick)) {
-      showInfoMsgBox(loc("invalid_nickname"), "guest_login_invalid_nickname")
-      return
-    }
-    changeCustomNick(contact, nick)
-    broadcastEvent(contactEvent.CONTACTS_UPDATED)
+function applyCustomNick(contact, nick) {
+  if (!isNamePassing(nick)) {
+    showInfoMsgBox(loc("invalid_nickname"), "guest_login_invalid_nickname")
+    return
   }
-})
+  changeCustomNick(contact, nick)
+  broadcastEvent(contactEvent.CONTACTS_UPDATED)
+}
+
+function openNickEditBox(contact) {
+  let { uid, name } = contact
+  
+  let nick = validateNickRegexp.replace("", cutPlayerNamePrefix(cutPlayerNamePostfix(name)))
+  
+  if (isInFlight()) {
+    if (canOpenBattleDargModal())
+      eventbus_send("customNickWnd.open", { uid, name, nick, maxLen = MAX_NICK_LENGHT, charMask = NICK_CHARS })
+    return
+  }
+  openEditBoxDialog({
+    title = loc("mainmenu/chooseName")
+    label = loc("choose_nickname_req")
+    maxLen = MAX_NICK_LENGHT
+    validateFunc = @(v) validateNickRegexp.replace("", v)
+    editboxWarningTooltip = loc("invalid_nickname")
+    checkWarningFunc = isNamePassing
+    value = nick
+    okFunc = @(v) applyCustomNick(contact, v)
+  })
+}
+
+eventbus_subscribe("customNickWnd.apply", @(p) applyCustomNick(p, p.nick))
 
 addListenersWithoutEnv({
   SignOut = @(_p) invalidateCache()
+  CloseBattleDargModals = @(_) eventbus_send("customNickWnd.hide", {})
 })
 
 return freeze({

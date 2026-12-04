@@ -1060,6 +1060,17 @@
         "armorThickness": 10.0,
         "hp": 20.0
       }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
+      }
     }
   },
   "DamageEffects": {
@@ -2110,17 +2121,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -2186,7 +2198,7 @@
         ],
         "emitterGenFmt": "bone_rocket_%02d",
         "emittersHierarchy": true,
-        "ammoDpGenFmt": "ammo_turret_%02d_dm",
+        "ammoDpGenFmt": "ammo_body_%02d_dm",
         "recoilMultiplier": 0.0,
         "stopForFire": true,
         "maxSpeedForFire": 5.0,
@@ -2236,17 +2248,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -3286,6 +3299,18 @@
       "modRequired": false
     }
   },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": true,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_turbine_start",
+    "sfxRun": "apu_turbine",
+    "sfxStop": "apu_turbine_stop"
+  },
   "ammo": {
     "combustionTime": 10.0,
     "detonateProb": 0.15,
@@ -4120,6 +4145,37 @@
   "optics": {
     "driverReticule": "car_driver_optics"
   },
+  "ammoStowages": {
+    "ammo1": {
+      "weaponTrigger": "gunner1",
+      "removeLoadedAmmo": false,
+      "fatalFire": true,
+      "fatalExplosion": true,
+      "shells": {
+        "fireEvent": "ammo_fire",
+        "explosionEvent": "ammo_explosion",
+        "wreckedPartId": 0,
+        "ammo_body_01_dm": {
+          "count": 1
+        },
+        "ammo_body_02_dm": {
+          "count": 1
+        },
+        "ammo_body_03_dm": {
+          "count": 1
+        },
+        "ammo_body_04_dm": {
+          "count": 1
+        },
+        "ammo_body_05_dm": {
+          "count": 1
+        },
+        "ammo_body_06_dm": {
+          "count": 1
+        }
+      }
+    }
+  },
   "modifications": {
     "new_wheels": {},
     "new_car_suspension": {},
@@ -4176,6 +4232,7 @@
         "dmPart": [
           "antenna_target_location_dm",
           "electronic_equipment_dm",
+          "auxiliary_power_unit_dm",
           "electronic_equipment_01_dm"
         ],
         "ai": false
@@ -4192,6 +4249,7 @@
         "dmPart": [
           "antenna_target_location_dm",
           "electronic_equipment_dm",
+          "auxiliary_power_unit_dm",
           "electronic_equipment_01_dm"
         ],
         "human": false
@@ -4205,6 +4263,7 @@
         "dmPart": [
           "antenna_target_tagging_dm",
           "electronic_equipment_dm",
+          "auxiliary_power_unit_dm",
           "electronic_equipment_01_dm"
         ],
         "ai": false
@@ -4218,6 +4277,7 @@
         "dmPart": [
           "antenna_target_tagging_dm",
           "electronic_equipment_dm",
+          "auxiliary_power_unit_dm",
           "electronic_equipment_01_dm"
         ],
         "human": false

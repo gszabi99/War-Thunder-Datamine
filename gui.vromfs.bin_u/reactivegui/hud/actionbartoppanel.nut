@@ -20,16 +20,17 @@ const collapseIconWidth = hdpx(8)
 const collapseTimerSize = hdpx(17)
 const collapseIconHeight = hdpx(14)
 let collapseButtonPadding = [hdpx(3), hdpx(7)]
-let collapseIcon = Picture($"ui/gameuiskin#icon_collapse_action_bar.svg:{collapseIconWidth}:{collapseIconHeight}")
-let collapseButtonBg = Picture($"ui/gameuiskin#block_bg_rounded_gray")
 
 let collapseIconComp = @() {
   watch = isActionBarCollapsed
-  rendObj = ROBJ_IMAGE
   size = const [collapseIconWidth, collapseIconHeight]
-  image = collapseIcon
   transform = {
     rotate = isActionBarCollapsed.get() ? 0 : 180
+  }
+  children = @() {
+    rendObj = ROBJ_IMAGE
+    size = FLEX
+    image = Picture($"ui/gameuiskin#icon_collapse_action_bar.svg:{collapseIconWidth}:{collapseIconHeight}")
   }
 }
 
@@ -78,7 +79,7 @@ let collapseButton = watchElemState(@(sf) {
   watch = [isCollapseHintVisible, isCollapseTimerVisible, isRadarGamepadNavEnabled]
   behavior = Behaviors.Button
   rendObj = ROBJ_9RECT
-  image = collapseButtonBg
+  image = Picture("ui/gameuiskin#block_bg_rounded_gray")
   texOffs = 4
   screenOffs = 4
   flow = FLOW_HORIZONTAL

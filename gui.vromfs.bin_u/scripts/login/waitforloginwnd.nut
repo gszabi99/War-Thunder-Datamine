@@ -1,19 +1,32 @@
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/loading/animBg.nut" import animBgLoad
+from "%scripts/loading/loadingScreenShell.nut" import updateLoadingTip
+from "%appGlobals/loading/loadingScreenState.nut" import setLoadingScreenField
 from "%appGlobals/login/loginState.nut" import hasLoginState
+from "dagor.workcycle" import setInterval, clearTimer
 from "%scripts/dagui_library.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
 
+const TIP_UPDATE_SEC = 1.0
+
+
 let WaitForLoginWnd = class (BaseGuiHandler) {
-  sceneBlkName = "%gui/login/waitForLoginWnd.blk"
+  sceneBlkName = "%gui/waitForLoginDargShell.blk"
   isInitialized = false
   isBgVisible = true
 
+  getWidgetsList = @() this.isSceneActiveNoModals() ? [{ widgetId = DargWidgets.SCREEN, screen = "waitForLogin" }] : []
+
   function initScreen() {
+    setLoadingScreenField("helpText", "")
+    updateLoadingTip()
+    setInterval(TIP_UPDATE_SEC, updateLoadingTip)
     this.updateText()
     this.updateBg()
   }
+
+  onDestroy = @() clearTimer(updateLoadingTip)
 
   function updateText() {
     local text = ""
@@ -21,12 +34,7 @@ let WaitForLoginWnd = class (BaseGuiHandler) {
       text = loc("yn1/connecting_msg")
     else if (!hasLoginState(LOGIN_STATE.CONFIGS_INITED))
       text = loc("loading")
-    this.scene.findObject("msgText").setValue(text)
-  }
-
-  function updateVisibility() {
-    let isVisible = this.isSceneActiveNoModals()
-    this.scene.findObject("root-box").show(isVisible)
+    setLoadingScreenField("waitText", text)
   }
 
   function updateBg() {
@@ -44,10 +52,6 @@ let WaitForLoginWnd = class (BaseGuiHandler) {
   function onEventLoginStateChanged(_p) {
     this.updateText()
     this.updateBg()
-  }
-
-  function onEventActiveHandlersChanged(_p) {
-    this.updateVisibility()
   }
 }
 register_gui_handler("WaitForLoginWnd", WaitForLoginWnd)

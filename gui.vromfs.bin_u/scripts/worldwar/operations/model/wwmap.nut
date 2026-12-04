@@ -211,7 +211,7 @@ let WwMap = class {
         })
 
         local wwUnits = loadWWUnitsFromUnitsArray(group.units)
-        wwUnits.sortby(@(a) a.name)
+        wwUnits.sortby("name")
         wwUnitsList.extend(wwUnits.map(@(unit)
           unit.getShortStringView({ addPreset = false, needShopInfo = true, hasIndent = true })))
       }
@@ -324,7 +324,7 @@ let WwMap = class {
         let groupBlk = countryBlk.getBlock(j)
         let groupId = groupBlk.getBlockName()
         let units = {}
-        foreach (unitName in groupBlk.unitList % "unit") {
+        foreach (unitName in groupBlk.unitList.getAllByName("unit")) {
           units[unitName] <- getAircraftByName(unitName)
           groupIdByUnitName[unitName] <- groupId
         }

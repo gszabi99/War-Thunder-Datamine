@@ -18,22 +18,49 @@ let { g_chat } = require("%scripts/chat/chat.nut")
 let { g_chat_categories } = require("%scripts/chat/chatCategories.nut")
 let { g_chat_room_type } = require("%scripts/chat/chatRoomType.nut")
 
+let createRoomTabs = [
+  {
+    roomType = g_chat_room_type.THREAD
+    tabBlockName = "thread_tab"
+    locId = "chat/createThread/header"
+  }
+  {
+    roomType = g_chat_room_type.DEFAULT_ROOM
+    tabBlockName = "room_tab"
+    locId = "chat/createRoom/header"
+  }
+]
+
+function canCreateChatRoom(roomType, name, title) {
+  if (!roomType.canCreateRoom() || !roomType.isVisible())
+    return false
+  if (roomType == g_chat_room_type.THREAD)
+    return g_chat.checkThreadTitleLen(title)
+  let onlyDigits = regexp2(@"\D").replace("", name)
+  return !is_chat_message_empty(name) && onlyDigits.len() <= g_chat.MAX_ALLOWED_DIGITS_IN_ROOM_NAME
+}
+
+function joinNewChatRoom(roomName, password, invitationsOnly) {
+  let name = "".concat("#", clearBorderSymbols(roomName, [" "]))
+  let pass = password == "" ? "" : clearBorderSymbols(password, [" "])
+  broadcastEvent(CHAT_JOIN_ROOM, { id = name, password = pass, onJoinFunc = function() {
+    if (invitationsOnly)
+      gchat_raw_command(format("MODE %s +i", gchat_escape_target(name)))
+    }
+  })
+}
+
+let getRoomLimitsTexts = @() {
+  titleLimits = loc("chat/threadTitle/limits", { min = g_chat.getThreadTitleLenMin(), max = g_chat.getThreadTitleLenMax() })
+  nameLimits = loc("chat/roomName/limits",
+    { maxSymbols = g_chat.MAX_ALLOWED_CHARACTERS_IN_ROOM_NAME, maxDigits = g_chat.MAX_ALLOWED_DIGITS_IN_ROOM_NAME })
+}
+
 register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/chat/createChatroom.blk"
 
-  static fullTabsList = [
-    {
-      roomType = g_chat_room_type.THREAD
-      tabBlockName = "thread_tab"
-      locId = "chat/createThread/header"
-    }
-    {
-      roomType = g_chat_room_type.DEFAULT_ROOM
-      tabBlockName = "room_tab"
-      locId = "chat/createRoom/header"
-    }
-  ]
+  static fullTabsList = createRoomTabs
 
   tabsList = null
   tabBlocksList = null
@@ -42,7 +69,6 @@ register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
 
   curName = ""
   curTitle = ""
-  isValuesValid = false
 
   function initScreen() {
     this.tabsList = []
@@ -65,16 +91,9 @@ register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
     let roomNameBoxObj = this.scene.findObject("room_name")
     roomNameBoxObj["max-len"] = g_chat.MAX_ALLOWED_CHARACTERS_IN_ROOM_NAME
 
-    this.scene.findObject("thread_title_header").setValue(loc("chat/threadTitle/limits",
-      {
-        min = g_chat.getThreadTitleLenMin()
-        max = g_chat.getThreadTitleLenMax()
-      }))
-    this.scene.findObject("chat_room_name_text").setValue(loc("chat/roomName/limits",
-      {
-        maxSymbols = g_chat.MAX_ALLOWED_CHARACTERS_IN_ROOM_NAME
-        maxDigits = g_chat.MAX_ALLOWED_DIGITS_IN_ROOM_NAME
-      }))
+    let { titleLimits, nameLimits } = getRoomLimitsTexts()
+    this.scene.findObject("thread_title_header").setValue(titleLimits)
+    this.scene.findObject("chat_room_name_text").setValue(nameLimits)
 
     this.initCategories()
   }
@@ -128,15 +147,7 @@ register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
   }
 
   function checkValues() {
-    if (this.roomType == g_chat_room_type.THREAD)
-      this.isValuesValid = g_chat.checkThreadTitleLen(this.curTitle)
-    else {
-      this.isValuesValid = !is_chat_message_empty(this.curName)
-      let onlyDigits = regexp2(@"\D").replace("", this.curName)
-      this.isValuesValid = this.isValuesValid && onlyDigits.len() <= g_chat.MAX_ALLOWED_DIGITS_IN_ROOM_NAME
-    }
-
-    this.scene.findObject("btn_create_room").enable(this.isValuesValid && this.roomType.isVisible())
+    this.scene.findObject("btn_create_room").enable(canCreateChatRoom(this.roomType, this.curName, this.curTitle))
   }
 
   function onChangeRoomName(obj) {
@@ -158,7 +169,7 @@ register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
   onFocusPassword = @() select_editbox(this.scene.findObject("room_password"))
 
   function onCreateRoom() {
-    if (!this.isValuesValid)
+    if (!canCreateChatRoom(this.roomType, this.curName, this.curTitle))
       return
 
     if (this.roomType == g_chat_room_type.THREAD)
@@ -170,15 +181,9 @@ register_gui_handler("CreateRoomWnd", class (BaseGuiHandlerWT) {
   }
 
   function createChatRoom() {
-    let name = "".concat("#", clearBorderSymbols(this.curName, [" "]))
-    local pass = this.scene.findObject("room_password").getValue()
-    if (pass != "")
-      pass = clearBorderSymbols(pass, [" "])
-    let invitationsOnly = this.guiScene["room_invitation"].getValue()
-    broadcastEvent(CHAT_JOIN_ROOM, { id = name, password = pass, onJoinFunc = function() {
-      if (invitationsOnly)
-        gchat_raw_command(format("MODE %s +i", gchat_escape_target(name)))
-      }
-    })
+    joinNewChatRoom(this.curName, this.scene.findObject("room_password").getValue(),
+      this.guiScene["room_invitation"].getValue())
   }
 })
+
+return freeze({ createRoomTabs, canCreateChatRoom, joinNewChatRoom, getRoomLimitsTexts })

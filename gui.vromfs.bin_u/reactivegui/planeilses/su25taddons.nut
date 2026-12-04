@@ -77,7 +77,7 @@ let accelerationSu25t = @() {
     watch = AccelWatch
     rendObj = ROBJ_VECTOR_CANVAS
     lineWidth = baseLineWidth * 0.8 * IlsLineScale.get()
-    size = flex()
+    size = FLEX
     color = IlsColor.get()
     commands = abs(50 - AccelWatch.get()) > 10 ? [
       [VECTOR_LINE, 50, 0, 100 - AccelWatch.get(), 0],
@@ -101,7 +101,7 @@ let targetDistanceText = @() {
 
 let targetDistanceRocket = @() {
   watch = [RocketMode, TargetPosValid]
-  size = flex()
+  size = FLEX
   children = RocketMode.get() && TargetPosValid.get() ? @() {
     watch = [DistToTarget, IlsColor]
     size = SIZE_TO_CONTENT
@@ -180,7 +180,7 @@ let opticsReadyIndicator = @() {
 
 let lauchPermitedIndicator = @() {
   watch = [IsInsideLaunchZoneYawPitch, IsInsideLaunchZoneDist]
-  size = flex()
+  size = FLEX
   children = IsInsideLaunchZoneYawPitch.get() && IsInsideLaunchZoneDist.get() ?
     @() {
       watch = IlsColor
@@ -199,7 +199,7 @@ let lauchPermitedIndicator = @() {
 
 let aamLaunchPermitted = @() {
   watch = GuidanceLockState
-  size = flex()
+  size = FLEX
   children = (GuidanceLockState.get() >= GuidanceLockResult.RESULT_TRACKING ?
     @() {
       watch = IlsColor
@@ -218,11 +218,11 @@ let aamLaunchPermitted = @() {
 
 let rocketFlightTime = @() {
   watch = TimeToMissileHit
-  size = flex()
+  size = FLEX
   children = (TimeToMissileHit.get() > 0.0 ?
     @() {
       watch = [TimeToMissileHit, IlsColor]
-      size = flex()
+      size = FLEX
       rendObj = ROBJ_TEXT
       pos = const [pw(72), ph(84.5)]
       color = IlsColor.get()
@@ -237,7 +237,7 @@ let BombAnyMode = Computed(@() BombingMode.get() || BombCCIPMode.get())
 
 let bombFlightDistance = @() {
   watch = [BombAnyMode, TargetPosValid]
-  size = flex()
+  size = FLEX
   children = BombAnyMode.get() && TargetPosValid.get() ? @() {
     watch = [BombHorFlyDistance, IlsColor]
     size = SIZE_TO_CONTENT
@@ -252,7 +252,7 @@ let bombFlightDistance = @() {
 
 let bombTargetHorDistance = @() {
   watch = [BombAnyMode, TargetPosValid]
-  size = flex()
+  size = FLEX
   children = BombAnyMode.get() && TargetPosValid.get() ? @() {
     watch = [BombHorDistToTarget, IlsColor]
     size = SIZE_TO_CONTENT
@@ -297,7 +297,7 @@ let radarTargetType = @() {
 
 let CCIPLine = @() {
   watch = [TargetPosValid, BombCCIPMode]
-  size = flex()
+  size = FLEX
   children = BombCCIPMode.get() && TargetPosValid.get() ? {
     size = [baseLineWidth * IlsLineScale.get(), ph(39.5)]
     rendObj = ROBJ_SOLID
@@ -333,7 +333,7 @@ let launchZoneDistMark = @(dist_idx) @() {
 
 let launchZoneDistMarks = @() {
   watch = weaponMinMaxDist
-  size = flex()
+  size = FLEX
   children = weaponMinMaxDist.get()[1] > 0.0 ? [
     launchZoneDistMark(0),
     launchZoneDistMark(1)
@@ -357,7 +357,7 @@ let curDistArrow = @() {
     watch = IlsColor
     rendObj = ROBJ_VECTOR_CANVAS
     lineWidth = baseLineWidth * 0.8 * IlsLineScale.get()
-    size = flex()
+    size = FLEX
     color = IlsColor.get()
     commands = const [
       [VECTOR_LINE, 0, 0, 40, -100],
@@ -416,7 +416,7 @@ let weaponDistanceGrid = @() {
 function agmLaunchZoneSu25T(width, height) {
   return @() {
     watch = [IsAgmLaunchZoneVisible, IlsColor]
-    size = flex()
+    size = FLEX
     children = IsAgmLaunchZoneVisible.get() ? function() {
       let edgesX = [IlsAtgmLaunchEdge1X.get(), IlsAtgmLaunchEdge2X.get(), IlsAtgmLaunchEdge3X.get(), IlsAtgmLaunchEdge4X.get()]
       let edgesY = [IlsAtgmLaunchEdge1Y.get(), IlsAtgmLaunchEdge2Y.get(), IlsAtgmLaunchEdge3Y.get(), IlsAtgmLaunchEdge4Y.get()]
@@ -427,7 +427,7 @@ function agmLaunchZoneSu25T(width, height) {
       return {
         watch = [IlsAtgmLaunchEdge1X, IlsAtgmLaunchEdge1Y, IlsAtgmLaunchEdge2X, IlsAtgmLaunchEdge2Y,
           IlsAtgmLaunchEdge3X, IlsAtgmLaunchEdge3Y, IlsAtgmLaunchEdge4X, IlsAtgmLaunchEdge4Y, IlsColor]
-        size = flex()
+        size = FLEX
         rendObj = ROBJ_VECTOR_CANVAS
         color = IlsColor.get()
         fillColor = Color(0, 0, 0, 0)

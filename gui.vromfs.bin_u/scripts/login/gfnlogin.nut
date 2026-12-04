@@ -3,10 +3,8 @@ import "%scripts/utils/exitGamePlatform.nut" as exitGamePlatform
 import "statsd" as statsd
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/login/loginWnd.nut" import LoginWndHandler
-from "%scripts/loading/animBg.nut" import animBgLoad
-from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
+from "%scripts/login/platformLoginShell.nut" import getPlatformLoginWidgets, initPlatformLogin
 from "%scripts/login/loginManager.nut" import addLoginState
-from "%scripts/viewUtils/projectAwards.nut" import setProjectAwards
 from "%scripts/utils/errorMsgBox.nut" import showErrorMessageBox
 from "auth_wt" import checkLoginPass, setLoginPass
 from "%globalScripts/yuplay2Consts.nut" import *
@@ -14,13 +12,10 @@ from "%scripts/dagui_library.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
 
 register_gui_handler("LoginWndHandlerGfn", class (LoginWndHandler) {
-  sceneBlkName = "%gui/loginBoxSimple.blk"
+  getWidgetsList = getPlatformLoginWidgets
 
   function initScreen() {
-    animBgLoad()
-    setVersionText(this.scene)
-    setProjectAwards(this)
-
+    initPlatformLogin()
     defer(function() { this?.doLogin() }.bindenv(this))
   }
 

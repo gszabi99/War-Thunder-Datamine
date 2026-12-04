@@ -1,13 +1,12 @@
 import "DataBlock" as DataBlock
-from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/missions/campaignChapter.nut" import CampaignChapter
-from "%sqStdLibs/helpers/handyman.nut" import handyman
+from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
+from "%scripts/missions/campaignChapter.nut" import CampaignChapter, missionsScreenActions, getProgressView
+from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
 from "%scripts/unlocks/unlocksState.nut" import getFullUnlockDescByName
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions
+from "%appGlobals/missions/missionsScreenState.nut" import setMissionsField, setMissionsItem
 from "%scripts/missions/dynCampaingState.nut" import dynamicInitAsync
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_DYNAMIC, USEROPT_YEAR, USEROPT_MP_TEAM_COUNTRY, USEROPT_DYN_FL_ADVANTAGE, USEROPT_DYN_WINS_TO_COMPLETE, USEROPT_DIFFICULTY
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/missions/missionsUtils.nut" import getDynamicLayouts, addMissionListFull
@@ -17,55 +16,41 @@ from "%scripts/options/optionsExt.nut" import get_option
 from "%scripts/clientState/contentPacks.nut" import checkDiffPkg
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "%scripts/dynCampaign/campaignHelpers.nut" import isDynamicCountryAllowed
-from "string" import format
 from "guiOptions" import get_gui_option
 from "dynamicMission" import dynamicGetList
 from "mission" import get_cur_game_mode_name
 from "%globalScripts/unlockConsts.nut" import *
-from "%scripts/dagui_natives.nut" import get_mission_progress
+from "%scripts/dagui_natives.nut" import get_mission_progress, is_mouse_last_time_used
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 
 let { isFirstGeneration } = require("%scripts/missions/dynCampaingState.nut")
 
 register_gui_handler("DynamicLayouts", class (CampaignChapter) {
-  wndType = handlerType.MODAL
-  sceneBlkName = "%gui/chapterModal.blk"
-  sceneNavBlkName = "%gui/backSelectNavChapter.blk"
-
+  wndType = handlerType.BASE
   wndOptionsMode = OPTIONS_MODE_DYNAMIC
   wndGameMode = GM_DYNAMIC
 
-  descItems = ["name", "maintext"]
   yearsArray = []
   missions = []
-  prevSelect = null
 
   function initScreen() {
-    this.guiScene.replaceContent(this.scene.findObject("mission_desc"), "%gui/missionDescr.blk", null)
-    let headerTitle = this.scene.findObject("chapter_name")
-    headerTitle.setValue(loc("mainmenu/btnDynamic"))
-    showObjById("btn_back", false, this.scene.findObject("nav-help"))
+    this.initView()
+    setMissionsField("title", loc("mainmenu/btnDynamic"))
     this.yearsArray = get_option(USEROPT_YEAR).values
 
-    this.scene.findObject("optionlist-container").mislist = "yes"
-
     this.updateMouseMode()
-    this.initDescHandler()
     this.initMissionsList()
-    move_mouse_on_child_by_value(this.scene.findObject("items_list"))
+    if (!is_mouse_last_time_used())
+      setMissionsField("cursorTo", { idx = this.curVisibleMissionIdx })
   }
 
   function initMissionsList() {
     this.missions = []
     this.add_missions()
-    let listObj = this.scene.findObject("items_list")
-    let missionsList = this.generateMissionsList()
-
-    this.guiScene.replaceContentFromText(listObj, missionsList, missionsList.len(), this)
-    for (local i = 0; i < listObj.childrenCount(); i++)
-      listObj.getChild(i).setIntProp(this.listIdxPID, i)
-    listObj.setValue(this.missions.len() ? 0 : -1)
+    setMissionsField("rows", this.getRows())
+    this.curVisibleMissionIdx = this.missions.len() ? 0 : -1
+    setMissionsField("selected", this.curVisibleMissionIdx)
 
     this.refreshMissionDesc()
   }
@@ -139,63 +124,28 @@ register_gui_handler("DynamicLayouts", class (CampaignChapter) {
     }
   }
 
-  function generateMissionsList() {
-    let view = { items = [] }
-    foreach (idx, mission in this.missions) {
-      local itemType = "locked"
-      local medalIcon = "#ui/gameuiskin#locked.svg"
-      let nameId = $"dynamic/{mission.id}"
-      let progress = mission.progress
-      if (0 == progress) {
-        itemType = "completed"
-        medalIcon = "#ui/gameuiskin#mission_complete_arcade"
-      }
-      else if (1 == progress) {
-        itemType = "completed"
-        medalIcon = "#ui/gameuiskin#mission_complete_realistic"
-      }
-      else if (2 == progress) {
-        itemType = "completed"
-        medalIcon = "#ui/gameuiskin#mission_complete_simulator"
-      }
-      else if (3 == progress) {
-        itemType = ""
-        medalIcon = ""
-      }
-
-      view.items.append({
-        itemType
-        itemIcon = medalIcon
-        id = mission.id
-        isSelected = idx == 0
-        itemText = $"#{nameId}"
-        isNeedOnHover = showConsoleButtons.get()
-      })
-    }
-
-    return handyman.renderCached("%gui/missions/missionBoxItemsList.tpl", view)
+  function getRows() {
+    return this.missions.map(@(mission) { id = mission.id, text = loc($"dynamic/{mission.id}"), isCollapsable = false,
+      isCollapsed = false }.__update(getProgressView(mission.progress)))
   }
 
   function refreshMissionDesc() {
     let missionBlock = this.missions?[this.getSelectedMission()]
     if (missionBlock != null && missionBlock?.descConfig == null)
       missionBlock.descConfig <- this.buildMissionDescConfig(missionBlock)
-    if (this.missionDescWeak)
-      this.missionDescWeak.applyDescConfig(missionBlock?.descConfig ?? {})
+    this.updateDesc(missionBlock?.descConfig ?? {})
     this.updateButtons()
   }
 
   function buildMissionDescConfig(missionBlock) {
-    let config = { countries = "" }
+    let config = { countries = [] }
     local isAnyCountryUnlocked = false
     if (missionBlock) {
       config.name <- loc(missionBlock.locName)
       local reqText = missionBlock.unlockText
       foreach (_idx, country in missionBlock.countries) {
         let countryUnlocked = this.checkCountry(country) && missionBlock.unlocks.country[$"{missionBlock.id}_{country}"]
-        config.countries = "".concat(config.countries, format("optionImg{ background-image:t='%s'; enable:t='%s' } ",
-        getCountryIcon($"country_{country}", false), countryUnlocked ? "yes" : "no"))
-
+        config.countries.append({ image = getCountryIcon($"country_{country}", false), isEnabled = countryUnlocked })
         isAnyCountryUnlocked = isAnyCountryUnlocked || countryUnlocked
       }
 
@@ -225,25 +175,22 @@ register_gui_handler("DynamicLayouts", class (CampaignChapter) {
     let hoveredMission = this.isMouseMode ? null : this.missions?[this.hoveredIdx]
     let isCurItemInFocus = this.isMouseMode || (hoveredMission != null && hoveredMission == selectedMission)
 
-    showObjById("btn_select_console", !isCurItemInFocus && hoveredMission != null, this.scene)
+    this.setNavButton("btn_select_console", !isCurItemInFocus && hoveredMission != null)
 
     let canStart = isCurItemInFocus && (selectedMission?.descConfig.canStart ?? false)
-    showObjById("btn_start", isCurItemInFocus && selectedMission != null, this.scene)
-    this.scene.findObject("btn_start").enable(canStart)
+    this.setNavButton("btn_start", isCurItemInFocus && selectedMission != null)
+    setMissionsItem("btn_start", "enabled", canStart)
   }
 
   function onEventSquadStatusChanged(_params) {
     this.doWhenActiveOnce("updateButtons")
   }
 
-  function getSelectedMission() {
-    let list = this.scene.findObject("items_list")
-    if (checkObj(list))
-      return list.getValue()
-    return -1
-  }
+  getSelectedMission = @() this.curVisibleMissionIdx
 
-  function onItemSelect(_obj) {
+  function onItemSelect(idx) {
+    this.curVisibleMissionIdx = idx
+    setMissionsField("selected", idx)
     this.refreshMissionDesc()
   }
 
@@ -357,19 +304,7 @@ register_gui_handler("DynamicLayouts", class (CampaignChapter) {
         [["ok", this.goBack ]], "ok", { cancel_fn = this.goBack });
   }
 
-  function goBack() {
-    base.goBack()
-  }
-
-  function afterModalDestroy() {
-    this.restoreMainOptions()
-  }
-
-  function onItemDblClick() {
-    if (showConsoleButtons.get())
-      return
-    this.onStart()
-  }
-
   function onFav() {}
 })
+
+subscribeScreenActions("missionsScreen.action", get_gui_handler("DynamicLayouts"), missionsScreenActions)

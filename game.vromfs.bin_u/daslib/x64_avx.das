@@ -19,6 +19,8 @@ module x64_avx shared public
 
 
 
+
+
 def dot4(acc : int4; w : int8 const?; x : int8 const?) : int4 {
     var s0 = 0
     var s1 = 0
@@ -112,9 +114,7 @@ def mx4_dequant32(lut : int8 const?; wn : uint8 const?; var dst : int8?) {
 
 
 
-def dot32_vnni(acc : int4; w : int8 const?; x : int8 const?) : int4 {
-    return dot32(acc, w, x)
-}
+def dot32_vnni(acc : int4; w : int8 const?; x : int8 const?) : int4 => dot32(acc, w, x)
 
 
 
@@ -126,9 +126,8 @@ def dot32_acc8_vnni(var acc : float?; w : int8 const?; x : int8 const?; s : floa
 
 
 
-def dot32_mx4_vnni(acc : int4; lut : int8 const?; wn : uint8 const?; x : int8 const?) : int4 {
-    return dot32_mx4(acc, lut, wn, x)
-}
+def dot32_mx4_vnni(acc : int4; lut : int8 const?; wn : uint8 const?; x : int8 const?) : int4 =>
+    dot32_mx4(acc, lut, wn, x)
 
 
 

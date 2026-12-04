@@ -26,7 +26,7 @@ let ShopViewWnd = class (ShopMenuHandler) {
   function getSceneTplView() { return { hasMaxWindowSize = isSmallScreen } }
 
   function initScreen() {
-    base.initScreen()
+    ShopMenuHandler.initScreen.call(this)
 
     if (!isSmallScreen)
       this.createSlotbar(
@@ -39,7 +39,7 @@ let ShopViewWnd = class (ShopMenuHandler) {
   }
 
   function fillAircraftsList(curName = "") {
-    base.fillAircraftsList(this.needHighlight ? this.curAirName : curName)
+    ShopMenuHandler.fillAircraftsList.call(this, this.needHighlight ? this.curAirName : curName)
 
     if (!this.needHighlight)
       return

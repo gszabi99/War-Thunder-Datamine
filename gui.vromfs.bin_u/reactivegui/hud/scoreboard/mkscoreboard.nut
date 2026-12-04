@@ -15,6 +15,7 @@ from "%sqstd/time.nut" import secondsToTimeSimpleString
 from "%globalScripts/gameTypeConsts.nut" import *
 from "%rGui/globals/ui_library.nut" import *
 
+
 let football = require("%rGui/hud/scoreboard/football.ui.nut")
 let po2OpMission = require("%rGui/hud/scoreboard/po2OpMission.ui.nut")
 let extraction = require("%rGui/hud/scoreboard/extraction.nut")
@@ -35,16 +36,16 @@ let hasTimerComponent = Computed(@() !isInRespawnWnd.get()
 
 let customHudNameToComp = { deathmatch, convoyHunting, po2OpMission, extraction, sead, oil_refinery_strbomb, power_plant_strbomb }
 
-function getScoreBoardChildren() {
+function getScoreBoardChildren(nuclearIconsKey) {
   if ((gameType.get() & GT_FOOTBALL) != 0)
     return football
 
   if (customHUD.get() == "battleMission")
     return mkBattleMissionHud()
-  else if (customHUD.get() == "infantryMission")
+  if (customHUD.get() == "infantryMission")
     return mkInfantry()
-  else if (customHUD.get() == "nuclearEscalation")
-    return mkNuclearEscalationHud()
+  if (customHUD.get() == "nuclearEscalation")
+    return mkNuclearEscalationHud(nuclearIconsKey)
 
   let customHudComp = customHudNameToComp?[customHUD.get()]
   if (customHudComp)
@@ -75,6 +76,9 @@ return function mkScoreboard() {
 
   let margin = Computed(@() isInRespawnWnd.get() ? safeAreaSizeMenu.get().borders : safeAreaSizeHud.get().borders)
 
+  
+  let nuclearIconsKey = {}
+
   return @() {
     watch = [gameType, margin, hasTimerComponent, customHUD, HasCompass, yPos, hudScale, isInRespawnWnd]
     size = FLEX
@@ -84,7 +88,7 @@ return function mkScoreboard() {
     flow = FLOW_VERTICAL
     gap = hdpx(10)
     children = [
-      getScoreBoardChildren()
+      getScoreBoardChildren(nuclearIconsKey)
       dominationNotification
     ]
 

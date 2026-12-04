@@ -59,8 +59,8 @@ function insertAdditionalButtons(blkData, deep) {
     if (nextDeep > 1)
       self(data, nextDeep)
     else {
-      data[DEFAULT_SKINS.random] <- true
-      data[DEFAULT_SKINS.randomNotDefault] <- true
+      data.addParam(DEFAULT_SKINS.random, true)
+      data.addParam(DEFAULT_SKINS.randomNotDefault, true)
     }
   }, this)
 }
@@ -82,7 +82,7 @@ function getApplyToAllState(location, team, tier) {
 
 function getSaveDataByWeapon(unitName) {
   if (cachedSaveDataByWeapon?[unitName] == null) {
-    cachedSaveDataByWeapon[unitName] <- DataBlock()
+    cachedSaveDataByWeapon.addNewBlock(unitName)
     let savePath = $"{pathToSaveDataByWeapon}/{unitName}"
     copyFromDataBlock(loadLocalAccountSettings(savePath, null) ?? DataBlock(), cachedSaveDataByWeapon[unitName])
   }
@@ -191,18 +191,18 @@ function saveInfantrySkin(skin, location, teamNum, tier, unitName = "") {
   teamNum = $"{teamNum}"
   tier = $"{tier}"
   if (saveData?[location] == null)
-    saveData[location] <- DataBlock()
+    saveData.addNewBlock(location)
 
   let locationData = saveData[location]
   if (locationData?[teamNum] == null)
-    locationData[teamNum] <- DataBlock()
+    locationData.addNewBlock(teamNum)
 
   locationData[teamNum].removeBlock(tier)
-  locationData[teamNum][tier] <- DataBlock()
-  locationData[teamNum][tier].skin <- skin
-  locationData[teamNum][tier].time <- get_charserver_time_sec()
+  locationData[teamNum].addNewBlock(tier)
+  locationData[teamNum][tier].addParam("skin", skin)
+  locationData[teamNum][tier].addParam("time", get_charserver_time_sec())
   if (unitName == "") {
-    locationData[teamNum][tier].applyToAll <- true
+    locationData[teamNum][tier].addParam("applyToAll", true)
   } else {
     let currentApplyToAllState = getApplyToAllState(location, teamNum, tier)
     if (currentApplyToAllState) {

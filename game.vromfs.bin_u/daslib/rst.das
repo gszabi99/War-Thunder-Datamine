@@ -2,6 +2,7 @@ options gen2
 options indenting = 4
 options no_aot = true
 options strict_smart_pointers = true
+options no_global_variables = false
 
 module rst shared private
 
@@ -18,8 +19,10 @@ require daslib/ast
 require strings
 require daslib/ast_boost
 require daslib/strings_boost
+require daslib/rst_label public
 require daslib/regex
 require daslib/regex_boost
+require daslib/cmp
 
 enum public DocumentBlock {
     Typedefs,
@@ -108,9 +111,7 @@ def private topic_path(topic : string) : string {
     return stat(twin, st) ? twin : path
 }
 
-def private md_read_topic(topic : string) : string {
-    return fread(topic_path(topic))
-}
+def private md_read_topic(topic : string) : string => fread(topic_path(topic))
 
 def private md_strip_rst(text : string) : string {
     var s = text |> replace("``", "`")
@@ -259,121 +260,24 @@ def public mark_module_pageless(name : string) {
     pageless_ref_modules |> insert(name)
 }
 
-def has_ref_page(mod) : bool {
-    return !key_exists(pageless_ref_modules, module_name(mod))
-}
+def has_ref_page(mod) : bool => !key_exists(pageless_ref_modules, module_name(mod))
 
 def has_handle_entry(ann) : bool {
     
     return has_ref_page(ann._module) && !key_exists(hook_hidden_labels, handle_label_name(ann))
 }
 
-def alias_label_name(td : TypeDeclPtr) {
-    return "alias-{td.alias}"
-}
+def alias_label_name(td : TypeDeclPtr) => "alias-{td.alias}"
 
-def global_label_name(value : Variable?) {
-    return "global-{module_name(value._module)}-{value.name}"
-}
+def global_label_name(value : Variable?) => "global-{module_name(value._module)}-{value.name}"
 
-def enum_label_name(value : Enumeration?) {
-    return "enum-{module_name(value._module)}-{value.name}"
-}
+def enum_label_name(value : Enumeration?) => "enum-{module_name(value._module)}-{value.name}"
 
-def struct_label_name(value : Structure?) {
-    return "struct-{module_name(value._module)}-{value.name}"
-}
+def struct_label_name(value : Structure?) => "struct-{module_name(value._module)}-{value.name}"
 
-def handle_label_name(value) {
-    return "handle-{module_name(value._module)}-{value.name}"
-}
+def handle_label_name(value) => "handle-{module_name(value._module)}-{value.name}"
 
-def call_macro_label_name(mod, value) {
-    return "call-macro-{module_name(mod)}-{value}"
-}
-
-def public safe_function_name(name : string) : string {
-    
-    return name |> replace_multiple([
-        (text = " ", replacement = "_"),
-        (text = "$", replacement = "_builtin_"),
-        (text = "#", replacement = "_hh_"),
-        (text = ":", replacement = "_c_"),
-        (text = "@", replacement = "_at_"),
-        (text = "<", replacement = "_ls_"),
-        (text = ">", replacement = "_gr_"),
-        (text = "`", replacement = "_rq_"),
-        (text = "!", replacement = "_ex_"),
-        (text = "=", replacement = "_eq_"),
-        (text = "*", replacement = "_st_"),
-        (text = ".", replacement = "_dot_"),
-        (text = "?", replacement = "_q_"),
-        (text = "&", replacement = "_ref_"),
-        (text = "(", replacement = ""),
-        (text = ")", replacement = ""),
-        (text = "[", replacement = "_lb_"),
-        (text = "]", replacement = "_rb_"),
-        (text = "|", replacement = "")])
-}
-
-def public function_label_file(value : FunctionPtr; drop_args : int = 0) {
-    
-    let mn = build_string() $(var w) {
-        w |> write(value.name)
-        var drop = drop_args
-        for (arg in value.arguments) {
-            if (drop-- > 0) continue
-            let prefix = arg._type.flags.removeConstant ? "var " : ""
-            if (arg._type.baseType == Type.autoinfer && arg.init != null) {
-                let rtti = "{arg.init.__rtti}"
-                if (rtti == "ExprConstDouble") {
-                    w |> write("{prefix}double")
-                } elif (rtti == "ExprConstFloat") {
-                    w |> write("{prefix}float")
-                } elif (rtti == "ExprConstString") {
-                    w |> write("{prefix}string")
-                } elif (rtti == "ExprConstBool") {
-                    w |> write("{prefix}bool")
-                } elif (rtti == "ExprConstInt") {
-                    w |> write("{prefix}int")
-                } elif (rtti == "ExprConstUInt") {
-                    w |> write("{prefix}uint")
-                } elif (rtti == "ExprConstInt64") {
-                    w |> write("{prefix}int64")
-                } elif (rtti == "ExprConstUInt64") {
-                    w |> write("{prefix}uint64")
-                } elif (rtti == "ExprConstInt8") {
-                    w |> write("{prefix}int8")
-                } elif (rtti == "ExprConstUInt8") {
-                    w |> write("{prefix}uint8")
-                } elif (rtti == "ExprConstInt16") {
-                    w |> write("{prefix}int16")
-                } elif (rtti == "ExprConstUInt16") {
-                    w |> write("{prefix}uint16")
-                } else {
-                    w |> write("{prefix}auto")
-                }
-            } else {
-                w |> write("{prefix}{describe_type_short(arg._type)}")
-            }
-        }
-    }
-    return "{safe_function_name(string(value.name))}-{hash(mn)}"
-}
-
-def public function_label_file(name; value : TypeDecl?&; drop_args : int = 0) {
-    
-    let mn = build_string() $(var w) {
-        w |> write(name)
-        var drop = drop_args
-        for (arg in value.argTypes) {
-            if (drop-- > 0) continue
-            let prefix = arg.flags.removeConstant ? "var " : ""
-            w |> write("{prefix}{describe_type_short(arg)}")
-        }
-    }
-    return "{safe_function_name(string(name))}-{hash(mn)}"
-}
+def call_macro_label_name(mod, value) => "call-macro-{module_name(mod)}-{value}"
 
 def function_short_mangled_name(value : FunctionPtr) {
     return build_string() $(var w) {
@@ -414,128 +318,6 @@ def function_label_name(value : FunctionPtr) {
     return res
 }
 
-
-def cleanup_type_short(name : string) {
-    var res = name
-    if (res |> ends_with(" const")) {
-        res = res |> slice(0, -6)
-    }
-    if (res |> ends_with(" const&")) {
-        res = res |> slice(0, -7)
-    }
-    if (res |> ends_with(" -const")) {
-        res = res |> slice(0, -7)
-    }
-    if (res |> ends_with(" const#")) {
-        res = "{res |> slice(0,-7)}#"
-    }
-    if (res |> ends_with(" const[]")) {
-        res = "{res |> slice(0,-8)}[]"
-    }
-    if (res |> ends_with(" const[]#")) {
-        res = "{res |> slice(0,-9)}[]#"
-    }
-    if (res |> ends_with(" const implicit")) {
-        res = res |> slice(0, -15)
-    }
-    if (res |> ends_with(" const implicit#")) {
-        res = "{res |> slice(0,-16)}#"
-    }
-    if (res |> ends_with(" implicit")) {
-        res = res |> slice(0, -9)
-    }
-    if (res |> ends_with(" implicit#")) {
-        res = "{res |> slice(0,-10)}#"
-    }
-    if (res |> ends_with(" const ==const")) {
-        res = "{res |> slice(0,-14)} ==const"
-    }
-    return res
-}
-
-def describe_type_short(td : TypeDeclPtr) { 
-    if (td == null) {
-        PANIC("describe_type_short: null type")
-    }
-    if (!empty(td.alias) && !td.isAuto && !td.isAlias) return string(td.alias)
-    var res : string
-    if (td.baseType == Type.tArray) {
-        if (td.firstType == null) {
-            res = "array<anything>"
-        } else {
-            res = "array<{describe_type_short(td.firstType)}>"
-        }
-    } elif (td.baseType == Type.tTable) {
-        if (td.firstType == null || td.secondType == null) {
-            res = "table<anything, anything>"
-        } else {
-            res = "table<{describe_type_short(td.firstType)}, {describe_type_short(td.secondType)}>"
-        }
-    } elif (td.baseType == Type.tFunction || td.baseType == Type.tBlock || td.baseType == Type.tLambda) {
-        res = build_string() $(var w) {
-            w |> write(td.baseType == Type.tBlock ? "block<" : td.baseType == Type.tFunction ? "function<" : "lambda<")
-            if (!empty(td.argTypes)) {
-                w |> write("(")
-                if (!empty(td.argNames)) {
-                    var first = true
-                    for (at, an in td.argTypes, td.argNames) {
-                        if (first) {
-                            first = false
-                        } else {
-                            w |> write(";")
-                        }
-                        if (at.flags.removeConstant) {
-                            w |> write("var ")
-                        }
-                        peek(an) $(an_str) {
-                            w |> write(an_str)
-                        }
-                        w |> write(":")
-                        w |> write(describe_type_short(at))
-                    }
-                } else {
-                    var first = true
-                    for (at in td.argTypes) {
-                        if (first) {
-                            first = false
-                        } else {
-                            w |> write(";")
-                        }
-                        w |> write(describe_type_short(at))
-                    }
-                }
-                w |> write(")")
-                if (td.firstType != null) {
-                    w |> write(":")
-                    w |> write(describe_type_short(td.firstType))
-                } else {
-                    w |> write(":void")
-                }
-            } else {
-                w |> write("():void")
-            }
-            w |> write(">")
-        }
-    }
-    if (!empty(res)) {
-        if (td.flags.temporary) {
-            res += "#"
-        }
-        return res
-    }
-
-    let tp = describe(td, false, false, false)
-    res = replace(tp, "$::", "")
-    if (res |> find("|") != -1) {
-        var inscope parts <- split(res, "|")
-        for (p in parts) {
-            p = cleanup_type_short(p)
-        }
-        return join(parts, "|") |> cleanup_type_short()
-    }
-
-    return cleanup_type_short(res)
-}
 
 def public describe_short(expr : Expression? | Expression?&) {
     
@@ -793,13 +575,9 @@ def describe_type(td : TypeDecl?) {
     }
 }
 
-def make_domain(attr : string) {
-    return ".. {attr}:: "
-}
+def make_domain(attr : string) => ".. {attr}:: "
 
-def make_label(name : string) {
-    return ".. _{name}:\n\n"
-}
+def make_label(name : string) => ".. _{name}:\n\n"
 
 def make_ref(name, text : string) {
     let t = (text |> replace_multiple([
@@ -862,9 +640,7 @@ def make_table(title : string; tab : array<array<string>>) {
     }
 }
 
-def private is_nosearch(name : string) : bool {
-    return key_exists(nosearch_symbols, name)
-}
+def private is_nosearch(name : string) : bool => key_exists(nosearch_symbols, name)
 
 def private indent_block(text : string) : string {
     return build_string() $(writer) {
@@ -890,7 +666,8 @@ def is_handmade(mod : Module?) {
         "strings_boost",
         "regex",
         "regex_boost",
-        "rst"
+        "rst",
+        "rst_label"
     ]
     for (name in builtins) {
         if (mod.name == name) return true
@@ -928,7 +705,7 @@ def document_function_topic(doc_file : file; resType : TypeDecl?&; topic, conten
             let l = lines[lineIdx]
             var found = false
             if (l |> starts_with(":param")) {
-                let parts <- l |> slice(7) |> split(":")
+                var inscope parts <- l |> slice(7) |> split(":")
                 let name = parts[0] |> trim()
                 for (arg, idx in args, count()) {
                     continue if (idx == 0)
@@ -1100,7 +877,7 @@ def document_bitfield(mod : Module?; doc_file : file; name : string; value : Typ
     var tab : array<array<string>>
     emplace(tab, array<string>("field", "bit"))
     for (an, bit in value.argNames, urange(32)) {
-        var line <- [string(an), "{1ul << uint64(bit)}"]
+        var inscope line <- [string(an), "{1ul << uint64(bit)}"]
         emplace(tab, line)
     }
 
@@ -1123,7 +900,7 @@ def document_variant(mod : Module?; doc_file : file; name : string; value : Type
     var tab : array<array<string>>
     emplace(tab, array<string>("field", "type"))
     for (an, at in value.argNames, value.argTypes) {
-        var line <- [string(an), describe_type(at)]
+        var inscope line <- [string(an), describe_type(at)]
         emplace(tab, line)
     }
     document_topic("Variants", doc_file, topic("typedef", mod, name), describe(value), tab, is_nosearch(name))
@@ -1181,9 +958,8 @@ def document_typedefs(doc_file : file; mods : array<Module?>) {
     }
 }
 
-def is_public_distinct_type(value) : bool {
-    return value.isDistinctTypeAnnotation && !is_distinct_type_private(value)
-}
+def is_public_distinct_type(value) : bool =>
+    value.isDistinctTypeAnnotation && !is_distinct_type_private(value)
 
 def document_distinct_type(doc_file : file; mod : Module?; value) {
     let name = string(value.name)
@@ -1263,7 +1039,7 @@ def public document_enumeration(doc_file : file; mod : Module?; value) {
     var tab : array<array<string>>
     emplace(tab, array<string>("name", "value"))
     for (en in value.list) {
-        var line : array<string>
+        var inscope line : array<string>
         push(line, string(en.name))
         push(line, short_enum_value(describe(en.value)))
         emplace(tab, line)
@@ -1333,7 +1109,7 @@ def document_function_arguments(doc_file : file; argNames : array<string>; argTy
     for (an, at in argNames, argTypes) {
         continue if (skip-- > 0)
         if (argument_needs_documenting(at)) {
-            var line <- [an, describe_type(at)]
+            var inscope line <- [an, describe_type(at)]
             emplace(tab, line)
         }
     }
@@ -1437,7 +1213,7 @@ def is_trivial_ctor(func : FunctionPtr) {
     if (func.body == null) return true
 
     if (func.body is ExprBlock) {
-        var blk = func.body as ExprBlock
+        let blk = func.body as ExprBlock
         if (length(blk.list) == 1) return blk.list[0] is ExprReturn
     }
 
@@ -1456,14 +1232,12 @@ def is_written_ctor(mod : Module?; value : Structure?; func : FunctionPtr) {
     return written
 }
 
-def is_class_method(value; fld : FieldDeclaration&) {
-    return fld.flags.classMethod
-}
+def is_class_method(value; fld : FieldDeclaration&) => fld.flags.classMethod
 
 def private collect_field_rows(value : StructurePtr; hasValues : bool; var rows : array<array<string>>) : void {
     for (fld in value.fields) {
         if (!is_class_method(value, fld) && !(fld.flags.generated) && fld.flags.implemented && !fld.flags.privateField && !(fld.flags.parentType) && (fld.name != "__rtti")) {
-            var line <- [string(fld.name), describe_type(fld._type)]
+            var inscope line <- [string(fld.name), describe_type(fld._type)]
             if (hasValues) {
                 push(line, fld.init != null ? describe(fld.init) : "")
             }
@@ -1496,7 +1270,7 @@ def document_classes(doc_file : file; mods : array<Module?>) {
             fwrite(doc_file, "\n\n")
             fwrite(doc_file, make_requirements_list(value))
 
-            var fields : array<array<string>>
+            var inscope fields : array<array<string>>
             fields |> emplace(array<string>("field", "type"))
             var hasValues = false
             for (fld in value.fields) {
@@ -1513,7 +1287,7 @@ def document_classes(doc_file : file; mods : array<Module?>) {
             for_each_global(mod) $(gVar) {
                 peek(gVar.name) $(gvar_name) {
                 if (!gVar.flags.private_variable && gvar_name |> starts_with(staticFieldPrefix)) {
-                    var line <- ["{value.name}.{gvar_name |> slice(length(staticFieldPrefix))}", describe_type(gVar._type)]
+                    var inscope line <- ["{value.name}.{gvar_name |> slice(length(staticFieldPrefix))}", describe_type(gVar._type)]
                     if (hasValues) {
                         push(line, gVar.init != null ? describe(gVar.init) : "")
                     }
@@ -1543,7 +1317,7 @@ def document_typemacro(doc_file : file; mod : Module?; value) {
         if (ann.annotation.name == "typemacro_documentation") {
             found = true
             var first = true
-            var tab : array<array<string>>
+            var inscope tab : array<array<string>>
             for (arg in ann.arguments) {
                 if (first) {
                     fwrite(doc_file, make_label(call_macro_label_name(mod, string(arg.name))))
@@ -1717,10 +1491,10 @@ def document_structure_annotation(doc_file : file; mod : Module?; value) {
         fields |> emplace((name = name, typ = describe_type(xtype), offset = offset))
     }
 
-    fields |> sort($(a, b) => a.offset < b.offset)
+    fields |> sort(cmp_by(_.offset))
     tab |> reserve(length(fields))
     for (f in fields) {
-        var line : array<string>
+        var inscope line : array<string>
         push(line, f.name)
         push(line, f.typ)
         emplace(tab, line)
@@ -2089,7 +1863,7 @@ def document_functions(doc_file : file; mods : array<Module?>; var groups : arra
                 if (grp.hidden) {
                     document_warning(doc_file, "This group of functions is hidden. It will not be in the final documentation.")
                 }
-                grp.func |> sort($(a, b) => rst_describe_function_short(a.fn) < rst_describe_function_short(b.fn))
+                grp.func |> sort(cmp_by(rst_describe_function_short(_.fn)))
                 for (func in grp.func) {
                     if (!key_exists(tab, func.fn)) {
                         let descr = rst_describe_function_short(func.fn)
@@ -2099,7 +1873,7 @@ def document_functions(doc_file : file; mods : array<Module?>; var groups : arra
                 }
                 fwrite(doc_file, "\n")
                 if (group_function_overloads) {
-                    var multi_overload : table<string>
+                    var inscope multi_overload : table<string>
                     var prev_count_name = ""
                     var count_run = 0
                     for (func in grp.func) {

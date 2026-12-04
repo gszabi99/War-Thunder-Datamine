@@ -11,6 +11,7 @@ from "%scripts/customization/decoratorGetters.nut" import getDecoratorById
 from "%scripts/unlocks/favoriteUnlocks.nut" import toggleUnlockFavButton, initUnlockFavInContainer
 from "%scripts/unlocks/unlocksState.nut" import getUnlockCondsDescByCfg, getLocForBitValues, getUnlockMultDescByCfg, getUnlockMainCondDescByCfg, buildConditionsConfig
 from "%scripts/customization/contentPreview.nut" import canStartPreviewScene
+from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/popups/popupFilterWidget.nut" import openPopupFilter
 from "%scripts/user/skins/skinsFilter.nut" import getFiltersView, applyFilterChange, getSelectedFilters
 from "%scripts/user/skins/decoratorGroupsTree.nut" import initTree
@@ -36,14 +37,12 @@ function filterSkinsListFunc(skin, nameFilter) {
       return false
   }
 
-  let selectedFilters = getSelectedFilters()
-
-  let bought = selectedFilters.bought
+  
+  let { bought = [], rank = [] } = getSelectedFilters()
   if (bought.len() > 0 && bought[0] != skin.isUnitBought)
     return false
 
-  let ranks = selectedFilters.rank
-  if (ranks.len() > 0 && !ranks.contains(skin.rank))
+  if (rank.len() > 0 && !rank.contains(skin.rank))
     return false
   return true
 }
@@ -201,7 +200,7 @@ local SkinsHandler = class (BaseGuiHandlerWT) {
         hidden = false
       })
 
-      let unitTypes = tree[country].values().sortby(@(v1) v1.sortOrder)
+      let unitTypes = tree[country].values().sortby("sortOrder")
       treeData.extend(unitTypes.map(@(unitType) {
         id = $"{country}/{unitType.unitType}"
         itemText = $"#mainmenu/{unitType.unitType}"
@@ -248,7 +247,7 @@ local SkinsHandler = class (BaseGuiHandlerWT) {
 
     let skins = this.skinsCache
       .filter(@(skin) (id == $"{skin.country}/{skin.unitType}") && filterSkinsListFunc(skin, nameFilter))
-      .sortby(@(v1) v1.searchSkinName)
+      .sortby("searchSkinName")
 
     let skinsView = []
     let selectedItem = { idx = 0, id = ""}
@@ -349,6 +348,7 @@ local SkinsHandler = class (BaseGuiHandlerWT) {
     let markUpData = handyman.renderCached("%gui/profile/profileSkins.tpl", skinView)
     let objDesc = showObjById("skin_desc", true, this.scene)
     this.guiScene.replaceContentFromText(objDesc, markUpData, markUpData.len(), this)
+    showObjById("btn_SkinPreview", isInMenu.get(), objDesc)
 
     if (canAddFav)
       initUnlockFavInContainer(name, objDesc)
@@ -404,6 +404,9 @@ local SkinsHandler = class (BaseGuiHandlerWT) {
   }
 
   function onEventItemsShopUpdate(_) {
+    
+    this.skinsCache = null
+    this.prepareSkins()
     this.onSkinsCategorySelect(this.selectedCategory)
   }
 

@@ -3027,7 +3027,6 @@
             0.5,
             0.5
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "radar",
@@ -3050,6 +3049,7 @@
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -3171,7 +3171,6 @@
             1.0,
             1.0
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "custom",
@@ -3183,6 +3182,7 @@
             },
             {
               "type": "target_tracking_bw",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -3458,6 +3458,10 @@
         "blk": "gamedata/flightModels/weaponPresets/su_30sm2_r73.blk"
       },
       {
+        "name": "su_30sm2_r74m2",
+        "blk": "gamedata/flightModels/weaponPresets/su_30sm2_r74m2.blk"
+      },
+      {
         "name": "su_30sm2_r27et",
         "blk": "gamedata/flightModels/weaponPresets/su_30sm2_r27et.blk"
       },
@@ -3579,6 +3583,10 @@
       {
         "name": "su_30sm2_kab_500lg",
         "blk": "gamedata/flightModels/weaponPresets/su_30sm2_kab_500lg.blk"
+      },
+      {
+        "name": "su_30sm2_kab_500l_k",
+        "blk": "gamedata/flightModels/weaponPresets/su_30sm2_kab_500l_k.blk"
       },
       {
         "name": "su_30sm2_upab_500",
@@ -4264,19 +4272,35 @@
       {
         "index": 1,
         "tier": 12,
-        "WeaponPreset": {
-          "iconType": "missile_type_b_air_to_air",
-          "name": "r73_slot1_default",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/su_r_73_default.blk",
-            "emitter": "pylon_7_r_73",
-            "bullets": 1,
-            "external": true,
-            "separate": true,
-            "order": 13
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_b_air_to_air",
+            "name": "r73_slot1_default",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73_default.blk",
+              "emitter": "pylon_7_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 13
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot1",
+            "reqModification": "su_r_74m2",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
+              "emitter": "pylon_7_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 13
+            }
           }
-        }
+        ]
       },
       {
         "index": 2,
@@ -4295,6 +4319,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "pylon_5_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 11
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot2",
+            "reqModification": "su_r_74m2",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_apu_73"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
               "emitter": "pylon_5_r_73",
               "bullets": 1,
               "external": true,
@@ -4381,6 +4425,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "pylon_3_r_72",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 7
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot3",
+            "reqModification": "su_r_74m2",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_apu_73"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
               "emitter": "pylon_3_r_72",
               "bullets": 1,
               "external": true,
@@ -5682,6 +5746,32 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot3",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_bd3",
+                "pylon_3_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_3_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 7
+            },
+            "DependentWeaponPreset": {
+              "slot": 8,
+              "preset": "t220"
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot3",
             "reqModification": "su_kab_gps",
@@ -6173,6 +6263,32 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_kab_500lg.blk",
+              "emitter": "pylon_11_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 5
+            },
+            "DependentWeaponPreset": {
+              "slot": 8,
+              "preset": "t220"
+            }
+          },
+          {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot4",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_11",
+                "pylon_11_bd3",
+                "pylon_11_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
               "emitter": "pylon_11_fab_500m_62",
               "bullets": 1,
               "external": true,
@@ -6909,6 +7025,32 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/su_kab_500lg.blk",
+              "emitter": "pylon_9_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 15
+            },
+            "DependentWeaponPreset": {
+              "slot": 8,
+              "preset": "t220"
+            }
+          },
+          {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot5",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_9",
+                "pylon_9_bd3",
+                "pylon_9_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
               "emitter": "pylon_9_fab_500m_62",
               "bullets": 1,
               "external": true,
@@ -8948,6 +9090,32 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot9",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_12",
+                "pylon_12_bd3",
+                "pylon_12_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_12_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 6
+            },
+            "DependentWeaponPreset": {
+              "slot": 8,
+              "preset": "t220"
+            }
+          },
+          {
             "iconType": "guided_bomb_black",
             "name": "kab_1500kr_slot9",
             "reqModification": "su_kab_tv",
@@ -9057,6 +9225,26 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/su_r_73.blk",
+              "emitter": "pylon_4_r_72",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 8
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot10",
+            "reqModification": "su_r_74m2",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_apu_73"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
               "emitter": "pylon_4_r_72",
               "bullets": 1,
               "external": true,
@@ -10365,6 +10553,32 @@
             }
           },
           {
+            "iconType": "guided_bomb_small_jdam",
+            "name": "kab_500l_k_slot10",
+            "reqModification": "su_kab_laser",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_bd3",
+                "pylon_4_bd3_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/su_kab_500l_k.blk",
+              "emitter": "pylon_4_fab_500m_62",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "order": 8
+            },
+            "DependentWeaponPreset": {
+              "slot": 8,
+              "preset": "t220"
+            }
+          },
+          {
             "iconType": "guided_bomb_large_jdam",
             "name": "upab_500b_slot10",
             "reqModification": "su_kab_gps",
@@ -10450,6 +10664,26 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot11",
+            "reqModification": "su_r_74m2",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_apu_73"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
+              "emitter": "pylon_6_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 12
+            }
+          },
+          {
             "iconType": "missile_air_to_air_midrange_special",
             "name": "r27er_slot11",
             "reqModification": "mig_29_r_27er",
@@ -10514,19 +10748,35 @@
       {
         "index": 12,
         "tier": 0,
-        "WeaponPreset": {
-          "iconType": "missile_type_b_air_to_air",
-          "name": "r73_slot12_default",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/su_r_73_default.blk",
-            "emitter": "pylon_8_r_73",
-            "bullets": 1,
-            "external": true,
-            "separate": true,
-            "order": 14
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_b_air_to_air",
+            "name": "r73_slot12_default",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_73_default.blk",
+              "emitter": "pylon_8_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 14
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "r74m2_slot12",
+            "reqModification": "su_r_74m2",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/su_r_74m2.blk",
+              "emitter": "pylon_8_r_73",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "order": 14
+            }
           }
-        }
+        ]
       }
     ]
   },
@@ -11825,24 +12075,20 @@
       "modClass": "weapon",
       "tier": 4
     },
-    "su_17_x29l": {
-      "modClass": "weapon",
-      "tier": 1
+    "asm": {
+      "tier": 1,
+      "modClass": "weapon"
     },
-    "su_x29td_x59m": {
-      "prevModification": "su_17_x29l",
-      "modClass": "weapon",
-      "tier": 2
+    "su_kab_gps": {
+      "prevModification": "asm",
+      "tier": 2,
+      "modClass": "weapon"
     },
-    "su_25_x38ml": {
-      "prevModification": "su_x29td_x59m",
-      "modClass": "weapon",
-      "tier": 3
-    },
-    "su_25_x38mt": {
-      "prevModification": "su_25_x38ml",
-      "modClass": "weapon",
-      "tier": 4
+    "su_r_74m2": {
+      "reqModification": "su_r_77_1",
+      "prevModification": "su_kab_gps",
+      "tier": 4,
+      "modClass": "weapon"
     },
     "t_220": {
       "modClass": "weapon",
@@ -11863,14 +12109,24 @@
       "modClass": "weapon",
       "tier": 4
     },
-    "asm": {
-      "tier": 1,
-      "modClass": "weapon"
+    "su_17_x29l": {
+      "modClass": "weapon",
+      "tier": 1
     },
-    "su_kab_gps": {
-      "prevModification": "asm",
-      "tier": 2,
-      "modClass": "weapon"
+    "su_x29td_x59m": {
+      "prevModification": "su_17_x29l",
+      "modClass": "weapon",
+      "tier": 2
+    },
+    "su_25_x38ml": {
+      "prevModification": "su_x29td_x59m",
+      "modClass": "weapon",
+      "tier": 3
+    },
+    "su_25_x38mt": {
+      "prevModification": "su_25_x38ml",
+      "modClass": "weapon",
+      "tier": 4
     }
   },
   "user_skin": {

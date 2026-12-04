@@ -1,8 +1,6 @@
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/time.nut" import millisecondsToSeconds
+import "%appGlobals/style/cssColorToInt.nut" as cssColorToInt
 from "eventbus" import eventbus_subscribe
-from "dagor.time" import get_time_msec
-from "dagor.workcycle" import resetTimeout
+from "dagor.workcycle" import resetTimeout, clearTimer
 from "math" import fabs
 from "guiMission" import MISSION_CAPTURE_ZONE_START, MISSION_CAPTURING_ZONE
 from "mission" import get_local_mplayer, get_mp_local_team
@@ -10,376 +8,49 @@ from "%sqstd/string.nut" import startsWith
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%scripts/teamsConsts.nut" import Team
-from "%scripts/timeBar.nut" import g_time_bar
 from "%scripts/hud/actionBarState.nut" import hasAAComplexMenuItem
+from "%appGlobals/hud/hudHintsState.nut" import displayTimers
+from "%appGlobals/hud/displayTimerRecord.nut" import mkTimerRing, mkStaticTimerRing, countdownEnd
 from "types" import Array
+from "%sqstd/underscore.nut" import isEqual
 
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
-let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
 
 const REPAIR_SHOW_TIME_THRESHOLD = 1.5
+const ZONE_CAPTURE_OUTDATE_SEC = 3
 
-local scene = null
-local guiScene = null
-
-local deathInProgressUpdater = null
-local repairUpdater = null
-local repairBreachesUpdater = null
-local extinguishUpdater = null
-local inextinguishableFireUpdater = null
+local timersOwner = null
 local timersUnitType = ES_UNIT_TYPE_INVALID
-
 local curZoneCaptureName = null
-local lastZoneCaptureUpdate = 0
-local zoneCaptureOutdateTimeMsec = 3000
 
-let timersList = [
-  {
-    id = "repair_status"
-    isHiddenForRadarUnit = true
-    color = "#787878"
-    icon = "#ui/gameuiskin#icon_repair_in_progress.svg"
-    needTimeText = true
-  },
-  {
-    id = "repair_auto_status"
-    isHiddenForRadarUnit = true
-    color = "#787878"
-    icon = function () {
-      if (timersUnitType == ES_UNIT_TYPE_SHIP)
-        return "#ui/gameuiskin#ship_crew_driver.svg"
-      return "#ui/gameuiskin#track_state_indicator.svg"
-    }
-    needTimeText = true
-  },
-  {
-    id = "rearm_primary_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_weapons_in_progress.svg"
-  },
-  {
-    id = "rearm_secondary_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_weapons_in_progress.svg"
-  },
-  {
-    id = "rearm_machinegun_status"
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_weapons_in_progress.svg"
-  },
-  {
-    id = "rearm_coaxial_status"
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_weapons_in_progress.svg"
-  },
-  {
-    id = "rearm_rocket_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_rocket_in_progress.svg"
-  },
-  {
-    id = "rearm_smoke_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_smoke_screen_in_progress.svg"
-  },
-  {
-    id = "rearm_aps_status"
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_rocket_in_progress.svg"
-  },
-  {
-    id = "moving_ammo_between_stowages_status"
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_ammo_relocation_in_progress.svg"
-  },
-  {
-    id = "driver_status"
-    isHiddenForRadarUnit = true
-    color = "@crewTransferColor"
-    icon = function () {
-      if (timersUnitType == ES_UNIT_TYPE_SHIP)
-        return "#ui/gameuiskin#ship_crew_driver.svg"
-      return "#ui/gameuiskin#crew_driver_indicator.svg"
-    }
-  },
-  {
-    id = "gunner_status"
-    isHiddenForRadarUnit = true
-    color = "@crewTransferColor"
-    icon = function () {
-      if (timersUnitType == ES_UNIT_TYPE_SHIP)
-        return "#ui/gameuiskin#ship_crew_gunner.svg"
-      return "#ui/gameuiskin#crew_gunner_indicator.svg"
-    }
-    needSecondTimebar=true
-  },
-  {
-    id = "healing_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#medic_status_indicator.svg"
-  },
-  {
-    id = "repair_breaches_status"
-    color = "#787878"
-    icon = "#ui/gameuiskin#dmg_ship_breach.svg"
-    needTimeText = true
-  },
-  {
-    id = "unwatering_status"
-    color = "#787878"
-    icon = "#ui/gameuiskin#unwatering_in_progress.svg"
-    needTimeText = true
-  },
-  {
-    id = "cancel_repair_breaches_status"
-    color = "#787878"
-    icon = "#ui/gameuiskin#dmg_ship_breach.svg"
-    needTimeText = true
-  },
-  {
-    id = "extinguish_status"
-    color = "#DD1111"
-    icon = "#ui/gameuiskin#fire_indicator.svg"
-    needTimeText = true
-  },
-  {
-    id = "cancel_extinguish_status"
-    color = "#DD1111"
-    icon = "#ui/gameuiskin#fire_indicator.svg"
-    needTimeText = true
-  },
-  {
-    id = "capture_progress"
-    needTimeText = true
-  },
-  {
-    id = "replenish_status"
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_weapons_relocation_in_progress.svg"
-  },
-  {
-    id = "move_cooldown_status"
-    isHiddenForRadarUnit = true
-    color = "@white"
-    icon = "#ui/gameuiskin#icon_repair_in_progress.svg"
-  },
-  {
-    id = "battery_status"
-    isHiddenForRadarUnit = true
-    color = "#DD1111"
-    icon = "#ui/gameuiskin#icon_battery_in_progress.svg"
-    needTimeText = true
-  },
-  {
-    id = "building_status"
-    isHiddenForRadarUnit = true
-    color = "#787878"
-    icon = "#ui/gameuiskin#icon_building_in_progress.svg"
-    needTimeText = true
-  },
-  {
-    id = "inextinguishable_fire_status"
-    isHiddenForRadarUnit = true
-    color = "#DD1111"
-    icon = "#ui/gameuiskin#fire_indicator.svg"
-    needTimeText = true
-  },
-  {
-    id = "extinguish_assist"
-    color = "#DD1111"
-    icon = "#ui/gameuiskin#fire_indicator.svg"
-    needTimeText = true
-  },
-  {
-    id = "mine_detonation"
-    color = "@white"
-    icon = "#ui/gameuiskin#mine_detonation_indicator.svg"
-  },
-  {
-    id = "cancel_smoke_screen"
-    color = "#787878"
-    icon = "#ui/gameuiskin#icon_smoke_screen_in_progress.svg"
-    needTimeText = true
-  },
-  {
-    id = "mining_wall"
-    color = "@white"
-    icon = "#ui/gameuiskin#time_bomb.svg"
-  },
-  {
-    id = "plant_site"
-    color = "@white"
-    icon = "#ui/gameuiskin#time_bomb.svg"
-  },
-  {
-    id = "supply_transport_cargo"
-    color = "@white"
-    icon = "#ui/gameuiskin#confrontation_supplies_icon_bw.svg"
-  },
-  {
-    id = "reanimation_progress"
-    color = "@white"
-    icon = "#ui/gameuiskin#medic_status_indicator.svg"
-  },
-  {
-    id = "reanimation_decline_progress"
-    color = "@white"
-    icon = "#ui/gameuiskin#lb_deaths.svg"
-  },
-  {
-    id = "death_in_progress"
-    needTimeText = true
-  },
-  {
-    id = "wall_time_to_explode"
-    color = "@white"
-    icon = "#ui/gameuiskin#time_bomb.svg"
-  },
-  {
-    id = "building_a_wall"
-    color = "@white"
-    icon = "#ui/gameuiskin#building_wall.svg"
-  },
-  {
-    id = "self_tourniquet"
-    color = "@white"
-    icon = "#ui/gameuiskin#heartbeat.svg"
-  },
-  {
-    id = "self_healing"
-    color = "@white"
-    icon = "#ui/gameuiskin#cross.svg"
-  },
-  {
-    id = "fire_put_out"
-    color = "@white"
-    icon = "#ui/gameuiskin#extinguish_fire.svg"
-  }
-]
-
-let hiddenForRadarUnitTimerIds = timersList.reduce(function(res, timer) {
-  if (timer?.isHiddenForRadarUnit ?? false)
-    res.append(timer.id)
-  return res
-}, [])
+let hiddenForRadarUnitTimerIds = ["repair_status", "repair_auto_status", "rearm_primary_status",
+  "rearm_secondary_status", "rearm_rocket_status", "rearm_smoke_status", "driver_status", "gunner_status",
+  "healing_status", "move_cooldown_status", "battery_status", "building_status", "inextinguishable_fire_status"]
 
 let isTimerHidden = @(timerId) hiddenForRadarUnitTimerIds.contains(timerId) && hasAAComplexMenuItem()
 
-function getViewData() {
-  return {
-    timersList
-  }
+
+function setTimer(id, timer) {
+  let record = isTimerHidden(id) ? null : timer
+  if (isEqual(displayTimers.get()?[id], record))
+    return
+  displayTimers.mutate(function(list) {
+    if (record == null)
+      list.$rawdelete(id)
+    else
+      list[id] <- record
+  })
 }
 
-let isCapturingZoneMy = @(eventData) (get_mp_local_team() == Team.A) == (eventData.captureProgress < 0)
+let updateTimer = @(id, fields) id in displayTimers.get()
+  ? setTimer(id, { ...displayTimers.get()[id], ...fields })
+  : null
 
-function destroyDeathInProgressUpdater() {
-  if (deathInProgressUpdater == null)
-    return
-
-  deathInProgressUpdater.remove()
-  deathInProgressUpdater = null
-}
-
-function destoyRepairUpdater() {
-  if (repairUpdater == null)
-    return
-
-  repairUpdater.remove()
-  repairUpdater = null
-}
-
-function destoyRepairBreachesUpdater() {
-  if (repairBreachesUpdater == null)
-    return
-
-  repairBreachesUpdater.remove()
-  repairBreachesUpdater = null
-}
-
-function destoyExtinguishUpdater() {
-  if (extinguishUpdater == null)
-    return
-
-  extinguishUpdater.remove()
-  extinguishUpdater = null
-}
-
-function destroyInextinguishableFireUpdater() {
-  if (inextinguishableFireUpdater != null)
-    inextinguishableFireUpdater.remove()
-  inextinguishableFireUpdater = null
-}
-
-function onInextinguishableFire(debuffs_data) {
-  destroyInextinguishableFireUpdater()
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("inextinguishable_fire_status")
-  if (!checkObj(placeObj))
-    return
-
-  if (isTimerHidden("inextinguishable_fire_status")) {
-    placeObj.animation = "hide"
-    return
-  }
-
-  let showTimer = debuffs_data.totalTime > 0;
-  placeObj.animation = showTimer ? "show" : "hide"
-  let timeTextObj = placeObj.findObject("time_text")
-  let timebarObj = placeObj.findObject("timer")
-  timeTextObj.setValue("")
-
-  if (showTimer) {
-    let createTime = get_time_msec()
-    inextinguishableFireUpdater = SecondsUpdater(timeTextObj, function(obj, _p) {
-      let timeToShowSeconds = debuffs_data.time - millisecondsToSeconds(get_time_msec() - createTime)
-      if (timeToShowSeconds < 0)
-        return true
-      obj.setValue(timeToShowSeconds.tointeger().tostring())
-      return false
-    })
-  }
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data.totalTime)
-  g_time_bar.setCurrentTime(timebarObj, debuffs_data.totalTime - debuffs_data.time)
-}
-
-function hideAnimTimer(objId) {
-  let placeObj = scene.findObject(objId)
-  if (!checkObj(placeObj))
-    return
-  placeObj.animation = "hide"
-  placeObj.findObject("icon").wink = "no"
-}
+let setRingTimer = @(id, isShown, ringFn) setTimer(id, isShown ? { ring = ringFn() } : null)
 
 function clearAllTimers() {
-  if (!checkObj(scene))
-    return
-
-  foreach (timerData in timersList) {
-    let placeObj = scene.findObject(timerData.id)
-    if (!checkObj(placeObj))
-      return
-
-    placeObj.animation = "hide"
-
-    let iconObj = placeObj.findObject("icon")
-    if (checkObj(iconObj))
-      iconObj.wink = "no"
-  }
-
-  destoyRepairUpdater()
-  destoyRepairBreachesUpdater()
-  destoyExtinguishUpdater()
-  destroyInextinguishableFireUpdater()
-  destroyDeathInProgressUpdater()
+  clearTimer("hudDisplayTimersZoneCapture")
+  displayTimers.set({})
 }
 
 function hudDisplayTimersReInit() {
@@ -387,850 +58,271 @@ function hudDisplayTimersReInit() {
     clearAllTimers()
 }
 
-function onLocalPlayerDead(_eventData) {
-  clearAllTimers()
+function onInextinguishableFire(debuffs_data) {
+  let { totalTime, time = 0 } = debuffs_data
+  setTimer("inextinguishable_fire_status", totalTime <= 0 ? null : {
+    ring = mkTimerRing(totalTime, totalTime - time, -1)
+    textEnd = countdownEnd(time)
+  })
 }
 
-function onMissionResult(_eventData) {
-  clearAllTimers()
+function onCancelAction(id, debuffs_data) {
+  let { time } = debuffs_data
+  setTimer(id, time <= 0 ? null : { ring = mkTimerRing(time, 0, -1) })
 }
-
-function onCancelAction(debuffs_data, placeObj) {
-  placeObj.animation = debuffs_data.time > 0 ? "show" : "hide"
-  placeObj.show(true)
-
-  let timebarObj = placeObj.findObject("timer")
-  let iconObj = placeObj.findObject("icon")
-  iconObj.wink = "no"
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.show(false)
-
-  if (debuffs_data.time > 0)
-    g_time_bar.setDirectionBackward(timebarObj)
-
-  g_time_bar.setPeriod(timebarObj, debuffs_data.time)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
 
 function onCrewMemberState(memberId, newStateData) {
-  if (!("state" in newStateData))
-    return
-
-  let placeObj = scene.findObject($"{memberId}_status")
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = newStateData.state == "takingPlace"
-  placeObj.animation = showTimer ? "show" : "hide"
-  if (!showTimer)
-    return
-
-  let timebarObj = placeObj.findObject("timer")
-  g_time_bar.setPeriod(timebarObj, newStateData.totalTakePlaceTime)
-  g_time_bar.setCurrentTime(timebarObj, newStateData.totalTakePlaceTime - newStateData.timeToTakePlace)
-}
-
-
-function hideAvailableTimer(memberId) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject($"{memberId}_status")
-  if (!placeObj?.isValid())
-    return
-  showObjById("available_timer_nest", false, placeObj )
+  let { state = null, totalTakePlaceTime = 0, timeToTakePlace = 0 } = newStateData
+  let id = $"{memberId}_status"
+  if (state != "takingPlace")
+    return setTimer(id, null)
+  setTimer(id, { ...displayTimers.get()?[id], ring = mkTimerRing(totalTakePlaceTime, totalTakePlaceTime - timeToTakePlace) })
 }
 
 function onAvailableMemberState(memberId, newStateData) {
-  if (!("state" in newStateData))
-    return
-
-  let placeObj = scene.findObject($"{memberId}_status")
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = newStateData.state == "takingPlace"
-  placeObj.animation = showTimer ? "show" : "hide"
-  let timeToAvailable = newStateData?.timeToAvailable ?? -1.0
-  let timerNestObj = placeObj.findObject("available_timer_nest")
-  if (!showTimer || timeToAvailable < 0.0) {
-    timerNestObj.show(false)
-    return
-  }
-  timerNestObj.show(true)
-
-  let timebarObj = placeObj.findObject("available_timer")
-  g_time_bar.setPeriod(timebarObj, newStateData.availableTime)
-  g_time_bar.setCurrentTime(timebarObj, newStateData.availableTime - timeToAvailable)
-
-  resetTimeout(newStateData.availableTime, @() hideAvailableTimer(memberId))
+  let { state = null, timeToAvailable = -1.0, availableTime = 0 } = newStateData
+  if (state != "takingPlace" || timeToAvailable < 0.0)
+    return updateTimer($"{memberId}_status", { ring2 = null })
+  let ring2 = mkTimerRing(availableTime, availableTime - timeToAvailable)
+  updateTimer($"{memberId}_status", { ring2 })
+  resetTimeout(availableTime, @() updateTimer($"{memberId}_status", { ring2 = null }),
+    $"hudDisplayTimers{memberId}Available")
 }
 
 function onCrewState(newStateData) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("healing_status")
-  if (!checkObj(placeObj))
-    return
-
-  if (isTimerHidden("healing_status")) {
-    placeObj["animation"] = "hide"
-    return
-  }
-
-  let showTimer = newStateData.healing
-  placeObj.animation = showTimer ? "show" : "hide"
-  if (!showTimer)
-    return
-
-  let timebarObj = placeObj.findObject("timer")
-  g_time_bar.setPeriod(timebarObj, newStateData.totalHealingTime)
-  g_time_bar.setCurrentTime(timebarObj, newStateData.currentHealingTime)
+  let { healing = false, totalHealingTime = 0, currentHealingTime = 0 } = newStateData
+  setRingTimer("healing_status", healing, @() mkTimerRing(totalHealingTime, currentHealingTime))
 }
 
 function onRearm(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject(debuffs_data.object_name)
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = debuffs_data.state == "rearming" && !isTimerHidden(debuffs_data.object_name)
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  if (!showTimer)
-    return
-
-  let timebarObj = placeObj.findObject("timer")
-
-  g_time_bar.setDirectionForward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data.timeToLoadOne)
-  g_time_bar.setCurrentTime(timebarObj, debuffs_data.currentLoadTime)
-  let { rearmState = null } = debuffs_data
-  if (rearmState == null)
-    return
-
-  if (rearmState == "pause") {
-    g_time_bar.pauseTimer(timebarObj)
-  }
-  else if (rearmState == "discharge") {
-    g_time_bar.setDirectionBackward(timebarObj)
-  }
+  let { object_name, state, timeToLoadOne = 0, currentLoadTime = 0, rearmState = null } = debuffs_data
+  if (state != "rearming")
+    return setTimer(object_name, null)
+  let ring = mkTimerRing(timeToLoadOne, currentLoadTime)
+  setTimer(object_name, {
+    ring = rearmState == "pause" ? { ...ring, speed = 0 }
+      : rearmState == "discharge" ? { ...ring, speed = -ring.speed }
+      : ring
+  })
 }
 
 function onReplenish(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("replenish_status")
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = debuffs_data?.isReplenishActive ?? false
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data?.periodTime ?? 0, true)
-  g_time_bar.setCurrentTime(timebarObj, debuffs_data?.currentLoadTime ?? 0)
+  let { isReplenishActive = false, periodTime = 0, currentLoadTime = 0 } = debuffs_data
+  setRingTimer("replenish_status", isReplenishActive, @() mkTimerRing(periodTime, currentLoadTime, -1, true))
 }
 
 function onRepair(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  destoyRepairUpdater()
-  hideAnimTimer("repair_status")
-  hideAnimTimer("repair_auto_status")
-  if (isTimerHidden("repair_status"))
-    return
   let { state = "notInRepair", time, totalTime, repairingParts = null } = debuffs_data
-  if (time <= REPAIR_SHOW_TIME_THRESHOLD && state != "prepareRepair")
-    return
-
-  if (state == "notInRepair")
-    return
-
   let isAutoRepairing = state == "repairingAuto"
-  let objId = isAutoRepairing ? "repair_auto_status" : "repair_status"
-  let placeObj = scene.findObject(objId)
-  if (!checkObj(placeObj))
-    return
+  let id = isAutoRepairing ? "repair_auto_status" : "repair_status"
+  setTimer(isAutoRepairing ? "repair_status" : "repair_auto_status", null)
+  if (isTimerHidden(id) || (time <= REPAIR_SHOW_TIME_THRESHOLD && state != "prepareRepair")
+      || state == "notInRepair")
+    return setTimer(id, null)
 
-  placeObj.animation = "show"
-
-  let iconObj = placeObj.findObject("icon")
+  local icon = null
   if (isAutoRepairing && timersUnitType == ES_UNIT_TYPE_TANK && repairingParts != null) {
     local partsArray = repairingParts?.name ?? []
     partsArray = partsArray instanceof Array ? partsArray : [partsArray] 
     let tracksPartsArray = partsArray.filter(@(part) startsWith(part, "track_") || startsWith(part, "wheel_"))
-    iconObj["background-image"] = tracksPartsArray.len() == partsArray.len() ? "#ui/gameuiskin#track_state_indicator.svg"
+    icon = tracksPartsArray.len() == partsArray.len() ? "#ui/gameuiskin#track_state_indicator.svg"
       : "#ui/gameuiskin#icon_repair_in_progress.svg"
   }
-  let timebarObj = placeObj.findObject("timer")
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue("")
-
-  placeObj.show(true)
-
-  if (state == "prepareRepair") {
-    iconObj.wink = "fast"
-    g_time_bar.setDirectionBackward(timebarObj)
-  }
-  else if (state == "repairing" || isAutoRepairing) {
-    iconObj.wink = "no"
-    g_time_bar.setDirectionForward(timebarObj)
-    let createTime = get_time_msec() - (totalTime - time) * 1000
-    repairUpdater = SecondsUpdater(timeTextObj, function(obj, _p) {
-      let curTime = get_time_msec()
-      let timeToShowSeconds = totalTime - millisecondsToSeconds(curTime - createTime)
-      if (timeToShowSeconds < 0)
-        return true
-
-      obj.setValue(timeToShowSeconds.tointeger().tostring())
-      return false
-    })
-  }
-
-  g_time_bar.setPeriod(timebarObj, totalTime)
-  g_time_bar.setCurrentTime(timebarObj, totalTime - time)
+  let isPreparing = state == "prepareRepair"
+  setTimer(id, {
+    ring = mkTimerRing(totalTime, totalTime - time, isPreparing ? -1 : 1)
+    isWinking = isPreparing
+    textEnd = isPreparing ? null : countdownEnd(time)
+    icon
+  })
 }
 
 function onMovingAmmo(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let objId = "moving_ammo_between_stowages_status"
-  let placeObj = scene.findObject(objId)
-  if (!checkObj(placeObj))
-    return
-
-  placeObj.animation = debuffs_data.time > 0 ? "show" : "hide"
-  placeObj.show(true)
-
-  let timebarObj = placeObj.findObject("timer")
-  let iconObj = placeObj.findObject("icon")
-  iconObj.wink = "no"
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data.time)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  let { time } = debuffs_data
+  setRingTimer("moving_ammo_between_stowages_status", time > 0, @() mkTimerRing(time, 0, -1))
 }
 
 function onMoveCooldown(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("move_cooldown_status")
-  if (!checkObj(placeObj))
-    return
-
-  if (isTimerHidden("move_cooldown_status")) {
-    placeObj["animation"] = "hide"
-    return
-  }
-
-  let showTimer = debuffs_data.time >= 0
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data.time)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  let { time } = debuffs_data
+  setRingTimer("move_cooldown_status", time >= 0, @() mkTimerRing(time, 0, -1))
 }
 
 function onBattery(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("battery_status")
-  if (!checkObj(placeObj))
-    return
-
-  if (isTimerHidden("battery_status")) {
-    placeObj["animation"] = "hide"
-    return
-  }
-
-  let showTimer = debuffs_data.charge < 100
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue(debuffs_data.charge.tointeger().tostring());
-  let timebarObj = placeObj.findObject("timer")
-
-  g_time_bar.setPeriod(timebarObj, 0)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  let { charge } = debuffs_data
+  setTimer("battery_status", charge >= 100 ? null : { ring = mkStaticTimerRing(0), text = charge.tointeger().tostring() })
 }
 
 function onBuilding(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("building_status")
-  if (!checkObj(placeObj))
-    return
-
-  if (isTimerHidden("building_status")) {
-    placeObj.animation = "hide"
-    return
-  }
-
   let { timer, totalTime, pause, backward, showTimer } = debuffs_data
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue(timer.tointeger().tostring());
-  let timebarObj = placeObj.findObject("timer")
-
-  g_time_bar.setPeriod(timebarObj, totalTime)
-  if (backward)
-    g_time_bar.setDirectionBackward(timebarObj)
-  else
-    g_time_bar.setDirectionForward(timebarObj)
-  g_time_bar.setCurrentTime(timebarObj, backward ? timer : totalTime - timer)
-
-  if (pause)
-    g_time_bar.pauseTimer(timebarObj)
+  if (!showTimer)
+    return setTimer("building_status", null)
+  let ring = mkTimerRing(totalTime, backward ? timer : totalTime - timer, backward ? -1 : 1)
+  setTimer("building_status", {
+    ring = pause ? { ...ring, speed = 0 } : ring
+    text = timer.tointeger().tostring()
+  })
 }
 
 function onRepairBreaches(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  if (debuffs_data.state == "notInRepair") {
-    destoyRepairBreachesUpdater()
-    hideAnimTimer("unwatering_status")
-    hideAnimTimer("repair_breaches_status")
+  let { state, time = 0 } = debuffs_data
+  if (state == "notInRepair") {
+    setTimer("unwatering_status", null)
+    setTimer("repair_breaches_status", null)
     return
   }
-
-  let objId = debuffs_data.state == "unwatering" ? "unwatering_status" : "repair_breaches_status"
-  let placeObj = scene.findObject(objId)
-  if (!checkObj(placeObj))
-    return
-
-  placeObj.animation = "show"
-
-  destoyRepairBreachesUpdater()
-  let iconObj = placeObj.findObject("icon")
-  let timebarObj = placeObj.findObject("timer")
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue("")
-
-  placeObj.show(true)
-
-  if (debuffs_data.state == "repairing" || debuffs_data.state == "unwatering") {
-    iconObj.wink = "no"
-    g_time_bar.setDirectionForward(timebarObj)
-    let createTime = get_time_msec()
-    repairBreachesUpdater = SecondsUpdater(timeTextObj, function(obj, _p) {
-      let curTime = get_time_msec()
-      let timeToShowSeconds = debuffs_data.time - millisecondsToSeconds(curTime - createTime)
-      if (timeToShowSeconds < 0)
-        return true
-
-      obj.setValue(timeToShowSeconds.tointeger().tostring())
-      return false
-    })
-  }
-
-  g_time_bar.setPeriod(timebarObj, debuffs_data.time)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onCancelRepairBreaches(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("cancel_repair_breaches_status")
-  if (!checkObj(placeObj))
-    return
-
-  onCancelAction(debuffs_data, placeObj)
-}
-
-function onExtinguishAssist(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("extinguish_assist")
-  if (!checkObj(placeObj))
-    return
-
-  onCancelAction(debuffs_data, placeObj)
-}
-
-function onCancelSmokeScreen(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("cancel_smoke_screen")
-  if (!checkObj(placeObj))
-    return
-
-  onCancelAction(debuffs_data, placeObj)
+  let isRunning = state == "repairing" || state == "unwatering"
+  setTimer(state == "unwatering" ? "unwatering_status" : "repair_breaches_status", {
+    ring = mkTimerRing(time, 0)
+    textEnd = isRunning ? countdownEnd(time) : null
+  })
 }
 
 function onMineDetonation(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("mine_detonation")
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = (debuffs_data?.timer ?? -1) >= 0.0
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, debuffs_data?.periodTime ?? 0, true)
-  g_time_bar.setCurrentTime(timebarObj, debuffs_data?.timer ?? 0)
+  let { timer = -1, periodTime = 0 } = debuffs_data
+  setRingTimer("mine_detonation", timer >= 0.0, @() mkTimerRing(periodTime, timer, -1, true))
 }
 
 function onExtinguish(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("extinguish_status")
-  if (!checkObj(placeObj))
-    return
-
-  let showTimer = debuffs_data.state != "notInExtinguish"
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  destoyExtinguishUpdater()
-  let iconObj = placeObj.findObject("icon")
-
-  if (!showTimer) {
-    iconObj.wink = "no"
-    return
-  }
-
-  let timebarObj = placeObj.findObject("timer")
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue("")
-
-  placeObj.show(true)
-
-  if (debuffs_data.state == "extinguish") {
-    iconObj.wink = "no"
-    g_time_bar.setDirectionForward(timebarObj)
-    let createTime = get_time_msec()
-    extinguishUpdater = SecondsUpdater(timeTextObj, function(obj, _p) {
-      let curTime = get_time_msec()
-      let timeToShowSeconds = debuffs_data.time - millisecondsToSeconds(curTime - createTime)
-      if (timeToShowSeconds < 0)
-        return true
-
-      obj.setValue(timeToShowSeconds.tointeger().tostring())
-      return false
-    })
-  }
-
-  g_time_bar.setPeriod(timebarObj, debuffs_data.time)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onCancelExtinguish(debuffs_data) {
-  if (!scene?.isValid())
-    return
-  let placeObj = scene.findObject("cancel_extinguish_status")
-  if (!checkObj(placeObj))
-    return
-
-  onCancelAction(debuffs_data, placeObj)
-}
-
-function onDriverState(newStateData) {
-  if (!scene?.isValid())
-    return
-  if (isTimerHidden("driver_status")) {
-    hideAnimTimer("driver_status")
-    return
-  }
-  onCrewMemberState("driver", newStateData)
+  let { state, time = 0 } = debuffs_data
+  if (state == "notInExtinguish")
+    return setTimer("extinguish_status", null)
+  setTimer("extinguish_status", {
+    ring = mkTimerRing(time, 0)
+    textEnd = state == "extinguish" ? countdownEnd(time) : null
+  })
 }
 
 function onGunnerState(newStateData) {
-  if (!scene?.isValid())
-    return
-  if (isTimerHidden("gunner_status")) {
-    hideAnimTimer("gunner_status")
-    return
-  }
   onCrewMemberState("gunner", newStateData)
   onAvailableMemberState("gunner", newStateData)
 }
 
+let isCapturingZoneMy = @(eventData) (get_mp_local_team() == Team.A) == (eventData.captureProgress < 0)
+
+function hideOutdatedZoneCapture() {
+  curZoneCaptureName = null
+  setTimer("capture_progress", null)
+}
+
 function onZoneCapturingEvent(eventData) {
-  if (!scene?.isValid())
-    return
   if (!eventData.isHeroAction && eventData.zoneName != curZoneCaptureName)
     return
-  let placeObj = scene.findObject("capture_progress")
-  if (!checkObj(placeObj))
-    return
-
   let isZoneCapturing = eventData.isHeroAction
     && (eventData.eventId == MISSION_CAPTURE_ZONE_START || eventData.eventId == MISSION_CAPTURING_ZONE)
-  placeObj.animation = isZoneCapturing ? "show" : "hide"
   curZoneCaptureName = isZoneCapturing ? eventData.zoneName : null
   if (!isZoneCapturing)
-    return
-
-  lastZoneCaptureUpdate = get_time_msec()
-  let timebarObj = placeObj.findObject("timer")
-  g_time_bar.setPeriod(timebarObj, 0)
-  g_time_bar.setValue(timebarObj, fabs(eventData.captureProgress))
+    return setTimer("capture_progress", null)
 
   let color = isCapturingZoneMy(eventData) ? "hudColorBlue" : "hudColorRed"
-  timebarObj["background-color"] = guiScene.getConstantValue(color)
-
-  let timerObj = placeObj.findObject("time_text")
-  timerObj.setValue(curZoneCaptureName)
-
-  
-  
-  SecondsUpdater(timerObj, function(_obj, _p) {
-    if (lastZoneCaptureUpdate + zoneCaptureOutdateTimeMsec > get_time_msec())
-      return false
-
-    if (checkObj(placeObj))
-      placeObj.animation = "hide"
-    return true
+  setTimer("capture_progress", {
+    ring = mkStaticTimerRing(fabs(eventData.captureProgress))
+    ringColor = cssColorToInt(get_main_gui_scene().getConstantValue(color))
+    text = curZoneCaptureName
   })
-}
-
-function onMiningWallEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("mining_wall")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isMiningWall
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.miningWallTimeTotal, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onPlantSiteEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("plant_site")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isActive
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.actionDuration, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  
+  resetTimeout(ZONE_CAPTURE_OUTDATE_SEC, hideOutdatedZoneCapture, "hudDisplayTimersZoneCapture")
 }
 
 function onSupplyTransportEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("supply_transport_cargo")
-  if (!placeObj?.isValid())
-    return
-
-  placeObj.animation = eventData.isActive ? "show" : "hide"
-  if (eventData.isActive)
-    placeObj.findObject("icon")["background-image"] = eventData.isLoading
-      ? "#ui/gameuiskin#confrontation_supplies_loading_icon_bw.svg"
-      : "#ui/gameuiskin#confrontation_supplies_unloading_icon_bw.svg"
-
-  let timebarObj = placeObj.findObject("timer")
-  g_time_bar.setPeriod(timebarObj, 0)
-  g_time_bar.setValue(timebarObj, eventData.progress)
-}
-
-function onReanimationEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("reanimation_progress")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isReanimationInProgress
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.reanimationTimeTotal, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onReanimationDeclineEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("reanimation_decline_progress")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isDeclineInProgress
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.declineTimeTotal, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  let { isActive, isLoading = false, progress = 0 } = eventData
+  setTimer("supply_transport_cargo", !isActive ? null : {
+    ring = mkStaticTimerRing(progress)
+    icon = isLoading ? "#ui/gameuiskin#cargo_box_load.svg"
+      : "#ui/gameuiskin#cargo_box_unload.svg"
+  })
 }
 
 function onDeathInProgress(eventData) {
-  destroyDeathInProgressUpdater()
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("death_in_progress")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isKnockedDown
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-  let timeTextObj = placeObj.findObject("time_text")
-  timeTextObj.setValue("")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  let createTime = get_time_msec()
-  deathInProgressUpdater = SecondsUpdater(timeTextObj, function(obj, _p) {
-    let timeToShowSeconds = eventData.deathTimeTotal - millisecondsToSeconds(get_time_msec() - createTime)
-    if (timeToShowSeconds < 0)
-      return true
-    obj.setValue(timeToShowSeconds.tointeger().tostring())
-    return false
+  let { isKnockedDown, deathTimeTotal = 0 } = eventData
+  setTimer("death_in_progress", !isKnockedDown ? null : {
+    ring = mkTimerRing(deathTimeTotal, 0, -1, true)
+    textEnd = countdownEnd(deathTimeTotal)
   })
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, eventData.deathTimeTotal, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
 }
+
+let mkCyclicHandler = @(id, isShownKey, periodKey) @(eventData)
+  setRingTimer(id, eventData[isShownKey], @() mkTimerRing(eventData?[periodKey] ?? 0, 0, 1, true))
+
+let onMiningWallEvent = mkCyclicHandler("mining_wall", "isMiningWall", "miningWallTimeTotal")
+let onPlantSiteEvent = mkCyclicHandler("plant_site", "isActive", "actionDuration")
+let onReanimationEvent = mkCyclicHandler("reanimation_progress", "isReanimationInProgress", "reanimationTimeTotal")
+let onReanimationDeclineEvent = mkCyclicHandler("reanimation_decline_progress", "isDeclineInProgress", "declineTimeTotal")
+let onBuildingWallEvent = mkCyclicHandler("building_a_wall", "isReassemblingWall", "reassemblingTotalTime")
+let onSelfTourniquetEvent = mkCyclicHandler("self_tourniquet", "isTourniquetUsing", "entityUseTotalTime")
+let onSelfHealingEvent = mkCyclicHandler("self_healing", "isMedkitUsing", "entityUseTotalTime")
 
 function onPlantedBombEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("wall_time_to_explode")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.curPlantedExplosionAtTime > 0.0
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setDirectionBackward(timebarObj)
-  g_time_bar.setPeriod(timebarObj, eventData?.curPlantedExplosionDelay, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onBuildingWallEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("building_a_wall")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isReassemblingWall
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.reassemblingTotalTime, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onSelfTourniquetEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("self_tourniquet")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isTourniquetUsing
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.entityUseTotalTime, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
-}
-
-function onSelfHealingEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("self_healing")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isMedkitUsing
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.entityUseTotalTime, true)
-  g_time_bar.setCurrentTime(timebarObj, 0)
+  let { curPlantedExplosionAtTime, curPlantedExplosionDelay = 0 } = eventData
+  setRingTimer("wall_time_to_explode", curPlantedExplosionAtTime > 0.0,
+    @() mkTimerRing(curPlantedExplosionDelay, 0, -1, true))
 }
 
 function onFirePutOutEvent(eventData) {
-  if (!scene?.isValid())
-    return
-
-  let placeObj = scene.findObject("fire_put_out")
-  if (!placeObj?.isValid())
-    return
-
-  let showTimer = eventData.isPuttingOut
-  placeObj.animation = showTimer ? "show" : "hide"
-
-  let timebarObj = placeObj.findObject("timer")
-
-  if (!showTimer) {
-    g_time_bar.setPeriod(timebarObj, 0)
-    g_time_bar.setCurrentTime(timebarObj, 0)
-    return
-  }
-
-  g_time_bar.setPeriod(timebarObj, eventData.firePutOutFullTime, false)
-  g_time_bar.setCurrentTime(timebarObj, eventData.firePutOutElapsedTime)
+  let { isPuttingOut, firePutOutFullTime = 0, firePutOutElapsedTime = 0 } = eventData
+  setRingTimer("fire_put_out", isPuttingOut, @() mkTimerRing(firePutOutFullTime, firePutOutElapsedTime))
 }
 
-function hudDisplayTimersInit(nest, v_unitType) {
-  scene = nest.findObject("display_timers")
-  if (!(scene?.isValid() ?? false))
-    return
+function hudDisplayTimersDeinit() {
+  timersOwner = null
+  clearAllTimers()
+}
 
+
+function hudDisplayTimersInit(v_unitType) {
+  timersOwner = {}
   timersUnitType = v_unitType
-  guiScene = scene.getScene()
-  let blk = handyman.renderCached("%gui/hud/hudDisplayTimers.tpl", getViewData())
-  guiScene.replaceContentFromText(scene, blk, blk.len(), {})
 
-  g_hud_event_manager.subscribe("TankDebuffs:Repair", onRepair, scene)
-  g_hud_event_manager.subscribe("TankDebuffs:Building", onBuilding, scene)
+  g_hud_event_manager.subscribe("TankDebuffs:Repair", onRepair, timersOwner)
+  g_hud_event_manager.subscribe("TankDebuffs:Building", onBuilding, timersOwner)
 
-  g_hud_event_manager.subscribe("ShipDebuffs:Rearm", onRearm, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:Repair", onRepair, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:MovingAmmo", onMovingAmmo, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:Cooldown", onMoveCooldown, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:RepairBreaches", onRepairBreaches, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:Extinguish", onExtinguish, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:CancelRepairBreaches", onCancelRepairBreaches, scene)
-  g_hud_event_manager.subscribe("ShipDebuffs:CancelExtinguish", onCancelExtinguish, scene)
+  g_hud_event_manager.subscribe("ShipDebuffs:Rearm", onRearm, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:Repair", onRepair, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:MovingAmmo", onMovingAmmo, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:Cooldown", onMoveCooldown, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:RepairBreaches", onRepairBreaches, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:Extinguish", onExtinguish, timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:CancelRepairBreaches",
+    @(d) onCancelAction("cancel_repair_breaches_status", d), timersOwner)
+  g_hud_event_manager.subscribe("ShipDebuffs:CancelExtinguish", @(d) onCancelAction("cancel_extinguish_status", d), timersOwner)
 
-  g_hud_event_manager.subscribe("LocalPlayerDead", onLocalPlayerDead, scene)
-  g_hud_event_manager.subscribe("MissionResult", onMissionResult, scene)
+  g_hud_event_manager.subscribe("LocalPlayerDead", @(_) clearAllTimers(), timersOwner)
+  g_hud_event_manager.subscribe("MissionResult", @(_) clearAllTimers(), timersOwner)
 
-  g_hud_event_manager.subscribe("zoneCapturingEvent", onZoneCapturingEvent, scene)
-  g_hud_event_manager.subscribe("miningWallInProgress", onMiningWallEvent, scene)
-  g_hud_event_manager.subscribe("plantSiteInProgress", onPlantSiteEvent, scene)
-  g_hud_event_manager.subscribe("supplyTransportInProgress", onSupplyTransportEvent, scene)
-  g_hud_event_manager.subscribe("reanimationInProgress", onReanimationEvent, scene)
-  g_hud_event_manager.subscribe("reanimationDeclineInProgress", onReanimationDeclineEvent, scene)
-  g_hud_event_manager.subscribe("deathInProgress", onDeathInProgress, scene)
-  g_hud_event_manager.subscribe("plantedBombInProgress", onPlantedBombEvent, scene)
-  g_hud_event_manager.subscribe("buildingWallInProgress", onBuildingWallEvent, scene)
-  g_hud_event_manager.subscribe("selfTourniquetInProgress", onSelfTourniquetEvent, scene)
-  g_hud_event_manager.subscribe("selfHealingInProgress", onSelfHealingEvent, scene)
-  g_hud_event_manager.subscribe("firePutOutInProgress", onFirePutOutEvent, scene)
+  g_hud_event_manager.subscribe("zoneCapturingEvent", onZoneCapturingEvent, timersOwner)
+  g_hud_event_manager.subscribe("miningWallInProgress", onMiningWallEvent, timersOwner)
+  g_hud_event_manager.subscribe("plantSiteInProgress", onPlantSiteEvent, timersOwner)
+  g_hud_event_manager.subscribe("supplyTransportInProgress", onSupplyTransportEvent, timersOwner)
+  g_hud_event_manager.subscribe("reanimationInProgress", onReanimationEvent, timersOwner)
+  g_hud_event_manager.subscribe("reanimationDeclineInProgress", onReanimationDeclineEvent, timersOwner)
+  g_hud_event_manager.subscribe("deathInProgress", onDeathInProgress, timersOwner)
+  g_hud_event_manager.subscribe("plantedBombInProgress", onPlantedBombEvent, timersOwner)
+  g_hud_event_manager.subscribe("buildingWallInProgress", onBuildingWallEvent, timersOwner)
+  g_hud_event_manager.subscribe("selfTourniquetInProgress", onSelfTourniquetEvent, timersOwner)
+  g_hud_event_manager.subscribe("selfHealingInProgress", onSelfHealingEvent, timersOwner)
+  g_hud_event_manager.subscribe("firePutOutInProgress", onFirePutOutEvent, timersOwner)
 
   if ((get_local_mplayer()?.isDead ?? false))
     clearAllTimers()
 }
 
-eventbus_subscribe("TankDebuffs:Rearm", onRearm)
-eventbus_subscribe("TankDebuffs:Replenish", onReplenish)
-eventbus_subscribe("TankDebuffs:MoveCooldown", onMoveCooldown)
-eventbus_subscribe("TankDebuffs:Battery", onBattery)
-eventbus_subscribe("TankDebuffs:ExtinguishAssist", onExtinguishAssist)
-eventbus_subscribe("TankDebuffs:MineDetonation", onMineDetonation)
-eventbus_subscribe("TankDebuffs:CancelSmokeScreen", onCancelSmokeScreen)
-eventbus_subscribe("TankDebuffs:InextinguishableFire", onInextinguishableFire)
 
-eventbus_subscribe("CrewState:CrewState", onCrewState)
-eventbus_subscribe("CrewState:DriverState", onDriverState)
-eventbus_subscribe("CrewState:GunnerState", onGunnerState)
+let ifInited = @(handler) @(data) timersOwner != null ? handler(data) : null
+
+eventbus_subscribe("TankDebuffs:Rearm", ifInited(onRearm))
+eventbus_subscribe("TankDebuffs:Replenish", ifInited(onReplenish))
+eventbus_subscribe("TankDebuffs:MoveCooldown", ifInited(onMoveCooldown))
+eventbus_subscribe("TankDebuffs:Battery", ifInited(onBattery))
+eventbus_subscribe("TankDebuffs:ExtinguishAssist", ifInited(@(d) onCancelAction("extinguish_assist", d)))
+eventbus_subscribe("TankDebuffs:MineDetonation", ifInited(onMineDetonation))
+eventbus_subscribe("TankDebuffs:CancelSmokeScreen", ifInited(@(d) onCancelAction("cancel_smoke_screen", d)))
+eventbus_subscribe("TankDebuffs:InextinguishableFire", ifInited(onInextinguishableFire))
+
+eventbus_subscribe("CrewState:CrewState", ifInited(onCrewState))
+eventbus_subscribe("CrewState:DriverState", ifInited(@(d) onCrewMemberState("driver", d)))
+eventbus_subscribe("CrewState:GunnerState", ifInited(onGunnerState))
 
 return freeze({
   hudDisplayTimersInit
+  hudDisplayTimersDeinit
   hudDisplayTimersReInit
 })

@@ -1,4 +1,3 @@
-import "DataBlock" as DataBlock
 import "regexp2" as regexp2
 from "%scripts/squads/squadState.nut" import isNotAloneOnline
 from "%scripts/missions/missionsUtilsModule.nut" import isMissionComplete
@@ -6,7 +5,7 @@ from "%scripts/missions/missionsText.nut" import getMissionTimeText, getWeatherL
 from "%scripts/unit/unitParams.nut" import getEsUnitType, findUnitNoCase
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission
 from "%sqstd/datablock.nut" import getBlkValueByPath, blkOptFromPath, blkFromPath
-from "guiMission" import get_meta_missions_info_by_campaigns, add_custom_mission_list_full, get_current_mission_desc, get_meta_missions_info
+from "guiMission" import get_meta_missions_info_by_campaigns, add_custom_mission_list_full, get_meta_missions_info
 from "mission" import get_game_mode, get_game_type, get_current_mission_name
 from "dynamicMission" import getDynamicLayoutsBlk
 from "%globalScripts/gameTypeConsts.nut" import *
@@ -44,7 +43,7 @@ function hasUnitInFullMissionBlk(fullMissionBlk, unitType) {
   let { esUnitType } = unitType
   let unitsBlk = fullMissionBlk?.units
   let playerBlk = fullMissionBlk && getBlkValueByPath(fullMissionBlk, "mission_settings/player")
-  let wings = playerBlk ? (playerBlk % "wing") : []
+  let wings = playerBlk ? playerBlk.getAllByName("wing") : []
   let unitsCache = {}
   if (unitsBlk && wings.len())
     for (local i = 0; i < unitsBlk.blockCount(); i++) {
@@ -69,7 +68,7 @@ function hasUnitInFullMissionBlk(fullMissionBlk, unitType) {
   if (triggersBlk)
     for (local i = 0; i < triggersBlk.blockCount(); i++) {
       let actionsBlk = triggersBlk.getBlock(i)?.getBlockByName("actions")
-      let respawnPointsList = actionsBlk ? (actionsBlk % "missionMarkAsRespawnPoint") : []
+      let respawnPointsList = actionsBlk ? actionsBlk.getAllByName("missionMarkAsRespawnPoint") : []
       foreach (pointBlk in respawnPointsList)
         if (pointBlk?.tags?[tag])
           return true
@@ -207,24 +206,10 @@ function getBadWeatherTooltipText(isBadWeather, hasAirfield, isSpawnAutoChanged 
   return tText
 }
 
-function setMissionEnviroment(obj, missionBlk = null) {
-  if (!(obj?.isValid() ?? false))
-    return
-  local misBlk = null
-  if (missionBlk)
-    misBlk = missionBlk
-  else {
-    misBlk = DataBlock()
-    get_current_mission_desc(misBlk)
-  }
+function getMissionEnviromentText(misBlk) {
   let condition = getMissionCondition(misBlk)
-  if (condition.len() == 0) {
-    obj.setValue("")
-    return
-  }
-
-  obj.setValue(loc("ui/colon").concat(loc("sm_conditions"),
-    loc("ui/comma").join(condition.map(@(v) colorize("activeTextColor", v)))))
+  return condition.len() == 0 ? ""
+    : loc("ui/colon").concat(loc("sm_conditions"), loc("ui/comma").join(condition.map(@(v) colorize("activeTextColor", v))))
 }
 
 function getGameModeMaps() {
@@ -319,7 +304,7 @@ let isMissionExtr = @() isMissionExtrByName(get_current_mission_name())
 
 return freeze({
   isMissionComplete
-  setMissionEnviroment
+  getMissionEnviromentText
   getGameModeMaps
   getDynamicLayouts
   clearMapsCache

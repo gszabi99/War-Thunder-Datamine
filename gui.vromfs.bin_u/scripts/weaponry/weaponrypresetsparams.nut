@@ -47,7 +47,7 @@ function getWeaponrySize(massKg) {
   if (blk == null)
     return ""
 
-  let sizes = (blk % "size").sortby(@(a) a.max)
+  let sizes = blk.getAllByName("size").sortby("max")
   foreach (size in sizes)
     if (massKg > size.max)
       continue
@@ -330,14 +330,14 @@ function getTiers(unit, preset) {
           if (prop != "tierId")
             tier[prop] <- value
   }
-  res.sortby(@(a) a.tierId)
+  res.sortby("tierId")
 
   return res
 }
 
 function getFavoritePresets(unitName) {
   let savePath = $"{WEAPON_PRESET_FAVORITE}{unitName}"
-  return loadLocalAccountSettings(savePath, DataBlock()) % "presetId"
+  return loadLocalAccountSettings(savePath, DataBlock()).getAllByName("presetId")
 }
 
 function setFavoritePresets(unitName, favoriteArr = []) {
@@ -409,11 +409,11 @@ function getPresetView(unit, preset, weaponry, favoriteArr, availableWeapons = n
     totalMass         = 0
     purposeType       = pType
     chapterOrd        = chapterOrd
-    isDefault         = preset.name.indexof("default") != null
+    isDefault         = !isCustom && preset.name.indexof("default") != null
     isEnabled         = preset?.isEnabled
       ?? (isWeaponEnabled(unit, preset) || (isUnitUsable(unit) && isWeaponUnlocked(unit, preset)))
     rank              = getReqRankByMod(preset?.reqModification, modifications)
-    customIdx         = isCustom ? cutPrefix(preset.name, CUSTOM_PRESET_PREFIX, -1).tointeger() : -1
+    customIdx         = isCustom ? to_integer_safe(cutPrefix(preset.name, CUSTOM_PRESET_PREFIX, ""), -1, false) : -1
     customNameText    = preset?.customNameText
     tiers             = {}
     dependentWeaponPreset = {}
@@ -484,7 +484,7 @@ function getWeaponryByPresetInfo(unit, chooseMenuList = null, needSort = true) {
   }
   let presetsList = getPresetsList(unit, chooseMenuList)
 
-  let presets = ("weapon_presets" in fullUnitBlk) ? fullUnitBlk.weapon_presets % "preset"
+  let presets = ("weapon_presets" in fullUnitBlk) ? fullUnitBlk.weapon_presets.getAllByName("preset")
     : []
   foreach (preset in presetsList) {
     let showInWeaponMenu = isDebugModeEnabled.status || (presets.findvalue(@(p) p.name == preset.name)?.showInWeaponMenu ?? true)
@@ -501,7 +501,7 @@ function getSinglePresetView(unit, selectedPreset) {
   let presetsList = getPresetsList(unit, null)
   let favoriteArr = getFavoritePresets(unit.name)
   let fullUnitBlk = getFullUnitBlk(unit.name)
-  let presets = ("weapon_presets" in fullUnitBlk) ? fullUnitBlk.weapon_presets % "preset"
+  let presets = ("weapon_presets" in fullUnitBlk) ? fullUnitBlk.weapon_presets.getAllByName("preset")
     : []
   foreach (preset in presetsList) {
     if (preset.name != selectedPreset)
@@ -535,7 +535,7 @@ function getAvailableWeaponName(unitName, availableWeapons, presetId, tierId) {
 }
 
 function addDependentWeaponsParams(unitName, preset, availableWeapons, wBlk, editSlotParams) {
-  foreach (slot in (wBlk % "dependentWeaponPreset")) {
+  foreach (slot in wBlk.getAllByName("dependentWeaponPreset")) {
     let dependWBlk = availableWeapons.findvalue(@(w) w.presetId == slot.preset && w.slot == slot.slot)
     if (dependWBlk == null)
       continue
@@ -561,7 +561,7 @@ function addDependentWeaponsParams(unitName, preset, availableWeapons, wBlk, edi
 
 function addBannedWeaponsParams(unitName, preset, availableWeapons, wBlk, editSlotParams) {
   let weaponsToRemove = []
-  foreach (slot in (wBlk % "bannedWeaponPreset")) {
+  foreach (slot in wBlk.getAllByName("bannedWeaponPreset")) {
     let bannedWBlk = availableWeapons.findvalue(@(w) w.presetId == slot.preset && w.slot == slot.slot)
     if (bannedWBlk == null)
       continue

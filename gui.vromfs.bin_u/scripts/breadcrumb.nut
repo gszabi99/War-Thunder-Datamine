@@ -1,6 +1,6 @@
-import "%scripts/mainmenu/backToMainScene.nut" as backToMainScene
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainScene
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
-from "%scripts/hud/hud.nut" import Hud
+from "%scripts/battle/battleBase.nut" import BattleBase
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
 from "%scripts/dagui_library.nut" import *
 
@@ -43,7 +43,7 @@ function setModalBreadcrumbGoBackParams(handler) {
 
 add_event_listener("SwitchedBaseHandler", function(_p) {
   let handlerClass = handlersManager.getActiveBaseHandler()?.getclass()
-  if (handlerClass == get_gui_handler("MainMenu") || handlerClass == Hud)
+  if (handlerClass == get_gui_handler("MainMenu") || handlerClass == BattleBase)
     lastBaseHandlerStartData = null
 }, this)
 

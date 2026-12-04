@@ -39,12 +39,12 @@ class SuggestionShowDecalsOnOtherPlayers (BaseGuiHandlerWT) {
   function onOk() {
     saveLocalAccountSettings(LAST_SHOW_TIME_SEC_SAVE_ID, get_charserver_time_sec())
     enableDecalsOnOtherPlayersOpt()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function goBack() {
     saveLocalAccountSettings(LAST_SHOW_TIME_SEC_SAVE_ID, get_charserver_time_sec())
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 

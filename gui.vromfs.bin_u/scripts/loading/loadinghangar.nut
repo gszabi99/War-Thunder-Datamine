@@ -1,30 +1,20 @@
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/loading/animBg.nut" import animBgLoad
-from "%scripts/viewUtils/objectTextUpdate.nut" import setHelpTextOnLoading, setVersionText
-from "loading" import loading_is_finished, loading_press_apply
-from "%scripts/dagui_library.nut" import *
+from "%scripts/loading/loadingScreenShell.nut" import getLoadingScreenWidgets, initLoadingScreen, updateLoadingScreen
 
 let LoadingHangarHandler = class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/loading/loadingHangar.blk"
-  sceneNavBlkName = "%gui/loading/loadingNav.blk"
+  
+  needVoiceChat = false
 
-  isEnteringMission = false 
+  getWidgetsList = getLoadingScreenWidgets
 
   function initScreen() {
-    animBgLoad()
-    setVersionText()
-    setHelpTextOnLoading(this.scene.findObject("help_text"))
-
-    let updObj = this.scene.findObject("cutscene_update")
-    if (checkObj(updObj))
-      updObj.setUserData(this)
+    initLoadingScreen()
+    this.scene.findObject("cutscene_update").setUserData(this)
   }
 
-  function onUpdate(_obj, _dt) {
-    if (loading_is_finished())
-      loading_press_apply()
-  }
+  onUpdate = @(_obj, _dt) updateLoadingScreen()
 }
 register_gui_handler("LoadingHangarHandler", LoadingHangarHandler)
 

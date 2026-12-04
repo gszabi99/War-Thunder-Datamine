@@ -1,7 +1,8 @@
 import "%scripts/g_listener_priority.nut" as g_listener_priority
 import "DataBlock" as DataBlock
 from "%scripts/unit/initUnitWeapons.nut" import initUnitCustomPresetsWeapons
-from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon
+from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, setLastWeapon
+from "%scripts/weaponry/savedWeaponry.nut" import getSavedWeaponName
 from "%scripts/weaponry/bulletsInfo.nut" import getWeaponToFakeBulletMask, updateSecondaryBullets
 from "%scripts/tasker.nut" import addTask
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, addListenersWithoutEnv
@@ -11,9 +12,12 @@ from "hangar" import hangar_force_reload_model
 from "chard" import getCustomWpnPresetBlk, charSendBlk
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
+from "%scripts/weaponry/weaponryPresets.nut" import CUSTOM_PRESET_PREFIX, INF_PRESETS_MAX_COUNT
 
 let customPresetsConfigByUnit = Watched({})
 let customPresetsByUnit = Watched({})
+let obsoleteInfantryPresetsByUnit = {}
+let infantryPresetNames = array(INF_PRESETS_MAX_COUNT).map(@(_, idx) $"{CUSTOM_PRESET_PREFIX}{idx}")
 
 
 
@@ -59,16 +63,21 @@ function loadCustomPresets(unitName) {
 function invalidateCache() {
   customPresetsConfigByUnit.set({})
   customPresetsByUnit.set({})
+  obsoleteInfantryPresetsByUnit.clear()
 }
 
 function invalidateUnitCache(unit) {
   customPresetsConfigByUnit.mutate(@(val) val.$rawdelete(unit.name))
   customPresetsByUnit.mutate(@(val) val.$rawdelete(unit.name))
+  obsoleteInfantryPresetsByUnit.$rawdelete(unit.name)
 }
 
-function savePresetInProfile(unit, id, presetBlk, successCb) {
+function savePresetInProfile(unit, id, presetBlk, successCb, removedIds = []) {
   let blk = DataBlock()
-  blk.addBlock(unit.name).addBlock(id).setFrom(presetBlk)
+  let unitBlk = blk.addBlock(unit.name)
+  unitBlk.addBlock(id).setFrom(presetBlk)
+  foreach (removedId in removedIds)
+    unitBlk.addBlock(removedId)
   function taskSuccessCb() {
     invalidateUnitCache(unit)
     successCb()
@@ -120,21 +129,32 @@ function isPresetChanged(oldPreset, newPreset) {
   return false
 }
 
-function addCustomPreset(unit, preset, customCb = @() null) {
-  let presetBlk = unit.isHuman() ? convertInfantryWeaponsPresetToBlk(preset) :
+function addCustomPreset(unit, preset, replacedPresetName = null) {
+  let isHuman = unit.isHuman()
+  let presetBlk = isHuman ? convertInfantryWeaponsPresetToBlk(preset) :
     convertPresetToBlk(preset)
   let presetId = preset.name
   function cb() {
-    if (presetId == getLastWeapon(unit.name))
+    if (isHuman) {
+      
+      broadcastEvent("CustomPresetChanged", { unitName = unit.name, presetId })
+      
+      
+      let savedWeapon = getSavedWeaponName(unit.name)
+      if (savedWeapon == presetId || savedWeapon == replacedPresetName) {
+        setLastWeapon(unit.name, presetId)
+        hangar_force_reload_model()
+      }
+      return
+    }
+
+    if (getLastWeapon(unit.name) == presetId)
       hangar_force_reload_model()
-
-    if (!unit.isHuman())
-      updateSecondaryBullets(unit, presetId, getWeaponToFakeBulletMask(unit))
-
+    updateSecondaryBullets(unit, presetId, getWeaponToFakeBulletMask(unit))
     broadcastEvent("CustomPresetChanged", { unitName = unit.name, presetId })
-    customCb()
   }
-  savePresetInProfile(unit, presetId, presetBlk, cb)
+  let removedIds = isHuman ? (obsoleteInfantryPresetsByUnit?[unit.name] ?? []) : []
+  savePresetInProfile(unit, presetId, presetBlk, cb, removedIds)
 }
 
 function deleteCustomPreset(unit, presetId) {
@@ -163,19 +183,27 @@ let getBaseCustomPresetConfig = @(presetName, presetBlk) {
   cost = 0
   type = weaponsItem.weapon
   customNameText = presetBlk?.name ?? ""
-  image = "#ui/gameuiskin#custom_preset"
+  image = "#ui/gameuiskin#custom_preset.avif"
 }
 
 function initCustomPreset(unit) {
   let presetConfig = getCustomPresetsConfig(unit)
+  let isHuman = unit.isHuman()
+  let obsoletePresets = []
   let weapons = []
   foreach (presetName, preset in presetConfig) {
+    if (isHuman && !infantryPresetNames.contains(presetName)) {
+      obsoletePresets.append(presetName)
+      continue
+    }
     let presetClone = DataBlock()
     presetClone.setFrom(preset)
     weapons.append(getBaseCustomPresetConfig(presetName, presetClone))
   }
 
   initUnitCustomPresetsWeapons(unit, weapons)
+  if (isHuman)
+    obsoleteInfantryPresetsByUnit[unit.name] <- obsoletePresets
   customPresetsByUnit.mutate(@(val) val[unit.name] <- weapons)
 }
 

@@ -1,27 +1,31 @@
 import "%sqstd/ecs.nut" as ecs
 from "math" import fabs
-from "guiMission" import MISSION_CAPTURING_ZONE, MISSION_CAPTURING_STOP
+from "guiMission" import MISSION_CAPTURING_ZONE, MISSION_CAPTURING_STOP, MISSION_CAPTURED_ZONE
 from "%scripts/dagui_library.nut" import *
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
 let sectors = {}
 let heroSectorEid = Watched(ecs.INVALID_ENTITY_ID)
-local isShown = false
 
-let isCaptureRunning = @(sector) sector.progress != 0.0 && fabs(sector.progress) < 1.0
 
-function sendCapturing(sector) {
-  isShown = true
+
+local prevHeroState = null
+
+let isCaptureRunning = @(progress) progress != 0.0 && fabs(progress) < 1.0
+
+function sendSectorState(eid, sector, event_id) {
+  prevHeroState = { eid, progress = sector.progress }
   g_hud_event_manager.onHudEvent("zoneCapturingEvent", {
-    eventId = MISSION_CAPTURING_ZONE
+    eventId = event_id
     zoneName = $"{sector.index + 1}"
     captureProgress = sector.progress
     isHeroAction = true
+    presenceCount = sector.presenceCount
   })
 }
 
 function sendStop() {
-  isShown = false
+  prevHeroState = null
   g_hud_event_manager.onHudEvent("zoneCapturingEvent", {
     eventId = MISSION_CAPTURING_STOP
     zoneName = ""
@@ -31,10 +35,19 @@ function sendStop() {
 }
 
 function syncHeroRing() {
-  let sector = sectors?[heroSectorEid.get()]
-  if (sector != null && isCaptureRunning(sector))
-    sendCapturing(sector)
-  else if (isShown)
+  let sectorEid = heroSectorEid.get()
+  let sector = sectors?[sectorEid]
+  if (sector != null) {
+    let prev = prevHeroState?.eid == sectorEid ? prevHeroState.progress : null
+    let wasRunning = prev != null && isCaptureRunning(prev)
+    if (isCaptureRunning(sector.progress))
+      sendSectorState(sectorEid, sector, MISSION_CAPTURING_ZONE)
+    else if (wasRunning && fabs(sector.progress) >= 1.0)
+      sendSectorState(sectorEid, sector, MISSION_CAPTURED_ZONE)
+    else
+      sendSectorState(sectorEid, sector, MISSION_CAPTURING_STOP)
+  }
+  else if (prevHeroState != null)
     sendStop()
 }
 
@@ -44,6 +57,7 @@ function onSectorUpdate(eid, comp) {
   sectors[eid] <- {
     index = comp.capzone_sector__index
     progress = comp.capzone_sector__progress
+    presenceCount = comp.capzone_sector__presenceCount.getAll()
   }
   if (eid == heroSectorEid.get())
     syncHeroRing()
@@ -75,6 +89,9 @@ ecs.register_es("capzone_sector_progress_track_ui",
   {
     comps_rq = ["capzoneSector"]
     comps_ro = [["capzone_sector__index", ecs.TYPE_INT]]
-    comps_track = [["capzone_sector__progress", ecs.TYPE_FLOAT]]
+    comps_track = [
+      ["capzone_sector__progress", ecs.TYPE_FLOAT],
+      ["capzone_sector__presenceCount", ecs.TYPE_INT_LIST]
+    ]
   }
 )

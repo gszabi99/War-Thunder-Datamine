@@ -11,7 +11,7 @@ from "%scripts/user/xboxFeatures.nut" import checkAndShowMultiplayerPrivilegeWar
 from "%scripts/user/balanceFeatures.nut" import isShowGoldBalanceWarning
 from "%scripts/user/matchingFeature.nut" import hasMenuChatPrivate
 from "%scripts/user/profileStates.nut" import isGuestLogin
-from "%scripts/contacts/contactsListState.nut" import contactsWndSizes
+from "%scripts/contacts/contactsListState.nut" import contactsWndSizes, steamContactsGroup
 from "%scripts/contacts/contactsState.nut" import searchContactsResults, searchContacts, addContact, removeContact
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/user/remapNick.nut" import getPlayerName
@@ -25,11 +25,19 @@ from "%scripts/wishlist/friendsWishlistManager.nut" import tryOpenFriendWishlist
 from "%scripts/globalWorldWarScripts.nut" import isWorldWarEnabled, isWwOperationInviteEnable
 from "%scripts/globalWorldwarUtils.nut" import inviteToWwOperation
 from "%scripts/contacts/contactsInfo.nut" import getPlayerFullName, colorizeWhitePsnIcon
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/squads/squadUtils.nut" import canSquad
 from "%appGlobals/user/nickTools.nut" import cutPlayerNamePrefix, cutPlayerNamePostfix
 from "%globalScripts/loc_helpers.nut" import getVendorLocId, locByVendor
-from "%scripts/contacts/contacts.nut" import getContact
+from "%scripts/contacts/contacts.nut" import getContact, getContactTooltipView
+from "%scripts/dargScreenBridge.nut" import isDargModalOverShell
+from "%scripts/baseGuiHandlerManagerWT.nut" import handlersManager, canOpenBattleDargModal
+from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, removeAllListenersByEnv, addListenersWithoutEnv
+from "eventbus" import eventbus_subscribe, eventbus_send
+from "%sqstd/underscore.nut" import isEqual
+from "%scripts/gamercard/gamercardView.nut" import getGcAvatar
+from "%appGlobals/contacts/contactsScreenState.nut" import contactsScreen, setContactsField, setContactsItem,
+  resetContactsScreen, battleContactsId
 from "%scripts/chat/openChat.nut" import openChatPrivate
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
 from "string" import format
@@ -48,6 +56,40 @@ let { topMenuBorders } = require("%scripts/mainmenu/topMenuStates.nut")
 let { contactsGroups, contactsByGroups } = require("%scripts/contacts/contactsListState.nut")
 
 let contactsPrevScenes = [] 
+
+
+function saveContactsWndSizes(sizes) {
+  contactsWndSizes.set(sizes)
+  saveLocalByScreenSize("contacts_sizes", save_to_json(sizes))
+}
+
+function loadContactsWndSizes() {
+  if (contactsWndSizes.get() != null)
+    return
+  let data = loadLocalByScreenSize("contacts_sizes")
+  if (!data)
+    return
+  let sizeData = parse_json(data)
+  if (("pos" in sizeData) && ("size" in sizeData))
+    contactsWndSizes.set({
+      pos = [sizeData.pos[0].tointeger(), sizeData.pos[1].tointeger()]
+      size = [sizeData.size[0].tointeger(), sizeData.size[1].tointeger()]
+    })
+}
+
+let getContactRowView = @(contact) {
+  uid = contact.uid
+  fullName = getPlayerFullName(getCustomNick(contact) ?? contact.getName(), contact.clanTag)
+  presence = contact.presence
+  presenceText = contact.getPresenceText()
+  pilotIcon = contact.steamAvatar ?? contact.pilotIcon
+  isFullPathIcon = contact.steamAvatar != null
+  steamId = (contact.steamId ?? "").tostring()
+}
+
+let getSquadInviteTooltip = @(uid) g_squad_manager.hasApplicationInMySquad(uid)
+  ? loc("squad/accept_membership")
+  : loc("squad/invite_player")
 
 let sortContacts = @(a, b)
   b.presence.sortOrder <=> a.presence.sortOrder
@@ -100,7 +142,7 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
   contactsArrByGroups = null
 
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    BaseGuiHandlerWT.constructor.call(this, gui_scene, params)
     this.visibleContactsByGroup = {}
     this.contactsArrByGroups = {}
   }
@@ -224,24 +266,12 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
   function loadSizes() {
     if (this.isContactsWindowActive()) {
       let obj = this.scene.findObject("contacts_wnd")
-      contactsWndSizes.set({ pos = obj.getPosRC(), size = obj.getSize() })
-      saveLocalByScreenSize("contacts_sizes", save_to_json(contactsWndSizes.get()))
+      saveContactsWndSizes({ pos = obj.getPosRC(), size = obj.getSize() })
     }
   }
 
   function setSavedSizes() {
-    if (contactsWndSizes.get() == null) {
-      let data = loadLocalByScreenSize("contacts_sizes")
-      if (data) {
-        let sizeData = parse_json(data)
-        if (("pos" in sizeData) && ("size" in sizeData))
-          contactsWndSizes.set({
-            pos = [sizeData.pos[0].tointeger(), sizeData.pos[1].tointeger()]
-            size = [sizeData.size[0].tointeger(), sizeData.size[1].tointeger()]
-          })
-      }
-    }
-
+    loadContactsWndSizes()
     let sizeData = contactsWndSizes.get()
     if (this.isContactsWindowActive() && sizeData != null) {
       let obj = this.scene.findObject("contacts_wnd")
@@ -402,26 +432,24 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
         continue
       }
       obj.contact_buttons_contact_uid = f.uid
-      let contactName = getCustomNick(f) ?? colorizeWhitePsnIcon(f.getName())
-      let fullName = getPlayerFullName(contactName, f.clanTag)
-      obj.findObject("contactName").setValue(fullName)
+      let view = getContactRowView(f)
+      obj.findObject("contactName").setValue(colorizeWhitePsnIcon(view.fullName))
       let contactPresenceObj = obj.findObject("contactPresence")
-      contactPresenceObj.setValue(f.getPresenceText())
-      contactPresenceObj["color-factor"] = f.presence.iconTransparency
+      contactPresenceObj.setValue(view.presenceText)
+      contactPresenceObj["color-factor"] = view.presence.iconTransparency
 
       let tooltipObj = obj.findObject("tooltip")
-      tooltipObj.uid = f.uid
-      tooltipObj.steamId = (f.steamId ?? "").tostring()
+      tooltipObj.uid = view.uid
+      tooltipObj.steamId = view.steamId
       if (selUid == f.uid)
         sel = fIdx
 
       let imgObj = obj.findObject("statusImg")
-      imgObj["background-image"] = f.presence.getIcon()
-      imgObj["background-color"] = f.presence.getIconColor()
-      let { steamAvatar } = f
+      imgObj["background-image"] = view.presence.getIcon()
+      imgObj["background-color"] = view.presence.getIconColor()
       let pilotIconObj = obj.findObject("pilotIconImg")
-      pilotIconObj.hasImageWithFullPath = steamAvatar != null ? "yes" : "no"
-      pilotIconObj.setValue(steamAvatar ?? f.pilotIcon)
+      pilotIconObj.hasImageWithFullPath = view.isFullPathIcon ? "yes" : "no"
+      pilotIconObj.setValue(view.pilotIcon)
 
       if (hasHoverButtons)
         this.updateContactButtonsVisibility(f, obj)
@@ -460,14 +488,24 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
       return
 
     let contact_buttons_holder = contactObj.findObject("contact_buttons_holder")
-    let isWtContact = contact.uid != ""
-    contact_buttons_holder.hasContactButtons = isWtContact ? "yes" : "no"
-    if (!isWtContact)
+    let view = this.getContactButtonsView(contact, comms_state)
+    contact_buttons_holder.hasContactButtons = view != null ? "yes" : "no"
+    if (view == null)
       return
 
-    let isFriend = contact ? contact.isInFriendGroup() : false
-    let isBlock = contact ? contact.isInBlockGroup() : false
-    let isMe = contact ? contact.isMe() : false
+    showObjectsByTable(contact_buttons_holder, view)
+    if (view.btn_squadInvite && contact.uidInt64)
+      contact_buttons_holder.findObject("btn_squadInvite").tooltip = getSquadInviteTooltip(contact.uidInt64)
+  }
+
+  
+  function getContactButtonsView(contact, comms_state) {
+    if (contact.uid == "")
+      return null
+
+    let isFriend = contact.isInFriendGroup()
+    let isBlock = contact.isInBlockGroup()
+    let isMe = contact.isMe()
     let contactName = contact?.name ?? ""
 
     let isPlayerFromXboxOneValue = isPlayerFromXboxOne(contactName)
@@ -475,38 +513,29 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
     let canInteractCrossConsoleValue = canInteractCrossConsole(contactName)
     let canInteractCrossPlatform = isCrossPlayEnabled() || isPlayerFromPS4(contactName) || isPlayerFromXboxOneValue
 
-    let canChat = hasMenuChatPrivate.get() && (contact ? contact.canChat(comms_state) : true)
-    let canInvite = contact ? contact.canInvite(comms_state) : true
+    let canChat = hasMenuChatPrivate.get() && contact.canChat(comms_state)
+    let canInvite = contact.canInvite(comms_state)
 
-    showObjById("btn_friendCreateCustomNick", hasFeature("CustomNicks") && !isMe, contact_buttons_holder)
-    showObjById("btn_friendAdd", !isMe && !isFriend && !isBlock && canInteractCrossConsoleValue, contact_buttons_holder)
-    showObjById("btn_friendRemove", isFriend, contact_buttons_holder)
-    showObjById("btn_wishlistShow", isFriend && hasFeature("Wishlist") && !is_console && isInMenu.get(), contact_buttons_holder)
-    showObjById("btn_blacklistAdd", !isMe && !isFriend && !isBlock && canBlock, contact_buttons_holder)
-    showObjById("btn_blacklistRemove", isBlock && canBlock, contact_buttons_holder)
-    showObjById("btn_message", this.owner
-                           && !isBlock
-                           && isChatEnabled()
-                           && canChat, contact_buttons_holder)
-    showObjById("btn_ww_invite", isWorldWarEnabled()
-      && isWwOperationInviteEnable(), contact_buttons_holder)
-
-    let showSquadInvite = !isMe
-      && !isBlock
-      && canInteractCrossConsoleValue
-      && canInteractCrossPlatform
-      && g_squad_manager.canInviteMember(contact?.uid ?? "")
-      && g_squad_manager.canInviteMemberByPlatform(contactName)
-      && !g_squad_manager.isPlayerInvited(contact?.uid ?? "", contactName)
-      && canInvite
-      && canSquad()
-
-    let btnObj = showObjById("btn_squadInvite", showSquadInvite, contact_buttons_holder)
-    if (btnObj && showSquadInvite && contact?.uidInt64)
-      this.updateButtonInviteText(btnObj, contact.uidInt64)
-
-    showObjById("btn_usercard", true, contact_buttons_holder)
-    showObjById("btn_squadInvite_bottom", false, contact_buttons_holder)
+    return {
+      btn_friendCreateCustomNick = hasFeature("CustomNicks") && !isMe
+      btn_friendAdd = !isMe && !isFriend && !isBlock && canInteractCrossConsoleValue
+      btn_friendRemove = isFriend
+      btn_wishlistShow = isFriend && hasFeature("Wishlist") && !is_console && isInMenu.get()
+      btn_blacklistAdd = !isMe && !isFriend && !isBlock && canBlock
+      btn_blacklistRemove = isBlock && canBlock
+      btn_message = this.owner != null && !isBlock && isChatEnabled() && canChat
+      btn_ww_invite = isWorldWarEnabled() && isWwOperationInviteEnable()
+      btn_squadInvite = !isMe
+        && !isBlock
+        && canInteractCrossConsoleValue
+        && canInteractCrossPlatform
+        && g_squad_manager.canInviteMember(contact.uid)
+        && g_squad_manager.canInviteMemberByPlatform(contactName)
+        && !g_squad_manager.isPlayerInvited(contact.uid, contactName)
+        && canInvite
+        && canSquad()
+      btn_usercard = true
+    }
   }
 
   searchGroupActiveTextInclude = @"
@@ -786,7 +815,7 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(params) {
-    base.onEventModalWndDestroy(params)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, params)
     this.checkScene()
   }
 
@@ -983,12 +1012,6 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
     return this.checkScene() && getLastContactsSceneShow()
   }
 
-  function updateButtonInviteText(btnObj, uid) {
-    btnObj.tooltip = g_squad_manager.hasApplicationInMySquad(uid)
-        ? loc("squad/accept_membership")
-        : loc("squad/invite_player")
-  }
-
   function updateConsoleButtons() {
     if (!this.checkScene())
       return
@@ -1177,8 +1200,10 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
 
     this.updateSearchList()
     if (showConsoleButtons.get() && this.curGroup == EPLX_SEARCH && !is_mouse_last_time_used() && this.checkScene())
-      move_mouse_on_child_by_value(this.scene.findObject($"group_{EPLX_SEARCH}"))
+      this.focusSearchResult()
   }
+
+  focusSearchResult = @() move_mouse_on_child_by_value(this.scene.findObject($"group_{EPLX_SEARCH}"))
 
   function updateSearchList() {
     if (!this.checkScene())
@@ -1271,5 +1296,279 @@ let ContactsHandler = class (BaseGuiHandlerWT) {
 }
 
 setContactsHandlerClass(ContactsHandler)
+
+function mkContactRowDargView(contact) {
+  let { uid, fullName, presence, presenceText, steamId, pilotIcon, isFullPathIcon } = getContactRowView(contact)
+  return {
+    uid
+    
+    tipKey = uid != "" ? uid : $"steam_{steamId}"
+    name = fullName
+    presenceText
+    presenceAlpha = presence.iconTransparency
+    statusIcon = presence.getIcon()
+    statusColor = presence.getIconColor()
+    avatar = isFullPathIcon ? { image = pilotIcon, x = 0.0, y = 0.0, size = 1.0 } : getGcAvatar(pilotIcon)
+  }
+}
+
+const CONTACT_BUTTON_HANDLERS = {
+  btn_friendCreateCustomNick = "onFriendCreateCustomNick"
+  btn_friendAdd = "onFriendAdd"
+  btn_friendRemove = "onFriendRemove"
+  btn_wishlistShow = "onWishlistShow"
+  btn_blacklistAdd = "onBlacklistAdd"
+  btn_blacklistRemove = "onBlacklistRemove"
+  btn_message = "onPlayerMsg"
+  btn_squadInvite = "onSquadInvite"
+  btn_usercard = "onUsercard"
+  btn_ww_invite = "onWwOperationInvite"
+}
+
+local activeBattleContacts = null
+local lastBattleContactsId = 0
+
+function closeBattleContacts(_ = null) {
+  let model = activeBattleContacts
+  if (model == null)
+    return
+  activeBattleContacts = null
+  model.closeContextMenu?()
+  removeAllListenersByEnv(model)
+  battleContactsId.set(null)
+  resetContactsScreen()
+}
+
+let BattleContactsModel = class (ContactsHandler) {
+  id = null
+  searchStatus = ""
+  closeContextMenu = null
+
+  function initScreen() {
+    loadContactsWndSizes()
+    setContactsField("wndSizes", contactsWndSizes.get())
+    this.fillContactsList()
+  }
+
+  isValid = @() this == activeBattleContacts && this.owner?.isValid()
+    && handlersManager.getActiveBaseHandler() == this.owner
+  checkScene = @() this.isValid()
+  isSceneActiveNoModals = @() this.isValid() && this.owner.isSceneActiveNoModals()
+  goBack = @() closeBattleContacts()
+
+  function fillContactsList() {
+    this.contactsArrByGroups.clear()
+    foreach (gName in this.getContactsGroups())
+      this.contactsArrByGroups[gName] <- this.getSortContactsArr(gName)
+    let isSearchShown = this.searchGroupLastShowState
+    let groups = this.getContactsGroups().filter(@(gName) gName != EPLX_SEARCH || isSearchShown)
+    if (!groups.contains(this.curGroup))
+      this.curGroup = groups.contains(EPL_FRIENDLIST) ? EPL_FRIENDLIST : groups?[0] ?? ""
+    this.updateRowsView({ groups = groups.map(@(name) { name, title = loc(getVendorLocId($"contacts/{name}")),
+      isSearch = name == EPLX_SEARCH }) })
+  }
+
+  updateContactsGroup = @(_groupName) this.fillContactsList()
+  updatePlayersList = @(_gName) this.updateRowsView()
+
+  function getFilteredPlayerListData(gName) {
+    let list = this.contactsArrByGroups?[gName] ?? []
+    let filterText = this.searchText
+    if (gName == EPLX_SEARCH || filterText == "")
+      return list
+    return list.filter(@(c) getPlayerName(c.lowerName).indexof(filterText) != null
+      || getCustomNick(c)?.tolower().indexof(filterText) != null)
+  }
+
+  function updateRowsView(extra = {}) {
+    let list = this.getFilteredPlayerListData(this.curGroup)
+    let maxCount = this.visibleContactsByGroup?[this.curGroup] ?? getMaxContactsByGroup(this.curGroup)
+    let shown = list.slice(0, min(list.len(), maxCount))
+    let selectedIdx = shown.indexof(this.curPlayer) ?? (shown.len() > 0 ? 0 : -1)
+    this.curPlayer = shown?[selectedIdx]
+    let view = {
+      rows = shown.map(mkContactRowDargView)
+      hasMore = list.len() > maxCount
+      totalText = this.curGroup == EPLX_SEARCH ? "" : this.getContactsTotalText(this.curGroup)
+      searchState = this.curGroup == EPLX_SEARCH ? this.searchStatus : ""
+      curGroup = this.curGroup
+      selectedIdx
+    }.__update(extra)
+    
+    let cur = contactsScreen.get()
+    if (view.findindex(@(v, k) !isEqual(v, cur?[k])) != null)
+      contactsScreen.mutate(@(s) s.__update(view))
+  }
+
+  function updateContactButtonsVisibility(contact, _contactObj) {
+    contact.checkInteractionStatus(Callback(function(comms_state) {
+      let view = this.getContactButtonsView(contact, comms_state)
+      if (view?.btn_squadInvite && contact?.uidInt64)
+        view.squadInviteTooltip <- getSquadInviteTooltip(contact.uidInt64)
+      setContactsItem(contact.uid, "buttons", view)
+    }, this))
+  }
+
+  function setCurGroup(gName) {
+    if (gName == this.curGroup)
+      return
+    this.curGroup = gName
+    this.curPlayer = null
+    this.updateRowsView()
+  }
+
+  
+  function updateCurPlayerByUid(uid, idx = null) {
+    this.curPlayer = (uid == "" ? null : getContact(uid)) ?? this.getFilteredPlayerListData(this.curGroup)?[idx]
+    setContactsField("selectedIdx", idx ?? contactsScreen.get().rows.findindex(@(r) r.uid == uid) ?? -1)
+  }
+
+  function onContactButton(uid, id) {
+    this.updateCurPlayerByUid(uid)
+    if (this.curPlayer != null && id in CONTACT_BUTTON_HANDLERS)
+      this[CONTACT_BUTTON_HANDLERS[id]](null)
+  }
+
+  function activateContact(uid, idx, pos) {
+    this.updateCurPlayerByUid(uid, idx)
+    
+    if ((this.curPlayer?.uid ?? "") == "")
+      return
+    if (showConsoleButtons.get() || !isChatEnabled())
+      this.showCurPlayerRClickMenu(pos)
+    else
+      this.onPlayerMsg(null)
+  }
+
+  function showCurPlayerRClickMenu(position = null) {
+    let model = this
+    let contact = this.curPlayer
+    playerContextMenu.showMenu(contact, this, {
+      position
+      curContactGroup = this.curGroup
+      lifecycle = {
+        canOpen = @() model.curPlayer == contact && model.isSceneActiveNoModals()
+        onOpened = @(close) model.closeContextMenu = close
+      }
+    })
+  }
+
+  function setSearch(value) {
+    this.setSearchText(getPlayerName(value), false)
+    this.updateRowsView({ search = value })
+  }
+
+  function doSearch(_obj = null) {
+    let txt = cutPlayerNamePrefix(cutPlayerNamePostfix(clearBorderSymbols(contactsScreen.get().search)))
+    if (txt == "")
+      return
+    this.searchGroupLastShowState = true
+    this.fillContactsList()
+    this.setCurGroup(EPLX_SEARCH)
+    this.onSearch(null)
+  }
+
+  function onSearch(_obj) {
+    local value = contactsScreen.get().search
+    if (this.searchInProgress || value == "" || value == "*" || is_chat_message_empty(value))
+      return
+    value = clearBorderSymbols(value)
+    setContactsField("searchTitle", $"{loc($"contacts/{EPLX_SEARCH}")}: {value}")
+    searchContacts(value, Callback(this.onSearchCb, this))
+    this.searchInProgress = true
+    this.fillDefaultSearchList()
+    this.updateSearchList()
+  }
+
+  function updateSearchList() {
+    let isShowPlayersList = this.contactsArrByGroups[EPLX_SEARCH].len() > 0
+      || (!this.searchInProgress && !this.searchShowNotFound)
+    this.searchStatus = isShowPlayersList ? "" : this.searchInProgress ? "wait" : "notFound"
+    if (!isShowPlayersList)
+      this.searchShowNotFound = true
+    if (this.curGroup == EPLX_SEARCH)
+      this.updateRowsView()
+  }
+
+  focusSearchResult = @() eventbus_send("contacts.focusSearchResult", {
+    windowId = this.id, group = this.curGroup, idx = contactsScreen.get().selectedIdx
+  })
+
+  function closeSearchGroup() {
+    this.searchGroupLastShowState = false
+    if (this.curGroup == EPLX_SEARCH) {
+      this.setSearchText("", false)
+      setContactsField("search", "")
+      this.curGroup = EPL_FRIENDLIST
+    }
+    this.fillContactsList()
+  }
+
+  function onSearchEditBoxCancelEdit(_obj = null) {
+    if (this.curGroup == EPLX_SEARCH)
+      this.closeSearchGroup()
+    else if (contactsScreen.get().search == "")
+      this.goBack()
+    else
+      this.setSearch("")
+  }
+
+  function setTooltipContact(tipKey) {
+    let contact = tipKey.startswith("steam_") ? steamContactsGroup.get()?[tipKey.slice(6).tointeger()]
+      : getContact(tipKey)
+    if (contact == null)
+      return
+    setContactsItem(tipKey, "tooltip", getContactTooltipView(contact))
+    if (this.needShowContactHoverButtons())
+      this.updateContactButtonsVisibility(contact, null)
+  }
+}
+function openBattleContacts({ owner }) {
+  if (activeBattleContacts != null || owner != handlersManager.getActiveBaseHandler()
+      || !canOpenBattleDargModal() || !owner.isSceneActiveNoModals() || isDargModalOverShell())
+    return
+  let id = ++lastBattleContactsId
+  let model = BattleContactsModel(owner.guiScene, { owner, id })
+  activeBattleContacts = model
+  model.initScreen()
+  subscribe_handler(model)
+  battleContactsId.set(id)
+}
+
+let battleContactsActions = {
+  group = @(h, p) h.setCurGroup(p.name)
+  menu = function(h, p) {
+    h.updateCurPlayerByUid(p.uid, p?.idx)
+    
+    if ((h.curPlayer?.uid ?? "") != "")
+      h.showCurPlayerRClickMenu(p?.pos)
+  }
+  activate = @(h, p) h.activateContact(p.uid, p?.idx, p?.pos)
+  button = @(h, p) h.onContactButton(p.uid, p.id)
+  more = @(h, _) h.showMorePlayers()
+  search = @(h, p) h.setSearch(p.value)
+  doSearch = @(h, _) h.doSearch()
+  closeSearch = @(h, _) h.closeSearchGroup()
+  tooltip = @(h, p) h.setTooltipContact(p.tipKey)
+  moveResize = @(_, p) saveContactsWndSizes({ pos = p.pos, size = p.size })
+  goBack = @(h, _) h.goBack()
+  back = @(h, _) h.onSearchEditBoxCancelEdit()
+}
+
+eventbus_subscribe("contacts.action", function(p) {
+  let model = activeBattleContacts
+  if (model == null || model.id != p?.windowId || !model.isValid())
+    return
+  if (p.action == "drop")
+    closeBattleContacts()
+  else if (model.isSceneActiveNoModals())
+    battleContactsActions?[p.action](model, p)
+})
+
+addListenersWithoutEnv({
+  OpenBattleContacts = openBattleContacts
+  CloseBattleDargModals = closeBattleContacts
+  GuiSceneCleared = closeBattleContacts
+})
 
 return ContactsHandler

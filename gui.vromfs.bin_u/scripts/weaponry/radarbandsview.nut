@@ -26,9 +26,9 @@ function getBandsInfo() {
       return
     let bandInfo = { targets = [], targetsTypes = [] }
     eachBlock(bandBlk, function(targetsBlk, targetType) {
-      let targets = (targetsBlk % "target").map(@(t) {
-        units = t % "unit"
-        radarTypes = (t % "type").filter(@(v) v != RADAR_TYPE_DEFAULT)
+      let targets = targetsBlk.getAllByName("target").map(@(t) {
+        units = t.getAllByName("unit")
+        radarTypes = t.getAllByName("type").filter(@(v) v != RADAR_TYPE_DEFAULT)
         targetType
       }).filter(@(v) v.units.len() > 0)
       bandInfo.targetsTypes.append(targetType)

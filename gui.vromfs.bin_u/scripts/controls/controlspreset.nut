@@ -435,7 +435,7 @@ ControlsPreset = class {
     controlsDiff.saveAxesToBlk       (controlsBlk)
     controlsDiff.saveParamsToBlk     (controlsBlk)
     controlsDiff.saveJoyMappingToBlk (controlsBlk)
-    blk["controls"] <- controlsBlk
+    blk.addNewBlock("controls").setFrom(controlsBlk)
 
     this.debugPresetStats()
   }
@@ -549,7 +549,7 @@ ControlsPreset = class {
       let blkBasePresetPaths = blk["basePresetPaths"]
 
       if (presetChain.len() == 0 && blkBasePresetPaths.paramCount() == 0) {
-        blkBasePresetPaths["default"] <- getControlsPresetFilename("empty_ver1")
+        blkBasePresetPaths.addParam("default", getControlsPresetFilename("empty_ver1"))
         log("ControlsPreset: Compatibility preset added to base presets")
       }
 
@@ -635,7 +635,7 @@ ControlsPreset = class {
       return
 
     this.deviceMapping = []
-    foreach (blkJoystick in blkJoyMapping % "joystick")
+    foreach (blkJoystick in blkJoyMapping.getAllByName("joystick"))
       if (u.isDataBlock(blkJoystick) &&
           u.isString(blkJoystick?["name"]) &&
           u.isString(blkJoystick?["devId"]) &&
@@ -662,7 +662,7 @@ ControlsPreset = class {
     let blkBasePresetPaths = blk["basePresetPaths"]
 
     foreach (presetGroup, presetPath in this.basePresetPaths)
-      blkBasePresetPaths[presetGroup] <- presetPath
+      blkBasePresetPaths.addParam(presetGroup, presetPath)
   }
 
   function saveHotkeysToBlk(blk) {
@@ -677,7 +677,7 @@ ControlsPreset = class {
     foreach (eventName in hotkeyNames) {
       let hotkeyData = this.hotkeys[eventName]
       if (hotkeyData.len() == 0) {
-        blkHotkeys[eventName] <- DataBlock()
+        blkHotkeys.addNewBlock(eventName)
         continue
       }
 
@@ -688,12 +688,12 @@ ControlsPreset = class {
           let deviceName = deviceTypeById?[button.deviceId]
           if (deviceName == null)
             continue
-          blkShortcut[deviceName] <- button.buttonId
+          blkShortcut.addParam(deviceName, button.buttonId)
           activationType = button?.activationType ?? ActivationCondition.DEFAULT
         }
         if (activationType != ActivationCondition.DEFAULT)
-          blkShortcut.activationType <- activationType
-        blkHotkeys[eventName] <- blkShortcut
+          blkShortcut.addParam("activationType", activationType)
+        blkHotkeys.addNewBlock(eventName).setFrom(blkShortcut)
       }
 
     }
@@ -734,20 +734,20 @@ ControlsPreset = class {
     let paramNames = u.keys(this.params)
     paramNames.sort(comparator)
     foreach (name in paramNames)
-      blkParams[name] <- this.params[name]
+      blkParams.addParam(name, this.params[name])
   }
 
 
   function saveJoyMappingToBlk(blk) {
     if (!("deviceMapping" in blk))
-      blk["deviceMapping"] <- DataBlock()
+      blk.addNewBlock("deviceMapping")
     let blkJoyMapping = blk["deviceMapping"]
 
     foreach (joystick in this.deviceMapping) {
       let blkJoystick = DataBlock()
       foreach (attr, value in joystick)
         blkJoystick[attr] = value
-      blkJoyMapping["joystick"] <- blkJoystick
+      blkJoyMapping.addNewBlock("joystick").setFrom(blkJoystick)
     }
   }
 

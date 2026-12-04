@@ -28,6 +28,7 @@ struct public CommandArgumentInfo {
     is_count : bool
     mutex_group : string
     enum_values : array<string>
+    optional_value : bool
 }
 
 struct public CommandInfo {
@@ -47,9 +48,7 @@ def public get_cli_arguments(all_args : array<string>) : array<string> {
     return <- result
 }
 
-def public get_cli_arguments() : array<string> {
-    return <- get_cli_arguments(get_command_line_arguments())
-}
+def public get_cli_arguments() : array<string> => <- get_cli_arguments(get_command_line_arguments())
 
 def public get_program_args(all_args : array<string>) : array<string> {
     var result : array<string>
@@ -61,9 +60,7 @@ def public get_program_args(all_args : array<string>) : array<string> {
     return <- result
 }
 
-def public get_program_args() : array<string> {
-    return <- get_program_args(get_command_line_arguments())
-}
+def public get_program_args() : array<string> => <- get_program_args(get_command_line_arguments())
 
 def public get_user_args() : array<string> {
     let argv <- get_command_line_arguments()
@@ -85,9 +82,8 @@ def public get_host_binary() : string {
     return arg0
 }
 
-def clargs_flag_name(field_name : string) : string {
-    return "--" + replace_multiple(field_name, [(text="_", replacement="-")])
-}
+def clargs_flag_name(field_name : string) : string =>
+    "--" + replace_multiple(field_name, [(text="_", replacement="-")])
 
 def public find_bool_flag_raw_value(args : array<string>; flag_name : string) : Option<string> {
     let prefix = "{flag_name}="
@@ -160,9 +156,8 @@ def public env_config_text(name : string) : Option<string> {
     return some(v)
 }
 
-def env_raw_value(arg_info : CommandArgumentInfo) : Option<string> {
-    return env_config_text(arg_info.env_name)
-}
+def env_raw_value(arg_info : CommandArgumentInfo) : Option<string> =>
+    env_config_text(arg_info.env_name)
 
 def public env_config_flag(name : string; dflt : bool) : bool {
     let v = env_config_text(name)
@@ -282,7 +277,9 @@ def public find_flag_raw_value(args : array<string>; arg_info : CommandArgumentI
     for (i in range(length(args))) {
         let arg = args[i]
         if (arg == arg_info.flag_name || (has_short && arg == arg_info.short_flag_name)) {
-            if (i + 1 < length(args)) {
+            if (arg_info.optional_value) {
+                result = some("")
+            } elif (i + 1 < length(args)) {
                 result = some(args[i + 1])
             }
         } elif (starts_with(arg, long_prefix)) {
@@ -354,6 +351,22 @@ def public flag_present(args : array<string>; arg_info : CommandArgumentInfo) : 
     return is_some(env_raw_value(arg_info))
 }
 
+
+def public missing_required_flag(args : array<string>; command_info : CommandInfo;
+                                 with_positional : bool) : string {
+    for (arg in command_info.args) {
+        let is_help = arg.field_name == "help" && arg.value_type == Type.tBool
+        return "" if (is_help && present_in_argv(args, arg))
+    }
+    for (arg in command_info.args) {
+        let counted = arg.is_required && (with_positional || !arg.is_positional) && !arg.is_count
+        if (counted && !flag_present(args, arg)) {
+            return "{arg.flag_name}: missing required flag"
+        }
+    }
+    return ""
+}
+
 [unused_argument(t)]
 def public parse_argument(args : array<string>; arg_info : CommandArgumentInfo; t : type<string>) : Result<Option<string>; string> {
     let opt = find_flag_raw_value(args, arg_info)
@@ -417,34 +430,59 @@ def public parse_argument(args : array<string>; arg_info : CommandArgumentInfo; 
     }
 }
 
+
+def private declared_flag_span(args : array<string>; i : int; info : CommandInfo) : int {
+    let arg = args[i]
+    for (a in info.args) {
+        if (a.is_positional) continue
+        let has_short = !empty(a.short_flag_name)
+        let exact = arg == a.flag_name || (has_short && arg == a.short_flag_name)
+        let prefixed = starts_with(arg, "{a.flag_name}=") || (has_short && starts_with(arg, "{a.short_flag_name}="))
+        if (exact || prefixed) {
+            let takes_no_token = ((a.value_type == Type.tBool && !a.is_array)
+                || a.is_count || a.optional_value)
+            return (exact && !takes_no_token && i + 1 < length(args)) ? 2 : 1
+        }
+    }
+    return 0
+}
+
+def public collect_flag_args(args : array<string>;
+                             info : CommandInfo) : array<string> {
+    
+    var result : array<string>
+    var i = 0
+    while (i < length(args)) {
+        let span = declared_flag_span(args, i, info)
+        if (span == 2) {
+            result |> push("{args[i]}={args[i + 1]}")
+        } elif (span == 1) {
+            result |> push(args[i])
+        }
+        i += span == 0 ? 1 : span
+    }
+    return <- result
+}
+
+
+def public unclaimed_help_flag(args : array<string>; info : CommandInfo) : string {
+    var i = 0
+    while (i < length(args) && args[i] != "--") {
+        let span = declared_flag_span(args, i, info)
+        return args[i] if (span == 0 && (args[i] == "--help" || args[i] == "-h"))
+        i += span == 0 ? 1 : span
+    }
+    return ""
+}
+
 def public collect_positional_args(args : array<string>; info : CommandInfo) : array<string> {
     var result : array<string>
     var i = 0
     while (i < length(args)) {
         let arg = args[i]
-        var matched_flag = false
-        var consumes_value = false
-        for (a in info.args) {
-            if (a.is_positional) continue
-            let has_short = !empty(a.short_flag_name)
-            let exact_long = (arg == a.flag_name)
-            let exact_short = has_short && (arg == a.short_flag_name)
-            let prefix_long = starts_with(arg, "{a.flag_name}=")
-            let prefix_short = has_short && starts_with(arg, "{a.short_flag_name}=")
-            if (exact_long || exact_short || prefix_long || prefix_short) {
-                matched_flag = true
-                let is_bool_simple = (a.value_type == Type.tBool && !a.is_array)
-                if (!is_bool_simple && !a.is_count && (exact_long || exact_short)) {
-                    consumes_value = true
-                }
-                break
-            }
-        }
-        if (matched_flag) {
-            i++
-            if (consumes_value && i < length(args)) {
-                i++
-            }
+        let span = declared_flag_span(args, i, info)
+        if (span != 0) {
+            i += span
             continue
         }
         if (length(arg) >= 2 && first_character(arg) == int(0x2D)) {
@@ -534,7 +572,7 @@ def value_placeholder(arg : CommandArgumentInfo) : string {
     if (arg.value_type == Type.tInt) return "=INT"
     if (arg.value_type == Type.tFloat) return "=FLOAT"
     if (arg.value_type == Type.tEnumeration) return "=ENUM"
-    return "=STRING"
+    return arg.optional_value ? "[=STRING]" : "=STRING"
 }
 
 def render_flag_spec(arg : CommandArgumentInfo) : string {
@@ -615,8 +653,7 @@ def render_positional_usage_token(arg : CommandArgumentInfo) : string {
 }
 
 def public format_help(info : CommandInfo; prog_name : string) : string {
-    var positionals : array<CommandArgumentInfo>
-    var flags : array<CommandArgumentInfo>
+    var positionals, flags : array<CommandArgumentInfo>
     for (arg in info.args) {
         if (arg.is_positional) {
             positionals |> push_clone(arg)
@@ -696,18 +733,9 @@ def option_inner_type(t : TypeDeclPtr) : TypeDeclPtr {
                 || t.typeMacroExpr[1] == null || !(t.typeMacroExpr[1] is ExprTypeDecl)) return null
         return clone_type((t.typeMacroExpr[1] as ExprTypeDecl).typeexpr)
     }
-    if (t.baseType != Type.tStructure || t.structType == null) return null
-    var has_flag = false
-    var value_t : TypeDeclPtr = null
-    for (f in t.structType.fields) {
-        if ("{f.name}" == "_has_value" && f._type.baseType == Type.tBool) {
-            has_flag = true
-        } elif ("{f.name}" == "_value") {
-            value_t = clone_type(f._type)
-        }
-    }
-    if (!has_flag || value_t == null) return null
-    return value_t
+    if (t.baseType != Type.tVariant || length(t.argNames) != 2 || t.argNames[0] != "none"
+        || t.argNames[1] != "some" || t.argTypes[0].baseType != Type.tVoid) return null
+    return clone_type(t.argTypes[1])
 }
 
 
@@ -793,6 +821,15 @@ class ArgsMacro : AstStructureAnnotation {
         }
         seen_short[short_char] = field_name
         return "-{short_char}"
+    }
+
+    def resolve_optional_value(fannotations : AnnotationArgumentList; var arg : CommandArgumentInfo;
+                               var errors : das_string&) {
+        arg.optional_value = find_bool_annotation(fannotations, "clarg_optional_value", false)
+        let string_flag = arg.is_optional_wrap && arg.value_type == Type.tString
+        if (arg.optional_value && (arg.is_positional || arg.is_array || !string_flag)) {
+            errors := "field '{arg.field_name}': @clarg_optional_value is for Option<string> flags"
+        }
     }
 
     def validate_positional(var arg : CommandArgumentInfo; fannotations : AnnotationArgumentList;
@@ -887,6 +924,9 @@ class ArgsMacro : AstStructureAnnotation {
                 }
             }
 
+            resolve_optional_value(field.annotation, arg, errors)
+            if (!empty(errors)) return <- result
+
             arg.doc_string = find_string_annotation(field.annotation, "clarg_doc", "")
             arg.env_name = resolve_env_name(field.annotation, "{field.name}", raw_name, env_prefix,
                 is_positional, is_count, arg.is_array, errors)
@@ -921,8 +961,8 @@ class ArgsMacro : AstStructureAnnotation {
     def make_parse_args_with_help_fn(var st : StructurePtr) : FunctionPtr {
         var fn = qmacro_function("parse_args_with_help") $(var dst : $t(st); prog_name : string) : int {
             let auto_args <- get_user_args()
-            if (find_index(auto_args, "--help") != -1 || find_index(auto_args, "-h") != -1) {
-                let auto_info <- get_command_info(type<$t(st)>)
+            let auto_info <- get_command_info(type<$t(st)>)
+            if (!empty(unclaimed_help_flag(auto_args, auto_info))) {
                 print(format_help_with_auto_help(auto_info, prog_name))
                 return 0
             }
@@ -942,7 +982,9 @@ class ArgsMacro : AstStructureAnnotation {
     def make_simple_init_expr(var st : StructurePtr; i : int; arg : CommandArgumentInfo; field_index : int) : ExpressionPtr {
         return qmacro_block() {
             {
-                var r <- parse_argument(args, command_info.args[$v(i)], type<$t(st.fields[field_index]._type)>)
+                var r <- parse_argument(flag_args,
+                    command_info.args[$v(i)],
+                    type<$t(st.fields[field_index]._type)>)
                 if (r |> is_err) {
                     return err("{$v(arg.flag_name)}: {r |> unwrap_err}", type<$t(st)>)
                 }
@@ -961,7 +1003,8 @@ class ArgsMacro : AstStructureAnnotation {
     def make_optional_init_expr(var st : StructurePtr; i : int; arg : CommandArgumentInfo; field_index : int; inner_t : TypeDeclPtr) : ExpressionPtr {
         return qmacro_block() {
             {
-                var r <- parse_argument(args, command_info.args[$v(i)], type<$t(inner_t)>)
+                var r <- parse_argument(flag_args,
+                    command_info.args[$v(i)], type<$t(inner_t)>)
                 if (r |> is_err) {
                     return err("{$v(arg.flag_name)}: {r |> unwrap_err}", type<$t(st)>)
                 }
@@ -973,14 +1016,15 @@ class ArgsMacro : AstStructureAnnotation {
     def make_enum_init_expr(var st : StructurePtr; i : int; arg : CommandArgumentInfo; field_index : int) : ExpressionPtr {
         return qmacro_block() {
             {
-                let opt = find_flag_raw_value(args, command_info.args[$v(i)])
+                let opt = find_flag_raw_value(flag_args,
+                    command_info.args[$v(i)])
                 if (is_some(opt)) {
                     let raw_value = unwrap(opt)
                     if (find_index(command_info.args[$v(i)].enum_values, raw_value) == -1) {
                         return err("{$v(arg.flag_name)}: invalid enum value '{raw_value}'", type<$t(st)>)
                     }
                     dst.$f(arg.field_name) = to_enum(type<$t(st.fields[field_index]._type)>, raw_value)
-                } elif (flag_present(args, command_info.args[$v(i)])) {
+                } elif (flag_present(flag_args, command_info.args[$v(i)])) {
                     return err("{$v(arg.flag_name)}: missing value", type<$t(st)>)
                 }
             }
@@ -1028,11 +1072,22 @@ class ArgsMacro : AstStructureAnnotation {
     def make_count_init_expr(var st : StructurePtr; arg : CommandArgumentInfo; i : int) : ExpressionPtr {
         return qmacro_block() {
             {
-                let count_viol = count_flag_value_violation(args, command_info.args[$v(i)])
+                let count_viol = count_flag_value_violation(flag_args,
+                    command_info.args[$v(i)])
                 if (!empty(count_viol)) {
                     return err(count_viol, type<$t(st)>)
                 }
-                dst.$f(arg.field_name) = count_flag(args, command_info.args[$v(i)])
+                dst.$f(arg.field_name) = count_flag(flag_args,
+                    command_info.args[$v(i)])
+            }
+        }
+    }
+
+    
+    def make_help_alias_expr(arg : CommandArgumentInfo) : ExpressionPtr {
+        return qmacro_block() {
+            if (!empty(unclaimed_help_flag(args, command_info))) {
+                dst.$f(arg.field_name) = true
             }
         }
     }
@@ -1083,21 +1138,27 @@ class ArgsMacro : AstStructureAnnotation {
             }
             init_exprs |> push(make_enum_init_expr(st, i, arg, field_index))
         }
+        for (arg in info.args) {
+            if (arg.field_name == "help" && arg.flag_name != "--help" && arg.value_type == Type.tBool && !arg.is_array && !arg.is_positional && !arg.is_count) {
+                init_exprs |> push(make_help_alias_expr(arg))
+            }
+        }
 
         if (has_positional && has_mutex) {
             var fn = qmacro_function("parse_args") $(typ : $t(st); args : array<string>) : Result<$t(st), string> {
                 var dst = default<$t(st)>
                 let command_info <- get_command_info(type<$t(st)>)
+                let flag_args <- collect_flag_args(args, command_info)
                 let positionals <- collect_positional_args(args, command_info)
                 $b(init_exprs)
-                let mutex_err = find_mutex_violation(args, command_info)
+                let mutex_err = find_mutex_violation(flag_args, command_info)
                 if (!empty(mutex_err)) {
                     return err(mutex_err, type<$t(st)>)
                 }
-                for (arg in command_info.args) {
-                    if (arg.is_required && !arg.is_positional && !arg.is_count && !flag_present(args, arg)) {
-                        return err("{arg.flag_name}: missing required flag", type<$t(st)>)
-                    }
+                let missing = missing_required_flag(flag_args,
+                    command_info, false)
+                if (!empty(missing)) {
+                    return err(missing, type<$t(st)>)
                 }
                 return move_ok(dst, type<string>)
             }
@@ -1109,12 +1170,13 @@ class ArgsMacro : AstStructureAnnotation {
             var fn = qmacro_function("parse_args") $(typ : $t(st); args : array<string>) : Result<$t(st), string> {
                 var dst = default<$t(st)>
                 let command_info <- get_command_info(type<$t(st)>)
+                let flag_args <- collect_flag_args(args, command_info)
                 let positionals <- collect_positional_args(args, command_info)
                 $b(init_exprs)
-                for (arg in command_info.args) {
-                    if (arg.is_required && !arg.is_positional && !arg.is_count && !flag_present(args, arg)) {
-                        return err("{arg.flag_name}: missing required flag", type<$t(st)>)
-                    }
+                let missing = missing_required_flag(flag_args,
+                    command_info, false)
+                if (!empty(missing)) {
+                    return err(missing, type<$t(st)>)
                 }
                 return move_ok(dst, type<string>)
             }
@@ -1126,15 +1188,16 @@ class ArgsMacro : AstStructureAnnotation {
             var fn = qmacro_function("parse_args") $(typ : $t(st); args : array<string>) : Result<$t(st), string> {
                 var dst = default<$t(st)>
                 let command_info <- get_command_info(type<$t(st)>)
+                let flag_args <- collect_flag_args(args, command_info)
                 $b(init_exprs)
-                let mutex_err = find_mutex_violation(args, command_info)
+                let mutex_err = find_mutex_violation(flag_args, command_info)
                 if (!empty(mutex_err)) {
                     return err(mutex_err, type<$t(st)>)
                 }
-                for (arg in command_info.args) {
-                    if (arg.is_required && !arg.is_count && !flag_present(args, arg)) {
-                        return err("{arg.flag_name}: missing required flag", type<$t(st)>)
-                    }
+                let missing = missing_required_flag(flag_args,
+                    command_info, true)
+                if (!empty(missing)) {
+                    return err(missing, type<$t(st)>)
                 }
                 return move_ok(dst, type<string>)
             }
@@ -1145,11 +1208,11 @@ class ArgsMacro : AstStructureAnnotation {
         var fn = qmacro_function("parse_args") $(typ : $t(st); args : array<string>) : Result<$t(st), string> {
             var dst = default<$t(st)>
             let command_info <- get_command_info(type<$t(st)>)
+            let flag_args <- collect_flag_args(args, command_info)
             $b(init_exprs)
-            for (arg in command_info.args) {
-                if (arg.is_required && !arg.is_count && !flag_present(args, arg)) {
-                    return err("{arg.flag_name}: missing required flag", type<$t(st)>)
-                }
+            let missing = missing_required_flag(flag_args, command_info, true)
+            if (!empty(missing)) {
+                return err(missing, type<$t(st)>)
             }
             return move_ok(dst, type<string>)
         }
@@ -1168,26 +1231,31 @@ class EnvConfigMacro : AstStructureAnnotation {
         if (is_opt) {
             if (bt == Type.tBool) {
                 return qmacro_block() {
-                    dst.$f(fname) = env_config_opt_flag($v(env_name), dst.$f(fname))
+                    let loaded = env_config_opt_flag($v(env_name), dst.$f(fname))
+                    dst.$f(fname) = loaded
                 }
             }
             if (bt == Type.tInt) {
                 return qmacro_block() {
-                    dst.$f(fname) = env_config_opt_int($v(env_name), dst.$f(fname))
+                    let loaded = env_config_opt_int($v(env_name), dst.$f(fname))
+                    dst.$f(fname) = loaded
                 }
             }
             if (bt == Type.tInt64) {
                 return qmacro_block() {
-                    dst.$f(fname) = env_config_opt_int64($v(env_name), dst.$f(fname))
+                    let loaded = env_config_opt_int64($v(env_name), dst.$f(fname))
+                    dst.$f(fname) = loaded
                 }
             }
             if (bt == Type.tFloat) {
                 return qmacro_block() {
-                    dst.$f(fname) = env_config_opt_float($v(env_name), dst.$f(fname))
+                    let loaded = env_config_opt_float($v(env_name), dst.$f(fname))
+                    dst.$f(fname) = loaded
                 }
             }
             return qmacro_block() {
-                dst.$f(fname) = env_config_opt_string($v(env_name), dst.$f(fname))
+                let loaded = env_config_opt_string($v(env_name), dst.$f(fname))
+                dst.$f(fname) = loaded
             }
         }
         if (bt == Type.tBool) {

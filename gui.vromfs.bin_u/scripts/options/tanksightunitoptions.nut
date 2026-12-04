@@ -10,7 +10,8 @@ from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "string" import format
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
-from "%scripts/options/optionsCtors.nut" import create_option_combobox
+from "%scripts/dargScreenBridge.nut" import mkComboItems
+from "%appGlobals/options/tankSightSettingsState.nut" import setTankSightSettingsItem
 
 let { shopCountriesList } = require("%scripts/shop/shopCountriesList.nut")
 
@@ -19,7 +20,7 @@ local sightUnitOptions = {
 
   function addTypes(typesTable) {
     enums.addTypes(this, typesTable, null, "id")
-    this.types.sortby(@(a) a.order)
+    this.types.sortby("order")
   }
 }
 
@@ -28,37 +29,25 @@ sightUnitOptions.template <-  {
   order = 0
   options = []
   value = null
-  controlMarkupParams = null
 
   updateOptions = @() null
-  getControlMarkup = @() create_option_combobox(this.id, [], -1, "onChangeUnitOption",
-    false, this.controlMarkupParams ?? {})
-  getValFromObj = @(obj) obj?.isValid() ? this.options?[obj.getValue()].value : null
   afterChangeFunc = null
 
-  function updateView(handler, scene) {
-    let obj = scene.findObject(this.id)
-    if (!obj?.isValid())
-      return
+  function updateView() {
     let { value } = this
-    let idx = this.options.findindex(@(opt) opt.value == value) ?? 0
-    let opts = this.options.map(@(o) {
-      text = o.text
-      image = o?.image
-      addDiv = o?.addDiv
-    })
-    let markup = create_option_combobox(this.id, opts, idx, null, false)
-    obj.getScene().replaceContentFromText(obj, markup, markup.len(), handler)
+    setTankSightSettingsItem(this.id, "items", mkComboItems(this.options))
+    setTankSightSettingsItem(this.id, "value", this.options.findindex(@(opt) opt.value == value) ?? 0)
   }
 
-  function update(handler, scene) {
+  function update() {
     this.updateOptions()
-    this.updateView(handler, scene)
+    this.updateView()
   }
 
-  function onChange(handler, scene, obj) {
-    this.value = this.getValFromObj(obj)
-    this.afterChangeFunc?(handler, scene)
+  function onChange(idx) {
+    this.value = this.options?[idx].value
+    setTankSightSettingsItem(this.id, "value", idx)
+    this.afterChangeFunc?()
   }
 }
 
@@ -67,9 +56,9 @@ sightUnitOptions.addTypes({
   COUNTRY = {
     order = orderCount++
 
-    function afterChangeFunc(handler, scene) {
-      sightUnitOptions.RANK.update(handler, scene)
-      sightUnitOptions.UNIT.update(handler, scene)
+    function afterChangeFunc() {
+      sightUnitOptions.RANK.update()
+      sightUnitOptions.UNIT.update()
     }
 
     function updateOptions() {
@@ -92,9 +81,7 @@ sightUnitOptions.addTypes({
   RANK = {
     order = orderCount++
 
-    function afterChangeFunc (handler, scene) {
-      sightUnitOptions.UNIT.update(handler, scene)
-    }
+    afterChangeFunc = @() sightUnitOptions.UNIT.update()
 
     function updateOptions() {
       let country = sightUnitOptions.COUNTRY.value
@@ -114,7 +101,6 @@ sightUnitOptions.addTypes({
 
   UNIT = {
     order = orderCount++
-    controlMarkupParams = { beforeSelectCb = "onBeforeSelectComboboxValue" }
 
     updateOptions = function() {
       let rank = sightUnitOptions.RANK.value
@@ -127,12 +113,12 @@ sightUnitOptions.addTypes({
           unit
           br = unit.getBattleRating(ediff)
         })
-        .sortby(@(a) a.br)
+        .sortby("br")
         .map(@(v) {
           value = v.unit.name
           text  = format("[%.1f] %s", v.br, getUnitName(v.unit.name))
           image = image_for_air(v.unit)
-          addDiv = getTooltipType("UNIT").getMarkup(v.unit.name, { showLocalState = false })
+          tooltipObj = { id = getTooltipType("UNIT").getTooltipId(v.unit.name, { showLocalState = false }) }
         })
 
       let selectAllUnitsOption = { value = "", text = loc("units_all") }
@@ -145,7 +131,7 @@ sightUnitOptions.addTypes({
   }
 })
 
-sightUnitOptions.init <- function(handler, scene) {
+sightUnitOptions.init <- function() {
   let unit = getPlayerCurUnit()
   let canSelectCurUnit = unit?.esUnitType == ES_UNIT_TYPE_TANK
   if (canSelectCurUnit) {
@@ -153,7 +139,7 @@ sightUnitOptions.init <- function(handler, scene) {
     this.COUNTRY.value = unit.shopCountry
     this.RANK.value = unit.rank
   }
-  this.types.each(@(o) o.update(handler, scene))
+  this.types.each(@(o) o.update())
 }
 
 return sightUnitOptions

@@ -1,4 +1,5 @@
 from "dagor.workcycle" import defer
+from "json" import object_to_json_string
 import "%scripts/time.nut" as time
 import "%scripts/items/workshop/workshopPreview.nut" as workshopPreview
 import "%scripts/matchingRooms/lobbyStates.nut" as lobbyStates
@@ -14,27 +15,34 @@ from "%scripts/squads/squadManager.nut" import g_squad_manager
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
 from "%scripts/mainmenu/benchmarkResultModal.nut" import BenchmarkResultModal
 from "%scripts/statistics/mpStatistics.nut" import MPStatistics
-from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/money.nut" import Cost
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/daguiUtil.nut" import toPixels, move_mouse_on_child
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/weaponry/weaponryVisual.nut" import updateModItem
+from "%scripts/dargScreenBridge.nut" import locText, subscribeScreenActions, whenNoModals, isDargModalOverShell
+from "%appGlobals/debriefing/debriefScreenState.nut" import debriefScreen, debriefItems, claimDebriefScreen,
+  ownsDebriefScreen, setDebriefField, setDebriefItem, clearDebriefScreen, AwardGroupId
+from "%scripts/debriefing/debriefTasksData.nut" import mkDebriefTask
+from "%scripts/debriefing/debriefPlayersData.nut" import mkDebriefPlayers, getDebriefPlayerKey
+from "%scripts/debriefing/debriefRewardItemData.nut" import mkDebriefRewardItem
+from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
+from "%appGlobals/debriefing/debriefGiftPreview.nut" import DEBRIEF_GIFT_PREVIEW_LIMIT
+from "%appGlobals/debriefing/debriefLogLinks.nut" import splitLogLinks
+from "%scripts/debriefing/debriefAwardsView.nut" import mkDebriefAwardsView, mkDebriefAward
+from "%scripts/debriefing/debriefWwCasualtiesData.nut" import mkWwCasualtiesData
 from "%scripts/onlineShop/entitlements.nut" import getEntitlementConfig, getEntitlementName
 from "%scripts/onlineShop/onlineShopState.nut" import getShopPriceBlk
 from "%scripts/onlineShop/url.nut" import openUrl
-from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton, setColoredDoubleTextToButton, placePriceTextToButton
 from "%scripts/weaponry/modificationInfo.nut" import isModResearched, getModificationByName, findAnyNotResearchedMod
+from "%scripts/weaponry/weaponryVisual.nut" import getWeaponItemViewParams
+import "%scripts/weaponry/weaponryCellModel.nut" as getWeaponryCellModel
+from "%sqStdLibs/helpers/daguiString.nut" import stripTags
 from "%sqstd/platform.nut" import isSony
 from "%scripts/login/logout.nut" import needLogoutAfterSession, startLogout, checkLogoutScheduled
 from "%scripts/items/boosterEffect.nut" import getBoostersEffects, getActiveBoostersDescription
-from "%scripts/items/itemVisual.nut" import fillItemDescr
 from "%scripts/viewUtils/interfaceCustomization.nut" import getToBattleLocId
 from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
 from "%scripts/user/suggestionRateGame.nut" import setNeedShowRate
 from "%scripts/ranks.nut" import minValuesToShowRewardPremium, maxCountryRank
-from "%scripts/debriefing/debriefingFull.nut" import getDebriefingResult, getDynamicResult, isDebriefingResultFull, gatherDebriefingResult, getCountedResultId, debriefingAddVirtualPremAcc, getTableNameById
-  , updateDebriefingResultGiftItemsInfo, setDebriefingResult, getDebriefingUserLogsList
+from "%scripts/debriefing/debriefingFull.nut" import getDebriefingResult, getDynamicResult, isDebriefingResultFull, gatherDebriefingResult, getCountedResultId, debriefingAddVirtualPremAcc, getTableNameById, updateDebriefingResultGiftItemsInfo, setDebriefingResult, getDebriefingUserLogsList
 from "%scripts/missions/missionsUtils.nut" import isMissionExtrByName, selectNextAvailCampaignMission, addMissionListFull
 from "%scripts/missions/missionsText.nut" import locCurrentMissionName
 from "%scripts/missions/startMissionsList.nut" import needCheckForVictory, guiStartMenuCampaign, guiStartMenuSingleMissions, guiStartMenuUserMissions, guiStartDynamicSummary, guiStartDynamicSummaryF
@@ -49,14 +57,13 @@ from "%scripts/unlocks/unlocksCache.nut" import getUnlockById
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient, getFakeUnlockData, combineSimilarAwards
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/missionBuilder/testFlightBQInfo.nut" import sendFinishTestFlightToBq
-from "%scripts/unlocks/battleTasksState.nut" import isBattleTask, getBattleTaskById, getBattleTaskNameById
-from "%scripts/unlocks/battleTasks.nut" import isSpecialBattleTask, isBattleTasksAvailable, isBattleTaskDone, getBattleTaskRerollCost, canGetBattleTaskReward, canGetAnyBattleTaskReward, getCurBattleTasksByGm
-  , requestBattleTaskReward, rerollBattleTask, rerollSpecialTask
-from "%scripts/unlocks/battleTasksView.nut" import setBattleTasksUpdateTimer, getBattleTaskView, mkUnlockConfigByBattleTask
+from "%scripts/unlocks/battleTasksState.nut" import getBattleTaskNameById
+from "%scripts/unlocks/battleTasks.nut" import isSpecialBattleTask, isBattleTasksAvailable, isBattleTaskDone, getBattleTaskRerollCost, getCurBattleTasksByGm, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask
+from "%scripts/unlocks/battleTasksView.nut" import mkUnlockConfigByBattleTask
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/sqDagui/guiBhv/guiBhvUtils.nut" import blendProp
-from "%scripts/sqDagui/guiBhv/bhvAnim.nut" import create_ObjMoveToOBj
+from "dagor.time" import get_time_msec
 from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
 from "%scripts/unit/unitStatus.nut" import isUnitInResearch
 from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
@@ -68,14 +75,13 @@ from "%scripts/items/trophyRewardList.nut" import openTrophyRewardsList
 from "%scripts/misCustomRules/missionCustomState.nut" import getCurMissionRules
 from "%scripts/onlineShop/onlineShopModel.nut" import launchOnlineShop
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
-from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot, fillUnitSlotTimers
+from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
 from "%scripts/firstChoice/firstChoice.nut" import isCountryAvailable, unlockCountry
 from "%scripts/missionBuilder/testFlightState.nut" import get_last_called_gui_testflight
 from "%scripts/myStats.nut" import isNewbieInited, getMissionsComplete, isMeNewbie, markStatsReset
 from "%scripts/items/itemsManagerModule.nut" import findItemByUid, findItemById
 from "%scripts/items/itemsManagerGetters.nut" import getInventoryItemById
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig
-from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockIconConfig, fillUnlockBlock, buildUnlockTooltipByConfig
 from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu, gui_start_mainmenu_reload
 from "%scripts/customization/contentPreview.nut" import gui_start_decals
 from "%scripts/items/startItemsShop.nut" import gui_start_items_list
@@ -83,19 +89,20 @@ from "%scripts/wheelmenu/voiceMessages.nut" import closeCurVoicemenu
 from "%scripts/replays/replayScreen.nut" import autosaveReplay, guiModalNameAndSaveReplay
 from "%scripts/items/trophyRewardWnd.nut" import guiStartOpenTrophy
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
-from "%scripts/utils/genericTooltip.nut" import getTooltipObjId
 from "%scripts/slotbar/crewsList.nut" import invalidateCrewsList
 from "%scripts/dmViewer/hitsAnalysis.nut" import canOpenHitsAnalysisWindow, openHitsAnalysisWindow
-from "%scripts/leaderboard/leaderboardHelpers.nut" import getLbDiff, getLeaderboardItemView, getLeaderboardItemWidgets
+from "%scripts/leaderboard/leaderboardHelpers.nut" import getLbDiff, getLeaderboardItemView
 from "%scripts/globalWorldWarScripts.nut" import saveLastPlayed
 from "%scripts/globalWorldwarUtils.nut" import updateOperationPreviewAndDo, openOperationsOrQueues, openWWMainWnd
 from "%scripts/worldWar/worldWarState.nut" import isLastFlightWasWwBattle
 from "%scripts/missions/missionsStates.nut" import currentCampaignId, currentCampaignMission, get_mission_settings, get_mutable_mission_settings, set_mission_settings, is_user_mission, isCustomMissionFlight
 from "%scripts/researches/researchActions.nut" import checkNonApprovedResearches
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import haveLobby
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isUsedPlayersOwnUnit
 from "%scripts/statistics/mpStatisticsUtil.nut" import getCurMpTitle, getLocalTeamForMpStats
+from "%scripts/statistics/mpStatisticsUtil.nut" import colsWithWishlistContextMenu
+from "%scripts/wndLib/wndConsts.nut" import RCLICK_MENU_ORIENT
 from "%scripts/unlocks/showUnlockWnd.nut" import showUnlockWnd
 from "%scripts/items/prizeUtils.nut" import getWPIcon
 from "%scripts/items/prizesView.nut" import getPrizeImageByConfig
@@ -117,7 +124,7 @@ from "%globalScripts/clientState/initialState.nut" import disableNetwork
 from "eventbus" import eventbus_subscribe
 from "dagor.workcycle" import deferOnce
 from "string" import format
-from "math" import ceil, floor
+from "math" import ceil
 from "app" import is_dev_version
 from "multiplayer" import is_mplayer_host
 from "replays" import is_replay_turned_on, is_replay_saved, is_replay_present, on_save_replay, on_view_replay
@@ -125,7 +132,6 @@ from "mission" import is_benchmark_game_mode, get_game_mode, get_cur_game_mode_n
 from "guiMission" import MISSION_STATUS_RUNNING, select_mission_full, stat_get_benchmark
 from "dynamicMission" import dynamicGetLayout, dynamicGetList
 from "%sqstd/string.nut" import capitalize
-from "%sqStdLibs/helpers/daguiString.nut" import stripTags
 from "blkGetters" import get_current_mission_info_cached, get_warpoints_blk, get_ranks_blk, get_game_settings_blk
 from "%globalScripts/unlockConsts.nut" import *
 from "%globalScripts/gameTypeConsts.nut" import *
@@ -133,10 +139,12 @@ from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_natives.nut" import stop_gui_sound, show_highlights, get_premium_reward_wp, is_online_available, start_gui_sound, set_presence_to_player, get_session_warpoints
   , set_char_cb, is_highlights_inited, get_premium_reward_xp, purchase_entitlement_and_get_award, get_mission_progress
 from "%scripts/dagui_library.nut" import *
+from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%globalScripts/battleMetaConsts.nut" import *
 from "%globalScripts/playerStateConsts.nut" import *
 from "%scripts/teamsConsts.nut" import Team
 from "%scripts/debriefing/debriefingConsts.nut" import debrState
+from "%scripts/debriefing/debriefingPlayerRows.nut" import appendDebriefingPlayerRows
 from "%scripts/items/itemsConsts.nut" import itemsTab, itemType
 from "chard" import save_profile
 
@@ -153,14 +161,22 @@ let { playerRankByCountries } = require("%scripts/user/userInfoStats.nut")
 let { WwBattleResults } = require("%scripts/worldWar/inOperation/model/wwBattleResults.nut")
 let { eventsTableConfig } = require("%scripts/leaderboard/leaderboardCategoryType.nut")
 let { isFirstGeneration } = require("%scripts/missions/dynCampaingState.nut")
+require("%scripts/debriefing/debriefTooltipCards.nut")
 
+let costText = @(key, v) (key.startswith("exp") ? Cost().setRp(v) : Cost(v)).toStringWithParams({ needIcon = false })
+let totalsTexts = @(values) values?.map(@(v, key) costText(key, v))
 
-const DEBR_LEADERBOARD_LIST_COLUMNS = 2
-const DEBR_AWARDS_LIST_COLUMNS = 3
 const DEBR_MYSTATS_TOP_BAR_GAP_MAX = 6
-const VISIBLE_GIFT_NUMBER = 4
+const DEBR_MYSTATS_TOP_BAR_SLOTS = 4
 const KG_TO_TONS = 0.001
 const NOTIFY_EXPIRE_PREMIUM_ACCOUNT = 15
+
+function topBarLayout(visible) {
+  let isSingleRow = visible < 3
+  let gapMax = 1.0 * (isSingleRow ? 3 : DEBR_MYSTATS_TOP_BAR_GAP_MAX)
+  let gap = clamp(stdMath.lerp(DEBR_MYSTATS_TOP_BAR_SLOTS, isSingleRow ? 1 : 2, 1.0, gapMax, visible), 1.0, gapMax)
+  return { isSingleRow, gap = $"{gap}@{isSingleRow ? "debrBarContentPad" : "debrPad"}" }
+}
 
 enum DEBR_THEME {
   WIN       = "win"
@@ -284,9 +300,14 @@ function checkRemnantPremiumAccount() {
 
 local goDebriefingNextFunc = null
 
-function guiStartDebriefingFull(params = {}) {
-  loadHandler(get_gui_handler("DebriefingModal"), params)
-}
+let debriefNavActions = freeze({
+  btn_view_replay = @(handler) handler.onViewReplay(null)
+  btn_save_replay = @(handler) handler.onSaveReplay(null)
+  btn_parse_replay = @(handler) handler.onParseReplay(null)
+  btn_view_highlights = @(handler) handler.onViewHighlights()
+})
+
+let guiStartDebriefingFull = @(params = {}) loadHandler(get_gui_handler("DebriefingModal"), params)
 
 function gui_start_debriefing(_) {
   if (needLogoutAfterSession.get()) {
@@ -361,7 +382,7 @@ function gui_start_debriefing(_) {
 eventbus_subscribe("gui_start_debriefing", gui_start_debriefing)
 
 let DebriefingModal = class (MPStatistics) {
-  sceneBlkName = "%gui/debriefing/debriefing.blk"
+  sceneBlkName = "%gui/debriefing/debriefingDarg.blk"
   shouldBlurSceneBgFn = needUseHangarDof
 
   static awardsListsConfig = {
@@ -371,9 +392,7 @@ let DebriefingModal = class (MPStatistics) {
           unlocks = [UNLOCKABLE_STREAK]
           filters = { popupInDebriefing = [false, null] }
         }
-      align = ALIGN.TOP
-      listObjId = "awards_list_streaks"
-      startplaceObId = "start_award_place_streaks"
+      listObjId = AwardGroupId.streaks
     }
     challenges = {
       filter = {
@@ -382,9 +401,7 @@ let DebriefingModal = class (MPStatistics) {
         filters = { popupInDebriefing = [false, null] }
         checkFunc = function(userlog) { return getUnlockById(userlog.unlockId)?.battlePassSeason != null }
       }
-      align = ALIGN.CENTER
-      listObjId = "awards_list_challenges"
-      startplaceObId = "start_award_place_unlocks"
+      listObjId = AwardGroupId.challenges
     }
     unlocks = {
       filter = {
@@ -395,17 +412,8 @@ let DebriefingModal = class (MPStatistics) {
         filters = { popupInDebriefing = [false, null] }
         checkFunc = function(userlog) { return getUnlockById(userlog.unlockId)?.battlePassSeason == null }
       }
-      align = ALIGN.TOP
-      listObjId = "awards_list_unlocks"
-      startplaceObId = "start_award_place_unlocks"
+      listObjId = AwardGroupId.unlocks
     }
-  }
-
-  static armyStateAfterBattle = {
-    EASAB_UNKNOWN = "unknown"
-    EASAB_UNCHANGED = "unchanged"
-    EASAB_RETREATING = "retreating"
-    EASAB_DEAD = "dead"
   }
 
   isTeamplay = false
@@ -417,8 +425,6 @@ let DebriefingModal = class (MPStatistics) {
 
   pveRewardInfo = null
   battleTasksConfigs = {}
-  battleTasksConfigsSorted = []
-  shouldBattleTasksListUpdate = false
 
   giftItems = null
   isAllGiftItemsKnown = false
@@ -427,6 +433,15 @@ let DebriefingModal = class (MPStatistics) {
   debriefingResult = null
 
   callbackOnDebriefingClose = null
+
+  dargToken = null
+  dargPlayerById = null
+
+  function getWidgetsList() {
+    let widgets = BaseGuiHandlerWT.getWidgetsList.call(this)
+    widgets.insert(0, { widgetId = DargWidgets.SCREEN, screen = "debriefScreen" })
+    return widgets
+  }
 
   function initScreen() {
     this.debriefingResult = getDebriefingResult()
@@ -462,7 +477,6 @@ let DebriefingModal = class (MPStatistics) {
     if (this.isInited)
       this.scene.findObject("debriefing_timer").setUserData(this)
 
-    this.playerStatsObj = this.scene.findObject("stat_table")
     this.numberOfWinningPlaces = (this.debriefingResult?.numberOfWinningPlaces ?? -1)
     this.pveRewardInfo = this.debriefingResult?.pveRewardInfo
     this.giftItems = this.groupGiftsById(this.debriefingResult?.giftItemsInfo)
@@ -471,9 +485,6 @@ let DebriefingModal = class (MPStatistics) {
         this.curStatsIdx = idx
         break
       }
-
-    this.handleActiveWager()
-    this.handlePveReward()
 
     
     local resTitle = ""
@@ -546,33 +557,21 @@ let DebriefingModal = class (MPStatistics) {
       resTheme = this.debriefingResult.isSucceed ? DEBR_THEME.WIN : DEBR_THEME.LOSE
     }
 
-    this.scene.findObject("result_title").setValue(resTitle)
-    let rewardObj = this.scene.findObject("result_reward_title")
-    rewardObj.setValue(resReward.title)
-    let { textWp, textRp } = resReward
-    let isVisibleWp = textWp != ""
-    let isVisibleRp = textRp != ""
-    let wpRewardObj = showObjById("result_reward_wp", isVisibleWp, this.scene)
-    if (isVisibleWp)
-      wpRewardObj.findObject("text").setValue(textWp)
-    let rpRewardObj = showObjById("result_reward_rp", isVisibleRp, this.scene)
-    if (isVisibleRp)
-      rpRewardObj.findObject("text").setValue(textRp)
-    showObjById("result_reward_comma", isVisibleWp && isVisibleRp, this.scene)
-
-    this.gatherAwardsLists()
-
-    
     this.needPlayersTbl = this.isMp && !(this.gameType & GT_COOPERATIVE) && isDebriefingResultFull()
-    this.setSceneTitle(getCurMpTitle(), null, "dbf_title")
-
-    if (!isDebriefingResultFull()) {
-      foreach (tName in ["no_air_text", "research_list_text"]) {
-        let obj = this.scene.findObject(tName)
-        if (checkObj(obj))
-          obj.setValue(loc("MISSION_IN_PROGRESS"))
-      }
-    }
+    this.dargToken = {}
+    claimDebriefScreen(this.dargToken)
+    setDebriefField(this.dargToken, "header", {
+      mission = getCurMpTitle() ?? ""
+      outcome = resTitle
+      isExtraction = this.isCurMissionExtr
+      hasRewardColumn = this.debriefingResult.needRewardColumn
+      reward = resReward
+      sessionId = this.debriefingResult?.sessionId ?? ""
+    })
+    this.gatherAwardsLists()
+    this.handleActiveWager()
+    this.handlePveReward()
+    this.publishDargDebrief()
 
     if (!this.isReplay) {
       this.setGoNext()
@@ -603,11 +602,24 @@ let DebriefingModal = class (MPStatistics) {
         missionsComplete = getMissionsComplete()
         result = resTheme
       })
-    let sessionIdObj = this.scene.findObject("txt_session_id")
-    if (sessionIdObj?.isValid())
-      sessionIdObj.setValue(this.debriefingResult?.sessionId ?? "")
 
     markStatsReset()
+  }
+
+  function publishDargDebrief() {
+    let token = this.dargToken
+    let isDone = this.state == debrState.done
+    setDebriefField(token, "isDone", isDone)
+    setDebriefField(token, "canShowAwardTooltips", this.skipAnim || isDone)
+    let cur = this.totalCurValues
+    if (cur != null && !u.isEqual(debriefScreen.get()?.totals?.values, cur))
+      setDebriefField(token, "totals", { values = clone cur, texts = totalsTexts(cur) })
+  }
+
+  function onDestroy() {
+    MPStatistics.onDestroy.call(this)
+    if (clearDebriefScreen(this.dargToken))
+      this.playCountSound(false)
   }
 
   function gatherAwardsLists() {
@@ -621,22 +633,6 @@ let DebriefingModal = class (MPStatistics) {
 
     this.challengesAwardsList = this.getAwardsList(this.awardsListsConfig.challenges.filter)
     this.unlocksAwardsList = this.getAwardsList(this.awardsListsConfig.unlocks.filter)
-
-    showObjectsByTable(this.scene, {
-      [this.awardsListsConfig.streaks.listObjId] = this.streakAwardsList.len() > 0,
-      [this.awardsListsConfig.challenges.listObjId] = this.challengesAwardsList.len() > 0,
-      [this.awardsListsConfig.unlocks.listObjId] = this.unlocksAwardsList.len() > 0,
-    })
-
-    if(this.unlocksAwardsList.len() == 0) {
-      let listObj = this.scene.findObject(this.awardsListsConfig.streaks.listObjId)
-      listObj["margin-left"] = "pw/2 - w/2"
-    }
-
-    if(this.streakAwardsList.len() == 0) {
-      let listObj = this.scene.findObject(this.awardsListsConfig.unlocks.listObjId)
-      listObj["margin-left"] = "pw/2 - w/2"
-    }
 
     this.awardsList.extend(this.streakAwardsList)
     this.awardsList.extend(this.challengesAwardsList)
@@ -703,6 +699,7 @@ let DebriefingModal = class (MPStatistics) {
   function handleNoAwardsCaption() {
     local text = ""
     local color = ""
+    local showInfo = false
 
     if ((this.debriefingResult?.haveTeamkills ?? false)) {
       text = loc("debriefing/noAwardsCaption")
@@ -713,9 +710,8 @@ let DebriefingModal = class (MPStatistics) {
         loc("multiplayer/reason"), loc("ui/colon"),
         colorize("activeTextColor", this.debriefingResult.exp.eacKickMessage))
 
-      if (hasFeature("AllowExternalLink"))
-        showObjById("btn_no_awards_info", true, this.scene)
-      else
+      showInfo = hasFeature("AllowExternalLink")
+      if (!showInfo)
         text = "".concat(text, "\n",
           loc("msgbox/error_link_format_game"), loc("ui/colon"), loc("url/support/easyanticheat"))
 
@@ -734,12 +730,7 @@ let DebriefingModal = class (MPStatistics) {
     if (text == "")
       return
 
-    let blockObj = showObjById("no_awards_block", true, this.scene)
-    let captionObj = blockObj && blockObj.findObject("no_awards_caption")
-    if (!checkObj(captionObj))
-      return
-    captionObj.setValue(text)
-    captionObj.overlayTextColor = color
+    setDebriefField(this.dargToken, "no_awards", { text, color, showInfo })
   }
 
   function getKickReasonLocText() {
@@ -747,7 +738,8 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function onNoAwardsInfoBtn() {
-    if (this.debriefingResult?.exp.eacKickMessage != null)
+    if (this.debriefingResult?.exp.eacKickMessage != null && !(this.debriefingResult?.haveTeamkills ?? false)
+        && hasFeature("AllowExternalLink"))
       openUrl(loc("url/support/easyanticheat/kick_reasons"), false, false, "support_eac")
   }
 
@@ -786,6 +778,7 @@ let DebriefingModal = class (MPStatistics) {
     }
 
     let canSuggestPrem = this.canSuggestBuyPremium()
+    let showTeaser = canSuggestPrem && premTeaser.isPositive
 
     local tooltip = ""
     if (canSuggestPrem) {
@@ -798,18 +791,9 @@ let DebriefingModal = class (MPStatistics) {
         loc("ui/comma").join(currencies, true))
     }
 
-    this.totalObj = this.scene.findObject("wnd_total")
-    let markup = handyman.renderCached("%gui/debriefing/debriefingTotals.tpl", {
-      showTeaser = canSuggestPrem && premTeaser.isPositive
-      canSuggestPrem = canSuggestPrem
-      exp = Cost().setRp(this.totalCurValues["exp"]).toStringWithParams({ needIcon = false })
-      wp  = Cost(this.totalCurValues["wp"]).toStringWithParams({ needIcon = false })
-      expTeaser = Cost().setRp(premTeaser.exp).toStringWithParams({ isColored = false, needIcon = false })
-      wpTeaser  = Cost(premTeaser.wp).toStringWithParams({ isColored = false, needIcon = false })
-      teaserTooltip = tooltip
-    })
-    this.guiScene.replaceContentFromText(this.totalObj, markup, markup.len(), this)
-    this.updateTotal(0.0)
+    setDebriefField(this.dargToken, "premiumTeaser", showTeaser ? { tooltip } : null)
+    return this.updateTotal(0.0)
+
   }
 
   function handleActiveWager() {
@@ -822,98 +806,49 @@ let DebriefingModal = class (MPStatistics) {
     if (wager == null) 
       return
 
-    let containerObj = this.scene.findObject("active_wager_container")
-    if (!checkObj(containerObj))
-      return
-
-    containerObj.show(true)
-
-    let iconObj = containerObj.findObject("active_wager_icon")
-    if (checkObj(iconObj))
-      wager.setIcon(iconObj)
-
     let wagerResult = activeWagerData.wagerResult
-    let isWagerHasResult = wagerResult != null
-    let isResultSuccess = wagerResult == "WagerWin" || wagerResult == "WagerStageWin"
     let isWagerEnded = wagerResult == "WagerWin" || wagerResult == "WagerFail"
+    let resultText = isWagerEnded ? activeWagerData.wagerText : ""
+    let winsText = isWagerEnded
+      ? loc("items/wager/numWins", { numWins = activeWagerData.wagerNumWins, maxWins = wager.maxWins }) : ""
+    let failsText = isWagerEnded
+      ? loc("items/wager/numFails", { numFails = activeWagerData.wagerNumFails, maxFails = wager.maxFails }) : ""
 
-    if (isWagerHasResult)
-      this.showActiveWagerResultIcon(isResultSuccess)
+    setDebriefField(this.dargToken, "wager", {
+      item = mkDebriefRewardItem(wager)
+      result = wagerResult
+      resultText
+      winsText
+      failsText
+    })
+    return this.updateMyStatsTopBarArrangement()
 
-    let tooltipObj = containerObj.findObject("active_wager_tooltip")
-    if (checkObj(tooltipObj)) {
-      tooltipObj.setUserData(activeWagerData)
-      tooltipObj.enable(!isWagerEnded && isWagerHasResult)
-    }
-
-    if (!isWagerHasResult)
-      containerObj.tooltip = loc("debriefing/wager_result_will_be_later")
-    else if (isWagerEnded) {
-      let endedWagerText = [
-        activeWagerData.wagerText,
-        loc("items/wager/numWins", {
-          numWins = activeWagerData.wagerNumWins,
-          maxWins = wager.maxWins
-        }),
-        loc("items/wager/numFails", {
-          numFails = activeWagerData.wagerNumFails,
-          maxFails = wager.maxFails
-        })
-      ]
-      containerObj.tooltip = "\n".join(endedWagerText)
-    }
-
-    this.handleActiveWagerText(activeWagerData)
-    this.updateMyStatsTopBarArrangement()
-  }
-
-  function handleActiveWagerText(activeWagerData) {
-    let wager = findItemByUid(activeWagerData.wagerInventoryId, itemType.WAGER) ||
-      findItemById(activeWagerData.wagerShopId)
-    if (wager == null)
-      return
-    let wagerResult = activeWagerData.wagerResult
-    if (wagerResult != "WagerWin" && wagerResult != "WagerFail")
-      return
-    let textObj = this.scene.findObject("active_wager_text")
-    if (checkObj(textObj))
-      textObj.setValue(activeWagerData.wagerText)
-  }
-
-  function onWagerTooltipOpen(obj) {
-    if (!checkObj(obj))
-      return
-    let activeWagerData = obj.getUserData()
-    if (activeWagerData == null)
-      return
-    let wager = findItemByUid(activeWagerData.wagerInventoryId, itemType.WAGER) ||
-      findItemById(activeWagerData.wagerShopId)
-    if (wager == null)
-      return
-    this.guiScene.replaceContent(obj, "%gui/items/itemTooltip.blk", this)
-    fillItemDescr(wager, obj, this)
-  }
-
-  function showActiveWagerResultIcon(success) {
-    let iconObj = this.scene.findObject("active_wager_result_icon")
-    if (!checkObj(iconObj))
-      return
-    iconObj["background-image"] = success ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#icon_primary_fail.svg"
   }
 
   function handlePveReward() {
     let isVisible = !!this.pveRewardInfo && this.pveRewardInfo.isVisible
 
-    showObjById("pve_trophy_block", isVisible, this.scene)
-    if (! isVisible)
-      return
-
-    let trophyItemReached =  findItemById(this.pveRewardInfo.reachedTrophyName)
-    let trophyItemReceived = findItemById(this.pveRewardInfo.receivedTrophyName)
-
-    this.fillPveRewardProgressBar()
-    this.fillPveRewardTrophyChest(trophyItemReached)
-    this.fillPveRewardTrophyContent(trophyItemReceived, this.pveRewardInfo.isRewardReceivedEarlier)
+    if (isVisible) {
+      let info = this.pveRewardInfo
+      let received = findItemById(info.receivedTrophyName)
+      let prize = this.getTrophyPrizeMarkup(received)
+      let prizeLayer = prize == "" ? null
+        : LayersIcon.findLayerCfg($"{received.iconStyle}_item_place_container") ?? LayersIcon.findLayerCfg("item_place_container")
+      setDebriefField(this.dargToken, "pve_reward", {
+        goal = info.victoryStageTime
+        stages = this.getPveRewardStages().map(@(stage) {
+          at = stage.at
+          text = stage.text
+          item = stage.trophy?.getNameView(0, false)
+          received = stage.isReceived
+        })
+        reachedItem = mkDebriefRewardItem(findItemById(info.reachedTrophyName), { openedPicture = true })
+        rewardItem = prize == "" ? null : mkDebriefRewardItem(received,
+          { overrideLayeredImage = LayersIcon.genDataFromLayer(prizeLayer, prize) })
+        receivedEarlier = info.isRewardReceivedEarlier
+      })
+      setDebriefField(this.dargToken, "pve_progress", 0)
+    }
   }
 
   function hasGiftItem() {
@@ -930,57 +865,49 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function handleGiftItems() {
-    if (!this.giftItems || this.isAllGiftItemsKnown)
+    if (this.isAllGiftItemsKnown)
       return
 
-    if (this.isCurMissionExtr) {
-      let resourcesObj = this.scene.findObject("full_width_resources")
-      let view = { items = [] }
-      foreach (itemData in this.giftItems) {
-        let item = findItemById(itemData.item)
-        if (!item)
-          continue
-
-        view.items.append(item.getViewData({
-          count = itemData.count
-          enableBackground = false
-          border = true
-          bigPicture = true
-          margin = "4@blockInterval"
-        }))
-      }
-
-      if (view.items.len() > 0) {
-        let markup = handyman.renderCached("%gui/items/item.tpl", view)
-        this.guiScene.replaceContentFromText(resourcesObj, markup, markup.len(), this)
-      }
+    if (this.giftItems == null && !this.isCurMissionExtr)
       return
+    let entries = this.giftItems ?? []
+    let isExtraction = this.isCurMissionExtr
+    let paneId = isExtraction ? "extraction_resources" : "gifts"
+    let previous = debriefScreen.get()?[paneId]
+    let openedTrophy = previous?.openedTrophy
+    let items = entries.map(function(data) {
+      let item = findItemById(data.item)
+      if (item == null || (!isExtraction && item.isHiddenItem()))
+        return null
+      let layers = data.item == openedTrophy?.itemId ? openedTrophy?.layers : null
+      return mkDebriefRewardItem(item, {
+        giftItemId = data.item
+        count = data.count
+        bigPicture = isExtraction, border = isExtraction, overrideLayeredImage = layers
+        hasCraftTimer = isExtraction, shouldHideAdditionalAmmount = !isExtraction
+        enableBackground = !isExtraction && layers == null && (data?.enableBackground ?? false)
+      })
+    })
+    this.isAllGiftItemsKnown = this.giftItems != null && !items.contains(null)
+    let view = isExtraction ? { items = items.filter(@(item) item != null), hasGifts = entries.len() > 0, openedTrophy } : {
+      items
+      openedTrophy
+      canShowAll = entries.len() > DEBRIEF_GIFT_PREVIEW_LIMIT
+      workshopItemId = previous?.workshopItemId
+      isSmall = this.challengesAwardsList.len() > 0
     }
-
-    let obj = this.scene.findObject("inventory_gift_icon")
-    let leftBlockHeight = this.scene.findObject("left_block").getSize()[1]
-    let itemHeight = toPixels(this.guiScene, "1@itemHeight")
-
-    obj.smallItems = this.challengesAwardsList.len() > 0 ? "yes"
-      : (itemHeight * this.giftItems.len() > leftBlockHeight / 2) ? "yes"
-      : "no"
-
-    local giftsMarkup = ""
-    let showLen = min(this.giftItems.len(), VISIBLE_GIFT_NUMBER)
-    this.isAllGiftItemsKnown = true
-    for (local i = 0; i < showLen; i++) {
-      let markup = getPrizeImageByConfig(this.giftItems[i], false)
-      this.isAllGiftItemsKnown = this.isAllGiftItemsKnown && markup != ""
-      giftsMarkup = $"{giftsMarkup}{markup}"
-    }
-    this.guiScene.replaceContentFromText(obj, giftsMarkup, giftsMarkup.len(), this)
+    setDebriefField(this.dargToken, paneId, view)
   }
 
   function onEventItemsShopUpdate(_p) {
+    if (!ownsDebriefScreen(this.dargToken))
+      return
     if (this.state >= debrState.showMyStats)
       this.handleGiftItems()
     if (this.state >= debrState.done)
       this.updateInventoryButton()
+    if (debriefScreen.get()?.wager == null)
+      this.handleActiveWager()
   }
 
   function onViewRewards() {
@@ -988,10 +915,10 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function groupGiftsById(items) {
-    if (!items)
+    if (!items || items.len() == 0)
       return null
 
-    let res = [items[0]]
+    let res = [clone items[0]]
     for (local i = 1; i < items.len(); i++) {
       local isRepeated = false
       foreach (r in res)
@@ -1001,7 +928,7 @@ let DebriefingModal = class (MPStatistics) {
         }
 
       if (!isRepeated)
-        res.append(items[i])
+        res.append(clone items[i])
     }
     return res
   }
@@ -1024,72 +951,53 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function onEventTrophyContentVisible(params) {
-    if (this.giftItems?[0].item && this.giftItems[0].item == params?.trophyItem.id)
-      this.fillTrophyContentDiv(params.trophyItem, "inventory_gift_icon")
-  }
-
-  function fillPveRewardProgressBar() {
-    let pveTrophyPlaceObj = showObjById("pve_trophy_progress", true, this.scene)
-    if (!pveTrophyPlaceObj)
+    let trophyItem = params?.trophyItem
+    if (!trophyItem?.id || this.giftItems?[0].item != trophyItem.id)
+      return
+    if (!ownsDebriefScreen(this.dargToken))
       return
 
-    let receivedTrophyName = this.pveRewardInfo.receivedTrophyName
-    let rewardTrophyStages = this.pveRewardInfo.stagesTime
-    let showTrophiesOnBar  = ! this.pveRewardInfo.isRewardReceivedEarlier
-    let maxValue = this.pveRewardInfo.victoryStageTime
+    let paneId = this.isCurMissionExtr ? "extraction_resources" : "gifts"
+    let pane = debriefScreen.get()?[paneId] ?? {}
+    let index = pane?.items.findindex(@(item) item?.giftItemId == trophyItem.id)
+    let prize = index == null ? "" : this.getTrophyPrizeMarkup(trophyItem)
+    let openedTrophy = pane?.openedTrophy
+    if (index != null && prize != "" && (openedTrophy?.itemId != trophyItem.id || openedTrophy?.layers != prize)) {
+      let items = clone pane.items
+      items[index] = items[index].__merge({ layered_image = prize, enableBackground = false })
+      setDebriefField(this.dargToken, paneId, pane.__merge({ items, openedTrophy = { itemId = trophyItem.id, layers = prize } }))
+    }
+  }
 
+  function getPveRewardStages() {
+    let { receivedTrophyName, stagesTime, isRewardReceivedEarlier, victoryStageTime } = this.pveRewardInfo
     let stage = []
 
-    foreach (_stageIndex, val in rewardTrophyStages) {
-      let isVictoryStage = val == maxValue
+    foreach (val in stagesTime) {
+      let isVictoryStage = val == victoryStageTime
 
       let text = isVictoryStage ? loc("debriefing/victory")
        : time.secondsToString(val, true, true)
 
       let trophyName = get_pve_trophy_name(val, isVictoryStage)
       let isReceivedInLastBattle = trophyName && trophyName == receivedTrophyName
-      let trophy = showTrophiesOnBar && trophyName ?
+      let trophy = !isRewardReceivedEarlier && trophyName ?
         findItemById(trophyName) : null
 
       stage.append({
-        posX = val.tofloat() / maxValue
+        at = val
         text = text
-        trophy = trophy ? trophy.getNameMarkup(0, false) : null
+        trophy
         isReceived = isReceivedInLastBattle
       })
     }
 
-    let view = {
-      maxValue = maxValue
-      value = 0
-      stage = stage.len() > 0 ? stage : null
-    }
-
-    let data = handyman.renderCached("%gui/debriefing/pveReward.tpl", view)
-    this.guiScene.replaceContentFromText(pveTrophyPlaceObj, data, data.len(), this)
+    return stage
   }
 
-  function fillPveRewardTrophyChest(trophyItem) {
-    let isVisible = !!trophyItem
-    let trophyPlaceObj = showObjById("pve_trophy_chest", isVisible, this.scene)
-    if (!isVisible || !trophyPlaceObj)
-      return
-
-    let imageData = trophyItem.getOpenedBigIcon()
-    this.guiScene.replaceContentFromText(trophyPlaceObj, imageData, imageData.len(), this)
-  }
-
-  function fillPveRewardTrophyContent(trophyItem, isRewardReceivedEarlier) {
-    showObjById("pve_award_already_received", isRewardReceivedEarlier, this.scene)
-    this.fillTrophyContentDiv(trophyItem, "pve_trophy_content")
-  }
-
-  function fillTrophyContentDiv(trophyItem, containerObjId) {
-    let trophyContentPlaceObj = showObjById(containerObjId, !!trophyItem, this.scene)
-    if (!trophyItem || !trophyContentPlaceObj)
-      return
-
-    local layersData = ""
+  function getTrophyPrizeMarkup(trophyItem) {
+    if (trophyItem == null)
+      return ""
     let filteredLogs = getDebriefingUserLogsList({
       show = [EULT_OPEN_TROPHY]
       checkFunc = function(userlog) { return trophyItem.id == userlog.id }
@@ -1097,69 +1005,31 @@ let DebriefingModal = class (MPStatistics) {
 
     foreach (logObj in filteredLogs) {
       let layer = getPrizeImageByConfig(logObj, false)
-      if (layer != "") {
-        layersData = $"{layersData}{layer}"
-        break
-      }
+      if (layer != "")
+        return layer
     }
-
-    const layerId = "item_place_container"
-    local layerCfg = LayersIcon.findLayerCfg($"{trophyItem.iconStyle}_{layerId}")
-    if (!layerCfg)
-      layerCfg = LayersIcon.findLayerCfg(layerId)
-
-    let data = LayersIcon.genDataFromLayer(layerCfg, layersData)
-    this.guiScene.replaceContentFromText(trophyContentPlaceObj, data, data.len(), this)
+    return ""
   }
 
   function updatePvEReward(dt) {
     if (!this.pveRewardInfo)
       return
-    let pveTrophyPlaceObj = this.scene.findObject("pve_trophy_progress")
-    if (!checkObj(pveTrophyPlaceObj))
-      return
-
-    let newSliderObj = pveTrophyPlaceObj.findObject("new_progress_box")
-    if (!checkObj(newSliderObj))
-      return
-
-    let targetValue = this.pveRewardInfo.sessionTime
-    local newValue = 0
-    if (this.skipAnim)
-      newValue = targetValue
-    else
-      newValue = blendProp(newSliderObj.getValue(), targetValue, this.statsTime, dt).tointeger()
-
-    newSliderObj.setValue(newValue)
+    let current = debriefScreen.get()?.pve_progress
+    if (current != null) {
+      let value = this.getPveRewardProgress(current, dt)
+      if (value != current)
+        setDebriefField(this.dargToken, "pve_progress", value)
+    }
   }
 
-  function switchTab(tabName) {
-    if (this.state != debrState.done)
-      return
-    let tabsObj = this.scene.findObject("tabs_list")
-    if (!checkObj(tabsObj))
-      return
-    for (local i = 0; i < tabsObj.childrenCount(); i++)
-      if (tabsObj.getChild(i).id == tabName)
-        return tabsObj.setValue(i)
-  }
+  getPveRewardProgress = @(value, dt) this.skipAnim ? this.pveRewardInfo.sessionTime
+    : blendProp(value, this.pveRewardInfo.sessionTime, this.statsTime, dt).tointeger()
 
   function showTab(tabName) {
     if (this.curTab == tabName)
       return
-    foreach (name in this.tabsList) {
-      let obj = this.scene.findObject($"{name}_tab")
-      if (!obj)
-        continue
-      let isShow = name == tabName
-      obj.show(isShow)
-      this.updateScrollableObjects(obj, name, isShow)
-    }
     this.curTab = tabName
-    this.updateListsButtons()
-
-    if (this.state == debrState.done)
-      this.isModeStat = tabName == "players_stats"
+    return setDebriefField(this.dargToken, "tab", tabName)
   }
 
   function onUpdate(_obj, dt) {
@@ -1168,6 +1038,7 @@ let DebriefingModal = class (MPStatistics) {
       if (this.state != debrState.done && !this.updateState(dt))
         this.switchState()
       this.updateTotal(dt)
+      this.publishDargDebrief()
     }
     this.playCountSound(this.needPlayCount)
   }
@@ -1207,14 +1078,6 @@ let DebriefingModal = class (MPStatistics) {
     if (this.state != debrState.done)
       this.showTab("my_stats")
 
-    showObjectsByTable(this.scene, {
-      left_block              = this.is_show_left_block()
-      inventory_gift_block    = this.is_show_inventory_gift()
-      my_stats_awards_block   = this.is_show_awards_list()
-      right_block             = this.is_show_right_block()
-      battle_tasks_block      = this.is_show_battle_tasks_list()
-      researches_scroll_block = this.is_show_research_list()
-    })
     if (this.isCurMissionExtr)
       this.showCollectedResourcesTitle()
     else
@@ -1248,8 +1111,6 @@ let DebriefingModal = class (MPStatistics) {
       this.loadWwCasualtiesHistory()
     }
     else if (this.state == debrState.showAwards) {
-      if (!this.isCurMissionExtr)
-        showObjById("btn_show_all", this.giftItems != null && this.giftItems.len() > VISIBLE_GIFT_NUMBER, this.scene)
 
       if (!this.is_show_my_stats() || !this.is_show_awards_list())
         return this.switchState()
@@ -1269,10 +1130,6 @@ let DebriefingModal = class (MPStatistics) {
       if (!this.is_show_my_stats())
         return this.switchState()
       if (!this.totalRow)
-        return this.switchState()
-
-      let objPlace = this.scene.findObject("bonus_ico_place")
-      if (!checkObj(objPlace))
         return this.switchState()
 
       
@@ -1312,45 +1169,28 @@ let DebriefingModal = class (MPStatistics) {
         textArray.append(loc("debriefing/most_award_after_battle"))
 
       textArray.insert(0, loc("charServer/chapter/bonuses"))
-
-      objPlace.show(true)
-      this.updateMyStatsTopBarArrangement()
-
-      let objTarget = objPlace.findObject("bonus_ico")
-      if (checkObj(objTarget)) {
-        objTarget["background-image"] = havePremium.get() ?
-          "#ui/gameuiskin#medal_premium.svg" : "#ui/gameuiskin#medal_bonus.svg"
-        objTarget.tooltip = "\n\n".join(textArray, true)
-      }
-
-      if (!this.skipAnim) {
-        let objStart = this.scene.findObject("start_bonus_place")
-        create_ObjMoveToOBj(this.scene, objStart, objTarget, { time = this.statsBonusTime })
+      setDebriefField(this.dargToken, "bonus", { text = "\n\n".join(textArray, true),
+        startMsec = this.skipAnim ? null : get_time_msec(), flyTime = this.statsBonusTime,
+        image = havePremium.get() ? "#ui/gameuiskin#medal_premium.svg" : "#ui/gameuiskin#medal_bonus.svg" })
+      if (!this.skipAnim)
         this.guiScene.playSound("deb_medal")
-      }
+      return this.updateMyStatsTopBarArrangement()
+
     }
     else if (this.state == debrState.done) {
-      showObjectsByTable(this.scene, {
-        btn_skip = false
-        skip_button   = false
-        start_bonus_place = false
-      })
-
-      this.updateStartButton()
+      this.skipAnim = true
       this.fillLeaderboardChanges()
       this.updateInfoText()
-      this.updateBuyPremiumAwardButton()
-      this.showTabsList()
-      this.updateListsButtons()
       this.fillResearchingMods()
       this.fillResearchingUnits()
-      this.updateShortBattleTask()
+      this.updateStartButton()
+      this.updateBuyPremiumAwardButton()
       this.updateInventoryButton()
-
+      this.showDargTabs()
+      this.updateListsButtons()
+      this.publishDargDebrief()
       this.checkPopupWindows()
       this.throwBattleEndEvent()
-      let tabsObj = this.getObj("tabs_list")
-      move_mouse_on_child(tabsObj, tabsObj.getValue())
     }
   }
 
@@ -1366,7 +1206,7 @@ let DebriefingModal = class (MPStatistics) {
     let upTo = min(this.curStatsIdx, debriefingRows.len() - 1)
     for (local i = 0; i <= upTo; i++)
       if (debriefingRows[i].show)
-        haveChanges = !this.updateStat(debriefingRows[i], this.playerStatsObj, this.skipAnim ? 10 * dt : dt, i == upTo) || haveChanges
+        haveChanges = !this.updateStat(debriefingRows[i], this.skipAnim ? 10 * dt : dt, i == upTo) || haveChanges
 
     if (haveChanges || this.curStatsIdx < debriefingRows.len()) {
       if ((this.statsTimer < 0 || this.skipAnim) && this.curStatsIdx < debriefingRows.len()) {
@@ -1386,52 +1226,35 @@ let DebriefingModal = class (MPStatistics) {
       local haveChanges = false
       foreach (row in debriefingRows)
         if (row.show)
-          haveChanges = !this.updateStat(row, this.playerStatsObj, this.skipAnim ? 10 * dt : dt, false) || haveChanges
+          haveChanges = !this.updateStat(row, this.skipAnim ? 10 * dt : dt, false) || haveChanges
       return haveChanges
     }
     return true
   }
 
-  function updateStat(row, tblObj, dt, needScroll) {
+  function updateStat(row, dt, needScroll) {
     local finished = true
-    local justCreated = false
     let rowId =$"row_{row.id}"
-    local rowObj = tblObj.findObject(rowId)
-
-    if (!("curValues" in row) || !checkObj(rowObj))
-      row.curValues <- { value = 0, reward = 0 }
-    if (!checkObj(rowObj)) {
-      this.guiScene.setUpdatesEnabled(false, false)
-      rowObj = this.guiScene.createElementByObject(tblObj, "%gui/debriefing/statRow.blk", "tr", this)
-      rowObj.id = rowId
-      rowObj.findObject("tooltip_").id =$"tooltip_{row.id}"
-      rowObj.findObject("name").setValue(row.getName())
-      if (row.getNameIcon) {
-        rowObj.findObject("name_icon")["background-image"] = row.getNameIcon()
-      }
-
-      if (!this.debriefingResult.needRewardColumn)
-        this.guiScene.destroyElement(rowObj.findObject(row.canShowRewardAsValue ? "td_value" : "td_reward"))
-      justCreated = true
-
-      if ("tooltip" in row)
-        rowObj.title = loc(row.tooltip)
-
-      local rowProps = row?.rowProps
-      if (u.isFunction(rowProps))
-        rowProps = rowProps()
-
-      if (rowProps != null)
-        foreach (name, value in rowProps)
-          rowObj[name] = value
-      this.guiScene.setUpdatesEnabled(true, true)
+    let token = this.dargToken
+    let justCreated = row.id not in debriefItems.get()
+    if (justCreated) {
+      let titleTooltip = "tooltip" in row ? loc(row.tooltip) : null
+      let tooltipId = titleTooltip != null || row.hideTooltip || this.debriefingResult?.exp.aircrafts == null
+        ? null : object_to_json_string({ ttype = "DEBRIEF_STAT_ROW", id = row.id })
+      let props = u.isFunction(row?.rowProps) ? row.rowProps() : row?.rowProps
+      foreach (field, value in { label = row.getName(), labelIcon = row.getNameIcon?(), titleTooltip, tooltipId, props })
+        setDebriefItem(token, row.id, field, value)
+      setDebriefField(token, "rowIds", [...debriefScreen.get()?.rowIds, row.id])
     }
+
+    if (!("curValues" in row) || justCreated)
+      row.curValues <- { value = 0, reward = 0 }
+    let curValues = row.curValues
     if (needScroll)
-      rowObj.scrollToView()
+      setDebriefField(token, "scrollTarget", rowId)
 
     foreach (p in ["value", "reward"]) {
-      let obj = rowObj.findObject(p)
-      if (!checkObj(obj))
+      if (!this.debriefingResult.needRewardColumn && p == (row.canShowRewardAsValue ? "value" : "reward"))
         continue
 
       local targetValue = 0
@@ -1443,12 +1266,12 @@ let DebriefingModal = class (MPStatistics) {
       if (targetValue == 0)
         targetValue = this.getStatValue(row, p)
 
-      if (targetValue == null || (!justCreated && targetValue == row.curValues[p]))
+      if (targetValue == null || (!justCreated && targetValue == curValues[p]))
         continue
 
       local nextValue = 0
       if (!this.skipAnim) {
-        nextValue = blendProp(row.curValues[p], targetValue, row.isOverall ? this.totalStatsTime : this.statsTime, dt)
+        nextValue = blendProp(curValues[p], targetValue, row.isOverall ? this.totalStatsTime : this.statsTime, dt)
         if (nextValue != targetValue)
           finished = false
         if (p != "value" || !isInArray(row.rowType, ["mul", "tim", "pct", "ptm", "tnt"]))
@@ -1457,7 +1280,7 @@ let DebriefingModal = class (MPStatistics) {
       else
         nextValue = targetValue
 
-      row.curValues[p] = nextValue
+      curValues[p] = nextValue
       let showEmpty = ((p == "value") != row.isOverall) && row.isVisibleWhenEmpty()
       local paramType = p == "value" ? row.rowType : row.rewardType
 
@@ -1465,8 +1288,7 @@ let DebriefingModal = class (MPStatistics) {
         paramType = "frp" 
 
       let { text, image } = getViewByType(nextValue, paramType, showEmpty)
-      obj.setValue(text)
-      rowObj.findObject($"{p}_image")["background-image"] = image
+      setDebriefItem(token, row.id, p, { text, image })
     }
     this.needPlayCount = this.needPlayCount || !finished
     return finished
@@ -1490,18 +1312,11 @@ let DebriefingModal = class (MPStatistics) {
       }
     }
 
-    let cost = Cost()
     foreach (p in [ "exp", "wp", "expTeaser", "wpTeaser" ])
       if (this.totalCurValues[p] != this.totalTarValues[p]) {
         this.totalCurValues[p] = this.skipAnim ? this.totalTarValues[p] :
           blendProp(this.totalCurValues[p], this.totalTarValues[p], this.totalStatsTime, dt).tointeger()
 
-        let obj = this.totalObj.findObject(p)
-        if (checkObj(obj)) {
-          cost.wp = p.indexof("wp") != null ? this.totalCurValues[p] : 0
-          cost.rp = p.indexof("exp") != null ? this.totalCurValues[p] : 0
-          obj.setValue(cost.toStringWithParams({ isColored = p.indexof("Teaser") == null, needIcon = false }))
-        }
         this.needPlayCount = true
       }
   }
@@ -1535,41 +1350,31 @@ let DebriefingModal = class (MPStatistics) {
       return 0
     })
 
-    let tabObj = this.scene.findObject("modifications_objects_place")
-    this.guiScene.replaceContentFromText(tabObj, "", 0, this)
-    foreach (data in usedUnitsList)
-      this.fillResearchMod(tabObj, data.unit, data.unitData)
+    let handler = this
+    setDebriefField(this.dargToken, "modifications", usedUnitsList.map(@(data) handler.getDargResearchMod(data.unit, data.unitData)))
   }
 
   function fillResearchingUnits() {
-    if (!isDebriefingResultFull())
+    let handler = this
+    if (!isDebriefingResultFull()) {
+      let aircrafts = this.debriefingResult?.exp.aircrafts
+      let hasResearch = (aircrafts != null && (this.getExpInvestUnitTotal() > 0
+          || aircrafts.findvalue(@(_, id) handler.isShowUnitInModsResearch(id)) != null))
+        || unitTypes.types.findvalue(@(ut) handler.getResearchUnitInfo(ut.name) != null) != null
+      setDebriefField(this.dargToken, "research_units", hasResearch ? { isPending = true } : null)
       return
-
-    let obj = this.scene.findObject("air_item_place")
-    local data = ""
-    let unitItems = []
-    foreach (ut in unitTypes.types) {
-      let unitItem = this.getResearchUnitMarkupData(ut.name)
-      if (unitItem) {
-        data = "".concat(data, buildUnitSlot(unitItem.id, unitItem.unit, unitItem.params))
-        unitItems.append(unitItem)
-      }
     }
 
-    this.guiScene.replaceContentFromText(obj, data, data.len(), this)
-    foreach (unitItem in unitItems)
-      fillUnitSlotTimers(obj.findObject(unitItem.id), unitItem.unit)
-
-    if (!unitItems.len()) {
-      let expInvestUnitTotal = this.getExpInvestUnitTotal()
-      if (expInvestUnitTotal > 0) {
-        let msg = format(loc("debriefing/all_units_researched"),
-          Cost().setRp(expInvestUnitTotal).tostring())
-        let noUnitObj = this.scene.findObject("no_air_text")
-        if (checkObj(noUnitObj))
-          noUnitObj.setValue(stripTags(msg))
-      }
-    }
+    let list = unitTypes.types.map(@(ut) handler.getResearchUnitMarkupData(ut.name))
+      .filter(@(item) item != null)
+      .map(@(item) {
+        id = $"research_{item.id}"
+        slot = getUnitSlotView(item.unit, item.params)
+      })
+    let expInvest = this.getExpInvestUnitTotal()
+    let hint = list.len() == 0 && expInvest > 0
+      ? stripTags(format(loc("debriefing/all_units_researched"), Cost().setRp(expInvest).tostring())) : null
+    setDebriefField(this.dargToken, "research_units", list.len() > 0 || hint != null ? { units = list, hint } : null)
   }
 
   function onEventUnitBought(_p) {
@@ -1661,41 +1466,41 @@ let DebriefingModal = class (MPStatistics) {
     return null
   }
 
-  function fillResearchMod(holderObj, unit, airData) {
-    let unitId = unit.name
-    let mod = this.getResearchModFromAirData(unit, airData)
-    let diffExp = mod ? this.getModExp(airData) : 0
-    let isCompleted = mod != null &&
-      ((airData?.expModuleCapped ?? false) || isModResearched(unit, mod))  
-
-    let view = {
-      id = unitId
-      unitImg = image_for_air(unit)
-      unitName = getUnitName(unit).replace(nbsp, " ")
-      hasModItem = mod != null
-      isCompleted = isCompleted
+  function getResearchModTooltipIds(unit, mod, diffExp) {
+    return {
       unitTooltipId = getTooltipType("UNIT").getTooltipId(unit.name, { boosterEffects = this.getBoostersTotalEffects() })
-      modTooltipId =  mod
-        ? MODIFICATION.getTooltipId(unit.name, mod.name, { diffExp = diffExp, curEdiff = this.getCurrentEdiff() })
+      modTooltipId = mod != null
+        ? MODIFICATION.getTooltipId(unit.name, mod.name, { diffExp, curEdiff = this.getCurrentEdiff() })
         : ""
-      isTooltipByHold = showConsoleButtons.get()
+    }
+  }
+
+  isResearchModCompleted = @(unit, mod, airData) mod != null
+    && ((airData?.expModuleCapped ?? false) || isModResearched(unit, mod))
+
+  function getDargResearchMod(unit, airData) {
+    let mod = this.getResearchModFromAirData(unit, airData)
+    let diffExp = this.getModExp(airData)
+    let row = {
+      ...this.getResearchModTooltipIds(unit, mod, diffExp)
+      id = $"modifications_{unit.name}"
+      title = getUnitName(unit).replace(nbsp, " ")
+      image = image_for_air(unit)
+    }
+    if (mod == null) {
+      let msg = findAnyNotResearchedMod(unit)
+        ? "debriefing/but_not_any_research_active" : "debriefing/but_all_mods_researched"
+      return row.__update({ detail = format(loc(msg), Cost().setRp(diffExp || airData.expTotal).tostring()) })
     }
 
-    let markup = handyman.renderCached("%gui/debriefing/modificationProgress.tpl", view)
-    this.guiScene.appendWithBlk(holderObj, markup, this)
-    let obj = holderObj.findObject(unitId)
-
-    if (mod) {
-      let modObj = obj.findObject($"mod_{unitId}")
-      updateModItem(unit, mod, modObj, false, this, this.getParamsForModItem(diffExp))
-    }
-    else {
-      local msg = "debriefing/but_all_mods_researched"
-      if (findAnyNotResearchedMod(unit))
-        msg = "debriefing/but_not_any_research_active"
-      msg = format(loc(msg), Cost().setRp(this.getModExp(airData) || airData.expTotal).tostring())
-      obj.findObject("no_mod_text").setValue(msg)
-    }
+    let view = getWeaponItemViewParams($"mod_{unit.name}", unit, mod,
+      { diffExp, limitedName = false, curEdiff = this.getCurrentEdiff(), showButtons = false })
+    let cell = getWeaponryCellModel(unit, mod, view, { hasBestMark = false, hasUnseenMark = false }, null, false)
+    return row.__update({
+      cell
+      completed = this.isResearchModCompleted(unit, mod, airData)
+      oldProgress = view.hideProgressBlock || view.hideOldResearchProgress ? 0 : view.oldResearchProgress
+    })
   }
 
   function getCurrentEdiff() {
@@ -1703,42 +1508,10 @@ let DebriefingModal = class (MPStatistics) {
     return ediff != -1 ? ediff : get_mission_mode()
   }
 
-  function onEventModBought(p) {
-    let unitId = (p?.unitName ?? "")
-    let modId = (p?.modName ?? "")
-    this.updateResearchMod(unitId, modId)
-  }
-
-  function onEventUnitModsRecount(p) {
-    this.updateResearchMod(p?.unit.name, "")
-  }
-
-  function updateResearchMod(unitId, modId) {
-    let airData = this.debriefingResult?.exp.aircrafts[unitId]
-    if (!airData)
-      return
-    let unit = getAircraftByName(unitId)
-    let mod = this.getResearchModFromAirData(unit, airData)
-    if (!mod || (modId != "" && modId != mod.name))
-      return
-
-    let obj = this.scene.findObject("research_list")
-    let modObj = checkObj(obj) ? obj.findObject($"mod_{unitId}") : null
-    if (!checkObj(modObj))
-      return
-    let diffExp = this.getModExp(airData)
-    updateModItem(unit, mod, modObj, false, this, this.getParamsForModItem(diffExp))
-  }
-
-  function getParamsForModItem(diffExp) {
-    return { diffExp = diffExp, limitedName = false, curEdiff = this.getCurrentEdiff() }
-  }
+  onEventModBought = @(_p) this.fillResearchingMods()
+  onEventUnitModsRecount = @(_p) this.fillResearchingMods()
 
   function fillLeaderboardChanges() {
-    let lbWindgetsNestObj = this.scene.findObject("leaderbord_stats")
-    if (!checkObj(lbWindgetsNestObj))
-      return
-
     let logs = getDebriefingUserLogsList({ show = [EULT_SESSION_RESULT] })
     if (logs.len() == 0)
       return
@@ -1747,74 +1520,34 @@ let DebriefingModal = class (MPStatistics) {
     if (tournamentResult == null || events.getEvent(eventId)?.leaderboardEventTable != null)
       return
 
-    let gapSides = this.guiScene.calcString("@tablePad", null)
-    let gapMid   = this.guiScene.calcString("@debrPad", null)
-    let gapsPerRow = gapSides * 2 + gapMid * (DEBR_LEADERBOARD_LIST_COLUMNS - 1)
-
-    let posFirst  = format("%d, %d", gapSides, gapMid)
-    let posCommon = format("%d, %d", gapMid,   gapMid)
-    let itemParams = {
-      width  = format("(pw - %d) / %d", gapsPerRow, DEBR_LEADERBOARD_LIST_COLUMNS)
-      pos    = posCommon
-      margin = "0"
-    }
-
-    let now = tournamentResult.newStat
-    let was = tournamentResult.oldStat
-
-    let lbDiff = getLbDiff(now, was)
-    let items = []
-    foreach (lbFieldsConfig in eventsTableConfig) {
-      if (!(lbFieldsConfig.field in now)
-        || !events.checkLbRowVisibility(lbFieldsConfig, { eventId }))
-        continue
-
-      let isFirstInRow = items.len() % DEBR_LEADERBOARD_LIST_COLUMNS == 0
-      itemParams.pos = isFirstInRow ? posFirst : posCommon
-
-      items.append(getLeaderboardItemView(lbFieldsConfig,
-        now[lbFieldsConfig.field],
-        lbDiff?[lbFieldsConfig.field],
-        itemParams))
-    }
-    lbWindgetsNestObj.show(true)
-
-    let blk = getLeaderboardItemWidgets({ items = items })
-    this.guiScene.replaceContentFromText(lbWindgetsNestObj, blk, blk.len(), this)
-    lbWindgetsNestObj.scrollToView()
+    let { newStat, oldStat } = tournamentResult
+    let lbDiff = getLbDiff(newStat, oldStat)
+    let items = eventsTableConfig
+      .filter(@(field) field.field in newStat && events.checkLbRowVisibility(field, { eventId }))
+      .map(@(field) getLeaderboardItemView(field, newStat[field.field], lbDiff?[field.field]))
+    setDebriefField(this.dargToken, "leaderboard_changes", items.map(@(item) item.__merge({ name = locText(item.name) })))
+    setDebriefField(this.dargToken, "scrollTarget", "leaderbord_stats")
   }
 
   function onSkip() {
     this.skipAnim = true
   }
 
-  function checkShowTooltip(obj) {
-    let showTooltip = this.skipAnim || this.state == debrState.done
-    obj["class"] = showTooltip ? "" : "empty"
-    return showTooltip
+  function canShowStatRowTooltip(id) {
+    return this.curTab == "my_stats" && this.state == debrState.done && ownsDebriefScreen(this.dargToken)
+      && this.isSceneActiveNoModals() && !isDargModalOverShell()
+      && this.debriefingResult != null && debriefItems.get()?[id]?.tooltipId != null
   }
 
-  function onTrTooltipOpen(obj) {
-    if (!this.checkShowTooltip(obj) || !this.debriefingResult)
-      return
-
-    let id = getTooltipObjId(obj)
-    if (!id)
-      return
-    if (!("exp" in this.debriefingResult) || !("aircrafts" in this.debriefingResult.exp)) {
-      obj["class"] = "empty"
-      return
-    }
-
+  function getTrTooltipView(id) {
+    if (this.debriefingResult?.exp?.aircrafts == null)
+      return null
     let tRow = this.getDebriefingRowById(id)
-    if (!tRow || tRow.hideTooltip) {
-      obj["class"] = "empty"
-      return
-    }
-
-    if (tRow?.fillTooltipFunc != null) {
-      tRow.fillTooltipFunc(this.debriefingResult, obj, this)
-      return
+    if (!tRow || tRow.hideTooltip)
+      return null
+    if (tRow?.getBattleRewardView != null) {
+      let battleReward = tRow.getBattleRewardView(this.debriefingResult)
+      return battleReward == null ? null : { battleReward = battleReward.__update({ allowToCopy = false }) }
     }
     let rowsCfg = []
     if (!tRow.joinRows) {
@@ -1854,19 +1587,14 @@ let DebriefingModal = class (MPStatistics) {
       }
     }
 
-    if (!rowsCfg.len()) {
-      obj["class"] = "empty"
-      return
-    }
+    if (!rowsCfg.len())
+      return null
 
-    let tooltipView = {
+    return { statRow = {
       rows = this.getTrTooltipRowsView(rowsCfg, tRow)
       tooltipComment = tRow.tooltipComment ? tRow.tooltipComment() : null
       commentMaxWidth = tRow?.commentMaxWidth
-    }
-
-    let markup = handyman.renderCached("%gui/debriefing/statRowTooltip.tpl", tooltipView)
-    this.guiScene.replaceContentFromText(obj, markup, markup.len(), this)
+    } }
   }
 
   function getTrTooltipRowsView(rowsCfg, tRow) {
@@ -1980,26 +1708,18 @@ let DebriefingModal = class (MPStatistics) {
     entitelmentId = this.getEntitlementWithAward()
   }
 
+  canShowBuyPremiumAward = @() this.canSuggestBuyPremium() && this.gm == GM_DOMINATION && this.checkPremRewardAmount()
+
   function updateBuyPremiumAwardButton() {
-    let isShow = this.canSuggestBuyPremium() && this.gm == GM_DOMINATION && this.checkPremRewardAmount()
-
-    let obj = this.scene.findObject("buy_premium")
-    if (!checkObj(obj))
+    let isShow = this.canShowBuyPremiumAward()
+    let awardText = isShow ? this.getCurAwardText() : null
+    if (debriefScreen.get()?.premium_award == awardText)
       return
+    setDebriefField(this.dargToken, "premium_award", awardText)
 
-    obj.show(isShow)
-    if (!isShow)
-      return
-
-    sendBqEvent("CLIENT_GAMEPLAY_1", "debriefing_premium_button_discovery", this.getBqEventPremBtnParams())
-
-    let curAwardText = this.getCurAwardText()
-
-    let btnObj = obj.findObject("btn_buy_premium_award")
-    if (checkObj(btnObj))
-      btnObj.findObject("label").setValue($"{loc("mainmenu/earn")}\n{curAwardText}")
-
-    this.updateMyStatsTopBarArrangement()
+    if (isShow)
+      sendBqEvent("CLIENT_GAMEPLAY_1", "debriefing_premium_button_discovery", this.getBqEventPremBtnParams())
+    return this.updateMyStatsTopBarArrangement()
   }
 
   function getEntitlementWithAward() {
@@ -2018,6 +1738,12 @@ let DebriefingModal = class (MPStatistics) {
       return true
     let exp = get_premium_reward_xp()
     return exp >= minValuesToShowRewardPremium.get().exp
+  }
+
+  function onDargBuyPremiumAward() {
+    if (this.state == debrState.done && this.curTab == "my_stats" && !this.isInProgress
+        && debriefScreen.get()?.premium_award != null && this.canShowBuyPremiumAward())
+      this.onBuyPremiumAward()
   }
 
   function onBuyPremiumAward() {
@@ -2059,14 +1785,13 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function addPremium() {
-    if (!havePremium.get())
+    if (!havePremium.get() || !ownsDebriefScreen(this.dargToken))
       return
 
     debriefingAddVirtualPremAcc()
 
-    foreach (row in debriefingRows)
-      if (!row.show)
-        showObjById($"row_{row.id}", row.show, this.scene)
+    let shownIds = debriefingRows.filter(@(row) row.show).map(@(row) row.id)
+    setDebriefField(this.dargToken, "rowIds", (debriefScreen.get()?.rowIds ?? []).filter(@(id) shownIds.contains(id)))
 
     this.updateBuyPremiumAwardButton()
     this.reinitTotal()
@@ -2089,8 +1814,9 @@ let DebriefingModal = class (MPStatistics) {
           this.currentAwardsList = awardsItem.list
           this.currentAwardsListConfig = awardsItem.config
 
-          if (this.challengesAwardsList.len() > 0)
-            this.scene.findObject("btn_challenge_div").show(true)
+          if (this.challengesAwardsList.len() > 0) {
+            setDebriefField(this.dargToken, "hasChallenges", true)
+          }
 
           this.currentAwardsListIdx = 0
         }
@@ -2117,89 +1843,16 @@ let DebriefingModal = class (MPStatistics) {
     return true
   }
 
-  function countAwardsOffset(obj, tgtObj, axis) {
-    let size = obj.getSize()
-    let maxSize = tgtObj.getSize()
-    let awardSize = size[axis] * this.currentAwardsList.len()
-
-    if(axis == 0)
-      this.awardShift = max(0, (maxSize[0] - awardSize) / 2)
-
-    
-    let giftsCount = this.giftItems?.len() ?? 0
-    if(axis == 1)
-      maxSize[1] = maxSize[1] - to_pixels("0.2@debriefingUnlockIconSize") - (giftsCount > 0 ? to_pixels("1@navBarBattleButtonHeight") : 0)
-
-    if (awardSize > maxSize[axis] && this.currentAwardsList.len() > 1)
-      this.awardOffset = ((maxSize[axis] - awardSize) / (this.currentAwardsList.len() - 1) - 1).tointeger()
-    else
-      tgtObj[axis ? "height" : "width"] = awardSize.tostring()
-  }
-
   function addAward(awardSize = null) {
     let config = this.currentAwardsList[this.currentAwardsListIdx]
-    let objId = $"award_{this.curAwardIdx}"
-
-    let listObj = this.scene.findObject(this.currentAwardsListConfig.listObjId)
-    let obj = this.guiScene.createElementByObject(listObj, "%gui/debriefing/awardIcon.blk", "awardPlace", this)
-    obj.id = objId
-
-    let tooltipObj = obj.findObject("tooltip_")
-    tooltipObj.id = $"tooltip_{this.curAwardIdx}"
-    tooltipObj.setUserData(config)
-
-    if ("needFrame" in config && config.needFrame)
-      obj.findObject("move_part")["class"] = "unlockFrame"
-
-    if (awardSize != null) {
-      obj.size = $"{awardSize}, {awardSize}"
-      listObj.size = $"pw, {awardSize}"
-      this.guiScene.applyPendingChanges(false)
-    }
-
-    let align = this.currentAwardsListConfig.align
-    let axis = (align == ALIGN.TOP || align == ALIGN.BOTTOM) ? 1 : 0
-    if (this.currentAwardsListIdx == 0) 
-      this.countAwardsOffset(obj, listObj, axis)
-    else if (align == ALIGN.LEFT && this.awardOffset != 0)
-      obj.pos = $"{this.awardOffset}, 0"
-    else if (align == ALIGN.TOP && this.awardOffset != 0)
-      obj.pos = $"0, {this.awardOffset}"
-
-    if (align == ALIGN.CENTER)
-      obj.pos = $"{this.currentAwardsListIdx == 0 ? this.awardShift : this.awardOffset} , 0"
-
-    if (align == ALIGN.RIGHT)
-      if (this.currentAwardsListIdx == 0)
-        obj.pos = "pw - w, 0"
-      else
-        obj.pos = $"-2w -{this.awardOffset} ,0"
-
-    let icoObj = obj.findObject("award_img")
-    let { iconStyle, image, ratio, iconParams, iconConfig } = getUnlockIconConfig(config, false)
-    let containerSizePx = to_pixels(awardSize ?? "1@debriefingUnlockIconSize")
-    LayersIcon.replaceIcon(icoObj, iconStyle, image, ratio, null, iconParams, iconConfig, containerSizePx)
-
-    let awMultObj = obj.findObject("award_multiplier")
-    if (checkObj(awMultObj)) {
-      let show = config.amount > 1
-      awMultObj.show(show)
-      if (show) {
-        let amObj = awMultObj.findObject("amount_text")
-        if (checkObj(amObj))
-          amObj.setValue($"x{config.amount}")
-      }
-    }
-
-    if (!this.skipAnim) {
-      let objStart = this.scene.findObject(this.currentAwardsListConfig.startplaceObId)
-      let objTarget = obj.findObject("move_part")
-      create_ObjMoveToOBj(this.scene, objStart, objTarget, { time = this.awardFlyTime })
-
-      obj["_size-timer"] = "0"
-      obj.width = "0"
+    let award = mkDebriefAward(config, this.curAwardIdx, {
+      groupId = this.currentAwardsListConfig.listObjId, groupTotal = this.currentAwardsList.len(),
+      isLarge = awardSize != null, flyTime = this.skipAnim ? 0 : this.awardFlyTime,
+      hasBothColumns = this.streakAwardsList.len() > 0 && this.unlocksAwardsList.len() > 0
+    })
+    setDebriefField(this.dargToken, "my_awards", [...debriefScreen.get()?.my_awards, award])
+    if (!this.skipAnim)
       this.guiScene.playSound("deb_achivement")
-    }
   }
 
   function onGotoChallenge() {
@@ -2207,22 +1860,9 @@ let DebriefingModal = class (MPStatistics) {
     openBattlePassWnd({ currSheet = "challenges_sheet" })
   }
 
-  function onViewAwards(_obj) {
-    this.switchTab("awards_list")
-  }
-
-  function onAwardTooltipOpen(obj) {
-    if (!this.checkShowTooltip(obj))
-      return
-
-    let config = obj.getUserData()
-    buildUnlockTooltipByConfig(obj, config, this)
-  }
-
   function buildPlayersTable() {
     this.playersTbl = []
     this.curPlayersTbl = [[], []]
-    this.updateNumMaxPlayers(true)
     if (this.isTeamplay) {
       for (local t = 0; t < 2; t++) {
         let tbl = this.getMplayersList(t + 1)
@@ -2248,33 +1888,54 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function initPlayersTable() {
-    this.initStats()
-
+    if (!this.isTeamplay && this.needPlayersTbl) {
+      this.curPlayersTbl = [[], []]
+      this.statsTimer = 0.5
+      this.publishPlayersTable()
+      return
+    }
     if (this.needPlayersTbl)
       this.buildPlayersTable()
 
     this.updatePlayersTable(0.0)
   }
 
+  function onDargPlayersViewport(rows) {
+    if (this.state != debrState.showPlayers || this.playersTbl != null || rows <= 0)
+      return
+    this.numMaxPlayers = rows
+    this.statsTimer = 0
+    this.updatePlayersTable(0.0)
+  }
+
+  function publishPlayersTable() {
+    let { teams, playerById } = mkDebriefPlayers(this)
+    this.dargPlayerById = playerById
+    setDebriefField(this.dargToken, "players_stats", {
+      teams
+      measureRows = this.playersTbl == null
+      centerSingleColumn = !this.isTeamplay && !(teams?[1].isVisible ?? false)
+      selected = debriefScreen.get()?.players_stats?.selected
+    })
+  }
+
   function updatePlayersTable(dt) {
-    if (!this.playersTbl || !this.debriefingResult)
+    if (!this.needPlayersTbl || !this.debriefingResult)
       return false
 
     this.statsTimer -= dt
+    if (this.playersTbl == null) {
+      if (this.statsTimer > 0)
+        return true
+      this.buildPlayersTable()
+    }
     this.minPlayersTime -= dt
     if (this.statsTimer <= 0 || this.skipAnim) {
       if (this.playersTblDone)
         return this.minPlayersTime > 0
 
-      this.playersTblDone = true
-      for (local t = 0; t < 2; t++) {
-        let idx = this.curPlayersTbl[t].len()
-        if (idx in this.playersTbl[t])
-          this.curPlayersTbl[t].append(this.playersTbl[t][idx])
-        this.playersTblDone = this.playersTblDone && this.curPlayersTbl[t].len() == this.playersTbl[t].len()
-      }
-      this.updateStats({ playersTbl = this.curPlayersTbl }, this.debriefingResult.mpTblTeams,
-        this.debriefingResult.friendlyTeam)
+      this.playersTblDone = appendDebriefingPlayerRows(this.playersTbl, this.curPlayersTbl)
+      this.publishPlayersTable()
       this.statsTimer += this.playersRowTime
     }
     return true
@@ -2296,13 +1957,8 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function showCollectedResourcesTitle() {
-    let objTarget = this.scene.findObject("my_place_move_box")
-    objTarget.show(true)
-
-    this.scene.findObject("my_place_label").setValue(this.hasGiftItem()
-      ? loc("debriefing/collectedResources")
-      : loc("debriefing/noCollectedResources"))
-    this.scene.findObject("my_place_in_mptable").show(false)
+    let label = loc(this.hasGiftItem() ? "debriefing/collectedResources" : "debriefing/noCollectedResources")
+    return setDebriefField(this.dargToken, "my_place", { label, place = "" })
   }
 
   function showMyPlaceInTable() {
@@ -2315,70 +1971,27 @@ let DebriefingModal = class (MPStatistics) {
     let place = this.getMyPlace()
     let hasPlace = place != 0
 
-    let label = hasPlace && this.isTeamplay ? loc("debriefing/placeInMyTeam")
-      : hasPlace && !this.isTeamplay ? "".concat(loc("mainmenu/btnMyPlace"), loc("ui/colon"))
-      : !isDebriefingResultFull() ? loc("debriefing/preliminaryResults")
-      : loc(this.debriefingResult.isSucceed ? "debriefing/victory" : "debriefing/defeat")
-
-    let objTarget = this.scene.findObject("my_place_move_box")
-    objTarget.show(true)
-    this.scene.findObject("my_place_label").setValue(label)
-    this.scene.findObject("my_place_in_mptable").setValue(hasPlace ? place.tostring() : "")
-
-    if (!this.skipAnim && hasPlace) {
-      let objStart = this.scene.findObject("my_place_move_box_start")
-      create_ObjMoveToOBj(this.scene, objStart, objTarget, { time = this.myPlaceTime })
-    }
+    let placeLabel = !hasPlace ? null : this.isTeamplay ? loc("debriefing/placeInMyTeam")
+      : "".concat(loc("mainmenu/btnMyPlace"), loc("ui/colon"))
+    let label = placeLabel ?? (!isDebriefingResultFull() ? loc("debriefing/preliminaryResults")
+      : loc(this.debriefingResult.isSucceed ? "debriefing/victory" : "debriefing/defeat"))
+    setDebriefField(this.dargToken, "my_place", { label, place = hasPlace ? place.tostring() : "",
+      startMsec = !this.skipAnim && hasPlace ? get_time_msec() : null, flyTime = this.myPlaceTime })
   }
 
   function updateMyStatsTopBarArrangement() {
     if (!this.is_show_my_stats())
       return
+    
+    let s = debriefScreen.get()
+    let visible = 1 + [s?.premium_award, s?.wager, s?.bonus].filter(@(v) v != null).len()
+    
+    let lastGap = s?.totalsMeasure?.gap
+    let { gap, isSingleRow } = topBarLayout(visible)
+    return setDebriefField(this.dargToken, "totalsMeasure", { texts = totalsTexts(this.totalCurValues),
+      gap = to_pixels(gap), isSingleRow
+      measuredGaps = lastGap == null ? (visible - 1) * to_pixels("1@debrPad") : visible * lastGap })
 
-    let containerObj = this.scene.findObject("my_stats_top_bar")
-    let myPlaceObj = this.scene.findObject("my_place_move_box")
-    let topBarNestObj = this.scene.findObject("top_bar_nest")
-    if (!checkObj(containerObj) || !checkObj(myPlaceObj) || !checkObj(topBarNestObj))
-      return
-    let total = containerObj.childrenCount()
-    if (total < 2)
-      return
-    this.guiScene.applyPendingChanges(false)
-
-    local visible = 0
-    for (local i = 0; i < total; i++) {
-      let obj = containerObj.getChild(i)
-      if (checkObj(obj) && obj.isVisible())
-        visible++
-    }
-
-    let isSingleRow = visible < 3
-    const gapMin = 1.0
-    let debrTopBarGAPMax = isSingleRow ? 3 : DEBR_MYSTATS_TOP_BAR_GAP_MAX
-    let maxValue = isSingleRow ? 1 : 2
-    let contentPadStr = isSingleRow ? "debrBarContentPad" : "debrPad"
-
-    let gapMax = gapMin * debrTopBarGAPMax
-    let gap = clamp(stdMath.lerp(total, maxValue, gapMin, gapMax, visible), gapMin, gapMax)
-    let pos = $"{gap}@{contentPadStr}, 0.5ph-0.5h"
-
-    for (local i = 0; i < containerObj.childrenCount(); i++) {
-      let obj = containerObj.getChild(i)
-      if (checkObj(obj))
-        obj["pos"] = pos
-    }
-
-    if (isSingleRow) {                  
-      topBarNestObj.flow = "horisontal"
-      local totalWidth = 0.5 * (myPlaceObj.getSize()[0] + containerObj.getSize()[0])
-      myPlaceObj.pos = $"0.5pw-{totalWidth}, 0.5ph-0.5h"
-      containerObj.pos = "0, 0"
-    }
-    else {                            
-      topBarNestObj.flow = "vertical"
-      myPlaceObj.pos = "0.5pw-0.5w, 0"
-      containerObj.pos = "0.5pw-0.5w-0.5@debrPad, 0.5@debrPad"
-    }
   }
 
   function loadBattleLog(filterIdx = null) {
@@ -2386,24 +1999,11 @@ let DebriefingModal = class (MPStatistics) {
       return
     let filters = HudBattleLog.getFilters()
 
-    if (filterIdx == null) {
-      filterIdx = loadLocalByAccount("wnd/battleLogFilterDebriefing", 0)
-
-      let obj = this.scene.findObject("battle_log_filter")
-      if (checkObj(obj)) {
-        local data = ""
-        foreach (f in filters)
-          data = "".concat(data, "RadioButton { text:t='#", f.title, "'; style:t='color:@white'; RadioButtonImg{} }\n")
-        this.guiScene.replaceContentFromText(obj, data, data.len(), this)
-        obj.setValue(filterIdx)
-      }
-    }
-
-    let obj = this.scene.findObject("battle_log_div")
-    if (checkObj(obj)) {
-      let logText = HudBattleLog.getText(filters[filterIdx].id, 0, colorizeWhitePsnIcon)
-      obj.findObject("battle_log").setValue(logText)
-    }
+    let selected = filters?[filterIdx ?? loadLocalByAccount("wnd/battleLogFilterDebriefing", 0)] ?? filters[0]
+    setDebriefField(this.dargToken, "battle_log", {
+      selectedFilterId = selected.id
+      ...splitLogLinks(HudBattleLog.getText(selected.id, 0, colorizeWhitePsnIcon))
+    })
   }
 
   function loadChatHistory() {
@@ -2412,109 +2012,30 @@ let DebriefingModal = class (MPStatistics) {
     let logText = (this.debriefingResult?.chatLog ?? "")
     if (logText == "")
       return
-    let obj = this.scene.findObject("chat_history_div")
-    if (checkObj(obj))
-      obj.findObject("chat_log").setValue(logText)
+    setDebriefField(this.dargToken, "chat_history", splitLogLinks(logText))
   }
 
   function loadAwardsList() {
-    let listObj = this.scene.findObject("awards_list_tab_div")
-    let itemWidth = floor((listObj.getSize()[0] -
-      this.guiScene.calcString("@scrollBarSize", null)
-      ) / DEBR_AWARDS_LIST_COLUMNS - 1)
-    foreach (list in [ this.challengesAwardsList, this.unlocksAwardsList, this.streakAwardsList ])
-      foreach (award in list) {
-        let obj = this.guiScene.createElementByObject(listObj, "%gui/unlocks/unlockBlock.blk", "tdiv", this)
-        obj.width = itemWidth.tostring()
-        fillUnlockBlock(obj, award)
-      }
+    let awards = mkDebriefAwardsView(this.challengesAwardsList, this.unlocksAwardsList, this.streakAwardsList)
+    setDebriefField(this.dargToken, "awards_list", { awards })
   }
 
   function loadBattleTasksList() {
     if (!this.is_show_battle_tasks_list(false) || !this.roomEvent)
       return
 
-    this.battleTasksConfigsSorted = getCurBattleTasksByGm(this.roomEvent?.name)
+    let tasks = getCurBattleTasksByGm(this.roomEvent?.name)
       .filter(@(t) !isBattleTaskDone(t))
       .map(@(t) mkUnlockConfigByBattleTask(t))
 
     let currentBattleTasksConfigs = {}
-    foreach (config in this.battleTasksConfigsSorted)
+    foreach (config in tasks)
       currentBattleTasksConfigs[config.id] <- config
 
     if (!u.isEqual(currentBattleTasksConfigs, this.battleTasksConfigs)) {
-      this.shouldBattleTasksListUpdate = true
       this.battleTasksConfigs = currentBattleTasksConfigs
-      this.updateBattleTasksList()
+      setDebriefField(this.dargToken, "battle_tasks_list", tasks.map(mkDebriefTask))
     }
-  }
-
-  function updateBattleTasksList() {
-    if (this.curTab != "battle_tasks_list" || !this.shouldBattleTasksListUpdate || !this.is_show_battle_tasks_list(false))
-      return
-
-    this.shouldBattleTasksListUpdate = false
-    let msgObj = this.scene.findObject("battle_tasks_list_msg")
-    if (checkObj(msgObj))
-      msgObj.show(!this.is_show_battle_tasks_list())
-
-    let listObj = this.scene.findObject("battle_tasks_list_scroll_block")
-    if (!checkObj(listObj))
-      return
-
-    listObj.show(this.is_show_battle_tasks_list())
-    if (!this.is_show_battle_tasks_list())
-      return
-
-    let curSelected = listObj.getValue()
-    let battleTasksArray = []
-    foreach (config in this.battleTasksConfigsSorted) {
-      battleTasksArray.append(getBattleTaskView(config, { showUnlockImage = false }))
-    }
-    let data = handyman.renderCached("%gui/unlocks/battleTasksItem.tpl", { items = battleTasksArray })
-    this.guiScene.replaceContentFromText(listObj, data, data.len(), this)
-
-    if (battleTasksArray.len() > 0)
-      listObj.setValue(clamp(curSelected, 0, listObj.childrenCount() - 1))
-  }
-
-  function updateBattleTasksStatusImg() {
-    let tabObjStatus = this.scene.findObject("battle_tasks_list_icon")
-    if (checkObj(tabObjStatus))
-      tabObjStatus.show(canGetAnyBattleTaskReward())
-  }
-
-  function onSelectTask(obj) {
-    this.updateBattleTasksRequirementsList() 
-
-    let val = obj.getValue()
-    let taskObj = obj.getChild(val)
-    let taskId = taskObj?.task_id
-    let task = getBattleTaskById(taskId)
-    if (!task)
-      return
-
-    let isTask = isBattleTask(taskId)
-
-    let isDone = isBattleTaskDone(task)
-    let canGetReward = isTask && canGetBattleTaskReward(task)
-
-    let showRerollButton = isTask && !isDone && !canGetReward
-      && !u.isEmpty(getBattleTaskRerollCost())
-    showObjById("btn_reroll", showRerollButton, taskObj)
-    showObjById("btn_receive_reward", canGetReward, taskObj)
-    if (showRerollButton)
-      placePriceTextToButton(taskObj, "btn_reroll", loc("mainmenu/battleTasks/reroll"), getBattleTaskRerollCost())
-  }
-
-  function updateBattleTasksRequirementsList() {
-    local config = null
-    if (this.curTab == "battle_tasks_list" && this.is_show_battle_tasks_list()) {
-      let taskId = this.getCurrentBattleTaskId()
-      config = this.battleTasksConfigs?[taskId]
-    }
-
-    showObjById("btn_requirements_list", showConsoleButtons.get() && (config?.names ?? []).len() != 0, this.scene)
   }
 
   function onTaskReroll(obj) {
@@ -2544,20 +2065,8 @@ let DebriefingModal = class (MPStatistics) {
     requestBattleTaskReward(obj?.task_id)
   }
 
-  function getCurrentBattleTaskId() {
-    let listObj = this.scene.findObject("battle_tasks_list_scroll_block")
-    if (checkObj(listObj))
-      return listObj.getChild(listObj.getValue())?.task_id
-
-    return null
-  }
-
   function onViewBattleTaskRequirements(obj) {
-    local taskId = obj?.task_id
-    if (!taskId)
-      taskId = this.getCurrentBattleTaskId()
-
-    let config = this.battleTasksConfigs?[taskId]
+    let config = this.battleTasksConfigs?[obj.task_id]
     if (!config)
       return
 
@@ -2575,8 +2084,11 @@ let DebriefingModal = class (MPStatistics) {
 
   function updateBattleTasks() {
     this.loadBattleTasksList()
-    this.updateBattleTasksStatusImg()
-    this.updateShortBattleTask()
+    if (this.state == debrState.done) {
+      this.showDargTabs(this.curTab)
+      this.updateListsButtons()
+      this.publishDargDebrief()
+    }
   }
 
   function onEventBattleTasksIncomeUpdate(_p) { this.updateBattleTasks() }
@@ -2602,12 +2114,11 @@ let DebriefingModal = class (MPStatistics) {
     if (!wwBattleResults)
       return
 
+    let token = this.dargToken
+    let result = this.debriefingResult
     let taskCallback = Callback(function() {
-      let view = wwBattleResults.getView()
-      let markup = handyman.renderCached("%gui/worldWar/battleResults.tpl", view)
-      let contentObj = this.scene.findObject("ww_casualties_div")
-      if (checkObj(contentObj))
-        this.guiScene.replaceContentFromText(contentObj, markup, markup.len(), this)
+      if (ownsDebriefScreen(token) && this.debriefingResult == result)
+        setDebriefField(token, "ww_casualties", mkWwCasualtiesData(wwBattleResults.getView()))
     }, this)
 
     let operationId = wwBattleResults.operationId
@@ -2615,58 +2126,77 @@ let DebriefingModal = class (MPStatistics) {
       updateOperationPreviewAndDo(operationId, taskCallback)
   }
 
-  function showTabsList() {
-    let tabsObj = this.scene.findObject("tabs_list")
-    tabsObj.show(true)
-    let view = { items = [] }
-    local tabValue = 0
-    let defaultTabName = this.is_show_ww_casualties() ? "ww_casualties" : ""
-    foreach (idx, tabName in this.tabsList) {
+  function showDargTabs(keepTab = null) {
+    let tabs = this.tabsList.filter(function(tabName) {
       let checkName = $"is_show_{tabName}"
-      if (!(checkName in this) || this[checkName]()) {
-        let title = (this.tabsTitles?[tabName] ?? $"#debriefing/{tabName}")
-        view.items.append({
-          id = tabName
-          text = title
-          image = tabName == "battle_tasks_list" ? "#ui/gameuiskin#new_reward_icon.svg" : null
+      return !(checkName in this) || this[checkName]()
+    }.bindenv(this)).map(function(id) {
+      let title = this.tabsTitles?[id]
+      return { id, title = loc(title?.slice(1) ?? $"debriefing/{id}") }
+    }.bindenv(this))
+    setDebriefField(this.dargToken, "tabs", tabs)
+    let defaultTab = this.is_show_ww_casualties() ? "ww_casualties" : tabs?[0].id ?? ""
+    this.showTab(tabs.findvalue(@(tab) tab.id == keepTab) != null ? keepTab : defaultTab)
+  }
+
+  function onDargTab(id) {
+    if (this.state != debrState.done || this.curTab == id
+        || !debriefScreen.get()?.tabs?.findvalue(@(tab) tab.id == id))
+      return
+    this.showTab(id)
+    this.updateListsButtons()
+  }
+
+  function onDargTaskAction(action, id) {
+    if (this.state != debrState.done || (this.curTab != "battle_tasks_list"
+        && !(this.curTab == "my_stats" && action == "taskReward")))
+      return
+    let task = debriefScreen.get()?.battle_tasks_list?.findvalue(@(item) item.id == id)
+    if (task == null)
+      return
+    let args = { task_id = id }
+    if (action == "taskReward" && task.canGetReward)
+      this.onGetRewardForTask(args)
+    else if (action == "taskReroll" && task.canReroll)
+      this.onTaskReroll(args)
+    else if (action == "taskRequirements" && task.canViewRequirements)
+      this.onViewBattleTaskRequirements(args)
+  }
+
+  function getSelectedPlayer() {
+    let selected = debriefScreen.get()?.players_stats?.selected
+    return selected == null ? null : this.dargPlayerById?[getDebriefPlayerKey(selected.slot, selected.row)].player
+  }
+
+  function onDargPlayerAction(action, args) {
+    if (this.state != debrState.done || this.curTab != "players_stats")
+      return
+    let { slot = null, row = null } = args
+    let entry = this.dargPlayerById?[getDebriefPlayerKey(slot, row)]
+    if (entry == null)
+      return
+    let pane = debriefScreen.get()?.players_stats ?? {}
+    if (pane?.selected?.slot != slot || pane?.selected?.row != row) {
+      setDebriefField(this.dargToken, "players_stats", pane.__merge({ selected = { slot, row } }))
+      this.updateListsButtons()
+    }
+    if (action == "playerCard")
+      this.onUserCard(null)
+    else if (action == "playerMenu") {
+      let { columnId = null, rect = null, cellRect = null, tooltipId = null } = args
+      let isRight = entry.slot == 0
+      let orientation = isRight ? RCLICK_MENU_ORIENT.RIGHT : RCLICK_MENU_ORIENT.LEFT
+      if (tooltipId != null && columnId != null && columnId in colsWithWishlistContextMenu)
+        this.showAddToFavRClickMenu(cellRect == null ? null : [isRight ? cellRect.r : cellRect.l, cellRect.b],
+          orientation)
+      else
+        showSessionPlayerRClickMenu(this, entry.player, {
+          chatLog = this.getChatLog()
+          position = rect == null ? null : [isRight ? rect.r : rect.l, rect.b]
+          orientation
         })
-        if (tabName == defaultTabName)
-          tabValue = idx
-      }
     }
-    let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
-    this.guiScene.replaceContentFromText(tabsObj, data, data.len(), this)
-    tabsObj.setValue(tabValue)
-    this.onChangeTab(tabsObj)
-    this.updateBattleTasksStatusImg()
   }
-
-    
-  function updateShortBattleTask() {
-    if (!this.is_show_battle_tasks_list(false))
-      return
-
-    let buttonObj = this.scene.findObject("current_battle_tasks")
-    if (!checkObj(buttonObj))
-      return
-
-    let battleTasksArray = []
-    foreach (config in this.battleTasksConfigsSorted) {
-      battleTasksArray.append(getBattleTaskView(config, { isShortDescription = true }))
-    }
-    if (u.isEmpty(battleTasksArray))
-      battleTasksArray.append(getBattleTaskView({
-        id = "current_battle_tasks"
-        text = "#mainmenu/btnBattleTasks"
-        shouldRefreshTimer = true
-        }, { isShortDescription = true }))
-
-    let data = handyman.renderCached("%gui/unlocks/battleTasksShortItem.tpl", { items = battleTasksArray })
-    this.guiScene.replaceContentFromText(buttonObj, data, data.len(), this)
-    setBattleTasksUpdateTimer(null, buttonObj)
-  }
-  
-
 
   function is_show_my_stats() {
     return !this.isSpectator  && this.gm != GM_SKIRMISH
@@ -2680,28 +2210,11 @@ let DebriefingModal = class (MPStatistics) {
   function is_show_chat_history() {
     return this.needPlayersTbl && (this.debriefingResult?.chatLog ?? "") != ""
   }
-  function is_show_left_block() {
-    return this.is_show_awards_list() || this.is_show_inventory_gift()
-  }
   function is_show_awards_list() {
     return !u.isEmpty(this.awardsList)
   }
-  function is_show_inventory_gift() {
-    return !this.isCurMissionExtr && (this.giftItems != null)
-  }
   function is_show_ww_casualties() {
     return this.needPlayersTbl && this.debriefingResult?.isWorldWarEnabled && getCurMissionRules().isWorldWar
-  }
-  function is_show_research_list() {
-    foreach (unitId, _unitData in this.debriefingResult.exp.aircrafts)
-      if (this.isShowUnitInModsResearch(unitId))
-        return true
-    foreach (ut in unitTypes.types)
-      if (this.getResearchUnitInfo(ut.name))
-        return true
-    if (this.getExpInvestUnitTotal() > 0)
-      return true
-    return false
   }
 
   function is_show_battle_tasks_list(isNeedBattleTasksList = true) {
@@ -2709,67 +2222,50 @@ let DebriefingModal = class (MPStatistics) {
       (!isNeedBattleTasksList || this.battleTasksConfigs.len() > 0)
   }
 
-  function is_show_right_block() {
-    return this.is_show_research_list() || this.is_show_battle_tasks_list()
-  }
-
-  function onChangeTab(obj) {
-    let value = obj.getValue()
-    if (value < 0 || value >= obj.childrenCount())
-      return
-
-    this.showTab(obj.getChild(value).id)
-    this.updateBattleTasksList()
-    this.updateBattleTasksRequirementsList()
-  }
-
-  function updateScrollableObjects(tabObj, tabName, isEnable) {
-    foreach (objId, val in (this.tabsScrollableObjs?[tabName] ?? {})) {
-      let obj = tabObj.findObject(objId)
-      if (checkObj(obj))
-        obj["scrollbarShortcuts"] = isEnable ? val : "no"
-    }
-  }
-
   function updateListsButtons() {
     if (!this.skipAnim)
       this.skipAnim = this.state == debrState.done
     let isReplayReady = hasFeature("ClientReplay") && is_replay_present() && is_replay_turned_on()
-    let player = this.getSelectedPlayer()
     let buttonsList = {
       btn_view_replay = this.skipAnim && isReplayReady
       btn_save_replay = this.skipAnim && isReplayReady && !is_replay_saved()
       btn_parse_replay = this.skipAnim && isReplayReady && canOpenHitsAnalysisWindow()
-      btn_user_options = this.skipAnim && (this.curTab == "players_stats") && player && !player.isBot && showConsoleButtons.get()
       btn_view_highlights = this.skipAnim && is_highlights_inited()
     }
-
-    foreach (btn, show in buttonsList)
-      showObjById(btn, show, this.scene)
+    let player = this.getSelectedPlayer()
+    buttonsList.btn_user_options <- this.skipAnim && this.curTab == "players_stats"
+      && player && !player.isBot && showConsoleButtons.get()
+    return setDebriefField(this.dargToken, "nav", buttonsList)
   }
 
-  function onChatLinkClick(_obj, _itype, link) {
-    if (link.len() > 3 && link.slice(0, 3) == "PL_") {
-      let name = link.slice(3)
-      gui_modal_userCard({ name = name })
-    }
-  }
-
-  function onChatLinkRClick(_obj, _itype, link) {
-    if (link.len() > 3 && link.slice(0, 3) == "PL_") {
-      let name = link.slice(3)
-      let player = this.getPlayerInfo(name)
-      if (player)
-        showSessionPlayerRClickMenu(this, player, this.getChatLog())
-    }
-  }
-
-  function onChangeBattlelogFilter(obj) {
-    if (!checkObj(obj))
+  function onDargBattleLogFilter(id) {
+    if (this.state != debrState.done || this.curTab != "battle_log")
       return
-    let filterIdx = obj.getValue()
-    saveLocalByAccount("wnd/battleLogFilterDebriefing", filterIdx)
-    this.loadBattleLog(filterIdx)
+    let idx = HudBattleLog.getFilters().findindex(@(filter) filter.id == id)
+    if (idx == null)
+      return
+    saveLocalByAccount("wnd/battleLogFilterDebriefing", idx)
+    this.loadBattleLog(idx)
+    this.publishDargDebrief()
+  }
+
+  function onDargLogAction(action, args) {
+    if (this.state != debrState.done || (this.curTab != "battle_log" && this.curTab != "chat_history"))
+      return
+    let { link = "", rect = null } = args
+    let entry = debriefScreen.get()?[this.curTab]?.links.findvalue(@(item) item.token == link)
+    if (entry == null)
+      return
+    if (action == "logPlayerCard")
+      gui_modal_userCard({ name = entry.playerName })
+    else {
+      let player = this.dargPlayerById?.findvalue(@(item) item.player.name == entry.playerName)?.player
+      if (player != null)
+        showSessionPlayerRClickMenu(this, player, {
+          chatLog = this.getChatLog()
+          position = rect == null ? null : [rect.l, rect.b]
+        })
+    }
   }
 
   function onViewReplay(_obj) {
@@ -2782,6 +2278,11 @@ let DebriefingModal = class (MPStatistics) {
     on_view_replay("")
     this.isInProgress = true
     setBackFromReplaysFn(@() goForwardSessionLobbyAfterDebriefing() || goDebriefingNextFunc?())
+  }
+
+  function onDargNavAction(id) {
+    if (this.state == debrState.done && debriefScreen.get()?.nav?[id])
+      debriefNavActions?[id](this)
   }
 
   function onSaveReplay(_obj) {
@@ -2812,6 +2313,7 @@ let DebriefingModal = class (MPStatistics) {
       params = {
         skipAnim  =  this.skipAnim
         skipRoulette = this.skipRoulette
+        callbackOnDebriefingClose = this.callbackOnDebriefingClose
       }
     })
     defer(@() openHitsAnalysisWindow())
@@ -2958,6 +2460,7 @@ let DebriefingModal = class (MPStatistics) {
     if (this.is_show_my_stats())
       setNeedShowRate(this.debriefingResult, this.getMyPlace())
 
+    clearDebriefScreen(this.dargToken)
     this.debriefingResult = null
     setDebriefingResult(null)
     this.playCountSound(false)
@@ -3001,7 +2504,7 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function onNext() {
-    if (this.state != debrState.done && !this.skipAnim) {
+    if (this.state != debrState.done) {
       this.onSkip()
       return
     }
@@ -3061,20 +2564,15 @@ let DebriefingModal = class (MPStatistics) {
     let showWorldWarOperationBtn = this.needShowWorldWarOperationBtn()
     let isToBattleBtnVisible = this.isToBattleActionEnabled() && !showWorldWarOperationBtn
 
-    showObjectsByTable(this.scene, {
-      btn_next = true
-      btn_back = isToBattleBtnVisible
-    })
-
     let btnNextLocId = showWorldWarOperationBtn ? "worldWar/stayInOperation"
       : !isToBattleBtnVisible ? "mainmenu/btnOk"
       : g_squad_manager.isSquadMember() ? "mainmenu/btnReady"
       : getToBattleLocId()
 
-    setDoubleTextToButton(this.scene, "btn_next", loc(btnNextLocId))
-
-    if (isToBattleBtnVisible)
-      this.scene.findObject("btn_back").setValue(loc("mainmenu/toHangar"))
+    setDebriefField(this.dargToken, "footer", {
+      next = loc(btnNextLocId)
+      back = isToBattleBtnVisible ? loc("mainmenu/toHangar") : null
+    })
   }
 
   function onEventSquadSetReady(_p) {
@@ -3225,15 +2723,9 @@ let DebriefingModal = class (MPStatistics) {
       }
     }
 
-    let isShow = infoText != ""
-    let infoObj = this.scene.findObject("stat_info_text")
-    infoObj.show(isShow)
-    if (isShow) {
-      infoObj.setValue(infoText)
-      infoObj["overlayTextColor"] = infoColor
-      this.guiScene.applyPendingChanges(false)
-      infoObj.scrollToView()
-    }
+    setDebriefField(this.dargToken, "info", { text = infoText, color = infoColor })
+    if (infoText != "")
+      setDebriefField(this.dargToken, "scrollTarget", "stat_info_text")
   }
 
   function getBoostersText() {
@@ -3286,10 +2778,13 @@ let DebriefingModal = class (MPStatistics) {
   }
 
   function updateInventoryButton() {
+    if (this.isCurMissionExtr)
+      return
     let actionData = this.getInvetoryGiftActionData()
-    let actionBtn = showObjById("btn_inventory_gift_action", actionData != null, this.scene)
-    if (actionData && actionBtn)
-      setColoredDoubleTextToButton(this.scene, "btn_inventory_gift_action", actionData.btnText)
+    let pane = debriefScreen.get()?.gifts
+    let workshopItemId = actionData == null ? null : this.giftItems?[0].item?.tostring()
+    if (pane != null && pane.workshopItemId != workshopItemId)
+      setDebriefField(this.dargToken, "gifts", pane.__merge({ workshopItemId }))
   }
 
   function onInventoryGiftAction() {
@@ -3298,24 +2793,37 @@ let DebriefingModal = class (MPStatistics) {
       actionData.action()
   }
 
+  function onDargGiftAction(showAll, itemId = null) {
+    if (this.state != debrState.done || this.curTab != "my_stats" || this.isCurMissionExtr)
+      return
+    let pane = debriefScreen.get()?.gifts
+    if (showAll && pane?.canShowAll)
+      this.onViewRewards()
+    else if (!showAll && itemId != null && itemId == pane?.workshopItemId)
+      this.onInventoryGiftAction()
+  }
+
   getUserlogsMask = @() this.state == debrState.done && this.isSceneActiveNoModals()
     ? USERLOG_POPUP.OPEN_TROPHY
     : USERLOG_POPUP.NONE
 
   function onEventModalWndDestroy(p) {
-    base.onEventModalWndDestroy(p)
+    MPStatistics.onEventModalWndDestroy.call(this, p)
     if (this.state == debrState.done && this.isSceneActiveNoModals())
       checkNewNotificationUserlogs()
   }
 
   function onEventProfileUpdated(_p) {
-    if (this.debriefingResult == null || this.giftItems != null)
+    if (this.debriefingResult == null || this.giftItems != null
+        || !ownsDebriefScreen(this.dargToken))
       return
 
     updateDebriefingResultGiftItemsInfo()
     this.giftItems = this.groupGiftsById(this.debriefingResult?.giftItemsInfo)
     if (this.state >= debrState.showMyStats && this.is_show_my_stats())
       this.updateMyStatObjects()
+    if (this.state == debrState.done)
+      this.updateInventoryButton()
   }
 
   function getChatLog() {
@@ -3385,19 +2893,9 @@ let DebriefingModal = class (MPStatistics) {
   isMp = false
   isReplay = false
   isCurMissionExtr = false
-  
 
   tabsList = [ "my_stats", "players_stats", "ww_casualties", "awards_list", "battle_tasks_list", "battle_log", "chat_history" ]
   tabsTitles = { awards_list = "#profile/awards", battle_tasks_list = "#userlog/page/battletasks" }
-  tabsScrollableObjs = {
-    my_stats      = { my_stats_scroll_block = "yes", researches_scroll_block = "left" }
-    players_stats = { players_stats_scroll_block = "yes" }
-    ww_casualties = { ww_battle_results_scroll_block = "yes" }
-    awards_list   = { awards_list_scroll_block = "yes" }
-    battle_tasks_list = { battle_tasks_list_scroll_block = "yes" }
-    battle_log    = { battle_log_div = "yes" }
-    chat_history  = { chat_history_scroll_block = "yes" }
-  }
   curTab = ""
   nextWndDelay = 1.0
 
@@ -3409,7 +2907,6 @@ let DebriefingModal = class (MPStatistics) {
   myPlaceTime = 0.7
   minPlayersTime = 0.7
 
-  playerStatsObj = null
   isCountSoundPlay = false
   needPlayCount = false
   statsTimer = 0.0
@@ -3420,8 +2917,6 @@ let DebriefingModal = class (MPStatistics) {
   statsBonusDelay = 0.2
   curStatsIdx = -1
 
-  totalObj = null
-  totalTimer = 0.0
   totalRow = null
   totalCurValues = null
   totalTarValues = null
@@ -3439,17 +2934,39 @@ let DebriefingModal = class (MPStatistics) {
 
   awardsData = null
 
-  awardOffset = 0
-  awardShift = 0
   awardsAppearTime = 2.0 
   awardDelay = 0.25
   awardFlyTime = 0.5
 
-  usedUnitTypes = null
-
   isInProgress = false
 }
 register_gui_handler("DebriefingModal", DebriefingModal)
+let hasDargDebrief = @(h) h.debriefingResult != null && ownsDebriefScreen(h.dargToken)
+let ifDarg = @(action) whenNoModals(@(h, p) hasDargDebrief(h) ? action(h, p) : null)
+subscribeScreenActions("debriefScreen.action", DebriefingModal, {
+  noAwardsInfo = ifDarg(@(h, _) h.curTab == "my_stats"
+    && (debriefScreen.get()?.no_awards?.showInfo ?? false) ? h.onNoAwardsInfoBtn() : null)
+  tab = ifDarg(@(h, p) h.onDargTab(p?.id))
+  battlePassChallenges = ifDarg(@(h, _) h.state == debrState.done && h.curTab == "my_stats"
+    && h.challengesAwardsList.len() > 0 ? h.onGotoChallenge() : null)
+  taskReward = ifDarg(@(h, p) h.onDargTaskAction("taskReward", p?.id))
+  taskReroll = ifDarg(@(h, p) h.onDargTaskAction("taskReroll", p?.id))
+  taskRequirements = ifDarg(@(h, p) h.onDargTaskAction("taskRequirements", p?.id))
+  playerSelect = ifDarg(@(h, p) h.onDargPlayerAction("playerSelect", p))
+  playerViewport = @(h, p) hasDargDebrief(h) ? h.onDargPlayersViewport(p?.rows ?? 0) : null
+  playerMenu = ifDarg(@(h, p) h.onDargPlayerAction("playerMenu", p))
+  playerCard = ifDarg(@(h, p) h.onDargPlayerAction("playerCard", p))
+  battleLogFilter = ifDarg(@(h, p) h.onDargBattleLogFilter(p?.id))
+  logPlayerCard = ifDarg(@(h, p) h.onDargLogAction("logPlayerCard", p))
+  logPlayerMenu = ifDarg(@(h, p) h.onDargLogAction("logPlayerMenu", p))
+  nav = ifDarg(@(h, p) h.onDargNavAction(p?.id))
+  giftAction = ifDarg(@(h, p) h.onDargGiftAction(false, p?.itemId))
+  giftShowAll = ifDarg(@(h, _) h.onDargGiftAction(true))
+  premiumAward = ifDarg(@(h, _) h.onDargBuyPremiumAward())
+  skip = ifDarg(@(h, _) h.onSkip())
+  ok = ifDarg(@(h, _) h.state == debrState.done ? h.onNext() : null)
+  back = ifDarg(@(h, _) h.goBack())
+})
 
 return {
   guiStartDebriefingFull

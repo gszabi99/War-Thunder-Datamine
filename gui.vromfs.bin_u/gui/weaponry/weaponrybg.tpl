@@ -64,6 +64,9 @@ modBlockHeaderRow {
         size:t='pw, ph'
         overflow:t='hidden'
         textareaNoTab {
+          <<#hasAmmoStatus>>
+          id:t='ammo_gun_name'
+          <</hasAmmoStatus>>
           pos:t='0, 0.5ph-0.5h'
           position:t='relative'
           input-transparent:t='yes'
@@ -73,6 +76,40 @@ modBlockHeaderRow {
           <</isSmallFont>>
           text:t='<<name>>'
         }
+        <<#hasAmmoStatus>>
+        textareaNoTab {
+          id:t='ammo_shells_text'
+          pos:t='1@blockInterval, 0.5ph-0.5h'
+          position:t='relative'
+          input-transparent:t='yes'
+          tinyFont:t='yes'
+          text:t=''
+        }
+        tdiv {
+          id:t='ammo_status'
+          ammoCompact:t='<<#isAmmoCompact>>yes<</isAmmoCompact>><<^isAmmoCompact>>no<</isAmmoCompact>>'
+          pos:t='pw-w-1@blockInterval, 0.5ph-0.5h'
+          position:t='absolute'
+          display:t='hide'
+          textareaNoTab {
+            id:t='ammo_status_text'
+            pos:t='0, 0.5ph-0.5h'
+            position:t='relative'
+            interactive:t='yes'
+            smallFont:t='yes'
+            text:t=''
+          }
+          ammoResetButton {
+            id:t='ammo_reset_btn'
+            gunIdx:t=''
+            behaviour:t='button'
+            not-input-transparent:t='yes'
+            tooltip:t='#weaponry/ammoLoad/resetToRecommended'
+            on_click:t='onAmmoResetToRecommended'
+            display:t='hide'
+          }
+        }
+        <</hasAmmoStatus>>
         <<#haveTooltip>>
         tooltip = <<tooltip>>
         img {

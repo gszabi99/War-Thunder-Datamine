@@ -41,7 +41,7 @@ function getArmyPosNow(pathTracker) {
   let { status, nextPathIdx, path, pos } = pathTracker
   if (status != "ES_MOVING_BY_PATH" || nextPathIdx < 1)
     return pos
-  let points = path.points % "item"
+  let points = path.points.getAllByName("item")
   let from = points[nextPathIdx - 1]
   let to = points[nextPathIdx]
   let k = (wwGetOperationTimeMillisec() - path.startTime - from.arrivalTimeShift).tofloat()
@@ -64,7 +64,7 @@ function mkArmyNewPartOfPath(areaBounds) {
     if (armyData.pathTracker.status != "ES_MOVING_BY_PATH")
       firstPoint = convertToRelativeMapCoords(armyData.pathTracker.pos)
     else {
-      let points = armyData.pathTracker.path.points % "item"
+      let points = armyData.pathTracker.path.points.getAllByName("item")
       let point = points[points.len() - 1]
       firstPoint = convertToRelativeMapCoords(point.pos)
     }
@@ -129,7 +129,7 @@ function mkArmyPaths(armyWatch, areaBounds) {
     let radius = even(armyData.specs.battleStartRadiusN * mapZoom.get())
 
     let { nextPathIdx, path } = armyData.pathTracker
-    let points = (path.points % "item").slice(nextPathIdx)
+    let points = path.points.getAllByName("item").slice(nextPathIdx)
     let preLastPoint = {}
 
     let firstPoint = convertToRelativeMapCoords(getArmyPosNow(armyData.pathTracker))
@@ -326,7 +326,7 @@ function mkArmyBack(armyData, areaBounds, isArmySelected, isArmyHovered, isPause
 
     if (armyData.pathTracker.status == "ES_MOVING_BY_PATH") {
       let nextPathIdx = armyData.pathTracker.nextPathIdx
-      let points = armyData.pathTracker.path.points % "item"
+      let points = armyData.pathTracker.path.points.getAllByName("item")
       let nextPoint = points[nextPathIdx]
       let timeLeft = (nextPoint.arrivalTimeShift + armyData.pathTracker.path.startTime - wwGetOperationTimeMillisec()) / 1000.0
       let nextPointPos = convertToRelativeMapCoords(nextPoint.pos)

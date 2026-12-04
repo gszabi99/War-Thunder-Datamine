@@ -205,7 +205,7 @@ function getWeaponIdByBlkPath(unitName, blkPath) {
 }
 
 function getPresetPrimaryWeaponId(unitName, preset) {
-  foreach (weapon in (preset % TAG_WEAPON)) {
+  foreach (weapon in preset.getAllByName(TAG_WEAPON)) {
     let weaponBlk = weapon?.blk
     if (weaponBlk == null)
       continue
@@ -327,7 +327,7 @@ function symmetricWeaponArrange(slots) {
     }
   }
 
-  weaponPairs.sortby(@(a) a.amount)
+  weaponPairs.sortby("amount")
 
   local symmPairs = []
   for (local i = 0; i < slots.len() / 2; i++) {
@@ -366,7 +366,7 @@ function processWeaponPresets(unitName, debugLog = null) {
   if (!unitBlk?.weapon_presets)
     return null
 
-  let presets = unitBlk.weapon_presets % TAG_PRESET
+  let presets = unitBlk.weapon_presets.getAllByName(TAG_PRESET)
   let presetsInfo = {}
   local isOld = false
   let slotsCount = (unitBlk?.WeaponSlots.weaponsSlotCount ?? MIN_TIERS_COUNT).tointeger()
@@ -380,7 +380,7 @@ function processWeaponPresets(unitName, debugLog = null) {
 
     debugLog?($"preset: {preset.name}")
 
-    let weapons = presetBlk % TAG_WEAPON
+    let weapons = presetBlk.getAllByName(TAG_WEAPON)
     let hasWeapons = weapons.len() > 0
     if (!hasWeapons) {
       presetsInfo[preset.name] <- []
@@ -399,7 +399,7 @@ function processWeaponPresets(unitName, debugLog = null) {
     local purposeType = "AIR_TO_GROUND"
 
     if (hasSlotBasedWeapons) {
-      let wsSlots = unitBlk?.WeaponSlots ? (unitBlk.WeaponSlots % TAG_WEAPON_SLOT) : []
+      let wsSlots = unitBlk?.WeaponSlots ? unitBlk.WeaponSlots.getAllByName(TAG_WEAPON_SLOT) : []
       slots = array(slotsCount + 1, null)
       foreach (weapon in weapons) {
         let weaponSlot = weapon?.slot
@@ -412,7 +412,7 @@ function processWeaponPresets(unitName, debugLog = null) {
           logerr($"[WeaponSlots] Unit {unitName}: WeaponSlot index {weaponSlot} does not exist")
           continue
         }
-        let curPreset = (slotBlk % TAG_WEAPON_PRESET).findvalue(@(p) p?.name == presetName)
+        let curPreset = slotBlk.getAllByName(TAG_WEAPON_PRESET).findvalue(@(p) p?.name == presetName)
         if (curPreset == null) {
           logerr($"[WeaponSlots] Unit {unitName}, preset {presetName}: WeaponPreset does not exist")
           continue
@@ -446,12 +446,12 @@ function processWeaponPresets(unitName, debugLog = null) {
 
       purposeType = getWeaponPurposeType(airWeapons)
 
-      foreach (wc in preset % TAG_WEAPON_CONFIG) {
+      foreach (wc in preset.getAllByName(TAG_WEAPON_CONFIG)) {
         let presetType = wc?.presetType
         if(presetType != null)
           purposeType = presetType
 
-        foreach (w in wc % TAG_WEAPON) {
+        foreach (w in wc.getAllByName(TAG_WEAPON)) {
           let weaponBlk = w?.blk
           if (!weaponBlk)
             continue
@@ -461,7 +461,7 @@ function processWeaponPresets(unitName, debugLog = null) {
           hasConfigWeapons = true
           if (TAG_TIER in w) {
             hasTiers = true
-            foreach (tier in w % TAG_TIER) {
+            foreach (tier in w.getAllByName(TAG_TIER)) {
               let idx = tier?.idx
               let amountPerTier = tier?.amountPerTier ?? w?.amountPerTier ?? weaponData.amountPerTier
               iconType = tier?.iconType ?? w?.iconType ?? iconType
@@ -649,7 +649,7 @@ function processWeaponPilons(unitName, debugLog = null) {
     return null
 
   let slotsList = []
-  let slots = weaponSlots % TAG_WEAPON_SLOT
+  let slots = weaponSlots.getAllByName(TAG_WEAPON_SLOT)
 
   if (slots.len() == 0)
     return null
@@ -665,7 +665,7 @@ function processWeaponPilons(unitName, debugLog = null) {
 
     let tier = slot?.tier ?? slotIndex
     let slotPresets = []
-    let presets = slot % TAG_WEAPON_PRESET
+    let presets = slot.getAllByName(TAG_WEAPON_PRESET)
 
     debugLog?($"\nSlot #{slotIndex}")
     debugLog?($"\nTier #{tier}")
@@ -675,7 +675,7 @@ function processWeaponPilons(unitName, debugLog = null) {
       debugLog?($"    Required modification: {preset?.reqModification ?? "none"}")
 
       let presetWeapons = []
-      let weapons = preset % TAG_WEAPON
+      let weapons = preset.getAllByName(TAG_WEAPON)
 
       if (!(preset.name in presetTypes))
         presetTypes[preset.name] <- []
@@ -864,7 +864,7 @@ enumsAddTypes(g_unit_info_type, [
     id = "tags"
     addToExportDataBlock = function(blk, unit, _unitConfiguration) {
       foreach (t in unit.tags)
-        blk.tag <- t
+        blk.addParam("tag", t)
     }
   }
 
@@ -1790,10 +1790,10 @@ enumsAddTypes(g_unit_info_type, [
       if (mods != null)
         eachBlock(mods, function(_, mod_id) {
           blk[mod_id] = DataBlock()
-          blk[mod_id].name <- getModificationName(unit, mod_id)
-          blk[mod_id].desc <- getModificationInfo(unit, mod_id).desc
+          blk[mod_id].addParam("name", getModificationName(unit, mod_id))
+          blk[mod_id].addParam("desc", getModificationInfo(unit, mod_id).desc)
           let mod_info = getModificationByName(unit, mod_id)
-          blk[mod_id].isBullets <- isBullets(mod_info)
+          blk[mod_id].addParam("isBullets", isBullets(mod_info))
         })
     }
   }

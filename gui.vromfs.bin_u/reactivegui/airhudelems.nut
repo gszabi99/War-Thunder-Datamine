@@ -8,7 +8,7 @@ import "string" as string
 import "weaponUtils" as weaponUtils
 from "%rGui/options/measureUnits.nut" import CLIMBSPEED, DISTANCE_SHORT
 from "%rGui/planeState/planeToolsState.nut" import AimLockValid
-from "%rGui/hud/targetTrackerState.nut" import IsTargetTracked, TargetAge, TargetX, TargetY, TargetInZone
+from "%rGui/hud/targetTrackerState.nut" import IsTargetTracked, TargetAge, TargetInZone
 from "%rGui/hud/targetTracker.nut" import lockSight, targetSize
 from "%rGui/options/optionsMeasureUnits.nut" import isInitializedMeasureUnits, measureUnitsNames
 from "%rGui/rocketAamAimState.nut" import GuidanceLockState as aamGuidanceLockState, HasTOFInHud
@@ -1812,11 +1812,10 @@ let triggerTATargetAge = {}
 TargetAge.subscribe(@(v) v > 0.2 ? anim_start(triggerTATargetAge) : anim_request_stop(triggerTATargetAge))
 let triggerTATargetInGimbal = {}
 TargetInZone.subscribe(@(v) !v ? anim_start(triggerTATargetInGimbal) : anim_request_stop(triggerTATargetInGimbal))
-let HelicopterTATarget = @(w, h, isForIls) function() {
+let HelicopterTATarget = @(w, h) function() {
 
-  let VisibleWatch = isForIls ? AimLockValid : TATargetVisible
   let res = {
-    watch = [VisibleWatch, TargetX, TargetY, TargetInZone, IsTargetTracked,
+    watch = [AimLockValid, TargetInZone, IsTargetTracked,
       TargetAge, AlertColorHigh, IsLaserDesignatorEnabled]
     animations = [
       { prop = AnimProp.opacity, from = 0, to = 1, duration = 0.50, play = TargetAge.get() > 0.2, loop = true, easing = InOutSine, trigger = triggerTATargetAge },
@@ -1825,7 +1824,7 @@ let HelicopterTATarget = @(w, h, isForIls) function() {
     key = [TargetAge, TargetInZone]
   }
 
-  if (!VisibleWatch.get() && TargetAge.get() < 0.2)
+  if (!AimLockValid.get() && TargetAge.get() < 0.2)
     return res
 
   
@@ -1856,10 +1855,13 @@ let HelicopterTATarget = @(w, h, isForIls) function() {
     rendObj = ROBJ_VECTOR_CANVAS
     size = [w, h]
     color = AlertColorHigh.get()
-    transform = {
-      translate = [isForIls ? AimLockPos[0] : TargetX.get(), isForIls ? AimLockPos[1] : TargetY.get()]
-    }
     commands = taTargetcommands
+    behavior = Behaviors.RtPropUpdate
+    update = @() {
+      transform = {
+        translate = [AimLockPos[0], AimLockPos[1]]
+      }
+    }
   })
 }
 

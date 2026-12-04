@@ -17,6 +17,7 @@
   forcePanoramaInHangar:b=yes
   waterChopDetailWavesAllowed:b=no
   bloomQuality:i=3
+  treeSecondaryTexAnisotropyDiv:i=2
 }
 
 "@override:texStreaming" {
@@ -78,7 +79,35 @@ console_presets {
       }
       graphics {
         bvhMode:t="off"
-        giQuality:t="medium"
+        giQuality:t="low"
+        forceDisableDof:b=yes
+        grassRadiusMul:r=1
+        anisotropy:i=4
+        disableHangarPlanarReflections:b=yes
+        lenseFlares:b=yes
+        usePostfxGlow:b=yes
+        waterQuality:t="high"
+        fxQuality:t="xbs_quality"
+        fxDensityMul:r=0.95 // deprecated
+      }
+      render {
+        ssrInHangar:b=yes
+        ssrQuality:i=0
+        ssaoQuality:i=2
+      }
+    }
+
+    quality_fsr {
+      video {
+        antialiasing_mode:t="fsr"
+        antialiasing_upscaling:t="native"
+        dynamicResolution {
+          targetFPS:i=60
+        }
+      }
+      graphics {
+        bvhMode:t="off"
+        giQuality:t="low"
         forceDisableDof:b=yes
         grassRadiusMul:r=1
         anisotropy:i=8
@@ -88,6 +117,7 @@ console_presets {
         waterQuality:t="high"
         fxQuality:t="xbs_quality"
         fxDensityMul:r=0.95 // deprecated
+        fsrLiteModelForXbox:b=yes
       }
       render {
         ssrInHangar:b=yes
@@ -109,7 +139,8 @@ console_presets {
         enableBVH:b=yes
         bvhRiGenRange:i=2000
         RTAOQuality:t="low"
-        RTRQuality:t="low"
+        PTGIQuality:t="off"
+        RTRQuality:t="simple"
         RTSMQuality:t="low"
         RTRRes:t="half"
         enableRTSM:t="sun"
@@ -119,7 +150,7 @@ console_presets {
         giQuality:t="low"
         forceDisableDof:b=yes
         grassRadiusMul:r=1
-        anisotropy:i=16
+        anisotropy:i=4
         disableHangarPlanarReflections:b=no
         lenseFlares:b=yes
         usePostfxGlow:b=yes

@@ -86,7 +86,7 @@ function checkEntitlement(entName, entlBlock, giftUnits) {
   discountsList[chapter] <- chapterVal
 
   if (entlBlock?.aircraftGift)
-    foreach (unitName in entlBlock % "aircraftGift")
+    foreach (unitName in entlBlock.getAllByName("aircraftGift"))
       if (unitName in giftUnits)
         discountsList.entitlementUnits[unitName] <- discount
 }
@@ -264,7 +264,7 @@ function updateDiscountUnits(unitsBundles) {
   unitsBundles = convertUnitsBundlesData(unitsBundles)
 
   foreach (airName, _ in prevDiscountUnitsBundles)
-    discountsList.entitlementUnits.rawdelete(airName)
+    discountsList.entitlementUnits.$rawdelete(airName)
 
   discountsList.entitlementUnits.__update(unitsBundles)
   discountsList.topmenu_research = isShopDiscountVisible()

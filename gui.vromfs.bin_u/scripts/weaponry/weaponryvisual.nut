@@ -2,10 +2,12 @@ from "%scripts/money.nut" import Cost
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/weaponry/itemInfo.nut" import getByCurBundle, canResearchItem, getItemUnlockCost, getBundleCurItem, isCanBeDisabled, isModInResearch, getDiscountPath
   , getItemStatusTbl, getItemUpgradesStatus
-from "%scripts/weaponry/bulletsInfo.nut" import isBullets, isFakeBullet, getBulletsSetData, getModifIconItem, isBulletsWithoutTracer, isMrankLockCardType
+from "%scripts/weaponry/bulletsInfo.nut" import isBullets, isFakeBullet, getBulletsSetData, getModifIconItem, isBulletsWithoutTracer, isMrankLockCardType, getGunRoundsCapacity, getGunLoadedRounds
 from "%scripts/weaponry/bulletsVisual.nut" import getBulletsIconView
 from "%scripts/weaponry/weaponryDescription.nut" import getModItemName, getFullItemCostText
-from "%scripts/weaponry/weaponryInfo.nut" import isWeaponAllowedByGameModeRestrictions, isItemMrankLocked
+from "%scripts/weaponry/weaponryInfo.nut" import isWeaponAllowedByGameModeRestrictions, isItemMrankLocked, getWeaponNameByBlkPath
+from "%scripts/weaponry/ammoRole.nut" import isBestShell
+from "chardResearch" import shopIsModificationPurchased
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/missions/modificationTutorial.nut" import needShowUnseenModTutorialForUnitMod, hasAvailableModTutorial
@@ -16,10 +18,8 @@ from "%scripts/unit/unitStatus.nut" import isUnitUsable
 from "%scripts/unit/unitMrankSelectionState.nut" import isMrankLockableItem
 from "%appGlobals/ranks_common_shared.nut" import calcBattleRatingFromRank
 from "%scripts/discounts/discountUtils.nut" import getDiscountByPath
-from "%scripts/weaponry/weaponryPresets.nut" import EMPTY_PRESET_NAME
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/unit/unitWeaponryInfo.nut" import getModsListByType
-from "%scripts/weaponry/infantryWeapons.nut" import getPresetCompositionViewParams
+from "%scripts/weaponry/infantryWeapons.nut" import getPresetWeaponIcons
 from "%scripts/weaponry/infantryArmor.nut" import getArmorIconViewData
 from "%scripts/weaponry/infantryBelts.nut" import getInfantryBeltBulletsSet
 from "string" import format
@@ -35,16 +35,22 @@ let { MODIFICATION, WEAPON, SPARE, PRIMARY_WEAPON, INFANTRY_WEAPON, INFANTRY_ARM
 
 dagui_propid_add_name_id("_iconBulletName")
 
-function getBulletsCountText(curVal, maxVal, unallocated, bulletsPerStep) {
+function getBulletsMaxRounds(gunInfo, maxVal, bulletsPerStep, maxCntPerPilon) {
+  let maxRounds = bulletsPerStep * maxVal
+  return maxCntPerPilon == 1 ? min(maxRounds, getGunRoundsCapacity(gunInfo, bulletsPerStep)) : maxRounds
+}
+
+function getBulletsCountText(curVal, unallocated, bulletsPerStep, maxCount) {
+  let count = min(bulletsPerStep * curVal, maxCount)
   local restText = ""
-  if (unallocated && curVal < maxVal)
+  if (unallocated && count < maxCount)
     restText = colorize("userlogColoredText", format(" %s", loc("ui/parentheses",
-      { text = format("+%d", bulletsPerStep * min(unallocated, maxVal - curVal)) })))
-  let valColor = (!curVal || maxVal == 0) ? "badTextColor"
-    : (curVal == maxVal) ? "goodTextColor"
+      { text = format("+%d", min(bulletsPerStep * unallocated, maxCount - count)) })))
+  let valColor = (!count || maxCount == 0) ? "badTextColor"
+    : (count == maxCount) ? "goodTextColor"
     : "activeTextColor"
-  let valText = colorize(valColor, bulletsPerStep * curVal)
-  return format("%s/%s%s", valText, (bulletsPerStep * maxVal).tostring(), restText)
+  let valText = colorize(valColor, count)
+  return format("%s/%s%s", valText, maxCount.tostring(), restText)
 }
 
 function getPairSliderBulletsCountText(curVal, maxVal, valueMultiplier) {
@@ -153,6 +159,7 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
     hideBulletsChoiceBlock    = true
     hideVisualHasMenu         = false
     hideWarningIcon           = false
+    hideWink                  = false
     isShowPrice               = true
     isBundle                  = false
     modUpgradeStatus          = ""
@@ -163,9 +170,7 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
     iconBulletName            = ""
     itemImg                   = ""
     presetCompositionIcon     = null
-    isFullItemSizedIcon         = false
-    isCreateEmptyPresetBtnShown = false
-    deleteButtonCanShow       = false
+    isFullItemSizedIcon       = false
     discountText              = ""
     discountTooltip           = ""
     researchProgress          = ""
@@ -231,28 +236,12 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
         res.hideNameTextAndCenterIcon = true
     if (visualItem.type == weaponsItem.weapon) {
       res.isFullItemSizedIcon = true
-      if (visualItem.name == EMPTY_PRESET_NAME)
-        res.isCreateEmptyPresetBtnShown = true
-      else {
-        let ediff = params?.curEdiff ?? getCurrentGameModeEdiff()
-        let { compositionIcons, deleteButtonCanShow } = getPresetCompositionViewParams(unit, visualItem, ediff)
-        let compositionIconsLen = compositionIcons.len()
-        if (compositionIconsLen) {
-          let maxSoldiersActive = params?.maxSoldiersActive
-          
-          if (maxSoldiersActive == 1) {
-            let armorIconData = getArmorIconViewData(unit)
-            let weaponsAndArmorIcons = compositionIcons.slice(0, 1)
-            weaponsAndArmorIcons[0].icons.append(armorIconData)
-            weaponsAndArmorIcons[0].icons.each(@(icon) icon.hasMargin = false)
-            weaponsAndArmorIcons[0].singleModeIcon <- true
-            res.presetCompositionIcon = { compositionIcons = weaponsAndArmorIcons }
-          }
-          else
-            res.presetCompositionIcon = { compositionIcons }
-        }
-        if ((params?.canModifyCustomPrests ?? true) && item.type != weaponsItem.bundle)
-          res.deleteButtonCanShow = deleteButtonCanShow
+      let icons = getPresetWeaponIcons(unit, visualItem)
+      if (icons.len()) {
+        let armorIconData = getArmorIconViewData(unit)
+        if (armorIconData.weaponName != "")
+          icons.append(armorIconData)
+        res.presetCompositionIcon = { icons }
       }
     }
   }
@@ -289,6 +278,7 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
                                statusTbl.modExp < itemReqExp &&
                                !statusTbl.amount
   let isInResearch = isModInResearch(unit, visualItem)
+  res.hideWink = visualItem.type == weaponsItem.modification && isPremiumListMod(visualItem)
   let isResearchInProgress = isModResearching && isInResearch
   let isResearchPaused = isModResearching && statusTbl.modExp > 0 && !isInResearch
   local showStatus = false
@@ -312,6 +302,7 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
   res.hideStatusRadio = !showStatus || !statusTbl.unlocked ||
     !isSwitcher || isFakeBullet(visualItem.name)
   res.hideStatus = isResearchInProgress || res.hideStatus
+  res.discount <- discount
   res.isShowDiscount = discount > 1
   let isScoreCost = isInFlight() && getCurMissionRules().isScoreRespawnEnabled
   let haveDiscount = discount > 0 && statusTbl.canShowDiscount && itemCostText != ""
@@ -385,7 +376,7 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
     optStatus = "researchFinished"
   if (res.presetCompositionIcon)
     optStatus = "complex"
-  else if (params?.visualDisabled ?? item?.visualDisabled ?? false)
+  else if (params?.visualDisabled ?? false)
     optStatus = "disabled"
   else if (statusTbl.amount)
     optStatus = "owned"
@@ -421,7 +412,8 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
     let canChangePairBulletsCount = bulGroup.canChangePairBulletsCount()
 
     res.bulletsCountText = !isPairBulletsGroup
-      ? getBulletsCountText(curVal, maxVal, unallocated, bulletsPerStep)
+      ? getBulletsCountText(curVal, unallocated, bulletsPerStep,
+          getBulletsMaxRounds(gunInfo, maxVal, bulletsPerStep, maxCntPerPilon))
       : canChangePairBulletsCount
         ? getPairSliderBulletsCountText(curVal, maxVal, guns * cartridge)
         : getFixedBulletsCountText(curVal, guns * cartridge)
@@ -536,6 +528,149 @@ function getWeaponItemViewParams(id, unit, item, params = {}) {
   return res
 }
 
+function setTrackZone(marksObj, id, fromShare, toShare) {
+  let isVisible = toShare > fromShare
+  let zoneObj = showObjById(id, isVisible, marksObj)
+  if (isVisible && zoneObj != null) {
+    zoneObj.pos = format("%.4fpw, 0", fromShare)
+    zoneObj.width = format("%.4fpw", toShare - fromShare)
+  }
+}
+
+function setTrackTick(marksObj, id, share) {
+  let tickObj = showObjById(id, share != null, marksObj)
+  if (share != null && tickObj != null)
+    tickObj.left = format("%.4fpw - 0.5w", share)
+}
+
+function getAmmoTrackMarks(bulletsManager, bulGroup) {
+  let { maxBulletsCount, bulletsCount, gunInfo, bulletsPerStep = 1 } = bulGroup
+  let marks = maxBulletsCount > 0 ? bulletsManager.getGunLoadMarks(gunInfo) : null
+  if (marks == null)
+    return null
+
+  let count = max(bulletsCount, 0)
+  let others = gunInfo.total - gunInfo.unallocated - count
+  let getShare = @(total) clamp((total.tofloat() / bulletsPerStep - others) / maxBulletsCount, 0.0, 1.0)
+  let loaded = getGunLoadedRounds(gunInfo, bulletsPerStep)
+  return {
+    redShare = marks.red > 0 ? getShare(marks.red) : 1.0
+    slowShare = marks.slow > 0 ? getShare(marks.slow) : 1.0
+    fillShare = count.tofloat() / maxBulletsCount
+    valColor = count == 0 ? "badTextColor"
+      : marks.red > 0 && loaded > marks.red ? "badTextColor"
+      : marks.amber > 0 && loaded > marks.amber ? "warningTextColor"
+      : "activeTextColor"
+  }
+}
+
+function getBulletsSliderView(bulletsManager, bulGroup) {
+  let { guns, gunInfo, maxBulletsCount, bulletsCount, maxCntPerPilon, bulletsPerStep = 1 } = bulGroup
+  let { cartridge = 1 } = gunInfo
+  let maxVal = maxBulletsCount * maxCntPerPilon
+  let curVal = bulletsCount * maxCntPerPilon
+  let unallocated = bulletsManager.getUnallocatedBulletCount(bulGroup)
+  let isPairBulletsGroup = bulGroup.isPairBulletsGroup()
+  let canChangePairBulletsCount = bulGroup.canChangePairBulletsCount()
+  let ammoMarks = isPairBulletsGroup ? null : getAmmoTrackMarks(bulletsManager, bulGroup)
+  let maxRounds = getBulletsMaxRounds(gunInfo, maxVal, bulletsPerStep, maxCntPerPilon)
+  return {
+    ammoMarks
+    countText = ammoMarks != null
+        ? "".concat(colorize(ammoMarks.valColor, min(bulletsPerStep * curVal, maxRounds)),
+            colorize("commonTextColor", $"/{maxRounds}"))
+      : !isPairBulletsGroup ? getBulletsCountText(curVal, unallocated * maxCntPerPilon, bulletsPerStep, maxRounds)
+      : canChangePairBulletsCount ? getPairSliderBulletsCountText(curVal, maxVal, guns * cartridge)
+      : getFixedBulletsCountText(curVal, guns * cartridge)
+    isDecLimit = bulletsCount == 0
+    isIncLimit = bulletsCount == maxBulletsCount || (!isPairBulletsGroup && unallocated == 0)
+    maxValue = maxBulletsCount
+    value = bulletsCount
+  }
+}
+
+function updateAmmoTrackMarks(holderObj, ammoMarks) {
+  let marksObj = holderObj.findObject("ammo_track_marks")
+  let ticksObj = holderObj.findObject("ammo_track_ticks")
+  let slidObj = holderObj.findObject("bulletsSlider")
+  if (!marksObj?.isValid() || !ticksObj?.isValid() || !slidObj?.isValid())
+    return
+  marksObj.show(ammoMarks != null)
+  ticksObj.show(ammoMarks != null)
+  slidObj.type = ammoMarks != null ? "ammoMarks" : "new"
+  if (ammoMarks == null)
+    return
+  let { redShare, slowShare, fillShare } = ammoMarks
+  setTrackZone(ticksObj, "ammo_red_zone", redShare, fillShare)
+  setTrackZone(marksObj, "ammo_slow_zone", slowShare, 1.0)
+  setTrackTick(ticksObj, "ammo_slow_tick", slowShare < 1.0 ? slowShare : null)
+  setTrackTick(ticksObj, "ammo_red_tick", redShare > 0.0 && redShare < 1.0 ? redShare : null)
+}
+
+function updateItemBulletsSlider(itemObj, bulletsManager, bulGroup) {
+  let show = bulGroup != null && bulletsManager != null && bulletsManager.canChangeBulletsCount()
+  let holderObj = showObjById("bullets_amount_choice_block", show, itemObj)
+  if (!show || !holderObj)
+    return
+
+  let { ammoMarks, countText, isDecLimit, isIncLimit, maxValue, value } = getBulletsSliderView(bulletsManager, bulGroup)
+  if (!bulGroup.isPairBulletsGroup())
+    updateAmmoTrackMarks(holderObj, ammoMarks)
+  let ammoCountObj = holderObj.findObject("ammoCountText")
+  if (checkObj(ammoCountObj)) {
+    ammoCountObj.show(ammoMarks != null)
+    if (ammoMarks != null)
+      ammoCountObj.setValue(countText)
+  }
+  let textObj = holderObj.findObject("bulletsCountText")
+  if (checkObj(textObj))
+    textObj.show(ammoMarks == null)
+  if (checkObj(textObj) && ammoMarks == null)
+    textObj.setValue(countText)
+
+  let btnDec = holderObj.findObject("buttonDec")
+  if (checkObj(btnDec))
+    btnDec.bulletsLimit = isDecLimit ? "yes" : "no"
+
+  let btnIncr = holderObj.findObject("buttonInc")
+  if (checkObj(btnIncr))
+    btnIncr.bulletsLimit = isIncLimit ? "yes" : "no"
+
+  let slidObj = holderObj.findObject("bulletsSlider")
+  if (checkObj(slidObj)) {
+    slidObj.max = maxValue.tostring()
+    slidObj.setValue(value)
+  }
+
+  let invSlidObj = holderObj.findObject("invisBulletsSlider")
+  if (checkObj(invSlidObj)) {
+    invSlidObj.groupIdx = bulGroup.groupIndex
+    invSlidObj.max = maxValue.tostring()
+    if (invSlidObj.getValue() != value)
+      invSlidObj.setValue(value)
+  }
+}
+
+function hasOwnedShellChoice(unit, weaponBlkName) {
+  foreach (mod in unit.getModifications())
+    if (isBullets(mod) && shopIsModificationPurchased(unit.name, mod.name) != 0
+        && getBulletsSetData(unit, mod.name)?.weaponBlkName == weaponBlkName)
+      return true
+  return false
+}
+
+function getShellMarks(unit, item, bulletsManager) {
+  let weaponBlkName = isBullets(item) ? (getBulletsSetData(unit, item.name)?.weaponBlkName ?? "") : ""
+  if (weaponBlkName == "")
+    return { hasBestMark = false, hasUnseenMark = false }
+  let bulGroup = bulletsManager?.getBulletGroupBySelectedMod(item)
+  return {
+    hasBestMark = isBestShell(unit.name, getWeaponNameByBlkPath(weaponBlkName), item.name)
+      && hasOwnedShellChoice(unit, weaponBlkName)
+    hasUnseenMark = bulGroup != null && bulletsManager.getUnseenShellMark(bulGroup) != null
+  }
+}
+
 function updateModItem(unit, item, itemObj, showButtons, handler, params = {}) {
   let id = itemObj?.id ?? ""
   let viewParams = getWeaponItemViewParams(id, unit, item,
@@ -545,9 +680,25 @@ function updateModItem(unit, item, itemObj, showButtons, handler, params = {}) {
   
   
   let isSingleLine = !viewParams.hideBulletsChoiceBlock
-  itemObj.findObject("name").setValue(isSingleLine
+  let nameObj = itemObj.findObject("name")
+  nameObj.setValue(isSingleLine
     ? viewParams.nameText.replace(" ", nbsp)
     : viewParams.nameText)
+  let bestMarkObj = itemObj.findObject("best_shell_mark")
+  let unseenMarkObj = itemObj.findObject("unseen_shell_mark")
+  let hasBestMarkObj = bestMarkObj?.isValid() ?? false
+  let hasUnseenMarkObj = unseenMarkObj?.isValid() ?? false
+  if (hasBestMarkObj || hasUnseenMarkObj) {
+    let marks = getShellMarks(unit, item, params?.bulletsManager)
+    let hasBestMark = hasBestMarkObj && marks.hasBestMark
+    let hasUnseenMark = hasUnseenMarkObj && marks.hasUnseenMark
+    if (hasBestMarkObj)
+      bestMarkObj.show(hasBestMark)
+    if (hasUnseenMarkObj)
+      unseenMarkObj.show(hasUnseenMark)
+    let marksCount = (hasBestMark ? 1 : 0) + (hasUnseenMark ? 1 : 0)
+    nameObj["max-width"] = marksCount > 0 ? $"pw - {23 * marksCount}@sf/@pf" : "pw"
+  }
   if (isTooltipByHold)
     itemObj.tooltipId = tooltipId
   let tooltipObj = itemObj.findObject(isTooltipByHold ? "centralBlock" : $"tooltip_{id}")
@@ -656,9 +807,17 @@ function updateModItem(unit, item, itemObj, showButtons, handler, params = {}) {
       if (invSlidObj.getValue() != viewParams.invSliderValue)
         invSlidObj.setValue(viewParams.invSliderValue)
     }
+    let bulletsManager = params?.selectBulletsByManager
+    let bulGroup = bulletsManager?.canChangeBulletsCount() ? bulletsManager.getBulletGroupBySelectedMod(item) : null
+    if (bulGroup != null && !bulGroup.isPairBulletsGroup())
+      updateItemBulletsSlider(itemObj, bulletsManager, bulGroup)
   }
 
   showObjById("modItem_visualHasMenu", !viewParams.hideVisualHasMenu, itemObj)
+  let changeHintObj = itemObj.findObject("change_shell_hint")
+  if (changeHintObj?.isValid())
+    changeHintObj.hasMenu = !viewParams.hideVisualHasMenu && isBullets(item)
+      && params?.selectBulletsByManager != null ? "yes" : "no"
 
   let upgradesObj = itemObj.findObject("upgrade_img")
   if (checkObj(upgradesObj))
@@ -724,6 +883,7 @@ function getSkinModView(id, unit, item, pos) {
     hideStatus             = true
     hideVisualHasMenu      = true
     hideWarningIcon        = true
+    hideWink               = true
     actionBtnCanShow       = decor.canPreview() ? "yes" : "no"
     actionBtnText          = unit.isUsable()
       ? loc("mainmenu/btnShowroom")
@@ -762,7 +922,6 @@ function createModBundle(id, unit, itemsList, itemsType, holderObj, handler, par
 
   let guiScene = holderObj.getScene()
   let { maxItemsInColumn = 5, createItemLayoutFunc = createModItemLayout } = params
-  let sizeMultiplier = params?.bundleItemsSizeMult ?? 1
   let bundleItem = {
       name = id
       type = weaponsItem.bundle
@@ -797,74 +956,27 @@ function createModBundle(id, unit, itemsList, itemsType, holderObj, handler, par
       {
         posX = ((idx / rows).tointeger())
         posY = (idx % rows)
-        sizeMultiplier
         supportUnitName = params?.supportUnitName
       }).itemLayout)
   if (itemsData != "")
     this.guiScene.appendWithBlk(itemsObj, itemsData, this)
 
-  itemsObj.width =$"{cols*sizeMultiplier}@modCellWidth"
-  itemsObj.height =$"{rows * sizeMultiplier}@modCellHeight"
+  itemsObj.width =$"{cols}@modCellWidth"
+  itemsObj.height =$"{rows}@modCellHeight"
 
-  hoverObj.width =$"{cols*sizeMultiplier}@modCellWidth"
+  hoverObj.width =$"{cols}@modCellWidth"
   let rootSize = guiScene.getRoot().getSize()
   let rightSide = bundleObj.getPosRC()[0] < 0.7 * rootSize[0] 
   if (rightSide)
-    hoverObj.pos = $"0.5pw-{0.5*sizeMultiplier}@modCellWidth, ph"
+    hoverObj.pos = "0.5pw-0.5@modCellWidth, ph"
   else
-    hoverObj.pos = $"0.5pw+{0.5*sizeMultiplier}@modCellWidth-w, ph"
+    hoverObj.pos = "0.5pw+0.5@modCellWidth-w, ph"
 
   let cellObj = params?.cellSizeObj || bundleObj
   let cellSize = cellObj.getSize()
   let extraHeight = to_pixels("2@modBundlePopupBgPadH + 1@modBundlePopupAdditionalBtnsHeight")
-  hoverObj["height-end"] = (cellSize[1] * rows * sizeMultiplier + extraHeight).tointeger().tostring()
+  hoverObj["height-end"] = (cellSize[1] * rows + extraHeight).tointeger().tostring()
   return bundleItem
-}
-
-function updateItemBulletsSlider(itemObj, bulletsManager, bulGroup) {
-  let show = bulGroup != null && bulletsManager != null && bulletsManager.canChangeBulletsCount()
-  let holderObj = showObjById("bullets_amount_choice_block", show, itemObj)
-  if (!show || !holderObj)
-    return
-
-  let { groupIndex, guns, gunInfo, maxBulletsCount, bulletsCount, maxCntPerPilon, bulletsPerStep = 1 } = bulGroup
-  let { cartridge = 1 } = gunInfo
-  let maxVal = maxBulletsCount * maxCntPerPilon
-  let curVal = bulletsCount * maxCntPerPilon
-  let unallocated = bulletsManager.getUnallocatedBulletCount(bulGroup)
-  let isPairBulletsGroup = bulGroup.isPairBulletsGroup()
-  let canChangePairBulletsCount = bulGroup.canChangePairBulletsCount()
-
-  let textObj = holderObj.findObject("bulletsCountText")
-  if (checkObj(textObj))
-    textObj.setValue(!isPairBulletsGroup
-      ? getBulletsCountText(curVal, maxVal, unallocated * maxCntPerPilon, bulletsPerStep)
-      : canChangePairBulletsCount
-        ? getPairSliderBulletsCountText(curVal, maxVal, guns * cartridge)
-        : getFixedBulletsCountText(curVal, guns * cartridge))
-
-  let btnDec = holderObj.findObject("buttonDec")
-  if (checkObj(btnDec))
-    btnDec.bulletsLimit = bulletsCount != 0 ? "no" : "yes"
-
-  let btnIncr = holderObj.findObject("buttonInc")
-  if (checkObj(btnIncr))
-    btnIncr.bulletsLimit = bulletsCount == maxBulletsCount
-      || (!isPairBulletsGroup && unallocated == 0) ? "yes" : "no"
-
-  let slidObj = holderObj.findObject("bulletsSlider")
-  if (checkObj(slidObj)) {
-    slidObj.max = maxBulletsCount.tostring()
-    slidObj.setValue(bulletsCount)
-  }
-
-  let invSlidObj = holderObj.findObject("invisBulletsSlider")
-  if (checkObj(invSlidObj)) {
-    invSlidObj.groupIdx = groupIndex
-    invSlidObj.max = maxBulletsCount.tostring()
-    if (invSlidObj.getValue() != bulletsCount)
-      invSlidObj.setValue(bulletsCount)
-  }
 }
 
 
@@ -883,7 +995,6 @@ function getWeaponModsInfoIcons(unit, usedMods) {
   return res
 }
 
-
 return freeze({
   getWeaponItemViewParams
   isMrankLockedCardItem
@@ -892,6 +1003,8 @@ return freeze({
   createModItem
   createModBundle
   updateItemBulletsSlider
+  getBulletsSliderView
+  getShellMarks
   getTooltipId
   getWeaponModsInfoIcons
 })

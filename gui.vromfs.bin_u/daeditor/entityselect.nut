@@ -388,7 +388,7 @@ function mkEntitySelect() {
     flow = FLOW_VERTICAL
     gap = fsh(0.5)
     watch = [allEntities, selectedEntities]
-    size = flex()
+    size = FLEX
     children = [
       {
         size = FLEX_H
@@ -405,7 +405,7 @@ function mkEntitySelect() {
 
               children = textButton((selectedGroup.get() ?? "")=="" ? "_unspecified_" : selectedGroup.get(), @() addModalWindow({
                 key = WORKSET_FILTER
-                size = flex()
+                size = FLEX
                 hotkeys = [["Esc", closeWorkset]]
                 padding = hdpx(20)
                 rendObj = ROBJ_SOLID
@@ -413,7 +413,7 @@ function mkEntitySelect() {
                 children = [
                   { hplace = ALIGN_RIGHT vplace = ALIGN_TOP children = closeButton(closeWorkset)}
                   { hplace = ALIGN_LEFT vplace = ALIGN_TOP children = {rendObj = ROBJ_TEXT text = "Select filter for working set"}}
-                  { padding = [sh(5), sh(2) ] size = flex() children = makeVertScroll(wrap(templatesGroups.map(mkSelectWorkSet), {width = sw(80)}))}
+                  { padding = [sh(5), sh(2) ] size = FLEX children = makeVertScroll(wrap(templatesGroups.map(mkSelectWorkSet), {width = sw(80)}))}
                 ]
               }))
             }

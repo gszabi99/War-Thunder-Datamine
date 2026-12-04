@@ -1,9 +1,6 @@
 import "%scripts/time.nut" as time
 from "%scripts/items/orderUseResult.nut" import getOrderUseResultByCode
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/g_listener_priority.nut" import DEFAULT_HANDLER
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, getSessionInfo
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/items/itemsManagerModule.nut" import findItemById, getInventoryList
@@ -23,10 +20,10 @@ from "eventbus" import eventbus_send, eventbus_subscribe
 from "guiMission" import get_mp_tbl_teams, get_objectives_list, OBJECTIVE_TYPE_ORDER
 from "gameplayBinding" import isInFlight
 from "%globalScripts/gameTypeConsts.nut" import *
-from "%scripts/dagui_natives.nut" import set_order_accepted_cb, use_order_request, is_cursor_visible_in_gui
+from "%scripts/dagui_natives.nut" import set_order_accepted_cb, use_order_request
 from "%scripts/dagui_library.nut" import *
 from "%scripts/teamsConsts.nut" import Team
-from "%scripts/items/itemsConsts.nut" import itemType, itemsTab
+from "%scripts/items/itemsConsts.nut" import itemType
 
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 let { orderUseResult } = require("%scripts/items/orderUseResult.nut")
@@ -51,10 +48,6 @@ let activeOrder = {
   targetPlayer = null
   timeToSwitchTarget = -1
 
-  
-  
-  
-  
   
   statusTextView = {}
 }
@@ -103,12 +96,9 @@ let eventToHandlerMap = {}
 local activatingLocalOrderId = null
 local activatingLocalOrderCallback = null
 local listenersEnabled = false
-local ordersStatusObj = null
 local enableDebugPrint = true
 local ordersEnabled = false
 local localPlayerData = null
-local isOrdersContainerVisible = false
-local isOrdersHidden = false
 local ordersToActivate = null
 local isActivationProgress = false
 
@@ -153,7 +143,7 @@ let getOrderAutoActivateHint = @() loc("guiHints/order_auto_activate",
 
 
 let collectOrdersToActivate = @() ordersToActivate = getInventoryList(
-  itemType.ORDER, @(item) item.getAmount() > 0).sortby(@(a) a.expiredTimeSec)
+  itemType.ORDER, @(item) item.getAmount() > 0).sortby("expiredTimeSec")
 
 let hasOrdersToActivate = @() (ordersToActivate?.len() ?? 0) > 0
 
@@ -178,48 +168,6 @@ function checkCurrentMission(selectedOrderItem) {
     return selectedOrderItem.checkMission(missionName)
 
   return true
-}
-
-let showOrdersContainer = @(isShown) isOrdersContainerVisible = isShown
-
-function updateOrderVisibility() {
-  if (!checkObj(ordersStatusObj))
-    return
-
-  let ordersBlockObj = ordersStatusObj.findObject("orders_block")
-  if (checkObj(ordersBlockObj))
-    ordersBlockObj.show(!isOrdersHidden)
-}
-
-function setStatusObjVisibility(statusObj, visible) {
-  if (!checkObj(statusObj))
-    return
-
-  let ordersBlockObj = statusObj.findObject("orders_block")
-  if (checkObj(ordersBlockObj))
-    ordersBlockObj.show(visible && !isOrdersHidden)
-}
-
-function getRowObjByIndex(rowIndex, statusObj) {
-  let rowObj = statusObj.findObject($"order_score_row_{rowIndex}")
-  return checkObj(rowObj) ? rowObj : null
-}
-
-function setRowObjTexts(rowObj, nameText, scoreText, pilotIconVisible) {
-  if (!checkObj(rowObj))
-    return
-
-  let playerNameTextObj = rowObj.findObject("order_score_player_name_text")
-  if (checkObj(playerNameTextObj))
-    playerNameTextObj.setValue(nameText)
-
-  let playerScoreTextObj = rowObj.findObject("order_score_value_text")
-  if (checkObj(playerScoreTextObj))
-    playerScoreTextObj.setValue(scoreText)
-
-  let pilotIconObj = rowObj.findObject("order_score_pilot_icon")
-  if (checkObj(pilotIconObj))
-    pilotIconObj.show(pilotIconVisible)
 }
 
 function ordersCanBeUsed() {
@@ -250,27 +198,6 @@ let isOrderItemActive = @(orderItem) isInArray(orderItem.id, activeLocalOrderIds
 
 let isOrderInfoVisible = @() hasActiveOrder
   || (cooldownTimeleft > 0 && prevActiveOrder.value != null)
-
-function updateHideOrderBlock() {
-  if (!checkObj(ordersStatusObj))
-    return
-
-  let isHideOrderBtnVisible = isOrderInfoVisible() && is_cursor_visible_in_gui()
-
-  let hideOrderBlockObj = ordersStatusObj.findObject("hide_order_block")
-  if (!checkObj(hideOrderBlockObj))
-    return
-
-  hideOrderBlockObj.collapsed = isOrdersHidden ? "yes" : "no"
-
-  let hideOrderBtnObj = hideOrderBlockObj.findObject("hide_order_btn")
-  if (checkObj(hideOrderBtnObj))
-    hideOrderBtnObj.isHidden = isHideOrderBtnVisible ? "no" : "yes"
-
-  let hideOrderTextIconObj = hideOrderBlockObj.findObject("hide_order_text")
-  if (checkObj(hideOrderTextIconObj))
-    hideOrderTextIconObj.show(isHideOrderBtnVisible && isOrdersHidden)
-}
 
 let getOrderTimeleft = @(orderObject) orderObject?.orderObjective.timeLeft ?? 0
 
@@ -382,23 +309,6 @@ function getStatusTextBottom() {
   let view = prevActiveOrder.value.statusTextView
   return "".concat(colorize(statusColorScheme.parameterLabelColor, view.cooldownTimeleftLabel),
     colorize(statusColorScheme.parameterValueColor, view.cooldownTimeleft))
-}
-
-function getStatusContent(orderObject, isHalignRight = false) {
-  let orderType = orderObject == null ? orderTypes.UNKNOWN : orderObject.orderType
-  let view = {
-    rows = []
-    playersHeaderText = loc("items/order/scoreTable/playersHeader")
-    scoreHeaderText = orderType.getScoreHeaderText()
-    needPlaceInHiddenContainer = isInSpectatorMode()
-    isHiddenContainerVisible = isOrdersContainerVisible
-    isHalignRight = isHalignRight
-  }
-
-  for (local i = 0; i < MAX_ROWS_IN_SCORE_TABLE; ++i)
-    view.rows.append({ rowIndex = i })
-
-  return handyman.renderCached("%gui/items/orderStatus.tpl", view)
 }
 
 
@@ -750,8 +660,6 @@ function updateActiveOrder(dispatchEvents = true, isForced = false) {
   if (!hasActiveOrder)
     updateCooldownTimeleft()
 
-  updateHideOrderBlock()
-
   
   
   if ((activeOrderChanged || orderStatusChanged) && hasActiveOrder)
@@ -764,7 +672,6 @@ function updateActiveOrder(dispatchEvents = true, isForced = false) {
       broadcastEvent("ActiveOrderChanged", { oldActiveOrder = oldActiveOrder })
     else if (orderStatusChanged)
       broadcastEvent("OrderStatusChanged", { oldActiveOrder = oldActiveOrder })
-    broadcastEvent("OrderUpdated", { oldActiveOrder = oldActiveOrder })
   }
 
   local visibleScoreTableTexts = getScoreTableTexts()
@@ -780,92 +687,12 @@ function updateActiveOrder(dispatchEvents = true, isForced = false) {
   })
 }
 
-let onOrderTimerUpdate = @(_obj, _dt) updateActiveOrder()
-
-function onChangeOrderVisibility(_obj, _dt) {
-  isOrdersHidden = !isOrdersHidden
-  updateHideOrderBlock()
-  updateOrderVisibility()
-}
-
-
-
-
-function updateOrderStatusObject(statusObj, fullUpdate) {
-  if (!checkObj(statusObj))
-    return
-
-  let orderObject = hasActiveOrder
-    ? activeOrder
-    : prevActiveOrder.value
-
-  if (fullUpdate) {
-    let statusContent = getStatusContent(orderObject, (statusObj?.isHalignRight ?? "no") == "yes")
-    let guiScene = statusObj.getScene()
-    guiScene.replaceContentFromText(statusObj, statusContent, statusContent.len(), { onChangeOrderVisibility })
-
-    
-    let orderTimerObj = statusObj.findObject("order_timer")
-    if (checkObj(orderTimerObj))
-      orderTimerObj.setUserData({ onOrderTimerUpdate })
-  }
-
-  let waitingForCooldown = cooldownTimeleft > 0 && prevActiveOrder.value != null
-  let showStatus = hasActiveOrder || waitingForCooldown
-  setStatusObjVisibility(statusObj, showStatus)
-  if (!showStatus)
-    return
-
-  
-  let statusTextObj = statusObj.findObject("status_text")
-  if (checkObj(statusTextObj))
-    statusTextObj.setValue(getStatusText())
-
-  
-  let statusTextBottomObj = statusObj.findObject("status_text_bottom")
-  if (checkObj(statusTextBottomObj))
-    statusTextBottomObj.setValue(getStatusTextBottom())
-
-  
-  let tableTexts = getScoreTableTexts()
-  let showTable = tableTexts != null && tableTexts.len()
-  let statusTableObj = statusObj.findObject("status_table")
-  let numScores = min(tableTexts ? tableTexts.len() : 0, MAX_ROWS_IN_SCORE_TABLE)
-  if (checkObj(statusTableObj))
-    statusTableObj.show(showTable)
-  if (showTable) {
-    for (local i = 0; i < numScores; ++i) {
-      let rowObj = getRowObjByIndex(i, statusObj)
-      assert(rowObj != null, "Error updating order status: Row object not found.")
-      setRowObjTexts(rowObj, tableTexts[i].player, tableTexts[i].score, true)
-    }
-  }
-
-  
-  for (local i = numScores; i < MAX_ROWS_IN_SCORE_TABLE; ++i) {
-    let rowObj = getRowObjByIndex(i, statusObj)
-    assert(rowObj != null, "Error updating order status: Row object not found.")
-    setRowObjTexts(rowObj, "", "", false)
-  }
-}
-
 
 function orderCanBeActivated() {
   if (!ordersCanBeUsed() || !hasOrdersToActivate())
     return false
   updateActiveOrder()
   return !hasActiveOrder
-}
-
-function openOrdersInventory() {
-  if (!orderCanBeActivated())
-    return showInfoMsgBox(getWarningText(), "orders_cant_be_activated")
-
-  loadHandler(get_gui_handler("OrderActivationWindow"), { curTab = itemsTab.INVENTORY })
-}
-
-function updateOrderStatus(fullUpdate) {
-  updateOrderStatusObject(ordersStatusObj, fullUpdate)
 }
 
 function disableOrders() {
@@ -878,7 +705,6 @@ function disableOrders() {
     return
   }
   removeAllListenersByEnv(eventToHandlerMap)
-  ordersStatusObj = null
   listenersEnabled = false
   
   updateActiveOrder()
@@ -896,17 +722,10 @@ function onEventLobbyStatusChange(_params) {
     disableOrders()
 }
 
-function onEventOrderUpdated(_params) {
-  updateOrderStatus(false)
-  updateHideOrderBlock()
-}
-
 let onEventWatchedHeroSwitched = @(_params) updateActiveOrder(true, true)
-let onEventChangedCursorVisibility = @(_params) updateHideOrderBlock()
 
 function onEventActiveOrderChanged(params) {
   collectOrdersToActivate()
-  updateOrderStatus(true)
 
   local text = ""
   if (hasActiveOrder) {
@@ -914,7 +733,6 @@ function onEventActiveOrderChanged(params) {
       playerName = buildMplayerName(activeOrder.starterPlayer)
       orderName = activeOrder.orderItem.getName(false)
     })
-    isOrdersHidden = false
   }
   else {
     text = loc("items/order/hudMessage/finished", {
@@ -931,29 +749,9 @@ function onEventActiveOrderChanged(params) {
 
 eventToHandlerMap.__update({
   onEventLobbyStatusChange
-  onEventOrderUpdated
-  onEventOrderVisibility = onChangeOrderVisibility
   onEventWatchedHeroSwitched
-  onEventChangedCursorVisibility
   onEventActiveOrderChanged
 })
-
-function enableOrders(statusObj) {
-  if (!ordersCanBeUsed())
-    return
-
-  ordersEnabled = true
-  ordersStatusObj = statusObj
-
-  updateActiveOrder(false)
-  updateOrderStatus(true)
-
-  if (listenersEnabled || !checkObj(statusObj))
-    return
-  listenersEnabled = true
-
-  subscribe_handler(eventToHandlerMap, DEFAULT_HANDLER)
-}
 
 function enableOrdersWithoutDagui() {
   if (!ordersCanBeUsed())
@@ -991,13 +789,10 @@ return freeze({
   getActivateButtonLabel
   getWarningText
   checkCurrentMission
-  showOrdersContainer
   activateSoonExpiredOrder
   showActivateOrderButton
   orderCanBeActivated
-  openOrdersInventory
   updateActiveOrder
-  enableOrders
   disableOrders
   getOrderAutoActivateHint
   getOrderActivateInfoText

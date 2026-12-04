@@ -34,9 +34,11 @@ from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/user/playerContextMenu.nut" import showChatPlayerRClickMenu
 from "%scripts/contacts/contactsChecks.nut" import isPlayerNickInContacts
 from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do
-from "%scripts/contacts/contactsInfo.nut" import collectMissedContactData, getPlayerFullName
+from "%scripts/contacts/contactsInfo.nut" import collectMissedContactData, getPlayerFullName, createPsnBlackIcon
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%scripts/clans/clanState.nut" import is_in_my_clan
-from "%scripts/chat/chatLatestThreads.nut" import onChatThreadsListEnd
+from "%scripts/chat/chatLatestThreads.nut" import onChatThreadsListEnd, getChatThreadsList, getChatLatestThreadsUpdateState,
+  canRefreshChatThreads, getChatThreadsRefreshTooltip, canChooseThreadsLang, getSearchLangsList
 from "%scripts/chat/chatHelper.nut" import checkChatConnected
 from "%scripts/options/options.nut" import get_gui_option_in_mode
 from "%scripts/contacts/contacts.nut" import getContact
@@ -57,10 +59,12 @@ from "dagor.workcycle" import deferOnce
 from "json" import parse_json
 from "%sqstd/string.nut" import clearBorderSymbols, startsWith
 from "%sqStdLibs/helpers/daguiString.nut" import stripTags
+from "%sqstd/underscore.nut" import isEqual
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "chat" import get_option_voicechat, set_gchat_event_cb, is_chat_message_empty, is_chat_message_allowed
 from "chard" import get_charserver_time_sec
 from "worldwar" import wwIsOperationLoaded
+from "gameplayBinding" import isInFlight
 from "%sqstd/math.nut" import ceil
 from "%globalScripts/externalPlayerListConsts.nut" import *
 from "%scripts/dagui_natives.nut" import get_pds_next_time, ps4_is_ugc_enabled, gchat_unescape_target, sync_handler_simulate_signal, gchat_list_rooms, gchat_is_connecting, get_pds_code_limit
@@ -68,19 +72,22 @@ from "%scripts/dagui_natives.nut" import get_pds_next_time, ps4_is_ugc_enabled, 
   , gchat_escape_target, send_pds_presence_check_in, get_pds_code_suggestion, gchat_list_names
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/gchatEventConsts.nut" import *
-from "%scripts/chat/chatConsts.nut" import voiceChatStats
+from "%scripts/chat/chatConsts.nut" import voiceChatStats, chatUpdateState
 from "%scripts/utils_sa.nut" import save_to_json, is_myself_anyof_moderators
 from "%scripts/shop/shopCountriesList.nut" import checkCountry
 from "%scripts/chat/chatRooms.nut" import joinThread, addRoom as addRoomImpl, isRoomSquad, isRoomClan, isNotUsersClanRoom
+from "%appGlobals/chat/menuChatScreenState.nut" import menuChatScreen, setMenuChatField
 
 let { g_chat } = require("%scripts/chat/chat.nut")
 let { g_chat_room_type } = require("%scripts/chat/chatRoomType.nut")
+let { g_chat_categories } = require("%scripts/chat/chatCategories.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { topMenuBorders } = require("%scripts/mainmenu/topMenuStates.nut")
 let { contactPresence } = require("%scripts/contacts/contactPresence.nut")
 let { globalChatRooms, langsList } = require("%scripts/chat/chatConsts.nut")
 let { chatPrevScenes } = require("%scripts/chat/chatHandler.nut")
-let { openChatRoom } = require("%scripts/chat/openChat.nut")
+let { openChatRoom, openMenuChat, closeMenuChat } = require("%scripts/chat/openChat.nut")
+let soundWt = require_optional("sound_wt")
 
 const CHAT_ROOMS_LIST_SAVE_ID = "chatRooms"
 const VOICE_CHAT_SHOW_COUNT_SAVE_ID = "voiceChatShowCount"
@@ -119,7 +126,6 @@ let menu_chat_sizes = {}
 let last_send_messages = []
 let defaultChatRooms = ["general"]
 
-let sortChatUsers = @(a) a.name
 let sendEventUpdateChatFeatures = @() broadcastEvent("UpdateChatFeatures")
 
 let MenuChatsPersistentData = persist("MenuChatsPersistentData", @() {roomsInited=false})
@@ -154,6 +160,113 @@ function getGlobalRoomsList() {
 
 let globalChatRoomsList = getGlobalRoomsList()
 
+
+let DargChatInput = class {
+  text = ""
+  version = 0
+  onSet = null
+  constructor(onSet) {
+    this.onSet = onSet
+  }
+  getValue = @() this.text
+  function setValue(text, isFocus = false) {
+    this.text = text
+    this.version++
+    this.onSet(text)
+    setMenuChatField("input", { text, version = this.version, isFocus })
+  }
+}
+
+let psnBlackIcon = createPsnBlackIcon()
+
+
+function mkDargMessage(mBlock) {
+  local playerLink = null
+  local actionLink = null
+  local text = mBlock.text
+  local start = text.indexof("<Link=")
+  while (start != null) {
+    
+    local close = start + 6
+    local depth = 0
+    for (; close < text.len(); close++)
+      if (text[close] == '<')
+        depth++
+      else if (text[close] == '>' && depth-- == 0)
+        break
+    let link = text.slice(start + 6, close)
+    if (!link.startswith("PL"))
+      actionLink = link
+    else
+      playerLink = playerLink ?? link
+    text ="".concat(text.slice(0, start), text.slice(min(close + 1, text.len())))
+    start = text.indexof("<Link=", start)
+  }
+  
+  text = text.replace("</Link>", "").replace(psnBlackIcon, PSN_ICON)
+  return { id = mBlock.messageIndex, type = mBlock.messageType, text,
+    leftLink = actionLink ?? playerLink, rightLink = playerLink }
+}
+
+let mkDargThread = @(thread) { roomId = thread.roomId, owner = thread.getOwnerText(),
+  title = thread.getTitle(), members = thread.getMembersAmountText(), canEdit = thread.canEdit(),
+  isJoined = thread.isJoined(), langIcons = thread.needShowLang() ? thread.getLangsList().map(@(l) l.icon) : [] }
+
+function getDargThreadFields(room) {
+  let isList = room?.type == g_chat_room_type.THREADS_LIST
+  
+  let list = isList ? getChatThreadsList() : []
+  let isWaiting = getChatLatestThreadsUpdateState() == chatUpdateState.IN_PROGRESS
+  let header = room != null && room.type.hasChatHeader ? g_chat.addThreadInfoById(room.id) : null
+  return {
+    
+    threadHeader = header == null || header.isConcealed() ? null : mkDargThread(header)
+    
+    threadRows = !isList ? null
+      : list.len() == 0 && isWaiting ? (menuChatScreen.get().threadRows ?? [])
+      : list.filter(@(t) !t.isConcealed()).map(mkDargThread)
+    threadsBar = !isList ? null : {
+      isWaiting
+      canRefresh = canRefreshChatThreads()
+      refreshTip = getChatThreadsRefreshTooltip()
+      langIcons = canChooseThreadsLang() ? getSearchLangsList().map(@(l) l.icon) : null
+      categories = g_chat_categories.isEnabled() ? g_chat_categories.getSearchCategoriesText() : null
+    }
+  }
+}
+
+let getRoomUserName = @(user) getPlayerFullName(getPlayerName(user.name), clanUserTable.get()?[user.name] ?? "")
+let getSearchRoomName = @(rName) rName.slice(0, 1) == "#" ? rName.slice(1) : loc($"chat/channel/{rName}", rName)
+
+function getRoomUserContact(user) {
+  if (user.uid == null && (g_squad_manager.isInMySquad(user.name, false) || is_in_my_clan(user.name)))
+    user.uid = getContactByName(user.name)?.uid
+  return user.uid != null ? getContact(user.uid) : null
+}
+
+function getUserIcons(contact) {
+  let inMySquad = contact != null && g_squad_manager.isInMySquad(contact.name, false)
+  let inMyClan = contact != null && is_in_my_clan(contact.name)
+  let country = inMySquad ? g_squad_manager.getMemberData(contact.uid)?.country : null
+  let hasVoice = get_option_voicechat() && (inMySquad || inMyClan) && chatStatesCanUseVoice()
+    && contact?.voiceStatus in voiceChatIcons
+  return {
+    img = inMySquad ? contact.presence.getIcon() : ""
+    img2 = country != null && checkCountry(country, $"squad member data ( uid = {contact.uid})", true)
+      ? getCountryIcon(country) : ""
+    voiceIcon = hasVoice ? $"#ui/gameuiskin#{voiceChatIcons[contact.voiceStatus]}" : ""
+    tooltipUid = inMySquad ? contact.uid : ""
+  }
+}
+
+
+function updateDargFields(fields) {
+  let cur = menuChatScreen.get()
+  let changed = fields.filter(@(v, k) !isEqual(cur[k], v))
+  if (changed.len() > 0)
+    menuChatScreen.mutate(@(s) s.__update(changed))
+}
+
 function menuChatCallback(event, taskId, db) {
   broadcastEvent("ChatCallback", { event, taskId, db })
 }
@@ -176,8 +289,18 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   curHoverObjId = null
   static editboxObjIdList = [ "menuchat_input", "search_edit" ]
 
+  
+  dargInput = null
+  isDargSearchShown = false
+  isDargSearchFocus = false
+  canDargInput = false
+  dargConcealed = null
+  dargConcealPending = null
+  dargRoom = null
+  dargPublishFn = null
+
   constructor(gui_scene, params = {}) {
-    base.constructor(gui_scene, params)
+    BaseGuiHandlerWT.constructor.call(this, gui_scene, params)
     subscribe_handler(this, g_listener_priority.DEFAULT_HANDLER)
   }
 
@@ -186,7 +309,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function getControlsAllowMask() {
-    if (!this.isMenuChatActive() || !this.scene.isEnabled())
+    if (this.isDargMode() || !this.isMenuChatActive() || !this.scene.isEnabled())
       return CtrlsInGui.CTRL_ALLOW_FULL
     return this.wndControlsAllowMask
   }
@@ -194,7 +317,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   function updateControlsAllowMask() {
     local mask = CtrlsInGui.CTRL_ALLOW_FULL
 
-    if (lastChatSceneShow.get()) {
+    if (!this.isDargMode() && this.isChatShown()) {
       let focusObj = this.guiScene.getSelectedObject()
       let hasFocusedObj = checkObj(focusObj) && this.editboxObjIdList.contains(focusObj?.id)
 
@@ -204,7 +327,6 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
         else
           mask = CtrlsInGui.CTRL_ALLOW_VEHICLE_FULL & ~CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD
     }
-
     this.switchControlsAllowMask(mask)
   }
 
@@ -236,7 +358,197 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function selectChatInputEditbox() {
-    this.selectEditbox(this.scene.findObject("menuchat_input"))
+    this.selectEditbox(this.scene?.findObject("menuchat_input"))
+  }
+
+  
+  function joinDargSearchRoom(roomId) {
+    let idx = this.searchRoomList?.indexof(roomId)
+    if (idx == null)
+      return
+    this.joinSearchRoom(idx)
+    
+    this.dargInput.setValue(this.dargInput.getValue(), true)
+  }
+
+  isDargMode = @() this.dargInput != null
+
+  function enterDargMode() {
+    this.rememberChatScene()
+    if (this.scene?.isValid()) {
+      this.scene.show(false)
+      this.scene.enable(false)
+    }
+    this.scene = null
+    
+    this.dargInput = DargChatInput(function(text) {
+      if (this?.curRoom != null)
+        this.curRoom.lastTextInput = text
+    }.bindenv(this))
+    this.dargConcealed = {}
+    this.dargConcealPending = {}
+    this.dargPublishFn = function() { this?.doPublishDargState() }.bindenv(this)
+    this.rejoinDefaultRooms(true)
+    this.updateRoomsList()
+    this.updateControlsAllowMask()
+    
+    this.dargInput.setValue(this.dargInput.getValue(), true)
+  }
+
+  function leaveDargMode() {
+    this.dargInput = null
+    this.updateControlsAllowMask()
+    this.dargRoom = null
+    this.isDargSearchShown = false
+    this.isDargSearchFocus = false
+  }
+
+  publishDargState = @() this.isDargMode() ? deferOnce(this.dargPublishFn) : null
+
+  function doPublishDargState() {
+    if (!this.isDargMode())
+      return
+    let concealed = this.dargConcealed
+    
+    let pending = this.dargConcealPending
+    let publish = this.dargPublishFn
+    let rooms = g_chat.rooms.map(function(room, idx) {
+      if (room.id not in concealed)
+        concealed[room.id] <- false
+      
+      if (room.id not in pending) {
+        pending[room.id] <- true
+        room.concealed(function(isConcealed) {
+          pending.$rawdelete(room.id)
+          if (concealed?[room.id] != isConcealed) {
+            concealed[room.id] <- isConcealed
+            deferOnce(publish)
+          }
+        })
+      }
+      return { idx, id = room.id, name = room.getRoomName().replace(psnBlackIcon, PSN_ICON),
+        colorTag = room.type.getRoomColorTag(room.id), tooltip = room.type.getTooltip(room.id).replace(psnBlackIcon, PSN_ICON),
+        canClose = room.canBeClosed(),
+        hasNew = room.newImportantMessagesCount > 0,
+        isShown = !room.hidden && !concealed[room.id] && room.type.isVisible() }
+    })
+    let room = this.curRoom?.hasCustomViewHandler ? null : this.curRoom
+    let placeholder = room != null ? ""
+      : g_chat.rooms.len() == 0 ? loc("chat/blocked_chat")
+      : gchat_is_connecting() ? loc("chat/connecting")
+      : !gchat_is_connected() ? loc("chat/disconnected")
+      : ""
+    updateDargFields({
+      rooms
+      curRoomIdx = g_chat.rooms.indexof(this.curRoom) ?? -1
+      messages = (room?.mBlocks ?? []).map(mkDargMessage)
+      placeholder
+      canInput = this.canDargInput && room != null
+      search = this.getDargSearch()
+      showCreateRoomBtn = hasMenuGeneralChats.get()
+    }.__update(this.getDargSendFields(), getDargThreadFields(this.curRoom)))
+  }
+
+  function getDargUsers() {
+    let room = this.curRoom
+    if (room?.users == null || !room.havePlayersList || (!this.showPlayersList && !this.alwaysShowPlayersList()))
+      return null
+    return room.users.map(function(user) {
+      let { img, img2, voiceIcon } = getUserIcons(getRoomUserContact(user))
+      return { nick = user.name, name = getRoomUserName(user), img, img2, voiceIcon }
+    })
+  }
+
+  function getDargSearch() {
+    if (!this.isDargSearchShown)
+      return null
+    let list = this.searchRoomList ?? []
+    let isEmpty = list.len() == 0
+    return {
+      rooms = list.slice(0, g_chat.MAX_ROOMS_IN_SEARCH).map(@(id) { id, name = getSearchRoomName(id) })
+      isWaiting = isEmpty && this.searchInProgress
+      isNotFound = isEmpty && !this.searchInProgress && !this.defaultRoomsInSearch
+      hasMainChannels = !this.defaultRoomsInSearch && g_chat_room_type.GLOBAL.isVisibleInSearch()
+      isDefault = this.defaultRoomsInSearch
+      isFocus = this.isDargSearchFocus
+    }
+  }
+
+  
+  function onDargUser(nick, isLeftClick) {
+    if (this.curRoom == null)
+      return
+    if (isLeftClick)
+      this.addNickToEdit(nick)
+    else
+      showChatPlayerRClickMenu(nick, this.curRoom.id)
+  }
+
+  function getDargSendFields() {
+    let leftSec = this.getTimeToActivateSendBtnSec()
+    return {
+      sendText = leftSec == 0 ? loc("chat/send")
+        : $"{format("%d", ceil(min(leftSec, chatUpdateSendBtnTextDelaySec)))}{loc("measureUnits/seconds")}"
+      isSendEnabled = leftSec == 0 && (this.curRoom?.isChatAvailableInCurRoom ?? true)
+      sendHint = this.hasErrorOnSendMessage ? loc("chat/send_disabled_hint") : ""
+    }
+  }
+
+  
+  function checkDargInput() {
+    let room = this.curRoom
+    let thisCapture = this
+    this.checkChatAvailableInRoom(room?.id, function(canChat) {
+      if (thisCapture.isDargMode() && thisCapture.curRoom == room)
+        thisCapture.showChatInput(canChat)
+    })
+  }
+
+  function onDargThread(action, roomId, pos) {
+    let thread = getThreadInfo(roomId)
+    if (thread == null)
+      return
+    if (action == "join")
+      thread.join()
+    else if (action == "owner")
+      thread.showOwnerMenu(null)
+    else if (action == "menu")
+      thread.showThreadMenu(pos)
+    else if (action == "edit")
+      g_chat.openModifyThreadWnd(thread)
+  }
+
+  function updateDargRoom() {
+    this.dargRoom = this.curRoom
+    this.canDargInput = false
+    this.checkDargInput()
+    this.updateInputText(this.curRoom)
+    this.checkNewMessages()
+    this.updateUsersList()
+    this.publishDargState()
+  }
+
+  function setDargInput(text) {
+    this.dargInput.text = text
+    this.dargInput.onSet(text)
+  }
+
+  function dargSend() {
+    let value = this.dargInput.getValue()
+    if (this.curRoom == null || value == "" || this.getTimeToActivateSendBtnSec() > 0)
+      return
+    this.lastActionRoom = this.curRoom.id
+    this.sendMessageToRoom(value, { room = this.curRoom.id }, this.dargInput)
+  }
+
+  function onDargLink(msgId, link, isLeftClick, roomId) {
+    
+    let msgIdx = this.curRoom == null || this.curRoom.id != roomId ? null
+      : this.curRoom.mBlocks.findindex(@(b) b.messageIndex == msgId)
+    if (msgIdx == null)
+      return
+    let sceneData = { room = this.curRoom?.id, scene = this.scene }
+    this.handleChatLink(sceneData, msgIdx, link, isLeftClick, @(_) null)
   }
 
   function initChat(obj, resetList = true) {
@@ -256,20 +568,29 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function switchScene(obj, onlyShow = false) {
+    if (isInFlight())
+      return
+    
+    closeMenuChat()
     if (!obj?.isValid() || (this.scene?.isValid() && this.scene.isEqual(obj))) {
       if (!onlyShow || !lastChatSceneShow.get())
         this.chatSceneShow()
     }
     else {
+      this.rememberChatScene()
+      this.removeFromPrevScenes(obj)
+      this.initChat(obj, false)
+    }
+  }
+
+  function rememberChatScene() {
+    if (this.scene?.isValid())
       addChatScene({
         scene = this.scene
         show = lastChatSceneShow.get()
         roomHandlerWeak = this.roomHandlerWeak && this.roomHandlerWeak.weakref()
       })
-      this.roomHandlerWeak = null
-      this.removeFromPrevScenes(obj)
-      this.initChat(obj, false)
-    }
+    this.roomHandlerWeak = null
   }
 
   function removeFromPrevScenes(obj) {
@@ -281,6 +602,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function checkScene() {
+    if (this.isDargMode() || isInFlight())
+      return false
     if (this.scene?.isValid())
       return true
     for (local i = chatPrevScenes.len() - 1; i >= 0; i--) {
@@ -375,6 +698,15 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateRoomsList() {
+    if (this.isDargMode()) {
+      if (!g_chat.rooms.contains(this.curRoom))
+        this.curRoom = g_chat.rooms?[0]
+      
+      if (this.curRoom != this.dargRoom)
+        return this.updateDargRoom()
+      this.checkNewMessages()
+      return this.publishDargState()
+    }
     if (!this.checkScene())
       return
     let obj = this.scene.findObject("rooms_list")
@@ -414,12 +746,20 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function showChatInput(needShow) {
+    if (this.isDargMode()) {
+      this.canDargInput = needShow
+      return this.publishDargState()
+    }
     showObjById("chat_input_place", needShow, this.scene)
     showObjById("menuchat_input", needShow, this.scene)
     showObjById("btn_send", needShow, this.scene)
   }
 
   function onRoomChanged() {
+    if (this.isDargMode()) {
+      this.updateDargRoom()
+      return false
+    }
     if (!this.checkScene())
       return false
 
@@ -447,7 +787,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
 
     local thisCapture = this
     this.checkChatAvailableInRoom(roomData.id, function(canChat) {
-      thisCapture.showChatInput(canChat)
+      if (thisCapture.curRoom == roomData && thisCapture.checkScene())
+        thisCapture.showChatInput(canChat)
     })
 
     this.updateUsersList()
@@ -464,9 +805,11 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     return true
   }
 
-  function onRoomRClick(_obj) {
-    if (this.curRoom.type == g_chat_room_type.PRIVATE)
-      showChatPlayerRClickMenu(this.curRoom.id, this.curRoom.id)
+  onRoomRClick = @(_obj) this.showPrivateRoomMenu(this.curRoom)
+  onDargRoomRClick = @(roomId) this.showPrivateRoomMenu(getRoomById(roomId))
+  function showPrivateRoomMenu(room) {
+    if (room?.type == g_chat_room_type.PRIVATE)
+      showChatPlayerRClickMenu(room.id, room.id)
   }
 
   function checkSwitchRoomHandler(roomData) {
@@ -515,10 +858,14 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateInputText(roomData) {
+    if (this.isDargMode())
+      return this.dargInput.setValue(roomData?.lastTextInput ?? "")
     this.scene.findObject("menuchat_input").setValue((roomData?.lastTextInput ?? ""))
   }
 
   function updateRoomTabByIdx(idx, room, listObj = null) {
+    if (this.isDargMode())
+      return this.publishDargState()
     if (!this.checkScene())
       return
     if (!listObj)
@@ -552,6 +899,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateAllRoomTabs() {
+    if (this.isDargMode())
+      return this.publishDargState()
     if (!this.checkScene())
       return
     let listObj = this.scene.findObject("rooms_list")
@@ -599,7 +948,9 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateRoomsIcons() {
-    if (!this.checkScene() || !lastChatSceneShow.get())
+    if (this.isDargMode())
+      return this.publishDargState()
+    if (!this.isMenuChatActive())
       return
 
     let roomsObj = this.scene.findObject("rooms_list")
@@ -628,6 +979,9 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateUsersList() {
+    if (this.isDargMode())
+      return updateDargFields({ users = this.getDargUsers(),
+        showUsersBtn = !this.alwaysShowPlayersList() && (this.curRoom?.havePlayersList ?? false) })
     if (!this.checkScene())
       return
 
@@ -650,23 +1004,13 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
           " on_tooltip_close:t='onTooltipObjClose'; display:t='hide' }\n ",
           "title:t='$tooltipObj';\n }\n")
         this.fillList(listObj, userFormat, users.len())
-        foreach (idx, user in users) {
-          let fullName = getPlayerFullName(
-            getPlayerName(user.name),
-            clanUserTable.get()?[user.name] ?? ""
-          )
-          listObj.findObject($"user_name_{idx}").setValue(fullName)
-        }
+        foreach (idx, user in users)
+          listObj.findObject($"user_name_{idx}").setValue(getRoomUserName(user))
       }
     }
     if (this.curRoom)
-      foreach (idx, user in this.curRoom.users) {
-        if (user.uid == null && (g_squad_manager.isInMySquad(user.name, false) || is_in_my_clan(user.name)))
-          user.uid = getContactByName(user.name)?.uid
-
-        let contact = (user.uid != null) ? getContact(user.uid) : null
-        this.updateUserPresence(listObj, idx, contact)
-      }
+      foreach (idx, user in this.curRoom.users)
+        this.updateUserPresence(listObj, idx, getRoomUserContact(user))
 
     this.updateReadyButton()
     this.guiScene.setUpdatesEnabled(true, true)
@@ -712,27 +1056,12 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   function updateUserPresence(listObj, idx, contact) {
     let obj = listObj.findObject($"user_name_{idx}")
     if (obj) {
-      let inMySquad = contact && g_squad_manager.isInMySquad(contact.name, false)
-      let inMyClan = contact && is_in_my_clan(contact.name)
-      let img = inMySquad ? contact.presence.getIcon() : ""
-      local img2 = ""
-      local voiceIcon = ""
-      if (inMySquad) {
-        let memberData = g_squad_manager.getMemberData(contact.uid)
-        if (memberData && checkCountry(memberData.country, $"squad member data ( uid = {contact.uid})", true))
-          img2 = getCountryIcon(memberData.country)
-      }
-      obj.findObject("tooltip").uid = (inMySquad && contact) ? contact.uid : ""
-      if (get_option_voicechat()
-          && (inMySquad || inMyClan)
-          && chatStatesCanUseVoice()
-          && contact.voiceStatus in voiceChatIcons)
-        voiceIcon = $"#ui/gameuiskin#{voiceChatIcons[contact.voiceStatus]}"
-
+      let { img, img2, voiceIcon, tooltipUid } = getUserIcons(contact)
+      obj.findObject("tooltip").uid = tooltipUid
       this.setIcon(obj, "statusImg", "img", img)
       this.setIcon(obj, "statusImg2", "img2", img2)
       this.setIcon(obj, "statusVoiceIcon", "voiceIcon", voiceIcon)
-      let imgCount = (inMySquad ? 2 : 0) + (voiceIcon != "" ? 1 : 0)
+      let imgCount = (tooltipUid != "" ? 2 : 0) + (voiceIcon != "" ? 1 : 0)
       obj.imgType = imgCount == 0 ? "none" : "".concat(imgCount, "ico")
     }
   }
@@ -752,23 +1081,22 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function updatePresenceContact(contact) {
-    if (!this.checkScene() || !lastChatSceneShow.get())
+    if (!this.isMenuChatActive())
       return
-
-    if (!this.curRoom)
+    
+    let idx = this.curRoom?.users?.findindex(@(user) user.name == contact.name)
+    if (idx == null)
       return
-
-    foreach (idx, user in this.curRoom.users)
-      if (user.name == contact.name) {
-        user.uid = contact.uid
-        let listObj = this.scene.findObject("users_list")
-        this.updateUserPresence(listObj, idx, contact)
-        return
-      }
+    this.curRoom.users[idx].uid = contact.uid
+    if (this.isDargMode())
+      return this.updateUsersList()
+    this.updateUserPresence(this.scene.findObject("users_list"), idx, contact)
   }
 
   function updateChatText() {
     this.updateCustomChatTexts()
+    if (this.isDargMode())
+      return this.publishDargState()
     if (!this.checkScene())
       return
 
@@ -940,7 +1268,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function loadSizes() {
-    if (this.isMenuChatActive()) {
+    if (this.isMenuChatActive() && !this.isDargMode()) {
       local obj = this.scene.findObject("menuchat")
       menu_chat_sizes.pos <- obj.getPosRC()
       menu_chat_sizes.size <- obj.getSize()
@@ -1039,13 +1367,21 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   function onUpdate(timerObj, _dt) {
     let customChatSceneData = this.getSceneDataByActionObj(timerObj)
     let customChatScene = customChatSceneData?.scene
-    if (!lastChatSceneShow.get() && !(customChatScene?.isValid() ?? false))
+    if (!customChatScene?.isValid())
       return
 
     this.checkAndUpdateSendBtn(customChatSceneData)
 
     this.loadSizes()
     this.onPresenceDetectionTick()
+  }
+
+  function updateBattleChat() {
+    this.checkAndUpdateSendBtn()
+    this.onPresenceDetectionTick()
+    if (this.curRoom != null && this.curRoom.type.hasChatHeader)
+      getThreadInfo(this.curRoom.id)?.checkRefreshThread()
+    updateDargFields(getDargThreadFields(this.curRoom))
   }
 
   function onEventChatCallback(params) {
@@ -1125,8 +1461,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
           collectMissedContactData(db.uid, "voiceStatus", voiceChatStatus)
         else {
           contact.voiceStatus = voiceChatStatus
-          if (this.checkScene())
-            this.updatePresenceContact(contact)
+          this.updatePresenceContact(contact)
         }
 
         broadcastEvent("VoiceChatStatusUpdated", {
@@ -1189,7 +1524,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     if (dbType == "rooms") {
       this.searchInProgress = false
       if (db?.list)
-        this.searchRoomList = db.list % "item"
+        this.searchRoomList = db.list.getAllByName("item")
       this.validateSearchList()
       this.defaultRoomsInSearch = false
       this.searchInited = false
@@ -1201,7 +1536,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
 
       let roomData = getRoomById(db.channel)
       if (roomData) {
-        let uList = db.list % "item"
+        let uList = db.list.getAllByName("item")
         roomData.users = []
         foreach (idx, unit in uList)
           if (u.find_in_array(uList, unit) == idx) { 
@@ -1215,7 +1550,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
             }
             roomData.users.append(utbl)
           }
-        roomData.users.sortby(sortChatUsers)
+        roomData.users.sortby("name")
         this.updateUsersList()
       }
       if (isRoomClan(db.channel))
@@ -1259,7 +1594,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
           }
         if (!found) {
           roomData.users.append(this.createRoomUserInfo(db.nick))
-          roomData.users.sortby(sortChatUsers)
+          roomData.users.sortby("name")
           if (isRoomSquad(roomData.id))
             this.onSquadListMember(db.nick, true)
 
@@ -1407,7 +1742,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
             if (roomId != ""
                 && (roomData.type.needCountAsImportant || mBlock.important)
                 && !(mBlock.isMeSender || mBlock.isSystemSender)
-                && (!lastChatSceneShow.get() || thisCapture.curRoom != roomData)
+                && (!thisCapture.isChatShown() || thisCapture.curRoom != roomData)
                ) {
               roomData.newImportantMessagesCount++
               thisCapture.newMessagesGC()
@@ -1416,7 +1751,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
                 thisCapture.showRoomPopup(mBlock, roomData.id)
             }
             else if (roomId == "" && mBlock.important
-              && thisCapture.curRoom.type == g_chat_room_type.SYSTEM && !lastChatSceneShow.get()) {
+              && thisCapture.curRoom.type == g_chat_room_type.SYSTEM && !thisCapture.isChatShown()) {
               roomData.newImportantMessagesCount++
               thisCapture.newMessagesGC()
             }
@@ -1424,7 +1759,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
         }
       }
 
-      if (privateMsg && roomId == "" && !lastChatSceneShow.get())
+      if (privateMsg && roomId == "" && !thisCapture.isChatShown())
         thisCapture.newMessagesGC()
 
       thisCapture.updateRoomsIcons()
@@ -1439,7 +1774,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     if (this.delayedChatRoom && this.delayedChatRoom.mBlocks.len() > 0)
       return
 
-    if (!lastChatSceneShow.get() || !this.curRoom)
+    if (!this.isChatShown() || !this.curRoom)
       return
 
     this.curRoom.newImportantMessagesCount = 0
@@ -1834,10 +2169,11 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       return
 
     if (askAllRooms) {
+      let roomId = roomData.id
       let msg = format(loc("chat/ask/leaveRoom"), roomData.getRoomName())
       this.msgBox("leave_squad", msg,
         [
-          ["yes",  function() { this.closeRoom(roomIdx) }],
+          ["yes",  function() { this.closeRoomById(roomId) }],
           ["no", function() {} ]
         ], "yes",
         { cancel_fn = function() {} })
@@ -1855,10 +2191,10 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     }.bindenv(this))
   }
 
-  function closeRoomById(id) {
+  function closeRoomById(id, askAllRooms = false) {
     let idx = this.getRoomIdxById(id)
     if (idx >= 0)
-      this.closeRoom(idx)
+      this.closeRoom(idx, askAllRooms)
   }
 
   function onUsersListActivate(obj) {
@@ -2150,10 +2486,18 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function toggleSendBtnHint(sceneData, show) {
-    showObjById("btn_send_hint", show, sceneData.scene)
+    let scene = sceneData?.scene ?? this.scene
+    if (scene?.isValid())
+      showObjById("btn_send_hint", show, scene)
   }
 
   function checkAndUpdateSendBtn(sceneData = null) {
+    if (this.isDargMode()) {
+      
+      if (this.chatSendBtnActivateTime != null && this.getTimeToActivateSendBtnSec() == 0)
+        this.hasErrorOnSendMessage = false
+      return updateDargFields(this.getDargSendFields())
+    }
     if (this.chatSendBtnActivateTime == null)
       return
 
@@ -2233,12 +2577,17 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     else {
       if (this.checkValidAndSpamMessage(msg)) {
         inputObj.setValue("")
+        
+        this.hasErrorOnSendMessage = false
         this.toggleSendBtnHint(sceneData, false)
         if (g_chat.isSystemChatRoom(roomId))
           this.addRoomMsg(roomId, "", loc("chat/cantWriteInSystem"))
         else {
           gchat_chat_message(gchat_escape_target(roomId), msg)
-          this.guiScene.playSound("chat_send")
+          if (sceneData?.scene == null)
+            soundWt?.playSound("chat_send")
+          else
+            this.guiScene.playSound("chat_send")
         }
       }
       else {
@@ -2335,12 +2684,24 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     if (!sceneData)
       return
 
+    this.stepLastSendIdx(inc)
+    this.showLastSendMsg(sceneData.scene)
+  }
+
+  function stepLastSendIdx(inc) {
     this.lastSendIdx += inc
     if (this.lastSendIdx < -1)
       this.lastSendIdx = last_send_messages.len() - 1
     if (this.lastSendIdx >= last_send_messages.len())
       this.lastSendIdx = -1
-    this.showLastSendMsg(sceneData.scene)
+  }
+
+  function switchDargLastSendMsg(inc) {
+    
+    if (last_send_messages.len() == 0)
+      return this.dargInput.setValue(this.dargInput.getValue(), true)
+    this.stepLastSendIdx(inc)
+    this.dargInput.setValue((this.lastSendIdx in last_send_messages) ? last_send_messages[this.lastSendIdx] : "", true)
   }
 
   function onPrevMsg(obj) {
@@ -2348,7 +2709,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function onNextMsg(obj) {
-    this.switchLastSendMsg(-1, obj)
+    this.switchLastSendMsg(1, obj)
   }
 
   function onShowPlayersList() {
@@ -2361,9 +2722,11 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
 
   function onChatLink(obj, link, lclick) {
     let sceneData = this.getSceneDataByActionObj(obj)
-    if (!sceneData)
-      return
+    if (sceneData)
+      this.handleChatLink(sceneData, obj.childIndex.tointeger(), link, lclick, @(text) obj.setValue(text))
+  }
 
+  function handleChatLink(sceneData, childIndex, link, lclick, onReveal) {
     if (link && link.len() < 4)
       return
 
@@ -2379,7 +2742,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
         contact = getContactByName(name)
       }
       if (lclick)
-        this.addNickToEdit(name, sceneData.scene)
+        this.addNickToEdit(name, this.isDargMode() ? null : sceneData.scene)
       else
         showChatPlayerRClickMenu(name, sceneData.room, contact)
     }
@@ -2388,9 +2751,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       if (!roomData)
         return
 
-      let childIndex = obj.childIndex.tointeger()
       roomData.mBlocks[childIndex].text = g_chat.revealBlockedMsg(roomData.mBlocks[childIndex].text, link)
-      obj.setValue(roomData.mBlocks[childIndex].text)
+      onReveal(roomData.mBlocks[childIndex].text)
       this.updateChatText()
     }
     else
@@ -2424,7 +2786,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   function changePrivateTo(user) {
     if (!checkChatConnected())
       return
-    if (!this.checkScene())
+    if (!this.isDargMode() && !this.checkScene())
       return
 
     if (user != this.curRoom?.id) {
@@ -2437,6 +2799,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function addNickToEdit(user, showScene = null) {
+    if (this.isDargMode() && showScene == null)
+      return this.dargInput.setValue($"{this.dargInput.getValue()}{getPlayerName(user)} ", true)
     if (!showScene) {
       if (!this.checkScene())
         return
@@ -2456,6 +2820,14 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function showSearch(show = null, selectSearchEditbox = false) {
+    if (this.isDargMode()) {
+      this.isDargSearchShown = show ?? !this.isDargSearchShown
+      if (this.searchRoomList == null)
+        this.resetSearchList()
+      if (selectSearchEditbox && this.isDargSearchShown)
+        this.isDargSearchFocus = true
+      return this.publishDargState()
+    }
     if (!this.checkScene())
       return
 
@@ -2501,6 +2873,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function fillSearchList() {
+    if (this.isDargMode())
+      return this.publishDargState()
     if (!this.checkScene())
       return
 
@@ -2518,9 +2892,8 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     let total = min(this.searchRoomList.len(), g_chat.MAX_ROOMS_IN_SEARCH)
     if (this.searchRoomList.len() > 0) {
       for (local i = 0; i < total; i++) {
-        local rName = this.searchRoomList[i]
-        rName = (rName.slice(0, 1) == "#") ? rName.slice(1) : loc($"chat/channel/{rName}", rName)
-        data = "".concat(data, format("text { id:t='search_room_txt_%d'; text:t='%s'; tooltip:t='%s'; }",
+        let rName = getSearchRoomName(this.searchRoomList[i])
+        data ="".concat(data, format("text { id:t='search_room_txt_%d'; text:t='%s'; tooltip:t='%s'; }",
           i, stripTags(rName), stripTags(rName)))
       }
     }
@@ -2540,9 +2913,11 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
 
   last_search_time = -10000000
   function onSearchStart() {
-    if (!this.checkScene())
-      return
+    if (this.checkScene())
+      this.startSearch(this.scene.findObject("search_edit").getValue())
+  }
 
+  function startSearch(value) {
     if (!ps4_is_ugc_enabled()) {
       ps4_show_ugc_restriction()
       return
@@ -2551,8 +2926,6 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     if (this.searchInProgress && (get_time_msec() - this.last_search_time < 5000))
       return
 
-    let sObj = this.scene.findObject("search_edit")
-    local value = sObj.getValue()
     if (!value || is_chat_message_empty(value))
       return
 
@@ -2567,7 +2940,9 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function closeSearch() {
-    if (g_chat.isSystemChatRoom(this.curRoom.id))
+    if (this.isDargMode())
+      this.showSearch(false)
+    else if (this.curRoom != null && g_chat.isSystemChatRoom(this.curRoom.id))
       this.goBack()
     else if (this.checkScene()) {
       this.scene.findObject("searchDiv").show(false)
@@ -2607,8 +2982,10 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
 
     if (!checkObj(obj))
       obj = this.scene.findObject("searchList")
+    this.joinSearchRoom(obj.getValue())
+  }
 
-    let value = obj.getValue()
+  function joinSearchRoom(value) {
     if (value in this.searchRoomList) {
       if (!isChatEnabled(true))
         return
@@ -2630,7 +3007,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function onMainChannels() {
-    if (this.checkScene() && !this.defaultRoomsInSearch)
+    if (!this.defaultRoomsInSearch && (this.isDargMode() || this.checkScene()))
       defer(function() {
         if (this == null)
           return
@@ -2641,9 +3018,9 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       }.bindenv(this))
   }
 
-  function isMenuChatActive() {
-    return this.checkScene() && lastChatSceneShow.get();
-  }
+  isChatShown = @() this.isDargMode() || (!isInFlight() && lastChatSceneShow.get())
+
+  isMenuChatActive = @() this.isDargMode() || (this.checkScene() && lastChatSceneShow.get())
 
   function addChatJoinParams(roomName, pass) {
     this.roomJoinParamsTable[roomName] <- pass
@@ -2670,6 +3047,10 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
   }
 
   function openChatRoom(roomId) {
+    if (isInFlight()) {
+      openMenuChat()
+      return this.switchCurRoom(roomId)
+    }
     let curScene = getLastGamercardScene()
     this.switchScene(getChatObject(curScene))
     this.chatSceneShow(true)

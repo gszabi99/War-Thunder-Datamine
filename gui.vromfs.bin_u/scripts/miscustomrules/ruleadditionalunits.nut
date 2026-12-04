@@ -8,7 +8,7 @@ let RuleBase = require("%scripts/misCustomRules/ruleBase.nut")
 let AdditionalUnits = class (RuleBase) {
 
   constructor() {
-    base.constructor()
+    RuleBase.constructor.call(this)
     initAdditionalUnits(this.getCustomRulesBlk().additionalUnits.getBlock(0))
   }
 
@@ -20,7 +20,7 @@ let AdditionalUnits = class (RuleBase) {
 
   function getUnitLeftRespawns(unit, teamDataBlk = null) {
     if(!isEventUnit(unit?.name))
-      return base.getUnitLeftRespawns(unit, teamDataBlk)
+      return RuleBase.getUnitLeftRespawns.call(this, unit, teamDataBlk)
 
     return isUnitUsed(unit.name) ? 0 : -1
   }

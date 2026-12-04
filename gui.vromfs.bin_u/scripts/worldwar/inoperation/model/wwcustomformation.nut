@@ -14,10 +14,6 @@ let WwCustomFormation = class (WwFormation) {
     this.morale = airfield.createArmyMorale
   }
 
-  function clear() {
-    base.clear()
-  }
-
   function isValid() {
     return false
   }

@@ -1,10 +1,7 @@
-from "%scripts/hud/hud.nut" import Hud
+from "%scripts/hud/hud.nut" import getHudHandler, getHudType
 from "dagor.random" import frnd
 from "console" import register_command
 from "%scripts/dagui_library.nut" import *
-from "%scripts/hud/hudConsts.nut" import HUD_TYPE
-
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 let dbgHudObjectTypes = require("%scripts/debugTools/dbgHudObjectTypes.nut")
 
@@ -43,7 +40,7 @@ function createTimerObjOnce() {
   if (checkObj(curTimerObj))
     return
 
-  let hudHandler = handlersManager.findHandlerClassInScene(Hud)
+  let hudHandler = getHudHandler()
   if (!hudHandler) {
     dlog("Error: not found active hud")
     return
@@ -60,15 +57,8 @@ function stop() {
     curTimerObj.getScene().destroyElement(curTimerObj)
 }
 
-function getCurHudType() {
-  let hudHandler = handlersManager.findHandlerClassInScene(Hud)
-  if (!hudHandler)
-    return HUD_TYPE.NONE
-  return hudHandler.hudType
-}
-
 function updateActiveObjectsTypes() {
-  let hudType = getCurHudType()
+  let hudType = getHudType()
   activeObjectTypes.clear()
   totalChance = 0.0
   foreach (oType in dbgHudObjectTypes.types) {

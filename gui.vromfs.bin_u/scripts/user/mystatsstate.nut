@@ -69,7 +69,7 @@ function initNewbieInfo() {
       additionalUnitTypes = []
     }
 
-    let list = blk % unitType.lowerName
+    let list = blk.getAllByName(unitType.lowerName)
     foreach (ev in list) {
       if (!ev?.event)
         continue
@@ -88,7 +88,7 @@ function initNewbieInfo() {
 
     let additionalUnitTypesBlk = blk?.additionalUnitTypes[unitType.lowerName]
     if (additionalUnitTypesBlk)
-      data.additionalUnitTypes = additionalUnitTypesBlk % "type"
+      data.additionalUnitTypes = additionalUnitTypesBlk.getAllByName("type")
     if (data.minKills)
       newPlayersBattles[unitType.esUnitType] <- data
   }

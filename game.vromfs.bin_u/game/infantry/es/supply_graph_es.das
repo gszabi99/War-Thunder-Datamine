@@ -2,6 +2,7 @@ require ecs
 require math
 require DagorSystem
 require %appGame.wt_events
+require %appGame.infantry.es.team_common
 
 def private find_supply_graph_node(name : string) : EntityId
   var found = INVALID_ENTITY_ID
@@ -98,6 +99,40 @@ def supply_node_base_link_es(evt : Event; var supply_node__hasBaseLink : bool&)
   supply_node__hasBaseLink = false
   query() <| $ [es(REQUIRE=supplyBase)] (eid : EntityId; team : int)
     update_supply_base_links(eid, team)
+
+def private update_nearest_settlements(strongpoint_eid : EntityId; team : int; max_hops : int; var nearest : EidList&)
+  clear(nearest)
+  if team == TEAM_UNASSIGNED
+    return
+  var visited : table<EntityId; bool>
+  var level : array<EntityId>
+  visited[strongpoint_eid] = true
+  push(level, strongpoint_eid)
+  for _ in range(max_hops)
+    var nextLevel : array<EntityId>
+    var i = 0
+    while i < length(level)
+      let nodeEid = level[i]
+      i++
+      query(nodeEid) <| $ [es] (supply_graph__linkedEids : EidList)
+        for linkedEid in supply_graph__linkedEids
+          if key_exists(visited, linkedEid)
+            continue
+          visited[linkedEid] = true
+          query(linkedEid) <| $ [es] (capzone__owningTeam : int)
+            if capzone__owningTeam != team
+              return
+            if has(linkedEid, "sectoredCapzone")
+              push(nextLevel, linkedEid)
+              push(nearest, linkedEid)
+            else
+              push(level, linkedEid)
+    level <- nextLevel
+
+[es(tag=server, on_appear, track=(supply_graph__linkedEids, capzone__owningTeam), REQUIRE=(supply_graph__linkedEids, capzone__owningTeam), after=supply_graph_node_appear_es)]
+def supply_node_nearest_settlements_es(evt : Event)
+  query() <| $ [es] (eid : EntityId; capzone__owningTeam : int; supply_node__maxSettlementHops : int; var supply_node__nearestSettlementEids : EidList&)
+    update_nearest_settlements(eid, capzone__owningTeam, supply_node__maxSettlementHops, supply_node__nearestSettlementEids)
 
 [es(tag=server, REQUIRE=strongpoint)]
 def strongpoint_verify_capture_es(evt : EventVerifyZoneCapture;

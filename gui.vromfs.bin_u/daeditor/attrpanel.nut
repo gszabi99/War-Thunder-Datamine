@@ -4,6 +4,7 @@ from "string" import endswith
 from "%darg/ui_imports.nut" import *
 from "%darg/laconic.nut" import *
 from "types" import Table, Array, String
+from "ecs.inspect" import get_comp_val, get_all_comps, get_comp_type, get_comp_flags
 
 let entity_editor = require_optional("entity_editor")
 let { isCompReadOnly, mkCompPathKey, valueAtPath, writeComponent } = require("components/attrUtil.nut")
@@ -43,7 +44,7 @@ function ecsObjToQuirrel(x) {
 
 
 
-let getCurComps = @() (selectedEntity.get() ?? ecs.INVALID_ENTITY_ID) == ecs.INVALID_ENTITY_ID ? {} : ecsObjToQuirrel(ecs._dbg_get_all_comps_inspect(selectedEntity.get()))
+let getCurComps = @() (selectedEntity.get() ?? ecs.INVALID_ENTITY_ID) == ecs.INVALID_ENTITY_ID ? {} : ecsObjToQuirrel(get_all_comps(selectedEntity.get()))
 let curEntityComponents = Watched(getCurComps())
 let setCurComps = @() curEntityComponents.set(getCurComps())
 
@@ -184,7 +185,7 @@ function mkEntityRowText(prefix, name, suffix, group=null) {
     rendObj = ROBJ_TEXT
     text = $"{prefix}{name}{suffix}"
     color = colors.TextDefault
-    size = const [flex(), fontH(100)]
+    size = const [FLEX, fontH(100)]
     margin = fsh(0.5)
     group = group
     behavior = Behaviors.Marquee
@@ -248,15 +249,15 @@ let CompRow = StatefulComp(function(scope, mountParams, isOdd) {
   let stateFlags = scope.Watched(0)
   let isSelected = scope.Computed(@() selectedCompKey.get() == pathKey)
   let group = ElemGroup()
-  let rowSize = [flex(), gridHeight]
+  let rowSize = [FLEX, gridHeight]
 
   
   
   local value = null
   local refreshLive = null
   if (rawComponentName == "transform" && path == null) {
-    let live = scope.Watched(ecs._dbg_get_comp_val_inspect(eid, rawComponentName))
-    refreshLive = @() live.set(ecs._dbg_get_comp_val_inspect(eid, rawComponentName))
+    let live = scope.Watched(get_comp_val(eid, rawComponentName))
+    refreshLive = @() live.set(get_comp_val(eid, rawComponentName))
     let pollId = {} 
     gui_scene.setInterval(0.1, refreshLive, pollId)
     scope.onDetach(@() gui_scene.clearTimer(pollId))
@@ -367,7 +368,7 @@ function openAddTemplateDialog() {
       Colr(30,30,30)
       Gap(hdpx(10))
       txt("ADD ENTITY TEMPLATE", {hplace = ALIGN_CENTER})
-      vflow(Size(flex(), SIZE_TO_CONTENT), txt("Template name:"), templateNameComp)
+      vflow(Size(FLEX, SIZE_TO_CONTENT), txt("Template name:"), templateNameComp)
       hflow(
         textButton("Cancel", close, {hotkeys=[["Esc"]]})
         @() {
@@ -418,7 +419,7 @@ function openDelTemplateDialog() {
       Colr(30,30,30)
       Gap(hdpx(10))
       txt("REMOVE ENTITY TEMPLATE", {hplace = ALIGN_CENTER})
-      vflow(Size(flex(), SIZE_TO_CONTENT), txt("Template name:"), templateNameComp)
+      vflow(Size(FLEX, SIZE_TO_CONTENT), txt("Template name:"), templateNameComp)
       hflow(
         textButton("Cancel", close, {hotkeys=[["Esc"]]})
         @() {
@@ -486,7 +487,7 @@ function closePropPanel() {
 function panelButtons(eid) {
   let isLocked = isEntityInLockedHierarchy(eid)
   return {
-    size = const [flex(), fsh(3.3)]
+    size = const [FLEX, fsh(3.3)]
     rendObj = ROBJ_BOX
     fillColor = Color(0,10,20,210)
     borderColor = Color(30,30,30,100)
@@ -594,7 +595,7 @@ let addPropValueTypes = ["text" "real" "bool" "integer" "array" "object" "Point2
 const attrPanelAddObjectValueUID = "attr_panel_add_object_value"
 
 function doAddObjectValue(eid, cname, cpath, value_name, value_type) {
-  local object = ecs._dbg_get_comp_val_inspect(eid, cname)
+  local object = get_comp_val(eid, cname)
   local ccobj = object
   foreach (key in (cpath ?? []))
     ccobj = ccobj?[key]
@@ -650,7 +651,7 @@ function openAddObjectValueDialog(eid, cname, cpath, ccobj) {
       Gap(hdpx(10))
       txt("ADD OBJECT VALUE", {hplace = ALIGN_CENTER})
       {
-        size = [flex(), sh(2)]
+        size = [FLEX, sh(2)]
         children = valueTypeComp
       }
       valueNameComp
@@ -668,7 +669,7 @@ function openAddObjectValueDialog(eid, cname, cpath, ccobj) {
 const attrPanelAddArrayValueUID = "attr_panel_add_array_value"
 
 function doAddArrayValue(eid, cname, cpath, ckey, value_type) {
-  local object = ecs._dbg_get_comp_val_inspect(eid, cname)
+  local object = get_comp_val(eid, cname)
   local ccobj = object
   foreach (key in (cpath ?? []))
     ccobj = ccobj?[key]
@@ -737,7 +738,7 @@ function openAddArrayValueDialog(eid, cname, cpath, ckey) {
       Gap(hdpx(10))
       txt("ADD ARRAY VALUE", {hplace = ALIGN_CENTER})
       {
-        size = [flex(), sh(2)]
+        size = [FLEX, sh(2)]
         children = valueTypeComp
       }
       hflow(
@@ -768,7 +769,7 @@ function pickedChildKey(sel, comp_name, cpath) {
 function doContainerOp(eid, cname, cpath, op, child_key = null) {
   let ckey = child_key ?? pickedChildKey(selectedComp.get(), cname, cpath)
 
-  local object = ecs._dbg_get_comp_val_inspect(eid, cname)
+  local object = get_comp_val(eid, cname)
   local ccobj = object
   foreach (key in (cpath ?? []))
     ccobj = ccobj?[key]
@@ -786,7 +787,7 @@ function doContainerOp(eid, cname, cpath, op, child_key = null) {
 
   if (ccobj instanceof Table || ccobj instanceof ecs.CompObject) {
     if (op=="insert") {
-      openAddObjectValueDialog(eid, cname, cpath, ccobj)
+      openAddObjectValueDialog(eid, cname, cpath, ccobj?.getAll() ?? ccobj) 
     }
     else if (op=="delete") {
       if (ckey==null) {
@@ -795,7 +796,7 @@ function doContainerOp(eid, cname, cpath, op, child_key = null) {
       }
       try {
         if (ccobj instanceof Table)
-          ccobj.rawdelete(ckey)
+          ccobj.$rawdelete(ckey)
         else
           ccobj.remove(ckey)
       } catch(e) {
@@ -954,7 +955,7 @@ let rowIndent = @(depth) depth > 0 ? depth * fsh(1) : 0
 let compTag = memoize(mkTagFromText)
 let mkCompFlagTag = memoize(@(text) mkTagFromTextColor(text, Color(40,90,90, 50), [SIZE_TO_CONTENT, hdpx(15)]))
 let mkFlagTags = @(eid, rawComponentName)
-  get_tags(ecs.get_comp_flags(eid, rawComponentName)).map(mkCompFlagTag)
+  get_tags(get_comp_flags(eid, rawComponentName)).map(mkCompFlagTag)
 
 local flattenComp
 
@@ -1085,7 +1086,7 @@ flattenComp = function(acc, eid, rawComponentName, rawObject, isLocked, caption,
   let isFirst = caption == null
   let params = {
     eid, comp_sq_type, path
-    comp_flags = isFirst ? ecs.get_comp_flags(eid, rawComponentName) : null,
+    comp_flags = isFirst ? get_comp_flags(eid, rawComponentName) : null,
     comp_name=rawComponentName,
     rawComponentName,
     comp_name_ext = caption
@@ -1093,8 +1094,8 @@ flattenComp = function(acc, eid, rawComponentName, rawObject, isLocked, caption,
     isLocked
     indent
   }
-  if (path == null && ecs.get_comp_type(eid, rawComponentName) != ecs.TYPE_STRING && object instanceof String) {
-    addLeafRow(params.__merge({comp_sq_type="null" comp_flags = ecs.get_comp_flags(eid, rawComponentName)}))
+  if (path == null && get_comp_type(eid, rawComponentName) != ecs.TYPE_STRING && object instanceof String) {
+    addLeafRow(params.__merge({comp_sq_type="null" comp_flags = get_comp_flags(eid, rawComponentName)}))
     return
   }
   if (getCompSqTypePropEdit(comp_sq_type) != null) {
@@ -1178,7 +1179,7 @@ let filteredCurComponents = Computed(function(){
     if (isKeyInFilter(compName, filterString.get()))
       res.append({compName, compObj, eid = selectedEntity.get()})
     }
-  res.sortby(@(a) a.compName)
+  res.sortby("compName")
   return res
 })
 
@@ -1212,7 +1213,7 @@ function mkEntityRow(eid, template_name, name, is_odd) {
   let sceneText = getSceneIdTextForEntity(eid)
 
   return {
-    size = [flex(), gridHeight]
+    size = [FLEX, gridHeight]
     behavior = Behaviors.Button
 
     onClick = function(evt) {
@@ -1230,7 +1231,7 @@ function mkEntityRow(eid, template_name, name, is_odd) {
 
     children = [
       @(){
-        size = [flex(), gridHeight]
+        size = [FLEX, gridHeight]
         rendObj = ROBJ_SOLID
         watch = stateFlags
         color = panelRowColorC(name, stateFlags.get(), "", is_odd)
@@ -1239,7 +1240,7 @@ function mkEntityRow(eid, template_name, name, is_odd) {
       {
         rendObj = ROBJ_TEXT
         text = $"{eid}  {div}  {name} {extra}  {sceneText}"
-        size = const [flex(), fontH(100)]
+        size = const [FLEX, fontH(100)]
         margin = fsh(0.5)
         group = group
         behavior = Behaviors.Marquee
@@ -1306,7 +1307,7 @@ function mkEntityEditableDataRows(eid) {
       let readOnly = (sceneId != ecs.INVALID_SCENE_ID && !canSceneBeModified(sceneIdMap.get()[sceneId])) || isLocked
 
       return {
-        size = [flex(), gridHeight]
+        size = [FLEX, gridHeight]
         behavior = Behaviors.Button
         eventPassThrough = true
         onElemState = @(sf) stateFlags.set(sf & S_TOP_HOVER)
@@ -1314,7 +1315,7 @@ function mkEntityEditableDataRows(eid) {
         watch = sceneIdMap
         children = [
           @(){
-            size = [flex(), gridHeight]
+            size = [FLEX, gridHeight]
             rendObj = ROBJ_SOLID
             watch = stateFlags
             color = panelRowColor(stateFlags.get(), isOdd)
@@ -1324,7 +1325,7 @@ function mkEntityEditableDataRows(eid) {
             group
             gap = hdpx(2)
             valign = ALIGN_CENTER
-            size = [flex(), gridHeight]
+            size = [FLEX, gridHeight]
             flow = FLOW_HORIZONTAL
             children = [
               mkEntityRowText("", "Scene", "")
@@ -1333,7 +1334,7 @@ function mkEntityEditableDataRows(eid) {
                   rendObj = ROBJ_TEXT
                   halign = ALIGN_LEFT
                   valign = ALIGN_CENTER
-                  size = flex()
+                  size = FLEX
                   text = sceneId != ecs.INVALID_SCENE_ID ? sceneToComboboxEntry(sceneIdMap.get()[sceneId]) : noSceneParent
                 }
                 : mkSceneComboBox(eid, sceneId)
@@ -1408,12 +1409,12 @@ function compPanel() {
     let eid = selectedEntity.get()
     let grid = mkEntityEditableDataRows(eid)
     let gridRootBase = {
-      size = flex()
+      size = FLEX
       flow = FLOW_VERTICAL
       behavior = Behaviors.Pannable
     }
     let scrolledGrid = {
-      size = flex()
+      size = FLEX
       rendObj = ROBJ_SOLID
       color = Color(50,50,50,100)
       children = makeVertScroll(null, {
@@ -1455,13 +1456,13 @@ function compPanel() {
       }
     }
     let scrolledList = {
-      size = flex()
+      size = FLEX
       rendObj = ROBJ_SOLID
       color = Color(50,50,50,100)
       children = makeVertScroll(listRows, {
         scrollHandler = listScrollHandler
         rootBase = {
-          size = flex()
+          size = FLEX
           flow = FLOW_VERTICAL
           behavior = Behaviors.Pannable
         }
@@ -1496,7 +1497,7 @@ function compPanel() {
 
           children = [
             {
-              size = flex() 
+              size = FLEX 
               rendObj = ROBJ_WORLD_BLUR_PANEL
               fillColor = Color(20,20,20,235)
               clipChildren = true

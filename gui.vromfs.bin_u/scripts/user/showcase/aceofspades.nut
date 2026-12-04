@@ -1,6 +1,5 @@
 from "%scripts/unit/unitsData.nut" import getAllUnits
 import "DataBlock" as DataBlock
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/options/countryFlagsPreset.nut" import getCountryFlagImg
 from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/dagui_library.nut" import *
@@ -114,6 +113,7 @@ let aceOfSpades = {
   hasGameMode = false
   terseName = "ace_of_spades"
   locName = "ace_of_spades/name"
+  tplName = "%gui/profile/showcase/aceOfSpades.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("ace_of_spades/name")
   onChangeEditMode = function(isEditMode, _terseInfo, scene) {
@@ -142,11 +142,11 @@ let aceOfSpades = {
   }
   getSaveData = function(terseInfo) {
     let data = DataBlock()
-    data.showcaseType <- "ace_of_spades"
+    data.addParam("showcaseType", "ace_of_spades")
     data.acedUnitsFilter = DataBlock()
     foreach (unitType, countryes in terseInfo.showcase.aced_units) {
       foreach (country, _val in countryes)
-        data.acedUnitsFilter[$"country_{country}"] <- unitType
+        data.acedUnitsFilter.addParam($"country_{country}", unitType)
     }
     return data
   }
@@ -159,7 +159,7 @@ let aceOfSpades = {
     showInfoMsgBox(loc("ace_of_spades/warning_select_category"))
     return false
   }
-  getViewData = function(_showcase, playerStats, terseInfo, viewParams = null) {
+  getView = function(_showcase, playerStats, terseInfo, viewParams = null) {
     let {scale = 1} = viewParams
     let statLines = {stats = []}
     local needBg = false
@@ -197,10 +197,10 @@ let aceOfSpades = {
       flags.append({flag = getCountryFlagImg(country), flagId = $"flag_{countryShortName}", flagColor = data.flags[countryShortName]})
     }
 
-    return handyman.renderCached("%gui/profile/showcase/aceOfSpades.tpl", {
+    return {
       scale, containerId = showcaseContainerId, eliteUnitsCountLabelId,
       flags, stats = statLines.stats, elitUnitsCounts = data.eliteCount
-    })
+    }
   }
 }
 

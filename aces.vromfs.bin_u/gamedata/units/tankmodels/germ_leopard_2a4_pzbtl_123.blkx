@@ -141,6 +141,18 @@
       },
       "turret_10_back_dm": {
         "armorThickness": 35.0
+      },
+      "turret_11_back_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      },
+      "turret_11_bottom_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      },
+      "turret_11_front_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
       }
     },
     "turret": {
@@ -231,11 +243,6 @@
       "turret_03_top_dm": {
         "armorThickness": 20.0
       },
-      "turret_07_side_dm": {
-        "armorThickness": 160.0,
-        "armorClass": "CHA_tank_modern",
-        "armorEffectiveThicknessMax": 160.0
-      },
       "turret_05_back_dm": {
         "armorThickness": 20.0
       },
@@ -296,10 +303,6 @@
       "turret_09_bottom_dm": {
         "armorThickness": 20.0,
         "armorClass": "CHA_tank_modern"
-      },
-      "ex_armor_02_dm": {
-        "armorThickness": 30.0,
-        "armorClass": "tank_structural_steel"
       }
     },
     "inner_armor": {
@@ -593,6 +596,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2590,10 +2598,6 @@
       "trackEmitSparks": false,
       "trackMaxHeight": 1.3
     },
-    "collisionProps": {
-      "cls_turret": "convex_hull",
-      "cls_body": "convex_hull"
-    },
     "engine": {
       "horsePowers": 1500.0,
       "maxRPM": 2600.0,
@@ -2641,6 +2645,10 @@
       ],
       "dampeningRelaxationRatio": 0.4,
       "dampeningCompressionRatio": 0.15
+    },
+    "collisionProps": {
+      "cls_turret": "convex_hull",
+      "cls_body": "convex_hull"
     }
   },
   "PhysSys": {
@@ -3776,11 +3784,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -3874,11 +3884,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -4160,11 +4172,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -4258,11 +4272,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -4502,6 +4518,7 @@
       "tier": 3,
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               500,

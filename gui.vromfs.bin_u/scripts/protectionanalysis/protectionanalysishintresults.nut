@@ -11,6 +11,7 @@ results.template <- {
   checkOrder = -1
   criticalDamageTestName = ""
   checkParams = @(_params) false
+  partsSrc = null
 }
 
 local checkOrder = 0
@@ -57,7 +58,16 @@ enums.addTypes(results, {
     color = "badTextColor"
     loc = "protection_analysis/result/not_penetrated"
     infoSrc = [ "max" ]
-    params = [ "angle", "headingAngle", "penetratedArmor", "ricochetProb" ]
+    partsSrc = [ "lower", "upper" ]
+    params = [ "angle", "headingAngle", "penetratedArmor", "ricochetProb", "parts" ]
+  }
+  NONCRITICALDAMAGE = {
+    checkOrder = checkOrder++
+    checkParams = @(params) (params?.lower.ineffectiveHit ?? false) || (params?.upper.ineffectiveHit ?? false)
+    color = "cardProgressTextBonusColor"
+    loc = "protection_analysis/result/non_critical_damage"
+    infoSrc = [ "lower", "upper" ]
+    params = [ "angle", "headingAngle", "penetratedArmor", "parts" ]
   }
   INEFFECTIVE = {
     checkOrder = checkOrder++
@@ -69,7 +79,7 @@ enums.addTypes(results, {
     params = [ "angle", "headingAngle", "ricochetProb" ]
   }
 }, null, "id")
-results.types.sortby(@(a) a.checkOrder)
+results.types.sortby("checkOrder")
 
 results.getResultTypeByParams <- function(params) {
   foreach (t in this.types)

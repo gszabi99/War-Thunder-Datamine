@@ -43,8 +43,8 @@ let pageTypes = [
     writeGameMode = @(terseInfo, mode) terseInfo.showcase.h_mode <- mode
     getSaveData = function(terseInfo) {
       let data = DataBlock()
-      data.showcaseType <- "battle_hardened"
-      data.battleHardenedMode <- terseInfo.showcase.h_mode
+      data.addParam("showcaseType", "battle_hardened")
+      data.addParam("battleHardenedMode", terseInfo.showcase.h_mode)
       return data
     }
   },
@@ -74,10 +74,10 @@ let pageTypes = [
     }
     getSaveData = function(terseInfo) {
       let data = DataBlock()
-      data.showcaseType <- "favorite_unit"
+      data.addParam("showcaseType", "favorite_unit")
       if ((terseInfo.showcase?.unit ?? "") != "") {
-        data.favoriteUnit <- terseInfo.showcase.unit
-        data.favoriteUnitDifficulty <- terseInfo.showcase.difficulty ?? "arcade"
+        data.addParam("favoriteUnit", terseInfo.showcase.unit)
+        data.addParam("favoriteUnitDifficulty", terseInfo.showcase.difficulty ?? "arcade")
       }
       return data
     }
@@ -107,7 +107,7 @@ let pageTypes = [
     textForDisabled = @() getConditionsToUnlockShowcaseById("atomic_ace")
     getSaveData = function(_terseInfo) {
       let data = DataBlock()
-      data.showcaseType <- "atomic_ace"
+      data.addParam("showcaseType", "atomic_ace")
       return data
     }
   },
@@ -126,7 +126,7 @@ let pageTypes = [
     textForDisabled = @() getConditionsToUnlockShowcaseById("peacemaker")
     getSaveData = function(_terseInfo) {
       let data = DataBlock()
-      data.showcaseType <- "peacemaker"
+      data.addParam("showcaseType", "peacemaker")
       return data
     }
   },
@@ -168,13 +168,13 @@ function getGameMode(terseInfo, showcase = null) {
   return gameModes.findvalue(@(mode) mode.mode == modeName)
 }
 
-function getShowcaseViewData(playerStats, terseInfo, viewParams = null) {
+function getShowcaseView(playerStats, terseInfo, viewParams = null) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
   if (!showcase)
     return null
 
-  if (showcase?.getViewData)
-    return showcase?.getViewData(showcase, playerStats, terseInfo, viewParams)
+  if (showcase?.getView)
+    return { tpl = showcase.tplName, view =showcase.getView(showcase, playerStats, terseInfo, viewParams) }
 
   let {scale = 1, isSmallSize = null} = viewParams
   let statLines = []
@@ -263,7 +263,12 @@ function getShowcaseViewData(playerStats, terseInfo, viewParams = null) {
       stats, statsBig, textStats, unitsImages, labels, hasUnitImage = unitsImages.len() > 0})
   }
 
-  return handyman.renderCached("%gui/profile/profileMainPageMiddle.tpl", {scale, isSmallSize, statLines})
+  return { tpl = "%gui/profile/profileMainPageMiddle.tpl", view = {scale, isSmallSize, statLines} }
+}
+
+function getShowcaseViewData(playerStats, terseInfo, viewParams = null) {
+  let res = getShowcaseView(playerStats, terseInfo, viewParams)
+  return res == null ? null : handyman.renderCached(res.tpl, res.view)
 }
 
 function getSecondModesViewData(showcase, terseInfo, params = null) {
@@ -334,7 +339,7 @@ function getEditViewData(terseInfo, params) {
   return handyman.renderCached("%gui/profile/profileMainPageEdit.tpl", view)
 }
 
-function getShowcaseTitleViewData(terseInfo, params = null) {
+function getShowcaseTitleView(terseInfo, params = null) {
   let { scale = 1, isSmallSize = null } = params
   let terseName = (terseInfo?.schType ?? "") == "" ? defaultShowcase : terseInfo.schType
   let view = { scale, isSmallSize }
@@ -351,8 +356,11 @@ function getShowcaseTitleViewData(terseInfo, params = null) {
       view.titleIconRight <- showcase?.titleIconRight ?? view.titleIcon
       break
     }
-  return handyman.renderCached("%gui/profile/profileMainPageTitle.tpl", view)
+  return view
 }
+
+let getShowcaseTitleViewData = @(terseInfo, params = null)
+  handyman.renderCached("%gui/profile/profileMainPageTitle.tpl", getShowcaseTitleView(terseInfo, params))
 
 function writeGameModeToTerseInfo(terseInfo, mode) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
@@ -446,9 +454,11 @@ function getShowcaseUnitsFilter(terseInfo, unitIdx = -1) {
 return freeze({
   defaultTitleIcon
   getShowcaseTitleViewData
+  getShowcaseTitleView
   getEditViewData
   getShowcaseTypeBoxData
   getShowcaseViewData
+  getShowcaseView
   getShowcaseGameModeByIndex
   writeGameModeToTerseInfo
   saveShowcase

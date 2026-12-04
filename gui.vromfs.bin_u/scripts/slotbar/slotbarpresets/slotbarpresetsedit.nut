@@ -10,7 +10,6 @@ from "%scripts/slotbar/slotbarPresetsState.nut" import getCurrentPresetIdx
 from "%scripts/slotbar/slotbarPresetsHelpers.nut" import getDefaultPresetName
 from "%scripts/user/playerCountry.nut" import profileCountrySq
 from "%scripts/slotbar/slotbarPresets.nut" import canEraseSlotbarPreset, canCreateSlotbarPreset, createSlotbarPreset, copySlotbarPreset, eraseSlotbarPreset, moveSlotbarPreset, renameSlotbarPreset
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "string" import format
 from "%sqStdLibs/helpers/u.nut" import isEqual
 from "%scripts/dagui_library.nut" import *
@@ -61,7 +60,6 @@ let SlotbarPresetsListEdit = class (BaseGuiHandlerWT) {
     this.presets = getPresetsDataByCountry(country)
     let currentPresetIdx = getCurrentPresetIdx(country, 0)
     let dragDisabled = this.presets.len() > 1 ? "no" : "yes"
-    let isGamepadMode = showConsoleButtons.get()
 
     let isAutoAbbr = isAutoAbbreviation()
     let isShowBRInTab = isAutoAbbr || isShowRatings()
@@ -82,7 +80,6 @@ let SlotbarPresetsListEdit = class (BaseGuiHandlerWT) {
         dragDisabled
         cantRemovePreset = !canEraseSlotbarPreset()
         state = "ready"
-        isGamepadMode
       }
     })
 

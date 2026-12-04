@@ -50,12 +50,6 @@ struct StateRequest
   registry : InternalRegistry?
   nodeId : NodeNameId
 
-struct VrsSettings
-  rateX : uint
-  rateY : uint
-  vertexCombiner : VariableRateShadingCombiner
-  pixelCombiner : VariableRateShadingCombiner
-
 struct VirtualPassRequest
   registry : InternalRegistry?
   nodeId : NodeNameId
@@ -98,9 +92,6 @@ struct BufferCreateInfo
   format : uint
 
 
-struct NamedSlot
-  name : string
-
 def root() : NameSpace
   if is_in_aot() || is_in_completion()
     return <- NameSpace()
@@ -113,10 +104,6 @@ def operator /(self : NameSpace; child_name : string) : NameSpace
     return <- NameSpace()
 
   return NameSpace(nameSpaceId = getRegistry().knownNames |> addNameId`NameSpaceNameId(self.nameSpaceId, child_name))
-
-
-def fillSlot(self : NameSpace; slot : NamedSlot; res_name_space : NameSpace; res_name : string)
-  fill_slot(self.nameSpaceId, slot.name, res_name_space.nameSpaceId, res_name)
 
 
 def private get(var resources : idIndexedMapping`ResNameId`ResourceData&; res_id : ResNameId; cb : block<(var value : ResourceData) : void>) : void
@@ -210,9 +197,7 @@ def create(var self : Registry; name : string) : VirtualResourceCreationSemiRequ
     res.createdResData |> emplace_some
 
   self.registry.nodes[self.nodeId].createdResources |> insert(nameId)
-  using() <| $(var req : ResourceRequest#)
-    req.usage = ResourceUsage(access = Access.READ_WRITE)
-    self.registry.nodes[self.nodeId].resourceRequests[nameId] := req
+  (self.registry.nodes[self.nodeId] |> requestOf(nameId, false)).usage = ResourceUsage(access = Access.READ_WRITE)
 
   return <- VirtualResourceCreationSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = false))
 
@@ -239,29 +224,14 @@ def getResolution`3(var self : NameSpaceRequest; type_name : string; multiplier 
 def read(var self : NameSpaceRequest; name : string) : VirtualResourceSemiRequest
   let nameId = self.registry.knownNames |> addNameId`ResNameId(self.nameSpaceId, name)
   self.registry.nodes[self.nodeId].readResources |> insert(nameId)
-  using() <| $(var req : ResourceRequest#)
-    req.usage = ResourceUsage(access = Access.READ_ONLY)
-    self.registry.nodes[self.nodeId].resourceRequests[nameId] := req
-
-  return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = false))
-
-
-def read(var self : NameSpaceRequest; slot : NamedSlot) : VirtualResourceSemiRequest
-  let nameId = self.registry.knownNames |> addNameId`ResNameId(self.nameSpaceId, slot.name)
-  self.registry.nodes[self.nodeId].readResources |> insert(nameId)
-  using() <| $(var req : ResourceRequest#)
-    req.slotRequest = true
-    req.usage = ResourceUsage(access = Access.READ_ONLY)
-    self.registry.nodes[self.nodeId].resourceRequests[nameId] := req
+  (self.registry.nodes[self.nodeId] |> requestOf(nameId, false)).usage = ResourceUsage(access = Access.READ_ONLY)
 
   return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = false))
 
 
 def historyFor(var self : NameSpaceRequest; var name : string) : VirtualResourceSemiRequest
   let nameId = self.registry.knownNames |> addNameId`ResNameId(self.nameSpaceId, name)
-  using() <| $(var req : ResourceRequest#)
-    req.usage = ResourceUsage(access = Access.READ_ONLY)
-    self.registry.nodes[self.nodeId].historyResourceReadRequests[nameId] := req
+  (self.registry.nodes[self.nodeId] |> requestOf(nameId, true)).usage = ResourceUsage(access = Access.READ_ONLY)
 
   return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = true))
 
@@ -269,20 +239,7 @@ def historyFor(var self : NameSpaceRequest; var name : string) : VirtualResource
 def modify(var self : NameSpaceRequest; name : string) : VirtualResourceSemiRequest
   let nameId = self.registry.knownNames |> addNameId`ResNameId(self.nameSpaceId, name)
   self.registry.nodes[self.nodeId].modifiedResources |> insert(nameId)
-  using() <| $(var req : ResourceRequest#)
-    req.usage = ResourceUsage(access = Access.READ_WRITE)
-    self.registry.nodes[self.nodeId].resourceRequests[nameId] := req
-
-  return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = false))
-
-
-def modify(var self : NameSpaceRequest; slot : NamedSlot) : VirtualResourceSemiRequest
-  let nameId = self.registry.knownNames |> addNameId`ResNameId(self.nameSpaceId, slot.name)
-  self.registry.nodes[self.nodeId].modifiedResources |> insert(nameId)
-  using() <| $(var req : ResourceRequest#)
-    req.slotRequest = true
-    req.usage = ResourceUsage(access = Access.READ_WRITE)
-    self.registry.nodes[self.nodeId].resourceRequests[nameId] := req
+  (self.registry.nodes[self.nodeId] |> requestOf(nameId, false)).usage = ResourceUsage(access = Access.READ_WRITE)
 
   return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = nameId, history = false))
 
@@ -293,9 +250,7 @@ def rename(var self : NameSpaceRequest; from : string; to : string) : VirtualRes
   let toResId = self.registry.knownNames |> addNameId`ResNameId(nodeNsId, to)
 
   self.registry.nodes[self.nodeId].renamedResources[toResId] := fromResId
-  using() <| $(var req : ResourceRequest#)
-    req.usage = ResourceUsage(access = Access.READ_WRITE)
-    self.registry.nodes[self.nodeId].resourceRequests[fromResId] := req
+  (self.registry.nodes[self.nodeId] |> requestOf(fromResId, false)).usage = ResourceUsage(access = Access.READ_WRITE)
 
   return <- VirtualResourceSemiRequest(registry = self.registry, nodeId = self.nodeId, resUid = ResUid(nameId = fromResId, history = false))
 
@@ -543,9 +498,7 @@ class BlobMacro : AstCallMacro
 
 
 def modifyRequest(var self; modifier : block<(var request : daFgCore::ResourceRequest) : void>)
-  invoke(modifier, self.resUid.history ?
-    self.registry.nodes[self.nodeId].historyResourceReadRequests[self.resUid.nameId] :
-    self.registry.nodes[self.nodeId].resourceRequests[self.resUid.nameId])
+  invoke(modifier, self.registry.nodes[self.nodeId] |> requestOf(self.resUid.nameId, self.resUid.history))
 
 
 def optional(var self : auto(TT)) : TT
@@ -580,8 +533,7 @@ def bindToShaderVar(var self : auto(TT); name : string = "") : TT
   if !(bindings |> key_exists(svId))
     using() <| $(var info : Binding#)
       info.bindType = BindingType.ShaderVar
-      info.resource = self.resUid.nameId
-      info.history = self.resUid.history
+      info |> setBindingResUid(self.resUid.nameId, self.resUid.history)
       bindings[svId] := info
       self |> modifyRequest() <| $(var request : ResourceRequest&)
         request |> useRequestTagForBinding(bindings[svId])
@@ -654,18 +606,6 @@ def allowWireFrame(var self : StateRequest) : StateRequest
   return self
 
 
-def vrs(var self : StateRequest; vrs : VrsSettings) : StateRequest
-  assume stateReqs = self.registry.nodes[self.nodeId].stateRequirements as some
-  assume vrsState = stateReqs.vrsState
-
-  vrsState.rateX = vrs.rateX
-  vrsState.rateY = vrs.rateY
-  vrsState.vertexCombiner = vrs.vertexCombiner
-  vrsState.pixelCombiner = vrs.pixelCombiner
-
-  return self
-
-
 def enableOverride(var self : StateRequest; das_override : OverrideRenderState)
   assume stateReqs = self.registry.nodes[self.nodeId].stateRequirements as some
   stateReqs.pipelineStateOverride |> emplace_some
@@ -734,7 +674,7 @@ def color(var self : VirtualPassRequest; attachments : array<VirtualAttachmentRe
   for attachment in attachments
     let uid = self |> processAttachment(attachment, Access.READ_WRITE)
     verify(!uid.history)
-    self.registry.nodes[self.nodeId].resourceRequests[uid.nameId].usage = ResourceUsage(access = Access.READ_WRITE, stage = Stage.POST_RASTER, usageType = Usage.COLOR_ATTACHMENT)
+    (self.registry.nodes[self.nodeId] |> requestOf(uid.nameId, false)).usage = ResourceUsage(access = Access.READ_WRITE, stage = Stage.POST_RASTER, usageType = Usage.COLOR_ATTACHMENT)
     reqs.colorAttachments |> push(VirtualSubresourceRef(nameId = uid.nameId, mipLevel = attachment.mipLevel, layer = attachment.layer))
 
   return self
@@ -754,7 +694,7 @@ def private depth(var self : VirtualPassRequest; attachment : VirtualAttachmentR
 
   let uid = self |> processAttachment(attachment, usage_access)
   verify(!uid.history)
-  self.registry.nodes[self.nodeId].resourceRequests[uid.nameId].usage = ResourceUsage(access = read_only ? Access.READ_ONLY : Access.READ_WRITE,
+  (self.registry.nodes[self.nodeId] |> requestOf(uid.nameId, false)).usage = ResourceUsage(access = read_only ? Access.READ_ONLY : Access.READ_WRITE,
     stage = Stage.POST_RASTER,
     usageType = read_only ? Usage.DEPTH_ATTACHMENT_AND_SHADER_RESOURCE : Usage.DEPTH_ATTACHMENT)
   reqs.depthAttachment = VirtualSubresourceRef(nameId = uid.nameId, mipLevel = attachment.mipLevel, layer = attachment.layer)
@@ -783,7 +723,7 @@ def vrsRate(var self : VirtualPassRequest; attachment : VirtualAttachmentRequest
 
   let uid = self |> processAttachment(attachment, Access.READ_ONLY)
   verify(!uid.history)
-  self.registry.nodes[self.nodeId].resourceRequests[uid.nameId].usage = ResourceUsage(access = Access.READ_ONLY,
+  (self.registry.nodes[self.nodeId] |> requestOf(uid.nameId, false)).usage = ResourceUsage(access = Access.READ_ONLY,
     stage = Stage.POST_RASTER,
     usageType = Usage.VRS_RATE_TEXTURE)
   reqs.vrsRateAttachment = VirtualSubresourceRef(nameId = uid.nameId, mipLevel = attachment.mipLevel, layer = attachment.layer)

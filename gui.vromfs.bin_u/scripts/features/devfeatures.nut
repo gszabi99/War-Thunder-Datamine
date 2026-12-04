@@ -25,6 +25,9 @@ let devFeatures = {
   DamageDecals = {
     title = "Enable damage decals in the customization window"
   }
+  CameraCycleOrder = {
+    title = "Enable the camera cycle settings for aircraft and helicopters"
+  }
 }
 
 let hasDevFeature = @(name) name in devFeatures

@@ -37,15 +37,15 @@ def private emit_full_row_by_name(bindName : string; declT : TypeDeclPtr; defNam
     }
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-materialize")]
 def private try_json_under_guard_materialize(var body : Expression?; bindName : string; declT : TypeDeclPtr;
                                              defName, curName : string; at : LineInfo;
                                              var prelude : array<Expression?>; var inner : array<Expression?>) : bool {
     if (!(body is ExprIfThenElse)) return false
     var ite = body as ExprIfThenElse
     if (ite.if_false != null || ite.cond == null || ite.if_true == null) return false
-    var (condAllUsed, condFields) = collect_row_usage(ite.cond, bindName)
-    if (condAllUsed || empty(condFields)) return false
+    var (condUsesWholeRow, condFields) = collect_row_usage(ite.cond, bindName)
+    if (condUsesWholeRow || empty(condFields)) return false
     sort(condFields)
     var fieldToLocal <- {for (f in condFields); f => qn("jf_{f}", at)}
     prelude |> push <| qmacro_expr() {
@@ -70,12 +70,12 @@ def private try_json_under_guard_materialize(var body : Expression?; bindName : 
     return true
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-materialize")]
 def private build_json_materializer(var body : Expression?; bindName : string; declT : TypeDeclPtr;
                                     defName, curName : string; at : LineInfo;
                                     var prelude : array<Expression?>; var inner : array<Expression?>) {
-    var (allUsed, usedFields) = collect_row_usage(body, bindName)
-    if (allUsed) {
+    var (usesWholeRow, usedFields) = collect_row_usage(body, bindName)
+    if (usesWholeRow) {
         if (try_json_under_guard_materialize(body, bindName, declT, defName, curName, at, prelude, inner)) {
             return
         }
@@ -115,7 +115,7 @@ def private build_json_materializer(var body : Expression?; bindName : string; d
     inner |> push(body)
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-walk")]
 def private build_json_array_walk(srcName : string; curName : string; var inner : array<Expression?>;
                                   var breakGuard : Expression?) : Expression? {
     var elemBody : array<Expression?>
@@ -140,16 +140,15 @@ def private build_pruned_array_walk(srcName : string; elemType : TypeDeclPtr; bi
     let curName = qn("jcur", at)
     let defName = qn("jdef", at)
     var declT = strip_const_ref(clone_type(elemType))
-    var prelude : array<Expression?>
-    var inner : array<Expression?>
+    var prelude, inner : array<Expression?>
     build_json_materializer(body, bindName, declT, defName, curName, at, prelude, inner)
     var loop = build_json_array_walk(srcName, curName, inner, breakGuard)
     return hoist_prelude(prelude, loop, at)
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-join")]
 def private build_json_join_invoke(var jsonExpr : Expression?; srcName : string; var bodyStmts : array<Expression?>;
-                                   srcBName : string; srcBType : TypeDeclPtr; var srcBExpr : Expression?;
+                                   srcBName : string; srcBParamType : TypeDeclPtr; var srcBExpr : Expression?;
                                    retType : TypeDeclPtr; wrapIter : bool; at : LineInfo) : Expression? {
     var jsonType = strip_const_ref(clone_type(jsonExpr._type))
     jsonType.flags.constant = true
@@ -160,11 +159,11 @@ def private build_json_join_invoke(var jsonExpr : Expression?; srcName : string;
     let sn = srcName
     var emission : Expression?
     if (retType != null) {
-        emission = qmacro(invoke($($i(sn) : $t(jsonType), $i(srcBName) : $t(srcBType)) : $t(retType) {
+        emission = qmacro(invoke($($i(sn) : $t(jsonType), $i(srcBName) : $t(srcBParamType)) : $t(retType) {
             $b(bodyStmts)
         }, $e(jsonClone), $e(srcbClone)))
     } else {
-        emission = qmacro(invoke($($i(sn) : $t(jsonType), $i(srcBName) : $t(srcBType)) {
+        emission = qmacro(invoke($($i(sn) : $t(jsonType), $i(srcBName) : $t(srcBParamType)) {
             $b(bodyStmts)
         }, $e(jsonClone), $e(srcbClone)))
     }
@@ -180,18 +179,12 @@ class JsonAdapter : SourceAdapter {
     jsonExpr : Expression?
     srcName  : string
     elemType : TypeDeclPtr
-    def override name_prefix() : string {
-        return "json_"
-    }
-    def override supports_direct_return() : bool {
-        return true
-    }
-    def override const can_group_by() : bool {
-        return true
-    }
-    def override const can_join() : bool {
-        return true
-    }
+    def override name_prefix() : string => "json_"
+    [arch(at="ARCHITECTURE_LINQ_FOLD.md#linq-fold-direct-return")]
+    def override supports_direct_return() : bool => true
+    def override const can_group_by() : bool => true
+    def override const can_join() : bool => true
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-join")]
     def override emit_join_hook(var c : Captures; var ctx : EmitCtx; at : LineInfo) : Expression? {
         if (c.single_name |> key_exists("join") && c.single_name["join"] == "group_join") return null
         var joinCall = c.single["join"]
@@ -236,10 +229,11 @@ class JsonAdapter : SourceAdapter {
                 $i(hashName)[$e(keybBody)] |> push_clone($i(tupBName))
             }
         }
-        allStmts |> push(wrap_source_loop(LoopDispatch(Each = null), pieces.probeOuter, at))
+        allStmts |> push(wrap_source_loop(LoopDispatch(Each), pieces.probeOuter, at))
         allStmts |> push(pieces.returnStmt)
         return build_json_join_invoke(jsonExpr, srcName, allStmts, srcBName, invoke_src_param_type(srcbSrc), srcbSrc, pieces.invokeRetType, wrapIter, at)
     }
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-join")]
     def override build_group_by_adapter(var c : Captures; var ctx : EmitCtx; at : LineInfo) : SourceAdapter? {
         if (c.single |> key_exists("upstream_join")) {
             var joinCall = c.single["upstream_join"]
@@ -254,7 +248,7 @@ class JsonAdapter : SourceAdapter {
                 elemType = clone_type(elemType),
                 srcBExpr = srcb.srcbClone,
                 srcBName = qn("jjoin_srcB", at),
-                srcBType = srcb.srcbType,
+                srcBParamType = srcb.srcbParamType,
                 keyaLam = core.keyaLam,
                 keybLam = core.keybLam,
                 resultLam = core.resultLam,
@@ -266,22 +260,16 @@ class JsonAdapter : SourceAdapter {
         return new JsonAdapter(jsonExpr = clone_expression(jsonExpr), srcName = qn("jsrc", at),
                                elemType = clone_type(elemType))
     }
-    def override loop_source_name() : string {
-        return srcName
-    }
-    def override bind_name(at : LineInfo) : string {
-        return qn("it", at)
-    }
-    def override element_type() : TypeDeclPtr {
-        return clone_type(elemType)
-    }
-    def override wrap_source_loop(loopShape : LoopDispatch; var body : Expression?; at : LineInfo) : Expression? {
-        return build_pruned_array_walk(srcName, elemType, bind_name(at), body, null, at)
-    }
+    def override loop_source_name() : string => srcName
+    def override bind_name(at : LineInfo) : string => qn("it", at)
+    def override element_type() : TypeDeclPtr => clone_type(elemType)
+    def override wrap_source_loop(loopShape : LoopDispatch; var body : Expression?; at : LineInfo) : Expression? =>
+        build_pruned_array_walk(srcName, elemType, bind_name(at), body, null, at)
     def override emit_distinct_take_loop(bindName : string; takenName : string; takeLimName : string; var perElement : Expression?; at : LineInfo) : Expression? {
         var breakGuard = qmacro($i(takenName) >= $i(takeLimName))
         return build_pruned_array_walk(srcName, elemType, bindName, perElement, breakGuard, at)
     }
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-walk")]
     def override wrap_invoke(var stmts : array<Expression?>; retType : TypeDeclPtr; wrapIter : bool; at : LineInfo) : Expression? {
         var jsonType = strip_const_ref(clone_type(jsonExpr._type))
         jsonType.flags.constant = true
@@ -305,9 +293,8 @@ class JsonAdapter : SourceAdapter {
         }
         return emission
     }
-    def override const defers_materialization() : bool {
-        return true
-    }
+    def override const defers_materialization() : bool => true
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-materialize")]
     def override handle_type() : TypeDeclPtr {
         var ht = strip_const_ref(clone_type(jsonExpr._type))
         if (ht.firstType != null) {
@@ -315,10 +302,12 @@ class JsonAdapter : SourceAdapter {
         }
         return ht
     }
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-materialize")]
     def override current_handle_expr(at : LineInfo) : Expression? {
         let cn = qn("jcur", at)
         return qmacro($i(cn))
     }
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-materialize")]
     def override materialize_handle(var handleExpr : Expression?; outBind : string; at : LineInfo) : Expression? {
         var declT = strip_const_ref(clone_type(elemType))
         if (declT.baseType != Type.tStructure) {
@@ -346,7 +335,7 @@ struct JsonJoinShape {
     elemType : TypeDeclPtr
     srcBExpr : Expression?
     srcBName : string
-    srcBType : TypeDeclPtr
+    srcBParamType : TypeDeclPtr
     keyaLam, keybLam, resultLam : Expression?
     keyType, tupBType, resultType : TypeDeclPtr
     resBindName : string
@@ -354,18 +343,12 @@ struct JsonJoinShape {
 
 class JsonJoinAdapter : SourceAdapter {
     shape : JsonJoinShape
-    def override name_prefix() : string {
-        return "jjoin_"
-    }
-    def override supports_direct_return() : bool {
-        return true
-    }
-    def override bind_name(at : LineInfo) : string {
-        return shape.resBindName
-    }
-    def override element_type() : TypeDeclPtr {
-        return clone_type(shape.resultType)
-    }
+    def override name_prefix() : string => "jjoin_"
+    [arch(at="ARCHITECTURE_LINQ_FOLD.md#linq-fold-direct-return")]
+    def override supports_direct_return() : bool => true
+    def override bind_name(at : LineInfo) : string => shape.resBindName
+    def override element_type() : TypeDeclPtr => clone_type(shape.resultType)
+    [arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-join")]
     def override wrap_source_loop(loopShape : LoopDispatch; var body : Expression?; at : LineInfo) : Expression? {
         let jhashName = qn("jjoin_jhash", at)
         let arrName   = qn("jjoin_jarr", at)
@@ -385,12 +368,12 @@ class JsonJoinAdapter : SourceAdapter {
             $e(probeWalk)
         }
     }
-    def override wrap_invoke(var stmts : array<Expression?>; retType : TypeDeclPtr; wrapIter : bool; at : LineInfo) : Expression? {
-        return build_json_join_invoke(shape.jsonExpr, shape.srcName, stmts, shape.srcBName, shape.srcBType, shape.srcBExpr, retType, wrapIter, at)
-    }
+    def override wrap_invoke(var stmts : array<Expression?>; retType : TypeDeclPtr; wrapIter : bool; at : LineInfo) : Expression? =>
+        build_json_join_invoke(shape.jsonExpr, shape.srcName, stmts, shape.srcBName, shape.srcBParamType, shape.srcBExpr, retType, wrapIter, at)
 }
 
-[macro_function]
+
+[macro_function, arch(at="ARCHITECTURE_LINQ_FOLD_SOURCES.md#linq-fold-json-source")]
 def extract_json_source(var top : Expression?) : ExprCall? {
     if (top == null || !(top is ExprCall)) return null
     var c = top as ExprCall

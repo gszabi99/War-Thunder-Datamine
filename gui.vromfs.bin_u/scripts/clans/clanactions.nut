@@ -251,7 +251,7 @@ function clearClanTagForRemovedMembers(prevUids, currUids) {
   if (currUids.len())
     foreach(currUid in currUids)
       if (currUid in uidsToClean)
-        uidsToClean.rawdelete(currUid)
+        uidsToClean.$rawdelete(currUid)
 
   if (uidsToClean.len()) {
     foreach(uid in uidsToClean)

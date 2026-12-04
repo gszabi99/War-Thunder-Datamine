@@ -67,7 +67,7 @@ function ilsMovingMarks(style) {
     children = IsIlsEnabled.get() ?
     [
       rocketAim(pilotSw(4), pilotSh(8), HudColor.get(), ilsStyle)
-      taTarget(pilotSw(25), pilotSh(25), true)
+      taTarget(pilotSw(25), pilotSh(25))
     ]
     : null
   }

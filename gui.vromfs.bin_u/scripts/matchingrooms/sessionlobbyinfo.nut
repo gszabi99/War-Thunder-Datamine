@@ -14,7 +14,7 @@ from "%scripts/user/profileStates.nut" import userIdInt64, isMyUserId
 from "%scripts/user/nameMapping.nut" import getRealName
 from "%scripts/missions/missionsText.nut" import getCombineLocNameMission
 from "%scripts/events/eventInfo.nut" import getEventRankCalcMode, isEventWithLobby
-from "%scripts/missions/missionsUtilsModule.nut" import getMissionLocIdsArray, getUrlOrFileMissionMetaInfo, getSessionLobbyMissionName
+from "%scripts/missions/missionsUtilsModule.nut" import getUrlOrFileMissionMetaInfo, getSessionLobbyMissionName
 from "%scripts/matching/matchingGameModes.nut" import getModeById
 from "%scripts/user/playerCountry.nut" import profileCountrySq
 from "%scripts/slotbar/slotbarState.nut" import getCurSlotbarUnit
@@ -220,13 +220,6 @@ function getSessionLobbyLockedCountryData() {
   }
 }
 
-function getSessionLobbyMissionNameLocIdsArray(room = null) {
-  let misData = getSessionLobbyMissionData(room)
-  if ("name" in misData)
-    return getMissionLocIdsArray(getUrlOrFileMissionMetaInfo(misData.name))
-  return []
-}
-
 function getRoomTeamsCountries(room = null) {
   let res = []
   local hasCountries = false
@@ -297,7 +290,7 @@ function getBattleRatingParamByPlayerInfo(member, ediff, esUnitTypeFilter = null
       : (member?.mrankDeltaByUnit[unitName] ?? 0)
     units.append({
       unitName
-      rating = mrank >= 0 ? calcBattleRatingFromRank(mrank + mrankDelta)
+      rating = mrank >= 0 ? calcBattleRatingFromRank(mrank)
         : (unit ? calcBattleRatingFromRank(getEffectiveMrank(unit, ediff, mrankDelta)) : 0)
       name = loc($"{unitName}_shop")
       rankUnused = unitInfo?.rankUnused ?? false
@@ -549,6 +542,7 @@ function getRoomsInfoTbl(roomsList) {
     let public = room?.public
     let misData = public?.mission ?? {}
     let item = {
+      roomId = room?.roomId
       hasPassword = public?.hasPassword ?? false
       numPlayers = getRoomMembersCnt(room)
       numPlayersTotal = getRoomSize(room)
@@ -591,7 +585,6 @@ return freeze({
   hasUnitRequirementsInRoom
   isUnitRequiredForRoom
   getSessionLobbyLockedCountryData
-  getSessionLobbyMissionNameLocIdsArray
   getRoomRequiredCrafts
   getRoomMGameMode
   getRoomRankCalcMode

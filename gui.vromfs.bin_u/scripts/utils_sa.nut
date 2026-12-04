@@ -65,7 +65,7 @@ function array_to_blk(arr, id) {
   let blk = DataBlock()
   if (arr)
     foreach (v in arr)
-      blk[id] <- v
+      blk.addParam(id, v)
   return blk
 }
 

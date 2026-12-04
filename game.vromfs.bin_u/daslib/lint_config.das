@@ -39,11 +39,13 @@ module lint_config shared private
 
 
 
+require strings
 require daslib/fio
 require daslib/json
 require daslib/toml
 require daslib/ast_boost
 require daslib/strings_boost
+require daslib/cmp
 
 
 
@@ -109,8 +111,10 @@ def public load_lint_config_from_path(path : string; var disabled_codes : table<
 }
 
 
+
+
 def public seed_default_disabled(var disabled_codes : table<string>) : void {
-    for (code in ["STYLE005", "LINT029", "LINT030"]) {
+    for (code in ["STYLE005", "STYLE048", "LINT029", "LINT030", "SMT002"]) {
         if (!key_exists(disabled_codes, code)) {
             disabled_codes |> insert(code)
         }
@@ -161,7 +165,7 @@ def public load_path_excludes_from_path(path : string; var excludes : array<stri
     if (paths_obj == null || !(paths_obj.value is _object)) return
     var paths & = unsafe(paths_obj.value as _object)
     if (!key_exists(paths, "exclude")) return
-    var excl_jv : JsonValue? = paths["exclude"]
+    let excl_jv : JsonValue? = paths["exclude"]
     if (excl_jv == null || !(excl_jv.value is _array)) return
     for (pat_jv in excl_jv.value as _array) {
         if (pat_jv != null && pat_jv.value is _string) {
@@ -259,21 +263,18 @@ def private module_source_path(prog : ProgramPtr) : string {
     return res
 }
 
-def private path_has_segment(file : string; seg : string) : bool {
-    return starts_with(file, seg + "/") || find(file, "/" + seg + "/") >= 0
-}
+def private path_has_segment(file : string; seg : string) : bool =>
+    starts_with(file, seg + "/") || find(file, "/" + seg + "/") >= 0
 
 
 
-def public is_daslib_source(prog : ProgramPtr) : bool {
-    return path_has_segment(module_source_path(prog), "daslib")
-}
+def public is_daslib_source(prog : ProgramPtr) : bool =>
+    path_has_segment(module_source_path(prog), "daslib")
 
 
 
-def public lint029_source_exempt(prog : ProgramPtr) : bool {
-    return path_has_segment(module_source_path(prog), "daslib")
-}
+def public lint029_source_exempt(prog : ProgramPtr) : bool =>
+    path_has_segment(module_source_path(prog), "daslib")
 
 def public is_shipped_library_source(prog : ProgramPtr) : bool {
     let file = module_source_path(prog)
@@ -335,9 +336,8 @@ def private docs_flag_at(config_path, key : string) : bool {
 
 
 
-def public rule_docs_only_at(config_path : string) : bool {
-    return docs_flag_at(config_path, "rule_docs_only")
-}
+def public rule_docs_only_at(config_path : string) : bool =>
+    docs_flag_at(config_path, "rule_docs_only")
 
 def private config_dir_of(file : string) : string {
     let dir = to_generic_path(dir_name(to_generic_path(file)))
@@ -384,20 +384,11 @@ def public partition_by_format_policy(var files : array<string>; var skipped : a
 }
 
 
-
-
-def public format_policy_for(file : string) : FormatPolicy {
-    var pol = FormatPolicy()
-    var enabled_decided = false
-    var clean_decided = false
+def private folder_configs_of(file : string) : array<string> {
+    var configs : array<string>
     var dir = config_dir_of(file)
     while (true) {
-        let cfg = dir == "." ? ".lint_config" : "{dir}/.lint_config"
-        with_config_table(cfg, "format") $(var fmt_jv) {
-            take_format_key(fmt_jv, "format_enabled", pol.format_enabled, enabled_decided)
-            take_format_key(fmt_jv, "force_clean_comments", pol.force_clean_comments, clean_decided)
-        }
-        break if (enabled_decided && clean_decided)
+        configs |> push(dir == "." ? ".lint_config" : "{dir}/.lint_config")
         var st : FStat
         break if (stat(path_join(dir, ".git"), st))
         let up = dir_name(dir)
@@ -408,7 +399,141 @@ def public format_policy_for(file : string) : FormatPolicy {
             dir = up
         }
     }
+    return <- configs
+}
+
+
+
+
+def public format_policy_for(file : string) : FormatPolicy {
+    var pol = FormatPolicy()
+    var enabled_decided = false
+    var clean_decided = false
+    for (cfg in folder_configs_of(file)) {
+        with_config_table(cfg, "format") $(var fmt_jv) {
+            take_format_key(fmt_jv, "format_enabled", pol.format_enabled, enabled_decided)
+            take_format_key(fmt_jv, "force_clean_comments", pol.force_clean_comments, clean_decided)
+        }
+        break if (enabled_decided && clean_decided)
+    }
     return pol
+}
+
+
+
+
+struct public LineLengthPolicy {
+    code : int = 100
+    comment : int = 70
+}
+
+def private take_int_key(var tbl_jv : JsonValue?; key : string;
+                         var dst : int&; var decided : bool&) {
+    return if (decided)
+    var tbl & = unsafe(tbl_jv.value as _object)
+    if (!key_exists(tbl, key)) return
+    let val_jv : JsonValue? = tbl[key]
+    return if (val_jv == null)
+    if (val_jv.value is _longint) {
+        dst = int(val_jv.value as _longint)
+    } elif (val_jv.value is _number) {
+        dst = int(val_jv.value as _number)
+    } else {
+        return
+    }
+    decided = true
+}
+
+
+
+
+def public line_length_policy_for(file : string) : LineLengthPolicy {
+    var pol = LineLengthPolicy()
+    var code_decided = false
+    var comment_decided = false
+    for (cfg in folder_configs_of(file)) {
+        with_config_table(cfg, "line_length") $(var ll_jv) {
+            take_int_key(ll_jv, "code", pol.code, code_decided)
+            take_int_key(ll_jv, "comment", pol.comment, comment_decided)
+        }
+        break if (code_decided && comment_decided)
+    }
+    return pol
+}
+
+
+def public lint_configs_for(file : string) : array<string> {
+    var configs <- folder_configs_of(file)
+    configs |> push(resolved_config_path())
+    return <- configs
+}
+
+
+let public LINT_CACHE_DEFAULT_DIR = ".cache/daslang/lint_cache"
+
+[function_macro(name="lint_tool_entry")]
+class private LintToolEntry : AstFunctionAnnotation {
+    
+}
+
+
+
+def public is_lint_cache_entry(name : string) : bool {
+    return false if (length(name) < 3 || !(name |> starts_with("0x")))
+    for (c in slice(name, 2)) {
+        return false if (!is_hex(c))
+    }
+    return true
+}
+
+
+
+
+def public reset_lint_cache_in(cache_dir : string; tool_version : string) {
+    return if (empty(cache_dir))
+    let stamp = "{cache_dir}/lint_hash.txt"
+    return if (fread(stamp) == tool_version)
+    dir(cache_dir) $(name) {
+        remove("{cache_dir}/{name}") if (is_lint_cache_entry(name))
+    }
+    mkdir_rec(cache_dir)
+    fwrite(stamp, tool_version)
+}
+
+def private reset_lint_cache(tool_hash : string) {
+    let args <- get_command_line_arguments()
+    var dir = LINT_CACHE_DEFAULT_DIR
+    for (a, i in args, count()) {
+        return if (a == "--no-cache")
+        if (a == "--cache-dir" && i + 1 < length(args)) {
+            dir = args[i + 1]
+        }
+    }
+    reset_lint_cache_in(dir, tool_hash)
+}
+
+
+
+
+def public standalone_lint_version() : string {
+    let exe = get_command_line_arguments()[0]
+    let st = stat(exe)
+    return st.is_valid ? "exe {st.size} {int64(st.mtime)}" : "exe"
+}
+
+[simulate_macro(name="lint_tool_hash")]
+class private LintToolHash : AstSimulateMacro {
+    
+    def override simulate(prog : Program?; var ctx : Context?) : bool {
+        return true if (is_in_completion() || is_compiling_macros() || is_folding() || prog.policies.jit_enabled)
+        for_each_function(prog.getThisModule, "main") $(fn) {
+            for (ann in fn.annotations) {
+                continue if (ann.annotation.name != "lint_tool_entry")
+                reset_lint_cache("{get_function_aot_hash(prog, fn)}")
+            }
+        }
+        return true
+    }
 }
 
 
@@ -422,9 +547,8 @@ def public is_user_authored_body(fn : Function?) : bool {
 
 
 
-def public is_lint_fixture_name(base : string) : bool {
-    return starts_with(base, "_") && find(base, "fixture") >= 0
-}
+def public is_lint_fixture_name(base : string) : bool =>
+    starts_with(base, "_") && find(base, "fixture") >= 0
 
 let public LINT_SKIP_HEADER_LINES = 16
 
@@ -446,6 +570,14 @@ def public lint_file_skip_reason(file : string; expect_skips : bool = true) : st
     return ""
 }
 
+struct public LintFix {
+    line : int
+    column : int
+    last_line : int
+    last_column : int
+    replacement : string
+}
+
 
 struct public LintIssue {
     code : string           
@@ -455,6 +587,68 @@ struct public LintIssue {
     column : int            
     last_line : int         
     last_column : int       
+    fix : LintFix           
+}
+
+def public applied_lint_fix_spans(text : string; fixes : array<LintFix>) : array<int3> {
+    var line_start : array<int>
+    line_start |> push(0)
+    peek_data(text) $(d) {
+        for (c, i in d, count()) {
+            if (int(c) == '\n') {
+                line_start |> push(i + 1)
+            }
+        }
+    }
+    var spans : array<int3>
+    for (f, k in fixes, count()) {
+        continue if (f.line <= 0 || f.line > length(line_start) || f.last_line < f.line || f.last_line > length(line_start))
+        spans |> push(int3(line_start[f.line - 1] + f.column, line_start[f.last_line - 1] + f.last_column, k))
+    }
+    sort(spans) <| cmp_by(_.x, _.y)
+    let tlen = length(text)
+    var used : array<int3>
+    used |> reserve(length(spans))
+    var pos = 0
+    var last_empty = false
+    for (sp in spans) {
+        continue if (sp.x < pos
+                     || (sp.x == pos && !empty(used) && (last_empty || sp.x == sp.y))
+            || sp.y < sp.x || sp.y > tlen)
+        used |> push(sp)
+        pos = sp.y
+        last_empty = sp.x == sp.y
+    }
+    return <- used
+}
+
+def public apply_lint_fixes(text : string;
+                            fixes : array<LintFix>) : tuple<text : string; applied : int> {
+    let used <- applied_lint_fix_spans(text, fixes)
+    let crlf = find(text, "\r\n") >= 0
+    let tlen = length(text)
+    let result = build_string() $(var w) {
+        peek_data(text) $(d) {
+            var pos = 0
+            for (sp in used) {
+                if (sp.x > pos) write_string(w, d, pos, sp.x)
+                w |> write(crlf ? replace(fixes[sp.z].replacement, "\n", "\r\n") : fixes[sp.z].replacement)
+                pos = sp.y
+            }
+            if (tlen > pos) write_string(w, d, pos, tlen)
+        }
+    }
+    return (text = result, applied = length(used))
+}
+
+def public lint_source_line(at : LineInfo; ln : int) : string {
+    var text = ""
+    if (at.fileInfo != null && ln > 0) {
+        get_file_source_line(at.fileInfo, uint(ln)) $(line) {
+            text := line
+        }
+    }
+    return text
 }
 
 
@@ -468,4 +662,22 @@ def public make_lint_issue(message : string; at : LineInfo) : LintIssue {
         column = int(at.column),
         last_line = int(at.last_line),
         last_column = int(at.last_column))
+}
+
+def public drop_skipped_file_issues(target : string; var issues : array<LintIssue>) : int {
+    var skipped : table<string; bool>
+    var kept : array<LintIssue>
+    kept |> reserve(length(issues))
+    for (issue in issues) {
+        if (!empty(issue.file) && issue.file != target && !key_exists(skipped, issue.file)) {
+            skipped[issue.file] = !empty(lint_file_skip_reason(issue.file, false))
+        }
+        if (empty(issue.file) || issue.file == target || !(skipped?[issue.file] ?? false)) {
+            kept |> push(issue)
+        }
+    }
+    let dropped = length(issues) - length(kept)
+    delete issues
+    issues <- kept
+    return dropped
 }

@@ -30,7 +30,7 @@ from "%scripts/events/eventInfo.nut" import getEventEconomicName
 from "%scripts/shop/shopCountryInfo.nut" import get_units_count_at_rank
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getRoomEvent, isUnitAllowedForRoom
 from "%scripts/options/optionsExt.nut" import get_unit_preset_img
-from "%scripts/discounts/discountsState.nut" import getEntitlementUnitDiscount
+from "%scripts/discounts/discountsState.nut" import getEntitlementUnitDiscount, getUnitDiscount, getGroupDiscount
 from "%scripts/unit/canBuyUnitOnMarketplace.nut" import canBuyUnitOnMarketplace
 from "%scripts/unit/availabilityBuyOnline.nut" import canBuyUnitOnline
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
@@ -503,7 +503,7 @@ function getRandomUnitHintData(groupName, missionRules) {
   return randomUnits
 }
 
-function buildFakeSlot(id, unit, params) {
+function getFakeSlotData(unit, params) {
   let { isLocalState = true, showBR = hasFeature("GlobalShowBattleRating") } = params
   let curEdiff = params?.getEdiffFunc() ?? getCurrentGameModeEdiff()
   let { isReqForFakeUnit = false } = unit
@@ -513,53 +513,63 @@ function buildFakeSlot(id, unit, params) {
     : isFakeAirRankOpen || !isLocalState ? bit_unit_status.owned
     : bit_unit_status.locked
   let nameForLoc = isReqForFakeUnit ? split_by_chars(unit.name, "_")?[0] : unit.name
-  let fakeSlotView = params.__merge({
-    slotId              = $"td_{id}"
+  return {
     slotInactive        = true
     isSlotbarItem       = false
-    shopItemId          = id
     unitName            = unit.name
     shopAirImg          = unit.image
     shopStatus          = params?.status ?? getUnitItemStatusText(bitStatus, true)
     unitRankText        = getUnitSlotRankText(unit, null, showBR, curEdiff)
-    shopItemTextId      = $"{id}_txt"
     shopItemText        = loc(unit?.nameLoc ?? $"mainmenu/type_{nameForLoc}")
     isItemDisabled      = bitStatus == bit_unit_status.disabled
     tooltipId           = params?.tooltipId ?? ""
     isTooltipByHold     = showConsoleButtons.get()
+  }
+}
+
+function buildFakeSlot(id, unit, params) {
+  let fakeSlotView = params.__merge(getFakeSlotData(unit, params), {
+    slotId              = $"td_{id}"
+    shopItemId          = id
+    shopItemTextId      = $"{id}_txt"
   })
   return handyman.renderCached("%gui/slotbar/slotbarSlotFake.tpl", fakeSlotView)
 }
 
-function buildEmptySlot(id, _unit, params) {
+function getEmptySlotData(params) {
   let { specType = null, emptyCost = null,
     crewId = -1, isShowDragAndDropIcon = false } = params
 
   let crew = crewId >= 0 ? getCrewById(crewId) : null
   let hasCrew = crew != null
-  let extraInfoData = getExtraInfoBottomDataEmpty(params.__merge({ crew }))
-  let itemButtons = getItemButtonsEmpty(specType)
 
-  let priceText = emptyCost ? emptyCost.getTextAccordingToBalance() : ""
-  let emptySlotView = params.__merge({
-    slotId = $"td_{id}"
-    shopItemId = id
-    shopItemTextId = $"{id}_txt"
+  return {
+    extraInfoBottom = getExtraInfoBottomDataEmpty(params.__merge({ crew }))
+    itemButtonsData = getItemButtonsEmpty(specType)
     shopItemTextValue = params?.emptyText ?? ""
     shopStatus = params?.status
-    shopItemPriceText = priceText
-    itemButtons = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", { itemButtons })
-    extraInfoBlock = handyman.renderCached("%gui/slotbar/slotExtraInfoBlock.tpl", extraInfoData)
+    shopItemPriceText = emptyCost ? emptyCost.getTextAccordingToBalance() : ""
     crewNumWithTitle = hasCrew ? $"{loc("mainmenu/crewTitle")}{crew.idInCountry + 1}" : "No crew"
     crewId = crewId.tostring()
     isShowDragAndDropIcon
     dragAndDropIconHint = isShowDragAndDropIcon ? loc("slotbar/dragUnitHint") : null
+  }
+}
+
+function buildEmptySlot(id, _unit, params) {
+  let data = getEmptySlotData(params)
+  let emptySlotView = params.__merge(data, {
+    slotId = $"td_{id}"
+    shopItemId = id
+    shopItemTextId = $"{id}_txt"
+    itemButtons = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", { itemButtons = data.itemButtonsData })
+    extraInfoBlock = handyman.renderCached("%gui/slotbar/slotExtraInfoBlock.tpl", data.extraInfoBottom)
   })
 
   return handyman.renderCached("%gui/slotbar/slotbarSlotEmpty.tpl", emptySlotView)
 }
 
-function buildGroupSlot(id, unit, params) {
+function getGroupSlotData(unit, params) {
   let { showBR = hasFeature("GlobalShowBattleRating"),
     status = DEFAULT_STATUS, forceNotInResearch =false, shopResearchMode = false,
     showInService = false, isSquadronResearchMode = false, tooltipParams = null
@@ -650,27 +660,12 @@ function buildGroupSlot(id, unit, params) {
   
   
 
-  let bottomButtonView = {
-    holderId            = id
-    hasButton           = showConsoleButtons.get()
-    mainButtonAction    = "onAircraftClick"
-    mainButtonText      = ""
-    mainButtonIcon      = "#ui/gameuiskin#slot_unfold.svg"
-    hasMainButtonIcon   = true
-  }
-
-  
-  
-  
-
   let rentInfo = getUnitSlotRentInfo(rentedUnit, params)
 
-  let itemButtonsView = {
-    itemButtons = {
-      hasRentIcon             = rentInfo.hasIcon
-      hasRentProgress         = rentInfo.hasProgress
-      rentProgress            = rentInfo.progress
-    }
+  let itemButtonsData = {
+    hasRentIcon             = rentInfo.hasIcon
+    hasRentProgress         = rentInfo.hasProgress
+    rentProgress            = rentInfo.progress
   }
 
   
@@ -706,8 +701,7 @@ function buildGroupSlot(id, unit, params) {
     ?? (is_harmonized_unit_image_required(nextAir)
         ? get_tomoe_unit_icon(unit.name, !unit.name.endswith("_group"))
         : "!{0}".subst(unit?.image ?? "#ui/unitskin#planes_group.ddsx"))
-  let groupSlotView = params.__merge({
-    slotId              = id
+  return {
     unitRole            = unitRole
     unitClassIcon       = getUnitRoleIcon(nextAir)
     groupStatus         = status == DEFAULT_STATUS ? getUnitItemStatusText(bitStatus, true) : status
@@ -716,12 +710,10 @@ function buildGroupSlot(id, unit, params) {
     shopAirImg          = shopAirImage
     isPkgDev            = isPkgDev
     isRecentlyReleased  = isRecentlyReleased
-    discountId          = $"{id}-discount"
-    shopItemTextId      = $"{id}_txt"
     shopItemText        = forceUnitNameOnPlate ? $"#{nextAir.name}_shop" : $"#shop/group/{unit.name}"
     progressText        = showProgress ? getUnitSlotResearchProgressText(researchingUnit) : ""
     progressStatus      = showProgress ? getUnitSlotProgressStatus(researchingUnit, params) : ""
-    progressBlk         = handyman.renderCached("%gui/slotbar/airResearchProgress.tpl", airResearchProgressView)
+    airResearchProgressView
     showInService       = isGroupUsable
     priceText           = !showProgress && firstUnboughtUnit ? getUnitSlotPriceText(firstUnboughtUnit, params) : ""
     isMounted           = mountedUnit != null
@@ -730,15 +722,34 @@ function buildGroupSlot(id, unit, params) {
     isItemLocked        = !is_era_available(country, era, esUnitType)
     hasTalismanIcon     = hasTalismanIcon
     talismanIncomplete  = talismanIncomplete
-    itemButtons         = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", itemButtonsView)
-    bonusId             = id
+    itemButtonsData
     primaryUnitId       = nextAir.name
     tooltipId           = getTooltipType("UNIT").getTooltipId(nextAir.name, tooltipParams)
     isTooltipByHold     = showConsoleButtons.get()
+    isGroupInactive     = inactive
+  }
+}
+
+function buildGroupSlot(id, unit, params) {
+  let data = getGroupSlotData(unit, params)
+  let bottomButtonView = {
+    holderId            = id
+    hasButton           = showConsoleButtons.get()
+    mainButtonAction    = "onAircraftClick"
+    mainButtonText      = ""
+    mainButtonIcon      = "#ui/gameuiskin#slot_unfold.svg"
+    hasMainButtonIcon   = true
+  }
+  let groupSlotView = params.__merge(data, {
+    slotId              = id
+    discountId          = $"{id}-discount"
+    shopItemTextId      = $"{id}_txt"
+    progressBlk         = handyman.renderCached("%gui/slotbar/airResearchProgress.tpl", data.airResearchProgressView)
+    itemButtons         = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", { itemButtons = data.itemButtonsData })
+    bonusId             = id
     bottomButton        = handyman.renderCached("%gui/slotbar/slotbarItemBottomButton.tpl", bottomButtonView)
     hasFullGroupBlock   = params?.fullGroupBlock ?? true
     fullGroupBlockId    = $"td_{id}"
-    isGroupInactive     = inactive
   })
 
   return handyman.renderCached("%gui/slotbar/slotbarSlotGroup.tpl", groupSlotView)
@@ -995,14 +1006,15 @@ function getCommonSlotData(unit, params) {
     unitClassIcon = getUnitRoleIcon(unit)
     shopAirImg = image_for_air(unit)
     airResearchProgressBlk
+    airResearchProgressView
   }
 }
 
-function buildCommonUnitSlot(id, unit, params) {
-  let { showAdditionExtraInfo = false, isInTable = true } = params
+function getSingleSlotData(unit, params) {
+  let { showAdditionExtraInfo = false } = params
 
   let commonSlotData = getCommonSlotData(unit, params)
-  let { crew, priceText, isRandomUnit, airResearchProgressBlk } = commonSlotData
+  let { crew, priceText, isRandomUnit } = commonSlotData
 
   let extraInfoTopView = getExtraInfoTopData(unit, params.__merge({ crew, priceText, isRandomUnit }))
   let { hasPriceText, hasSpareInfo, hasAdditionalRespawns, hasAdditionalHistoricalRespawns } = extraInfoTopView
@@ -1015,26 +1027,33 @@ function buildCommonUnitSlot(id, unit, params) {
     logerr($"[SLOTBAR] unit slot missiton block has 4 blocks /*economicName = {economicName}, unitName = {unitName}*/")
   }
 
-  let itemButtons = getItemButtonsCommon(unit, params)
-  let extraInfoViewBottom = getExtraInfoBottomDataCommon(unit, params.__merge({ crew })).__merge({ isEmptySlot = "no" })
-
-  let resView = params.__merge(commonSlotData, {
-    slotId              = $"td_{id}"
-    isInTable
-    bonusId             = id
-    shopItemId          = id
+  return commonSlotData.__merge({
     unitName            = unit.name
     crewId              = crew?.id.tostring()
     isPkgDev            = unit.isPkgDev
     isRecentlyReleased  = unit.isRecentlyReleased()
-    discountId          = $"{id}-discount"
-    shopItemTextId      = $"{id}_txt"
     priceText           = showAdditionExtraInfo ? "" : priceText
     isTooltipByHold     = showConsoleButtons.get()
-    progressBlk         = airResearchProgressBlk
-    itemButtons         = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", { itemButtons })
-    extraInfoBlock      = handyman.renderCached("%gui/slotbar/slotExtraInfoBlock.tpl", extraInfoViewBottom)
-    extraInfoBlockTop   = handyman.renderCached("%gui/slotbar/slotExtraInfoBlockTop.tpl", extraInfoTopView)
+    itemButtonsData     = getItemButtonsCommon(unit, params)
+    extraInfoBottom     = getExtraInfoBottomDataCommon(unit, params.__merge({ crew })).__merge({ isEmptySlot = "no" })
+    extraInfoTop        = extraInfoTopView
+  })
+}
+
+function buildCommonUnitSlot(id, unit, params) {
+  let { isInTable = true } = params
+  let data = getSingleSlotData(unit, params)
+  let resView = params.__merge(data, {
+    slotId              = $"td_{id}"
+    isInTable
+    bonusId             = id
+    shopItemId          = id
+    discountId          = $"{id}-discount"
+    shopItemTextId      = $"{id}_txt"
+    progressBlk         = data.airResearchProgressBlk
+    itemButtons         = handyman.renderCached("%gui/slotbar/slotbarItemButtons.tpl", { itemButtons = data.itemButtonsData })
+    extraInfoBlock      = handyman.renderCached("%gui/slotbar/slotExtraInfoBlock.tpl", data.extraInfoBottom)
+    extraInfoBlockTop   = handyman.renderCached("%gui/slotbar/slotExtraInfoBlockTop.tpl", data.extraInfoTop)
   })
 
   return handyman.renderCached("%gui/slotbar/slotbarSlotSingle.tpl", resView)
@@ -1047,6 +1066,29 @@ function buildUnitSlot(id, unit, params = {}) {
     : buildCommonUnitSlot(id, unit, params)
 
   return (params?.fullBlock ?? true) ? format("unitCell{%s}", res) : res
+}
+
+const SLOT_VIEW_PARAMS = ["isSlotbarItem", "translucentText", "bottomLineText", "hasLockedIcon", "showAdditionExtraInfo",
+  "crewImage", "isCrewRecruit"]
+
+function getUnitSlotView(unit, params = {}) {
+  let view = unit == null ? getEmptySlotData(params).__update({ kind = "empty" })
+    : isUnitGroup(unit) ? getGroupSlotData(unit, params).__update({ kind = "group" })
+    : unit?.isFakeUnit ? getFakeSlotData(unit, params).__update({ kind = "fake" })
+    : getSingleSlotData(unit, params).__update({ kind = "single" })
+  view?.$rawdelete("crew")
+  view?.$rawdelete("airResearchProgressBlk")
+  foreach (key in SLOT_VIEW_PARAMS)
+    if (key in params)
+      view[key] <- params[key]
+  foreach (key in ["shopItemText", "shopItemTextValue"])
+    if (view?[key].startswith("#"))
+      view[key] = loc(view[key].slice(1))
+  let discount = isUnitGroup(unit) ? getGroupDiscount(unit.airsGroup)
+    : view?.showDiscount ? getUnitDiscount(unit)
+    : 0
+  view.discountText <- discount > 0 ? $"-{discount}%" : null
+  return view
 }
 
 function fillUnitSlotTimers(holderObj, unit) {
@@ -1155,7 +1197,7 @@ function isUnitEnabledForSlotbar(unit, params, customGameMode = null) {
   return isAvaliableUnit || isControlledUnit
 }
 
-function getSlotCrewHint(crew, unit, params) {
+function getSlotCrewHintData(crew, unit) {
   let hasUnit = unit != null
   let crewSpec = hasUnit
     ? getSpecTypeByCrewAndUnit(crew, unit)
@@ -1169,7 +1211,7 @@ function getSlotCrewHint(crew, unit, params) {
     ? getCrewLevel(crew, unit, unit.getCrewUnitType()).tointeger().tostring()
     : ""
 
-  let data = {
+  return {
     hasUnit
     crewNumWithTitle = $"{loc("mainmenu/crewTitle")}{crew.idInCountry + 1}"
     crewLevel = crewLevelText
@@ -1179,10 +1221,10 @@ function getSlotCrewHint(crew, unit, params) {
     needCurPoints
     crewPoints = (hasUnit && needCurPoints) ? getCrewSpText(crew?.skillPoints ?? 0) : ""
   }
-  data.__update(params)
-
-  return handyman.renderCached("%gui/slotbar/slotCrewInfo.tpl", data)
 }
+
+let getSlotCrewHint = @(crew, unit, params) handyman.renderCached("%gui/slotbar/slotCrewInfo.tpl",
+  getSlotCrewHintData(crew, unit).__update(params))
 
 function updateCommonSlotData(slotObj, params) {
   let { slotObjId, unit, hasActions = false, crewId = -1, bottomLineText = null,
@@ -1569,6 +1611,7 @@ function updateSlotData(slotObj, params) {
 
 return freeze({
   buildUnitSlot
+  getUnitSlotView
   fillUnitSlotTimers
   getSlotObjId
   getSlotObj
@@ -1581,6 +1624,7 @@ return freeze({
   getSpareCountText
   calcUnitSlotMissionInfoTextsWidth
   getSlotCrewHint
+  getSlotCrewHintData
   updateSlotData
   getSlotPartIdFromSlotId
 })

@@ -4,7 +4,7 @@ from "%scripts/hud/hudElementsAabb.nut" import getHudElementAabb, dmPanelStatesA
 from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/hud/hudHints.nut" import getHintSeenCount, increaseHintShowCount, resetHintShowCount, getHintSeenTime, getHintByShowEvent
-from "%scripts/hud/hudAirWeaponSelector.nut" import isVisualHudAirWeaponSelectorOpened
+from "%scripts/hud/unitHudController.nut" import getCurrentHud
 from "%scripts/hud/hudState.nut" import isPlayerAlive
 from "%sqStdLibs/helpers/u.nut" import isNull
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
@@ -14,22 +14,21 @@ from "hudState" import getHudUnitType
 from "gameplayBinding" import isInFlight
 from "console" import register_command
 from "eventbus" import eventbus_subscribe
+from "scriptRespondent" import registerRespondent
 from "mission" import get_game_mode
-from "dagor.workcycle" import deferOnce
+from "dagor.workcycle" import deferOnce, resetTimeout, clearTimer
 from "%scripts/dagui_natives.nut" import set_hint_options_by_blk, disable_hint, set_option_hint_enabled
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%scripts/hud/hudConsts.nut" import HINT_INTERVAL
-from "%scripts/timeBar.nut" import g_time_bar
-from "%appGlobals/hud/hudMessageStacks.nut" import hintMessagesHeight
+from "%appGlobals/hud/hudHintsState.nut" import hudHintNests, hudHintNestPlaces, HINT_HIDE_SEC
+from "%appGlobals/hud/displayTimerRecord.nut" import mkTimerRing, countdownEnd
+from "%appGlobals/hud/actionBarViewState.nut" import actionBarBoxes
+from "%scripts/controls/aircraftHelpers.nut" import getCurrentHelpersMode
 
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
-let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
-let DaguiSceneTimers = require("%scripts/sqDagui/timer/daguiSceneTimers.nut")
 let { g_hud_hints } = require("%scripts/hud/hudHints.nut")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-
-const TIMERS_CHECK_INTEVAL = 0.25
 
 enum HintShowState {
   NOT_MATCH = 0
@@ -41,25 +40,38 @@ let activeHints = persist("activeHints", @() [])
 foreach (hintData in activeHints) 
   hintData.hint = g_hud_hints.getByName(hintData.hint.name)
 
-let hudHintsAnchorPos = mkHardPersist("hud.hudHintsManager")("hudHintsAnchorPos", {
-  x = 0
-  y = 0
-})
+hudHintNests.set(hudHintNests.get().map(@(list) list.filter(@(e) !e?.isHiding)))
 
-local nest = null
-local guiScene = null
+
+const hintNestAnchors = { warning_hints = "unitColumn", naval_top_hints = "unitColumn",
+  reward_hints = "unitColumn", actionbar_hints = "hintBlock", common_priority_hints = "hintBlock",
+  mission_action_hints = "hintBlock", tutorial_hints = "hintBlock", infantry_crosshair_hints = "hintBlock",
+  mission_hints = "hintNest", minor_priority_hints = "hintNest" }
+
+local ownerHandler = null
 local hintIdx = 0 
 local isSubscribed = false
 
-let animatedRemovedHints = [] 
-let timers = DaguiSceneTimers(TIMERS_CHECK_INTEVAL, "hudHintsTimers")
 let lastShowedTimeDict = {} 
 let delayedShowTimers = {} 
-let filterHints = {} 
-let nestList = []
+let filterHints = {}
+
+let actionBarLeft = Computed(@() actionBarBoxes.get()?.bar.pos[0])
 
 function updateWidgets() {
   handlersManager.updateWidgets()
+}
+
+
+let lifeTimerId = @(hint) $"hudHintLife{hint.name}"
+let delayTimerId = @(name) $"hudHintDelay{name}"
+
+function resetHintTimers() {
+  foreach (hintData in activeHints)
+    clearTimer(lifeTimerId(hintData.hint))
+  foreach (name, _ in delayedShowTimers)
+    clearTimer(delayTimerId(name))
+  delayedShowTimers.clear()
 }
 
 function isHintDisabledByUnitTags(hint) {
@@ -84,10 +96,9 @@ function isHintNestEmpty(hint) {
 function addToList(hint, eventData) {
   activeHints.append({
     hint = hint
-    hintObj = null
+    hintObjId = null
     addTime = get_time_msec()
     eventData = eventData
-    lifeTimerWeak = null
   })
 
   let addedHint = activeHints?[activeHints.len() - 1]
@@ -106,166 +117,121 @@ function getUidForSeenCount(hint, e) {
   return (hint.uid << 14) | e.conditionSeenCountType
 }
 
-function updatePosHudHintBlock() {
-  if (!(nest?.isValid() ?? false))
-    return
 
-  let hintBlockObj = nest.findObject("hintBlock")
-  if (!(hintBlockObj?.isValid() ?? false))
-    return
+const stoppedLeftTimer = { isLeft = true }
 
-  let hudUnitType = getHudUnitType()
-  let isTank = hudUnitType == HUD_UNIT_TYPE.TANK
-  let isShip = hudUnitType == HUD_UNIT_TYPE.SHIP
-   || hudUnitType == HUD_UNIT_TYPE.SHIP_EX
-  let isAir = hudUnitType == HUD_UNIT_TYPE.AIRCRAFT
-   || hudUnitType == HUD_UNIT_TYPE.HUMAN_DRONE
-  let isHeli = hudUnitType == HUD_UNIT_TYPE.HELICOPTER
-   || hudUnitType == HUD_UNIT_TYPE.HUMAN_DRONE_HELI
-
-  local posY = "ph - h - @hudActionBarItemHeight"
-  if (isShip) {
-    posY = $"{hudHintsAnchorPos.y} - 1@bhHud - h"
-  } else if (isTank) {
-    posY = "ph - h - @hudActionBarItemHeight - @tankGunsAmmoBlockHeight"
-  } else if (isAir || isHeli) {
-    if (isVisualHudAirWeaponSelectorOpened())
-      posY = $"ph - h - 1@awsHeight"
+function mkDargHintEntry(hintData) {
+  let { hint, eventData, hintObjId } = hintData
+  let { style, animation, topImages, hasBackdrop, time, showKeyBoardShortcutsForMouseAim = false,
+    hasLeftTimer = false, isVerticalAlignText = false } = hint.getHintMarkupParams(eventData)
+  let timeCur = time <= 0 ? 0 : hint.getTimerCurrentTimeSec(eventData, hintData.addTime)
+  return {
+    id = hintObjId
+    text = hint.buildText(eventData)
+    style
+    isBlinking = animation == "wink"
+    isFadeIn = animation == "show"
+    topImages
+    hasBackdrop
+    showWithMap = eventData?.showWithMap ?? false
+    isVerticalAlignText
+    isOverFade = eventData?.isOverFade ?? false
+    
+    mouseAimHelpersMode = showKeyBoardShortcutsForMouseAim ? getCurrentHelpersMode() : null
+    timer = time > 0
+        ? { ring = mkTimerRing(time, timeCur), textEnd = countdownEnd(time - timeCur + 0.5),
+            isLeft = hasLeftTimer }
+      : hasLeftTimer ? stoppedLeftTimer
+      : null
   }
-
-  hintBlockObj.pos = $"0.5pw - 0.5w, {posY}"
-  guiScene.applyPendingChanges(false)
-  updateWidgets() 
-}
-
-function onUpdateHudHintsAnchorPos(value) {
-  hudHintsAnchorPos.__update({ x = value.pos[0], y = value.pos[1] })
-  if (!(nest?.isValid() ?? false))
-    return
-  updatePosHudHintBlock()
 }
 
 
-function findSceneObjects() {
-  let scene = nest.findObject("hud_hints_nest")
-  if (!scene?.isValid())
+function setDargHint(hintData, isNew = true) {
+  let nestId = hintData.hint.getHintNestId()
+  let list = clone (hudHintNests.get()?[nestId] ?? [])
+  let idx = list.findindex(@(e) e.id == hintData.hintObjId)
+  if (idx == null && !isNew)
     return false
-
-  guiScene = scene.getScene()
-  timers.setUpdaterObj(scene)
+  if (idx == null)
+    list.append(mkDargHintEntry(hintData))
+  else
+    list[idx] = mkDargHintEntry(hintData)
+  hudHintNests.mutate(@(all) all[nestId] <- list)
   return true
 }
 
-function changeMissionHintsPosition(value) {
-  if (!(nest?.isValid() ?? false))
-    return
-  let mission_hints = nest.findObject("mission_action_hints_holder")
-  if (!(mission_hints?.isValid() ?? false))
-    return
-
-  mission_hints["width"] = "pw"
-  let isShip = [HUD_UNIT_TYPE.SHIP, HUD_UNIT_TYPE.SHIP_EX].contains(getHudUnitType())
-  if(!isShip) {
-    mission_hints["left"] = ""
-    return
-  }
-  let dmgPanelWidth = value?.size[0] ?? 0
-  let left = $"{dmgPanelWidth} + 0.015@shHud"
-  mission_hints["left"] = $"{left} - 1/6@rwHud"
-  let map_left = getHudElementAabb("map")?.pos[0] ?? 0
-  if(map_left > 0)
-    mission_hints["width"] = $"{map_left - dmgPanelWidth} - 0.03@shHud - 1@bwHud"
+function removeDargHintById(nestId, id) {
+  let list = hudHintNests.get()?[nestId] ?? []
+  let rest = list.filter(@(e) e.id != id)
+  if (rest.len() < list.len())
+    hudHintNests.mutate(@(all) all[nestId] <- rest)
 }
 
-function changeCommonHintsPosition(dmgPanelAabb) {
-  if (!(nest?.isValid() ?? false))
-    return
-  let common_priority_hints = nest.findObject("common_priority_hints_holder")
-  if (!(common_priority_hints?.isValid() ?? false))
-    return
+let removeDargHint = @(hintData) removeDargHintById(hintData.hint.getHintNestId(), hintData.hintObjId)
 
-  let hintContainerScreenBorder = to_pixels($"1/6@rwHud + 1@bwHud")
-  let screenWidth = to_pixels($"sw")
+function fadeOutDargHint(hintData) {
+  let nestId = hintData.hint.getHintNestId()
+  let id = hintData.hintObjId
+  let list = hudHintNests.get()?[nestId] ?? []
+  if (list.findvalue(@(e) e.id == id) == null)
+    return
+  hudHintNests.mutate(@(all) all[nestId] <- list.map(@(e) e.id == id ? e.__merge({ isHiding = true }) : e))
+  resetTimeout(HINT_HIDE_SEC, @() removeDargHintById(nestId, id), $"hudHintHide{id}")
+}
+
+
+function updateHintNestPlaces() {
+  if (!(ownerHandler?.isValid() ?? false))
+    return
+  let columnLeft = to_pixels("1/6@rwHud + 1@bwHud")
+  let columnWidth = to_pixels("2/3@rwHud")
+  let screenWidth = to_pixels("sw")
   let screenCenterX = screenWidth / 2
 
-  let {pos = [0, 0], size = [0, 0]} = dmgPanelAabb
-  let dmgPanelRightSide = size[0] + pos[0]
-  let dmgPanelLeftSide = pos[0]
-  let dmgPanelOffset = dmgPanelLeftSide < screenCenterX
-    ? dmgPanelRightSide
-    : (screenWidth - dmgPanelLeftSide)
-
+  let { pos = [0, 0], size = [0, 0] } = dmPanelStatesAabb.get()
+  let dmgPanelOffset = pos[0] < screenCenterX ? size[0] + pos[0] : screenWidth - pos[0]
   let mapAabb = getHudElementAabb("map")
   let mapLeft = mapAabb?.pos[0] ?? 0
-  let mapWidth = mapAabb?.size[0] ?? 0
-  let mapOffset = mapLeft < screenCenterX
-    ? mapLeft + mapWidth
-    : screenWidth - mapLeft
-
-  let maxOffset = max(dmgPanelOffset, mapOffset, hintContainerScreenBorder)
-  common_priority_hints["left"] = $"{maxOffset} - {hintContainerScreenBorder} + 0.05@shHud"
-  common_priority_hints["width"] = $"sw - {maxOffset}*2 - 0.1@shHud"
-}
-
-function updateMissionHintStyle() {
-  let mission_hints = nest.findObject("mission_action_hints_holder")
-  if (!(mission_hints?.isValid() ?? false))
-    return
+  let mapOffset = mapLeft < screenCenterX ? mapLeft + (mapAabb?.size[0] ?? 0) : screenWidth - mapLeft
+  let maxOffset = max(dmgPanelOffset, mapOffset, columnLeft)
 
   let isShip = [HUD_UNIT_TYPE.SHIP, HUD_UNIT_TYPE.SHIP_EX].contains(getHudUnitType())
-  mission_hints["hintSizeStyle"] = isShip ? "action" : "common"
-}
-
-function hideSameHintsIfExist(hintToHideId) {
-  let invalidNestIdxs = []
-  foreach (idx, nestObj in nestList) {
-    if (!nestObj.isValid()) {
-      invalidNestIdxs.append(idx)
-      continue
+  let missionActionHints = !isShip ? { width = columnWidth, style = "hudHintCommon" } : {
+    left = size[0] + to_pixels("0.015@shHud - 1/6@rwHud")
+    width = mapLeft > 0 ? mapLeft - size[0] - to_pixels("0.03@shHud + 1@bwHud") : columnWidth
+    style = "hudHintAction"
+  }
+  let hud = getCurrentHud()
+  let hasMinorNest = hud?.hintAnchors?.contains("hintNest") ?? false
+  let isCutscene = hud?.layoutType == "cutscene"
+  let minorLeft = isCutscene ? to_pixels("1@bwHud") : columnLeft
+  let minorWidth = !hasMinorNest ? null : isCutscene ? to_pixels("1@rwHud") : columnWidth
+  let barLeft = actionBarLeft.get()
+  hudHintNestPlaces.set({
+    common_priority_hints = {
+      left = maxOffset - columnLeft + to_pixels("0.05@shHud")
+      width = screenWidth - 2 * maxOffset - to_pixels("0.1@shHud")
     }
-    let hintToHide = nestObj.findObject(hintToHideId)
-    if (!hintToHide?.isValid())
-      continue
-    guiScene.destroyElement(hintToHide)
-  }
-
-  for (local idx = invalidNestIdxs.len() - 1; idx >= 0; idx--)
-    nestList.remove(invalidNestIdxs[idx])
+    mission_hints = { width = columnWidth }
+    mission_action_hints = missionActionHints
+    tutorial_hints = { left = columnLeft, top = to_pixels("1@bhHud + 0.67@shHud"), width = columnWidth }
+    minor_priority_hints = { width = minorWidth == null || barLeft == null || barLeft <= screenCenterX ? minorWidth
+      : min(minorWidth, barLeft - minorLeft - to_pixels("0.02@shHud")) }
+  })
 }
 
-function hideHint(hintData, isInstant) {
-  let hintObject = hintData.hintObj
-  if (!checkObj(hintObject))
-    return
-
-  let needFinalizeRemove = hintData.hint.hideHint(hintObject, isInstant)
-  if (needFinalizeRemove)
-    animatedRemovedHints.append(clone hintData)
-
-  if (!needFinalizeRemove) {
-    hideSameHintsIfExist(hintData.hintObjId)
-  }
-}
+let hideHint = @(hintData, isInstant) isInstant || !hintData.hint.hasHideAnim
+  ? removeDargHint(hintData)
+  : fadeOutDargHint(hintData)
 
 
 function removeHint(hintData, isInstant) {
   hideHint(hintData, isInstant)
-  if (hintData.hint.selfRemove && hintData.lifeTimerWeak)
-    timers.removeTimer(hintData.lifeTimerWeak)
+  if (hintData.hint.selfRemove)
+    clearTimer(lifeTimerId(hintData.hint))
   removeFromList(hintData)
   deferOnce(updateWidgets)
-}
-
-function checkRemovedHints(hint) {
-  for (local i = animatedRemovedHints.len() - 1; i >= 0; i--) {
-    let hintData = animatedRemovedHints[i]
-    if (checkObj(hintData.hintObj)) {
-      if (!hint.hintType.isSameReplaceGroup(hintData.hint, hint))
-        continue
-      hintData.hint.hideHint(hintData.hintObj, true)
-    }
-    animatedRemovedHints.remove(i)
-  }
 }
 
 function removeSingleInNestHints(hint) {
@@ -276,33 +242,8 @@ function removeSingleInNestHints(hint) {
       removeHint(hintData, true)
 }
 
-function setCoutdownTimer(hintData) {
-  if (!hintData.hint.selfRemove)
-    return
-
-  let hintObj = hintData.hintObj
-  if (!checkObj(hintObj))
-    return
-
-  hintData.secondsUpdater <- SecondsUpdater(hintObj, function (obj, _params) {
-    let textObj = obj.findObject("time_text")
-    if (!checkObj(textObj))
-      return false
-
-    let lifeTime = hintData.hint.getTimerTotalTimeSec(hintData.eventData)
-    let offset = hintData.hint.getTimerCurrentTimeSec(hintData.eventData, hintData.addTime)
-    let timeLeft = (lifeTime - offset + 0.5).tointeger()
-
-    if (timeLeft < 0)
-      return true
-
-    textObj.setValue(timeLeft.tostring())
-    return false
-  })
-}
-
 function checkHintByFilter(hintData) {
-  let filter = filterHints[nest.id]
+  let filter = filterHints[ownerHandler]
   if (!filter.len())
     return true
   foreach(name in filter) {
@@ -312,37 +253,32 @@ function checkHintByFilter(hintData) {
   return true
 }
 
-function showHint(hintData, renewCurrent = false) {
-  if (!checkObj(nest) || !guiScene)
+function showHint(hintData) {
+  if (!(ownerHandler?.isValid() ?? false))
     return
 
-  let hintNestObj = nest.findObject(hintData.hint.getHintNestId())
-  if (!checkObj(hintNestObj))
+  if (!(getCurrentHud()?.hintAnchors?.contains(hintNestAnchors[hintData.hint.getHintNestId()]) ?? false))
     return
 
   if (!checkHintByFilter(hintData))
     return
 
-  checkRemovedHints(hintData.hint) 
   removeSingleInNestHints(hintData.hint)
 
   ++hintIdx
-  let id = renewCurrent ? hintData.hintObj.id : $"{hintData.hint.name}{hintIdx}"
-  hintData.hintObjId <- id
-  let markup = hintData.hint.buildMarkup(hintData.eventData, id)
-  guiScene.appendWithBlk(hintNestObj, markup, markup.len(), null)
-  hintData.hintObj = hintNestObj.findObject(id)
-  setCoutdownTimer(hintData)
+  hintData.hintObjId <- $"{hintData.hint.name}{hintIdx}"
+  setDargHint(hintData)
 
   let uid = getUidForSeenCount(hintData.hint, hintData.eventData)
   lastShowedTimeDict[uid] <- get_time_msec()
-  increaseHintShowCount(uid)
+  if (!hintData.eventData?.uncounted)
+    increaseHintShowCount(uid)
   updateWidgets()
 }
 
 function removeDelayedShowTimer(hint) {
   if (delayedShowTimers?[hint.name]) {
-    timers.removeTimer(delayedShowTimers[hint.name])
+    clearTimer(delayTimerId(hint.name))
     delayedShowTimers.$rawdelete(hint.name)
   }
 }
@@ -363,37 +299,16 @@ function updateRemoveTimer(hintData) {
     return
 
   let lifeTime = hintData.hint.getLifeTime(hintData.eventData)
-  if (hintData.lifeTimerWeak) {
-    if (lifeTime <= 0)
-      timers.removeTimer(hintData.lifeTimerWeak)
-    else
-      timers.setTimerTime(hintData.lifeTimerWeak, lifeTime)
-    return
-  }
-
   if (lifeTime <= 0)
-    return
-
-  hintData.lifeTimerWeak = timers.addTimer(lifeTime, @() removeHintByTimer(hintData)).weakref()
+    clearTimer(lifeTimerId(hintData.hint))
+  else
+    resetTimeout(lifeTime, @() removeHintByTimer(hintData), lifeTimerId(hintData.hint))
 }
 
 function updateHint(hintData) {
   updateRemoveTimer(hintData)
-
-  let hintObj = hintData.hintObj
-  if (!checkObj(hintObj))
-    return showHint(hintData)
-  if (!nest.findObject(hintData.hintObj?.id))
-    return showHint(hintData, true)
-  setCoutdownTimer(hintData)
-
-  let timeBarObj = hintObj.findObject("time_bar")
-  if (checkObj(timeBarObj)) {
-    let totaltime = hintData.hint.getTimerTotalTimeSec(hintData.eventData)
-    let currentTime = hintData.hint.getTimerCurrentTimeSec(hintData.eventData, hintData.addTime)
-    g_time_bar.setPeriod(timeBarObj, totaltime)
-    g_time_bar.setCurrentTime(timeBarObj, currentTime)
-  }
+  if (!setDargHint(hintData, false))
+    showHint(hintData)
 }
 
 function checkHintInterval(hint) {
@@ -496,19 +411,14 @@ function onWatchedHeroChanged(_) {
 }
 
 function restoreAllHints() {
-  updateMissionHintStyle()
   foreach (hintData in activeHints)
     updateHint(hintData)
 }
 
-function hudHintsManagerReinit(v_nest) {
-  nest = v_nest
-  if (!findSceneObjects())
-    return
+function hudHintsManagerReinit(handler) {
+  ownerHandler = handler
   restoreAllHints()
-  updatePosHudHintBlock()
-  changeMissionHintsPosition(dmPanelStatesAabb.get())
-  changeCommonHintsPosition(dmPanelStatesAabb.get())
+  updateHintNestPlaces()
 }
 
 function onShowEvent(hint, eventData) {
@@ -555,10 +465,14 @@ function showDelayed(hint, eventData) {
   if (delayedShowTimers?[hint.name])
     return
 
-  delayedShowTimers[hint.name] <- timers.addTimer(hint.delayTime, Callback(function() {
-    if (delayedShowTimers?[hint.name])
-      onShowEvent(hint, eventData)
-  })).weakref()
+  delayedShowTimers[hint.name] <- true
+  
+  resetTimeout(hint.delayTime, function() {
+    if (!delayedShowTimers?[hint.name])
+      return
+    delayedShowTimers.$rawdelete(hint.name)
+    onShowEvent(hint, eventData)
+  }, delayTimerId(hint.name))
 }
 
 function subscribe() {
@@ -675,27 +589,24 @@ function subscribe() {
   }
 }
 
-function hudHintsManagerInit(v_nest, params = {}) {
+function hudHintsManagerInit(handler, params = {}) {
   let { paramsToCheck = [] } = params
   subscribe()
-  if (!checkObj(v_nest))
-    return
-  nest = v_nest
-  nestList.append(v_nest)
-  filterHints[nest.id] <- paramsToCheck
+  ownerHandler = handler
+  filterHints[ownerHandler] <- paramsToCheck
 
-  if (!findSceneObjects())
-    return
   restoreAllHints()
-  updatePosHudHintBlock()
-  changeMissionHintsPosition(dmPanelStatesAabb.get())
-  changeCommonHintsPosition(dmPanelStatesAabb.get())
+  updateHintNestPlaces()
 }
 
-let isHintWillBeShown = @(event_name) isHintShowAllowed(event_name, null, {needCheckCountOnly = true})
 
-eventbus_subscribe("update_hud_hints_anchor_pos", @(value) onUpdateHudHintsAnchorPos(value))
-hintMessagesHeight.subscribe(@(_) deferOnce(updateWidgets))
+function setHudHintsFilter(handler, paramsToCheck) {
+  filterHints[handler] <- paramsToCheck
+  hudHintsManagerReinit(handler)
+}
+
+registerRespondent("isHintWillBeShown",
+  @(event_name) isHintShowAllowed(event_name, null, {needCheckCountOnly = true}))
 
 eventbus_subscribe("onHudHintEvent", function(v) {
   let { eventName, eventData = {} } = v
@@ -705,11 +616,11 @@ eventbus_subscribe("onHudHintEvent", function(v) {
 addListenersWithoutEnv({
   function LoadingStateChange(_) {
     if (!isInFlight()) {
+      resetHintTimers()
       activeHints.clear()
-      timers.reset()
+      hudHintNests.set({})
       isSubscribed = false
       filterHints.clear()
-      nestList.clear()
     }
     else {
       let hintOptionsBlk = DataBlock()
@@ -719,22 +630,20 @@ addListenersWithoutEnv({
       let gm = get_game_mode()
       set_option_hint_enabled(gm != GM_TRAINING)
     }
-    animatedRemovedHints.clear()
   }
 
   HudEventManagerReset = @(_) isSubscribed = false
-  ChangedShowActionBar = @(_) updatePosHudHintBlock()
 }, g_listener_priority.DEFAULT_HANDLER)
 
-dmPanelStatesAabb.subscribe(function(value) {
-  changeMissionHintsPosition(value)
-  changeCommonHintsPosition(value)
-})
+dmPanelStatesAabb.subscribe(@(_) updateHintNestPlaces())
+actionBarLeft.subscribe(@(_) deferOnce(updateHintNestPlaces))
+
+eventbus_subscribe("update_hud_map_aabb_state", @(_) deferOnce(updateHintNestPlaces))
 
 register_command(@(hintName) isHintShowAllowed(hintName, null), "smart_hints.isHintShowAllowed")
 
 return freeze({
   hudHintsManagerInit
   hudHintsManagerReinit
-  isHintWillBeShown
+  setHudHintsFilter
 })

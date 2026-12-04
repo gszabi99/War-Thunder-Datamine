@@ -74,6 +74,7 @@ def discarded_item_spawn_thrown_copy_es(evt : Event;
 def discarded_item_throw_ragdoll_es(evt : Event;
                                     var transform : float3x4&;
                                     discarded_item_ragdoll__throwVel : float3;
+                                    discarded_item_ragdoll__throwOmega : float3;
                                     discarded_item_ragdoll__groundOffset : float;
                                     var discarded_item_ragdoll__bodyId : int&;
                                     var discarded_item_ragdoll__bodyToRoot : float3x4&;
@@ -115,6 +116,8 @@ def discarded_item_throw_ragdoll_es(evt : Event;
     if mass <= 0.
       continue
     *body |> phys_body_setVelocity(discarded_item_ragdoll__throwVel, true)
+    if length_sq(discarded_item_ragdoll__throwOmega) > 0.
+      *body |> phys_body_setAngularVelocity(discarded_item_ragdoll__throwOmega, true)
     if mass > heaviestMass
       heaviestMass = mass
       discarded_item_ragdoll__bodyId = bodyId

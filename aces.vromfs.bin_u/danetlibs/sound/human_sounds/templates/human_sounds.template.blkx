@@ -17,14 +17,6 @@
       "human_sound_occlusion__blob:SoundOcclusionBlob": {}
     }
   },
-  "human_voice_sound_occlusion": {
-    "_group": {
-      "_tags": "sound",
-      "human_voice_sound_occlusion__radius": 0.5,
-      "human_voice_sound_occlusion__attachRadius": 0.5,
-      "human_voice_sound_occlusion__blob:SoundOcclusionBlob": {}
-    }
-  },
   "sound_step_settings": {
     "_use": [
       "sound_physmat",
@@ -145,6 +137,7 @@
     }
   },
   "human_voice_effects": {
+    "_use": "sound_event_group",
     "_tracked": [
       "human_voice_effect__isActive",
       "human_voice_effect__activeEffects"

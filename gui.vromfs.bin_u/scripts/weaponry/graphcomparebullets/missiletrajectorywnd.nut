@@ -2,7 +2,6 @@ from "%scripts/unit/unitsData.nut" import getAllUnits
 from "%scripts/weaponry/weaponryInfo.nut" import isMissileWeapon, isMissileBullet, isGuidedBomb
 from "%scripts/weaponry/graphCompareBullets/bulletsGraphState.nut" import getBulletCacheSaveId
 from "%scripts/weaponry/graphCompareBullets/graphCompareBulletsWnd.nut" import GraphCompareBulletsWnd
-from "%scripts/weaponry/graphCompareBullets/bulletsBallisticOptionsView.nut" import mkSliderMarkup
 from "%scripts/unit/statCardInfo.nut" import getStatCardInfo
 from "console" import register_command
 from "%scripts/unit/unitCalcRequests.nut" import buildMissileTrajectoryData
@@ -106,7 +105,6 @@ let shotSettings = [
     step = 10
     value = 0
     getValueText = @(value) $"{value}{loc("measureUnits/metersPerSecond_climbSpeed")}"
-    getControlMarkup = mkSliderMarkup
   }
   {
     id = "targetAlt"
@@ -116,7 +114,6 @@ let shotSettings = [
     step = 100
     value = 3000
     getValueText = metersToKmFloat
-    getControlMarkup = mkSliderMarkup
   }
   {
     id = "targetDist"
@@ -126,7 +123,6 @@ let shotSettings = [
     step = 1000
     value = 10000
     getValueText = @(value) $"{value/1000}{loc("measureUnits/km_dist")}"
-    getControlMarkup = mkSliderMarkup
   }
   {
     locId = "mainmenu/carrierParameters"
@@ -140,7 +136,6 @@ let shotSettings = [
     step = 10
     value = 250
     getValueText = @(value) $"{value}{loc("measureUnits/metersPerSecond_climbSpeed")}"
-    getControlMarkup = mkSliderMarkup
   }
   {
     id = "carrierAlt"
@@ -150,7 +145,6 @@ let shotSettings = [
     step = 100
     value = 3000
     getValueText = metersToKmFloat
-    getControlMarkup = mkSliderMarkup
   }
 ]
 

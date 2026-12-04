@@ -1,15 +1,10 @@
 from "frp" import Watched, Computed
-import "%globalScripts/sharedWatched.nut" as sharedWatched
 
 
-let isOneUiVm = require_optional("daRg") != null && require_optional("daguiScene") != null
-let mkUiWatched = @(name, ctor) isOneUiVm ? Watched(ctor()) : sharedWatched(name, ctor)
-
-
-function mkScreenModel(name, mkFields) {
-  let screen = mkUiWatched($"{name}.screen", mkFields)
+function mkScreenModel(_name, mkFields) {
+  let screen = Watched(mkFields())
   
-  let items = mkUiWatched($"{name}.items", @() {})
+  let items = Watched({})
   let itemWatches = {}
 
   function itemW(id) {
@@ -36,7 +31,4 @@ function mkScreenModel(name, mkFields) {
   return { screen, items, itemW, setField, setItem, reset }
 }
 
-return freeze({
-  mkScreenModel
-  mkUiWatched
-})
+return freeze({ mkScreenModel })

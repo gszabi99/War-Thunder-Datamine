@@ -150,17 +150,17 @@ let DbgAvatars = class (BaseGuiHandler) {
 
   function saveAndExit() {
     this.save()
-    base.goBack()
+    BaseGuiHandler.goBack.call(this)
   }
 
   function goBack() {
     if (u.isEqual(this.configBlk, this.configBlkOriginal))
-      return base.goBack()
+      return BaseGuiHandler.goBack.call(this)
 
     this.msgBox("save", "should save changes?",
     [
       ["yes", this.saveAndExit ],
-      ["no", base.goBack ]
+      ["no", BaseGuiHandler.goBack ]
     ],
     "yes", { cancel_fn = function() {} })
   }
@@ -214,7 +214,7 @@ let DbgAvatars = class (BaseGuiHandler) {
       let blk = DataBlock()
       blk.pos = Point2(0, 0)
       blk.size = 1.0
-      this.configBlk[this.selectedAvatar] <- blk
+      this.configBlk.addNewBlock(this.selectedAvatar).setFrom(blk)
     }
     return this.configBlk[this.selectedAvatar]
   }

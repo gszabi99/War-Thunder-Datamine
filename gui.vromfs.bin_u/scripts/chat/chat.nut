@@ -18,6 +18,7 @@ from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, broadcastE
 from "%sqstd/platform.nut" import is_gdk
 from "dagor.time" import get_time_msec
 from "dagor.random" import rnd
+from "gameplayBinding" import isInFlight
 from "string" import format, split_by_chars
 from "%sqstd/string.nut" import endsWith, cutPrefix
 from "blkGetters" import get_game_settings_blk
@@ -253,13 +254,18 @@ g_chat.openRoomCreationWnd <- function openRoomCreationWnd() {
   if (devoiceMsg)
     return showInfoMsgBox(devoiceMsg)
 
+  if (isInFlight())
+    return broadcastEvent("OpenDargCreateRoom")
   loadHandler(get_gui_handler("CreateRoomWnd"))
 }
 
 
 g_chat.openModifyThreadWnd <- function openModifyThreadWnd(threadInfo) {
-  if (threadInfo.canEdit())
-    loadHandler(get_gui_handler("modifyThreadWnd"), { threadInfo = threadInfo })
+  if (!threadInfo.canEdit())
+    return
+  if (isInFlight())
+    return broadcastEvent("OpenDargModifyThread", { roomId = threadInfo.roomId })
+  loadHandler(get_gui_handler("modifyThreadWnd"), { threadInfo = threadInfo })
 }
 
 g_chat.openModifyThreadWndByRoomId <- function openModifyThreadWndByRoomId(roomId) {
@@ -269,6 +275,8 @@ g_chat.openModifyThreadWndByRoomId <- function openModifyThreadWndByRoomId(roomI
 }
 
 g_chat.modifyThread <- function modifyThread(threadInfo, modifyTable) {
+  if (!threadInfo.canEdit())
+    return null
   if ("title" in modifyTable) {
     let title = modifyTable.title
     if (!this.checkThreadTitleLen(title))

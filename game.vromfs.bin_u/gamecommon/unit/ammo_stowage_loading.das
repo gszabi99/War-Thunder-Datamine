@@ -239,7 +239,6 @@ def load_cluster_params(blk : DataBlock&; var unit : Unit?;
       if !elevator_part_id.valid
         
         
-        logwarn("unit {unit.props.fileName} : ammo elevator part {elevator_part_name} not found, elevator is not added. This is not an error and will not break anything.")
         return
       add_related_part |> invoke(elevator_part_id)
       set_flag(ammo_clusters__state, AmmoClusterState.HAS_ELEVATOR_PARTS, true)
@@ -247,7 +246,6 @@ def load_cluster_params(blk : DataBlock&; var unit : Unit?;
       let autoloader_part_name = blk |> datablock_getStr(i)
       let autoloader_part_id = find_part_id(unit.dmData, autoloader_part_name)
       if !autoloader_part_id.valid
-        logwarn("unit {unit.props.fileName} : ammo autoloader part {autoloader_part_name} not found, elevator is not added. This is not an error and will not break anything.")
         return
       add_related_part |> invoke(autoloader_part_id)
       set_flag(ammo_clusters__state, AmmoClusterState.HAS_AUTOLOADER_PARTS, true)
@@ -338,11 +336,9 @@ def load_cluster(blk : DataBlock&; var unit : Unit?;
   for blk_i in slot_blks
     let slot_blk = blk |> datablock_get_block(blk_i)
     let slot_id = v.ammo_slots__state |> length()
+    
+    
     let part_id = find_part_id(unit.dmData, slot_blk.blockName)
-    if !part_id.valid
-      
-      
-      logwarn("unit {unit.props.fileName}: ammo slot part {slot_blk.blockName} not found, ammo slot is still added. This is not an error and will not break anything.")
 
     var ammo_class_mask = 0u
     for param_i in 0u..slot_blk.paramCount
@@ -549,7 +545,7 @@ def load_clusters_in_order(stowage_blk : DataBlock&; model_name : string; load_c
 
   
   for blk_i in 0u..stowage_blk.blockCount
-    var cluster_blk = stowage_blk |> datablock_get_block(blk_i)
+    let cluster_blk = stowage_blk |> datablock_get_block(blk_i)
     if cluster_blk == null || cluster_blk.blockNameId == gunpowder_mts_params_name_id
       continue
     let idx = cluster_blk |> datablock_getInt("index", -1)

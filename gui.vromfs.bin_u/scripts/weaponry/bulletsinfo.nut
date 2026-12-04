@@ -64,6 +64,7 @@ let DEFAULT_PRIMARY_BULLETS_INFO = {
   blk                       = ""
   guns                      = 1
   total                     = 0 
+  presetBullets             = 0
   isBulletBelt              = true
   cartridge                 = 1
   groupIndex                = -1
@@ -326,7 +327,7 @@ function collectBulletsSets(air, modifName, excludeModList = null) {
 
     let bulletsBlk = wBlk?[modifBulletsEffect] ?? wBlk
     let hasBullets = bulletsBlk?.bullet != null
-    let bulletsList = bulletsBlk % (hasBullets ? "bullet" : "rocket")
+    let bulletsList = bulletsBlk.getAllByName(hasBullets ? "bullet" : "rocket")
     let weaponTrigger = wpElement.trigger
 
     let ammoBlk = !hasBullets && bulletsList.len() > 0 ? bulletsList[0] : null
@@ -342,7 +343,7 @@ function collectBulletsSets(air, modifName, excludeModList = null) {
       if (!bulletsSet && !paramsBlk?.caliber)
         continue
 
-      let bulletAnimations = paramsBlk % "shellAnimation"
+      let bulletAnimations = paramsBlk.getAllByName("shellAnimation")
 
       if (!bulletsSet)
         bulletsSet = {
@@ -485,7 +486,7 @@ function getActiveBulletsIntByWeaponsBlk(air, weaponsArr, weaponToFakeBulletMask
   let wpList = []
   foreach (weapon in weaponsArr)
     if (weapon?.blk && !weapon?.dummy) {
-      let bulletSetAvailiable = weapon % "bulletSetAvailiable"
+      let bulletSetAvailiable = weapon.getAllByName("bulletSetAvailiable")
       if (findWeaponIdxInListByBulletSet(weapon, wpList, bulletSetAvailiable) == null)
         wpList.append({ blk = weapon.blk, bulletSetAvailiable })
     }
@@ -524,7 +525,7 @@ function findIdenticalWeaponIdx(weapon, weaponList, modsList, unitName) {
   if (weapon?.disableStackGuns ?? false)
     return null
 
-  let bulletSetAvailiable = weapon % "bulletSetAvailiable"
+  let bulletSetAvailiable = weapon.getAllByName("bulletSetAvailiable")
   let sameIdx = findWeaponIdxInListByBulletSet(weapon, weaponList, bulletSetAvailiable)
   if (sameIdx != null)
     return sameIdx
@@ -568,6 +569,7 @@ function mergeGroupGunsInfo(groupGuns, gunsBulletsCountMultiplier) {
   return groupGuns[0].__merge({
     total = steps
     guns = groupGuns.reduce(@(res, info) res + info.guns, 0)
+    presetBullets = groupGuns.reduce(@(res, info) res + info.presetBullets, 0)
     cartridgesPerStep = groupGuns.reduce(@(res, info)
       res + gunsBulletsCountMultiplier[info.blk].cartridgesPerStep, 0)
     bulletsPerStep = groupGuns.reduce(@(res, info)
@@ -583,6 +585,17 @@ function getBulletsPerStep(gunInfo, bulletName) {
   let bulletSetName = getModificationBulletsEffect(bulletName)
   return stepGuns.reduce(@(res, gun)
     res + gun.cartridgesPerStep * get_bullet_set_cartridge(gun.weaponBlk, bulletSetName, gun.presetWeapon), 0)
+}
+
+function getGunRoundsCapacity(gunInfo, perStep) {
+  let capacity = (gunInfo?.total ?? 0) * perStep
+  let presetBullets = gunInfo?.presetBullets ?? 0
+  return presetBullets > 0 ? min(capacity, presetBullets) : capacity
+}
+
+function getGunLoadedRounds(gunInfo, perStep) {
+  let loaded = ((gunInfo?.total ?? 0) - (gunInfo?.unallocated ?? 0)) * perStep
+  return min(loaded, getGunRoundsCapacity(gunInfo, perStep))
 }
 
 function getBulletsInfoForPrimaryGuns(air) {
@@ -637,18 +650,20 @@ function getBulletsInfoForPrimaryGuns(air) {
       local weapIdx = findIdenticalWeaponIdx(weapon, wpList, modsList, unitName)
       if (weapIdx != null) {
         wpList[weapIdx].guns++
+        wpList[weapIdx].presetBullets += weapon?.bullets ?? 0
       }
       else {
         weapIdx = wpList.len()
         wpList.append(clone DEFAULT_PRIMARY_BULLETS_INFO)
         wpList[weapIdx].weapName = getWeaponNameByBlkPath(weapon.blk)
         wpList[weapIdx].blk = weapon.blk
-        let bulletSetAvailiable = weapon % "bulletSetAvailiable"
+        let bulletSetAvailiable = weapon.getAllByName("bulletSetAvailiable")
         wpList[weapIdx].bulletSetAvailiable = bulletSetAvailiable
         if (!("bullets" in weapon))
           continue
 
         let bullets = weapon?.bullets ?? 0
+        wpList[weapIdx].presetBullets = bullets
         let wBlk = blkFromPathCachedByUnit(weapon.blk, unitName)
         if (u.isEmpty(wBlk)) {
           wpList[weapIdx].total = bullets
@@ -931,7 +946,7 @@ function getModWeaponsList(unit, modifName) {
 
       if (isContainer) {
         let container = blkOptFromPath($"gamedata/weapons/containers/{weapName}")
-        let containerWeapons = container % "blk"
+        let containerWeapons = container.getAllByName("blk")
         foreach (weaponBlkPatch in containerWeapons) {
           weapName = getWeaponNameByBlkPath(weaponBlkPatch)
           if (!weaponList.contains(weapName))
@@ -1135,7 +1150,7 @@ function getBulletsList(airName, bulletSetIdx, params = BULLETS_LIST_PARAMS) {
 
   let { WeaponPilons = null } = getFullUnitBlk(airName)
   if (WeaponPilons != null)
-    foreach (slot in (WeaponPilons % "WeaponSlot")) {
+    foreach (slot in WeaponPilons.getAllByName("WeaponSlot")) {
       let { name, maxCntPerPilon = null } = slot.WeaponPreset
       if (maxCntPerPilon != null)
         descr.maxCntPerPilon[name] <- maxCntPerPilon
@@ -1376,6 +1391,18 @@ function isBulletsWithoutTracer(unit, item) {
   return unit?.defaultBeltParam[weaponName].hasTracer == false
 }
 
+function getDefaultBulletsValueIdx(air, items, groupIndex) {
+  local value = 0
+  local skipIndex = canBulletsBeDuplicate(air) ? groupIndex : 0
+  for (local i = 0; i < items.len(); i++)
+    if (items[i].enabled) {
+      value = i
+      if (--skipIndex < 0)
+        break
+    }
+  return value
+}
+
 
 function getOptionsBulletsList(air, groupIndex, needTexts = false, isForcedAvailable = false) {
   let checkPurchased = getGuiOptionsMode() != OPTIONS_MODE_TRAINING
@@ -1390,17 +1417,8 @@ function getOptionsBulletsList(air, groupIndex, needTexts = false, isForcedAvail
   let curModif = getSavedBullets(air.name, groupIndex)
   local value = curModif ? u.find_in_array(res.saveValues, curModif) : -1
 
-  if (value < 0 || !res.items[value].enabled) {
-    value = 0
-    let canBeDuplicate = canBulletsBeDuplicate(air)
-    local skipIndex = canBeDuplicate ? groupIndex : 0
-    for (local i = 0; i < res.items.len(); i++)
-      if (res.items[i].enabled) {
-        value = i
-        if (--skipIndex < 0)
-          break
-      }
-  }
+  if (value < 0 || !res.items[value].enabled)
+    value = getDefaultBulletsValueIdx(air, res.items, groupIndex)
 
   res.value <- value
   return res
@@ -1485,7 +1503,7 @@ function getAmmoStowageConstraintsByTrigger(unit) {
   let stowagesBlk = unitBlk.ammoStowages
   for (local iStowage = 0; iStowage < stowagesBlk.blockCount(); iStowage++) {
     let stowageBlk = stowagesBlk.getBlock(iStowage)
-    foreach (triggerName in stowageBlk % "weaponTrigger") {
+    foreach (triggerName in stowageBlk.getAllByName("weaponTrigger")) {
       if (!(triggerName in constraintsByTrigger))
         constraintsByTrigger[triggerName] <- {
           total = 0,
@@ -1493,7 +1511,7 @@ function getAmmoStowageConstraintsByTrigger(unit) {
         }
       let constraints = constraintsByTrigger[triggerName]
 
-      foreach (clusterBlk in stowageBlk % "shells") {
+      foreach (clusterBlk in stowageBlk.getAllByName("shells")) {
         for (local iSlot = 0; iSlot < clusterBlk.blockCount(); iSlot++) {
           let slotBlk = clusterBlk.getBlock(iSlot)
           if (!slotBlk)
@@ -1645,6 +1663,8 @@ return {
   getBulletsGroupCount
   getBulletsInfoForPrimaryGuns
   getBulletsPerStep
+  getGunRoundsCapacity
+  getGunLoadedRounds
   getBeltlessGunsWeapNames
   getLastFakeBulletsIndex
   getBulletsList
@@ -1655,6 +1675,7 @@ return {
   isBulletsWithoutTracer
   isAntiRadarGuidance
   getOptionsBulletsList
+  getDefaultBulletsValueIdx
   isBullets
   isWeaponTierAvailable
   getFakeBulletsModByName
@@ -1673,6 +1694,7 @@ return {
   getBulletsNamesBySet
   isPairBulletsGroup
   getLinkedGunIdx
+  getModBulletSet
   isModificationIsShell
   getSquashArmorAnglesScale
   anglesToCalcDamageMultiplier

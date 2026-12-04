@@ -1,6 +1,7 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst
 import "%rGui/components/button.nut" as button
@@ -27,24 +28,26 @@ function mkNavButtons(itemW, onButton, hiddenIds = []) {
     return navButton(id, { text = Computed(@() item.get()?.value ?? text), hotkey }.__update(ovr))
   }
 
-  function imageButton(id, image, hotkey = null, tooltip = null) {
-    let pic = Picture($"ui/gameuiskin#{image}:{iconSize}:{iconSize}:K")
+  function imageButton(id, image, hotkey = null, tooltip = null, ovr = {}) {
     let content = @(_sf, _isEnabled, textColor) { size = iconSize, vplace = ALIGN_CENTER, rendObj = ROBJ_IMAGE,
-      image = pic, color = textColor }
-    return navButton(id, { size = imageButtonSize, minWidth = btnH, content, hotkey, tooltip = @() tooltip })
+      image = Picture($"ui/gameuiskin#{image}:{iconSize}:{iconSize}:K"), color = textColor }
+    return navButton(id, { size = imageButtonSize, minWidth = btnH, content, hotkey, tooltip = @() tooltip }.__update(ovr))
   }
 
   function linkButton(id, text, ovr = {}) {
+    let { isPlain = false } = ovr
+    let [normalColor, hoverColor] = isPlain ? [cssColors.commonMenuButtonColor, cssColors.hoverMenuButtonColor]
+      : [cssColors.linkTextColor, cssColors.linkTextHoverColor]
     let content = @(sf, _isEnabled, _textColor) function() {
-      let color = (sf & S_HOVER) != 0 ? cssColors.linkTextHoverColor : cssColors.linkTextColor
+      let color = (sf & S_HOVER) != 0 ? hoverColor : normalColor
       return {
-        size = [SIZE_TO_CONTENT, flex()]
+        size = FLEX_V
         valign = ALIGN_CENTER
         children = {
           flow = FLOW_VERTICAL
           children = [
             { rendObj = ROBJ_TEXT, font = fontNormal, color, text }
-            { size = [flex(), dpPx], rendObj = ROBJ_SOLID, color }
+            { size = [FLEX, dpPx], rendObj = ROBJ_SOLID, color }
           ]
         }
       }

@@ -2,7 +2,8 @@ import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
 from "%scripts/money.nut" import Cost
 from "%scripts/unlocks/unlocksState.nut" import getUnlockLocName, getSubUnlockLocName, getFullUnlockDesc, getIconByUnlockBlk, getUnlockNameText, getUnlockableMedalImage, buildConditionsConfig, getAnimFrameObjTextProps
-from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockTypeText, getUnlockCostText, buildUnlockDesc, buildUnlockTooltipByConfig
+from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockTypeText, getUnlockCostText, buildUnlockDesc, buildUnlockTooltipByConfig, getUnlockBlockView, getShortUnlockView
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getAllUnlocksWithBlkOrder
 from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, hasMultiStageLocId, getMultiStageLocId, cloneDefaultUnlockData, checkAwardsAmountPeerSession, isUnlockOpened
@@ -461,7 +462,7 @@ function getNextAwardText(unlockId) {
 
   local modeType = null
   local num = 0
-  foreach (mode in unlockBlk % "mode") {
+  foreach (mode in unlockBlk.getAllByName("mode")) {
     let mType = mode.getStr("type", "")
     if (mType in showNextAwardModeTypes) {
       modeType = mType
@@ -469,7 +470,7 @@ function getNextAwardText(unlockId) {
       break
     }
     if (mType == "char_unlocks") { 
-      foreach (uId in mode % "unlock") {
+      foreach (uId in mode.getAllByName("unlock")) {
         res = getNextAwardText(uId)
         if (res != "")
           return res
@@ -485,7 +486,7 @@ function getNextAwardText(unlockId) {
   local nextNum = -1
   foreach (cb in getAllUnlocksWithBlkOrder())
     if (!cb.hidden || (cb.type && get_unlock_type(cb.type) == UNLOCKABLE_AUTOCOUNTRY))
-      foreach (modeIdx, mode in cb % "mode")
+      foreach (modeIdx, mode in cb.getAllByName("mode"))
         if (mode.getStr("type", "") == modeType) {
           let n = mode.getInt("num", 0)
           if (n > num && (!nextUnlock || n < nextNum)) {
@@ -510,6 +511,17 @@ function getNextAwardText(unlockId) {
   return res
 }
 
+function getTooltipConfig(id, params) {
+  let config = buildLogUnlockData(params.__merge({ id }))
+  return config.type == -1 ? null : config
+}
+
+addTooltipCardView("UNLOCK_SHORT", @(id, params, _onUpdate) { view = getShortUnlockView(id, params), side = "outside" })
+addTooltipCardView("UNLOCK", function(id, params, _onUpdate) {
+  let config = getTooltipConfig(id, params)
+  return config == null ? null : { view = getUnlockBlockView(config, true), side = "outside" }
+})
+
 addTooltipTypes({
   UNLOCK = { 
     isCustomTooltipFill = true
@@ -517,9 +529,8 @@ addTooltipTypes({
       if (!checkObj(obj))
         return false
 
-      let config = buildLogUnlockData(params.__merge({ id = unlockId }))
-
-      if (config.type == -1)
+      let config = getTooltipConfig(unlockId, params)
+      if (config == null)
         return false
 
       buildUnlockTooltipByConfig(obj, config, handler)

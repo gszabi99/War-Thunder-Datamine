@@ -308,7 +308,8 @@ def human_point_order_trace_spot(human_eid : EntityId; order_type : int; var out
 
   var hasTraced = false
   var hasNonObj = false
-  out_traced = HumanPointOrderTraced()
+  let cleared = HumanPointOrderTraced()
+  out_traced = cleared
 
   for i in range(MAX_RADIUS_STEPS)
     let rad = float(i) * RADIUS_STEP

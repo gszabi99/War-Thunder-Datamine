@@ -55,70 +55,75 @@
     "hp": 10000.0,
     "hull": {
       "turret_front_dm": {
-        "armorThickness": 250.0,
-        "armorClass": "CHA_tank"
-      },
-      "turret_top_dm": {
-        "armorThickness": 45.0
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
       },
       "turret_side_dm": {
-        "armorThickness": 80.0
-      },
-      "turret_01_back_dm": {
-        "armorThickness": 80.0
-      },
-      "turret_02_back_dm": {
-        "armorThickness": 30.0
-      },
-      "turret_03_back_dm": {
         "armorThickness": 80.0
       },
       "body_front_dm": {
         "armorThickness": 100.0
       },
       "superstructure_front_dm": {
-        "armorThickness": 150.0
+        "armorThickness": 150.0,
+        "variableThickness": true
       },
       "superstructure_side_dm": {
-        "armorThickness": 80.0
+        "armorThickness": 40.0
       },
       "body_top_dm": {
-        "armorThickness": 30.0
+        "armorThickness": 20.0
       },
       "body_side_dm": {
-        "armorThickness": 80.0
+        "armorThickness": 90.0,
+        "variableThickness": true
       },
       "superstructure_back_dm": {
-        "armorThickness": 80.0
-      },
-      "superstructure_top_dm": {
         "armorThickness": 50.0
       },
-      "body_bottom_dm": {
+      "superstructure_top_dm": {
         "armorThickness": 40.0
       },
       "superstructure_bottom_dm": {
-        "armorThickness": 25.0
-      },
-      "body_shield_dm": {
-        "armorThickness": 80.0
+        "armorThickness": 60.0
       },
       "body_back_dm": {
-        "armorThickness": 40.0
-      },
-      "turret_02_side_dm": {
-        "armorThickness": 30.0
-      },
-      "turret_01_front_dm": {
-        "armorThickness": 150.0,
-        "armorClass": "CHA_tank",
-        "armorEffectiveThicknessMax": 220.0,
-        "variableThickness": true
+        "armorThickness": 20.0
       },
       "turret_01_top_dm": {
         "armorThickness": 100.0,
         "armorClass": "CHA_tank",
         "armorEffectiveThicknessMax": 115.0
+      },
+      "gun_mask_shield_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      },
+      "turret_01_bottom_dm": {
+        "armorThickness": 4.0
+      },
+      "turret_01_side_dm": {
+        "armorThickness": 4.0
+      },
+      "turret_bottom_dm": {
+        "armorThickness": 30.0,
+        "armorClass": "tank_structural_steel"
+      }
+    },
+    "structural_steel_external_parts": {
+      "armorClass": "tank_structural_steel",
+      "hp": 300.0,
+      "armorThickness": 4.0,
+      "stopChanceOnDeadPart": 0.0,
+      "createSecondaryShatters": false,
+      "hidableInViewer": true,
+      "ex_armor_l_08_dm": {},
+      "ex_armor_l_09_dm": {},
+      "ex_armor_l_11_dm": {},
+      "ex_armor_r_08_dm": {},
+      "ex_armor_r_10_dm": {},
+      "body_bottom_dm": {
+        "armorThickness": 5.0
       }
     },
     "body_shields": {
@@ -128,23 +133,27 @@
       "stopChanceOnDeadPart": 0.0,
       "createSecondaryShatters": false,
       "hidableInViewer": true,
-      "ex_decor_body_r_01_dm": {},
-      "ex_decor_body_r_02_dm": {},
-      "ex_decor_body_r_03_dm": {},
-      "ex_decor_body_r_04_dm": {},
-      "ex_decor_body_r_05_dm": {},
-      "ex_decor_body_r_06_dm": {},
-      "ex_decor_body_r_07_dm": {},
-      "ex_decor_body_l_01_dm": {},
-      "ex_decor_body_l_02_dm": {},
-      "ex_decor_body_l_03_dm": {},
-      "ex_decor_body_l_04_dm": {},
-      "ex_decor_body_l_05_dm": {},
-      "ex_decor_body_l_06_dm": {},
-      "ex_decor_body_l_07_dm": {}
+      "ex_armor_l_01_dm": {},
+      "ex_armor_l_02_dm": {},
+      "ex_armor_l_03_dm": {},
+      "ex_armor_l_04_dm": {},
+      "ex_armor_l_05_dm": {},
+      "ex_armor_l_06_dm": {},
+      "ex_armor_l_07_dm": {},
+      "ex_armor_r_01_dm": {},
+      "ex_armor_r_02_dm": {},
+      "ex_armor_r_03_dm": {},
+      "ex_armor_r_04_dm": {},
+      "ex_armor_r_05_dm": {},
+      "ex_armor_r_06_dm": {},
+      "ex_armor_r_07_dm": {}
     },
     "mask": {
       "armorClass": "CHA_tank",
+      "gun_mask_01_dm": {
+        "armorThickness": 100.0,
+        "variableThickness": true
+      },
       "gun_mask_dm": {
         "armorThickness": 200.0,
         "variableThickness": true
@@ -185,18 +194,18 @@
         "armorClass": "tank_traks",
         "armorThickness": 30.0,
         "hp": 400.0,
-        "ex_armor_body_r_01_dm": {},
-        "ex_armor_body_r_02_dm": {},
-        "ex_armor_body_r_03_dm": {},
-        "ex_armor_body_r_04_dm": {},
-        "ex_armor_body_r_05_dm": {},
-        "ex_armor_body_r_06_dm": {},
-        "ex_armor_body_l_01_dm": {},
-        "ex_armor_body_l_02_dm": {},
-        "ex_armor_body_l_03_dm": {},
-        "ex_armor_body_l_04_dm": {},
-        "ex_armor_body_l_05_dm": {},
-        "ex_armor_body_l_06_dm": {}
+        "ex_armor_turret_l_01_dm": {},
+        "ex_armor_turret_l_02_dm": {},
+        "ex_armor_turret_l_03_dm": {},
+        "ex_armor_turret_l_04_dm": {},
+        "ex_armor_turret_l_05_dm": {},
+        "ex_armor_turret_l_06_dm": {},
+        "ex_armor_turret_r_01_dm": {},
+        "ex_armor_turret_r_02_dm": {},
+        "ex_armor_turret_r_03_dm": {},
+        "ex_armor_turret_r_04_dm": {},
+        "ex_armor_turret_r_05_dm": {},
+        "ex_armor_turret_r_06_dm": {}
       }
     },
     "gun": {
@@ -240,6 +249,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -295,31 +309,15 @@
         "armorThickness": 10.0,
         "hp": 50.0
       },
-      "optic_turret_01_dm": {
+      "optic_body_dm": {
         "armorThickness": 3.0,
         "hp": 20.0
       },
-      "optic_turret_02_dm": {
+      "optic_gun_02_dm": {
         "armorThickness": 3.0,
         "hp": 20.0
       },
-      "optic_turret_03_dm": {
-        "armorThickness": 3.0,
-        "hp": 20.0
-      },
-      "optic_turret_04_dm": {
-        "armorThickness": 3.0,
-        "hp": 20.0
-      },
-      "optic_turret_05_dm": {
-        "armorThickness": 3.0,
-        "hp": 20.0
-      },
-      "optic_body_01_dm": {
-        "armorThickness": 3.0,
-        "hp": 20.0
-      },
-      "optic_body_02_dm": {
+      "optic_turret_dm": {
         "armorThickness": 3.0,
         "hp": 20.0
       }
@@ -1280,7 +1278,8 @@
     "hideNodes": {
       "node": [
         "gun_barrel_02",
-        "mg_h_01"
+        "mg_h_01",
+        "ex_decor_l_08"
       ]
     },
     "animatedBones": {
@@ -2082,17 +2081,17 @@
       "Fuel": 700.0,
       "TakeOff": 75200.0,
       "momentOfInertia": [
-        5.0,
-        6.0,
-        8.0
+        1.5,
+        4.38,
+        3.71
       ],
       "CenterOfGravity": [
-        0.14,
+        0.05,
         0.5,
         0.0
       ],
       "AdvancedMass": false,
-      "trackMass": 3500.0,
+      "trackMass": 3350.0,
       "CenterOfGravityClampY": [
         0.0,
         0.7
@@ -3286,7 +3285,8 @@
           "hideNodes": {
             "node": [
               "gun_barrel_02",
-              "mg_h_01"
+              "mg_h_01",
+              "ex_decor_l_08"
             ]
           },
           "animatedBones": {

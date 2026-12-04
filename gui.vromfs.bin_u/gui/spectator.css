@@ -1,47 +1,18 @@
-spectatorFrame {
-  background-color: @frameSpectatorBackgroundColor;
-  border-color: @frameSpectatorBorderColor;
-  border:yes;
-  border-offset:@dp;
-}
-
-spectatorFrame[stickTo=right] {
-  left: pw - w + 4@dp;
-}
-spectatorFrame[stickTo=left] {
-  left: 0-4@dp;
-}
-
-toggleButton[stickTo=right] {
-  left: pw - w + 4@dp;
-}
-toggleButton[stickTo=left] {
-  left: 0-4@dp;
-}
-
 hoverButton {
   input-transparent:yes;
   margin:0.25@spectatorToolbarBtnSize, 0;
-}
-
-hoverButton[withSeparation=yes] {
-  margin:1@spectatorToolbarBtnSize, 0;
 }
 
 hoverButton[noMargin=yes] {
   margin: 0;
 }
 
-hoverButton, toggleButton
+hoverButton
 {
   behaviour:button;
   re-type:9rect;
   snd_click:click;
   css-hier-invalidate:yes;
-}
-
-toggleButton {
-  size:@mIco, @mIco;
 }
 
 hoverButton
@@ -53,7 +24,7 @@ hoverButton
   font:@fontNormal;
 }
 
-hoverButton > icon, toggleButton > icon
+hoverButton > icon
 {
   pos:(pw-w)/2, (ph-h)/2;
   position:absolute;
@@ -63,25 +34,13 @@ hoverButton > icon, toggleButton > icon
   input-transparent:yes;
 }
 
-hoverButton[hasDoubleSize=yes] > icon {
-  size:2@sIco, 2@sIco;
-  background-svg-size:2@sIco, 2@sIco;
-}
-
-
 hoverButton:hover {
   background-color:@switchButtonOnColor;
   color:@buttonFontColorHover;
 }
-hoverButton[hasTransparentBG=yes]:hover {
-  background-color:0;
-}
 
 hoverButton:hover > icon {
   background-color:@buttonFontColorHover;
-}
-hoverButton[hasTransparentBG=yes]:hover > icon {
-  background-color:@white;
 }
 
 hoverButton:disabled
@@ -113,33 +72,4 @@ hoverButton[highlighted=yes]
 hoverButton[highlighted=yes] > icon
 {
   background-color:@userlogColoredText;
-}
-
-toggleButton:hover
-{
-  background-color:@menuButtonColorHover;
-  color:@white;
-}
-toggleButton:hover > icon
-{
-  background-color:@white;
-}
-
-toggleButton[toggled=yes] {
-  tooltip:#mainmenu/btnCollapse;
-}
-toggleButton[toggled=no] {
-  tooltip:#mainmenu/btnExpand;
-}
-
-toggleButton > icon {
-  background-image:#ui/gameuiskin#spinnerListBox_arrow_up.svg;
-}
-toggleButton[attachSide=left][toggled=yes] > icon,
-toggleButton[attachSide=right][toggled=no] > icon {
-  rotation:270;
-}
-toggleButton[attachSide=right][toggled=yes] > icon,
-toggleButton[attachSide=left][toggled=no]   > icon {
-  rotation:90;
 }

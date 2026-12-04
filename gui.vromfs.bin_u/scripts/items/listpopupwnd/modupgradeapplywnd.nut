@@ -33,7 +33,7 @@ let ModUpgradeApplyWnd = class (ItemsListWndBase) {
   }
 
   function initScreen() {
-    base.initScreen()
+    ItemsListWndBase.initScreen.call(this)
 
     let newLevel = get_modification_level(this.unit.name, this.mod.name) + 1
     calculateModOrWeaponEffectWithLevel(this.unit.name, this.mod.name, newLevel, true,

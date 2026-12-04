@@ -6,6 +6,7 @@ from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/gamercard/gamercardHelpers.nut" import doWithAllGamercards
+from "%appGlobals/gamercard/gamercardState.nut" import setGamercardCounters
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "%scripts/dagui_natives.nut" import clan_get_my_role, clan_get_my_clan_id, clan_get_role_rights
 from "%scripts/dagui_library.nut" import *
@@ -61,6 +62,7 @@ function loadSeenCandidates() {
 
 function updateClanAlertIcon() {
   let needAlert = getUnseenCandidatesCount() > 0
+  setGamercardCounters({ hasClanAlert = needAlert })
   doWithAllGamercards(function(scene) {
       showObjById("gc_clanAlert", needAlert, scene)
     })
@@ -113,7 +115,7 @@ function parseSeenCandidates() {
     actualUids[candidate.uid] <- true
     if (seenCandidatesBlk?[candidate.uid] != null)
       continue
-    seenCandidatesBlk[candidate.uid] <- false
+    seenCandidatesBlk.addParam(candidate.uid, false)
     newCandidatesNicknames.append(getPlayerName(candidate.nick))
     isChanged = true
   }

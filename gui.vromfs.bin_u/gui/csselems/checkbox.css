@@ -89,16 +89,14 @@ CheckBox.with_textarea > CheckBoxImg {
 }
 
 :checked                           > CheckBoxImg,
-multiOption[chosen=yes]            > CheckBoxImg,
-gameModeBlock[current_mode=yes]  > CheckBoxImg
+multiOption[chosen=yes]            > CheckBoxImg
   { foreground-color:@checkboxCheckColor; }
 
 :hover                             > CheckBoxImg
   { foreground-color:@checkboxCheckHoveredUncheckedColor; }
 
 :checked:hover                     > CheckBoxImg,
-multiOption[chosen=yes]:hover      > CheckBoxImg,
-gameModeBlock[current_mode=yes]:hover > CheckBoxImg
+multiOption[chosen=yes]:hover      > CheckBoxImg
   { foreground-color:@checkboxCheckHoveredColor; }
 
 :pushed                            > CheckBoxImg

@@ -1,0 +1,203 @@
+{
+  "import": [
+    {
+      "scene": "gamedata/scenes/common/common_scene_inf.blk"
+    },
+    {
+      "scene": "gamedata/scenes/entities/hvg_eastern_europe_gpu_objects.blk"
+    },
+    {
+      "scene": "gamedata/scenes/entities/hvg_eastern_europe_vfx_biomes.blk"
+    }
+  ],
+  "entity": [
+    {
+      "_template": "level_environment",
+      "level__latitude": 53.0,
+      "level__longtitude": 23.0,
+      "level__day": 29,
+      "level__month": 9,
+      "level__year": 1943,
+      "level__weatherSeed": -1,
+      "level__cloudsHoleEnabled": true,
+      "level__enableAnimatedDay": false,
+      "level__weatherChoice:object": {
+        "hvg_weather_cloudy_sunset_a:object": {
+          "weight": 1.0,
+          "level__timeVec:array": {
+            "level__timeVec": [
+              16.5,
+              8.5
+            ]
+          }
+        },
+        "hvg_weather_hazy_a:object": {
+          "weight": 1.0,
+          "level__timeVec:array": {
+            "level__timeVec": 12.0
+          }
+        },
+        "hvg_weather_rain_a:object": {
+          "weight": 1.0,
+          "level__timeVec:array": {
+            "level__timeVec": 10.0
+          },
+          "entities:array": {
+            "entity:object": [
+              {
+                "template": "lightning_animchar_manager"
+              },
+              {
+                "template": "lightning_volumetric",
+                "components:object": {
+                  "lightning__base_strike_time_interval": [
+                    0.1,
+                    0.4
+                  ],
+                  "lightning__base_sleep_time_interval": [
+                    1.1,
+                    4.4
+                  ],
+                  "lightning__base_distance_interval": [
+                    10000.0,
+                    16000.0
+                  ],
+                  "lightning__base_offset": 0.0,
+                  "lightning__series_strike_time_interval": [
+                    0.2,
+                    1.0
+                  ],
+                  "lightning__series_sleep_time_interval": [
+                    1.3,
+                    4.9
+                  ],
+                  "lightning__series_distance_deviation": 0.0,
+                  "lightning__series_radius_interval": [
+                    0.5,
+                    1.5
+                  ],
+                  "lightning__series_strength_interval": [
+                    0.5,
+                    1.0
+                  ],
+                  "lightning__series_size_interval": [
+                    4.0,
+                    8.0
+                  ],
+                  "lightning__series_fadeout_time": 0.3,
+                  "lightning__series_probability": 0.9,
+                  "lightning__bolt_probability": 0.5,
+                  "lightning__bolt_step_size": 9,
+                  "lightning__bolt_strike_time": 0.15,
+                  "lightning__emissive_multiplier": 75.0,
+                  "lightning__emissive_fadein_time": 0.2,
+                  "lightning__emissive_fadeout_time": 0.01,
+                  "lightning__vert_noise_scale": 10.0,
+                  "lightning__vert_noise_strength": 0.001,
+                  "lightning__vert_noise_time": 1.0,
+                  "lightning__vert_noise_speed": 0.00001,
+                  "lightning__point_light_offset": 400.0,
+                  "lightning__point_light_color": [
+                    0.63,
+                    0.78,
+                    1.0
+                  ],
+                  "lightning__point_light_extinction_threshold": 0.01,
+                  "lightning__point_light_strength_interval": [
+                    1.0,
+                    35.0
+                  ],
+                  "lightning__point_light_flickering_probability": 0.9,
+                  "lightning__cloud_density_check": true
+                }
+              },
+              {
+                "template": "lightning_panorama",
+                "components:object": {
+                  "lightning__base_strike_time_interval": [
+                    0.1,
+                    0.4
+                  ],
+                  "lightning__base_sleep_time_interval": [
+                    1.1,
+                    4.4
+                  ],
+                  "lightning__base_distance_interval": [
+                    10000.0,
+                    16000.0
+                  ],
+                  "lightning__base_offset": 0.0,
+                  "lightning__series_strike_time_interval": [
+                    0.2,
+                    1.0
+                  ],
+                  "lightning__series_sleep_time_interval": [
+                    1.3,
+                    4.9
+                  ],
+                  "lightning__series_distance_deviation": 0.0,
+                  "lightning__series_radius_interval": [
+                    0.5,
+                    1.5
+                  ],
+                  "lightning__series_strength_interval": [
+                    0.5,
+                    1.0
+                  ],
+                  "lightning__series_size_interval": [
+                    4.0,
+                    8.0
+                  ],
+                  "lightning__series_fadeout_time": 0.3,
+                  "lightning__series_probability": 0.9,
+                  "lightning__bolt_probability": 0.5,
+                  "lightning__bolt_step_size": 9,
+                  "lightning__bolt_strike_time": 0.15,
+                  "lightning__emissive_multiplier": 75.0,
+                  "lightning__emissive_fadein_time": 0.2,
+                  "lightning__emissive_fadeout_time": 0.01,
+                  "lightning__vert_noise_scale": 10.0,
+                  "lightning__vert_noise_strength": 0.001,
+                  "lightning__vert_noise_time": 1.0,
+                  "lightning__vert_noise_speed": 0.00001,
+                  "lightning__point_light_offset": 400.0,
+                  "lightning__point_light_color": [
+                    0.63,
+                    0.78,
+                    1.0
+                  ],
+                  "lightning__point_light_extinction_threshold": 0.01,
+                  "lightning__point_light_strength_interval": [
+                    1.0,
+                    10.0
+                  ],
+                  "lightning__point_light_flickering_probability": 0.9,
+                  "lightning__cloud_density_check": true
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "_template": "door_mult_ent_generator",
+      "ri_extra_gen__blk": "gameData/modern_conflict_doors.blk"
+    },
+    {
+      "_template": "destroyable_wall_config"
+    },
+    {
+      "_template": "wt_sound_step_settings"
+    },
+    {
+      "_template": "eastern_europe_infantry_skins"
+    },
+    {
+      "_template": "team_one"
+    },
+    {
+      "_template": "team_two"
+    }
+  ]
+}

@@ -36,7 +36,7 @@ class ReportReconsThreat : BehNodeAdapter
     maxHeightOffset = datablock_getReal(data, "maxHeightOffset", maxHeightOffset)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
 
     let curTime = get_sync_time()
     let maxRadiusSq = square(threatRadius)
@@ -365,7 +365,7 @@ class FindReconLookPointsFromTracing : BehNodeAdapter
     maxAngleToDangerCos = cos(deg_to_rad(maxAngleToDangerDeg))
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     let curTime = get_sync_time()
 
     let MAX_GROUPS = 4
@@ -640,7 +640,7 @@ class FindReconLookPointsFromTracing : BehNodeAdapter
 [beh_node(name="setNextReconFocusDist")]
 class SetNextReconFocusDist : BehNodeAdapter
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     query(agent.eid) <| $ [es] (var recon__scanFocusDist : float&;
                                 recon__scanFocusDists : float4)
       assume dist = recon__scanFocusDist

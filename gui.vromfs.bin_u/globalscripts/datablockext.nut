@@ -15,14 +15,14 @@ function copyFromDataBlock(fromDataBlock, toDataBlock, isOverride = true) {
     local block = fromDataBlock.getBlock(i)
     local blockName = block.getBlockName()
     if (!toDataBlock?[blockName])
-      toDataBlock[blockName] <- block
+      toDataBlock.addNewBlock(blockName).setFrom(block)
     else if (isOverride)
       toDataBlock[blockName].setFrom(block)
   }
   for (local i = 0; i < fromDataBlock.paramCount(); i++) {
     local paramName = fromDataBlock.getParamName(i)
     if (toDataBlock?[paramName] == null)
-      toDataBlock[paramName] <- fromDataBlock[paramName]
+      toDataBlock.addParam(paramName, fromDataBlock[paramName])
     else if (isOverride)
       toDataBlock[paramName] = fromDataBlock[paramName]
   }

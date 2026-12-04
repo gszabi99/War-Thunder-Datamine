@@ -1,3 +1,5 @@
+from "%scripts/unlocks/battleTaskCardView.nut" import mkTaskCard
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/time.nut" import getTimestampFromStringUtc, buildDateStr
 from "%scripts/battlePass/seasonState.nut" import season, seasonLevel, getLevelFromStagesByExp, basicUnlockStages
 from "%scripts/unlocks/userstatUnlocksState.nut" import activeUnlocks
@@ -11,7 +13,7 @@ from "%scripts/unlocks/unlocksModule.nut" import isUnlockVisible, isUnlockOpened
 from "%scripts/unlocks/unlocksCache.nut" import getUnlocksWhereInBlkOrder, getUnlockById
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
-from "%scripts/unlocks/battleTasksView.nut" import getBattleTaskDesc
+from "%scripts/unlocks/battleTasksView.nut" import getBattleTaskDescView, renderBattleTaskDesc
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
 from "chard" import get_charserver_time_sec
@@ -140,6 +142,7 @@ function getChallengeView(config, paramsCfg = {}) {
     : 0
   let challengeStatus = getChallengeStatus(userstatUnlock, unlockConfig)
   let isInteractive = paramsCfg?.isInteractive ?? true
+  let descView = getBattleTaskDescView(unlockConfig, paramsCfg)
 
   return {
     id = id
@@ -147,7 +150,8 @@ function getChallengeView(config, paramsCfg = {}) {
     taskStatus = challengeStatus
     taskDifficultyImage = titleIcon
     taskHeaderCondition = headerCond ? loc("ui/parentheses/space", { text = headerCond }) : null
-    description = getBattleTaskDesc(unlockConfig, paramsCfg)
+    description = renderBattleTaskDesc(descView)
+    descView
     reward = getUnlockRewardMarkUp(userstatUnlock)
     canGetReward = isInteractive && (userstatUnlock?.hasReward ?? false)
     needShowProgressValue = challengeStatus == null && config?.curVal != null
@@ -166,6 +170,16 @@ function getChallengeView(config, paramsCfg = {}) {
 let hasChallengesReward = Computed(@() battlePassChallenges.get()
   .findindex(@(unlock) activeUnlocks.get()?[unlock.id].hasReward ?? false) != null)
 
+function getChallengeTooltipView(id) {
+  let blk = getUnlockById(id)
+  return blk == null ? null : getChallengeView(blk, { isOnlyInfo = true, isInteractive = false })
+}
+
+addTooltipCardView("BATTLE_PASS_CHALLENGE", function(id, _params, _update) {
+  let view = getChallengeTooltipView(id)
+  return view == null ? null : { view = mkTaskCard(view) }
+})
+
 addTooltipTypes({
   BATTLE_PASS_CHALLENGE = {
     isCustomTooltipFill = true
@@ -173,12 +187,10 @@ addTooltipTypes({
       if (!checkObj(obj))
         return false
 
-      let unlockBlk = id && id != "" && getUnlockById(id)
-      let view = {
-        items = [getChallengeView(unlockBlk, { isOnlyInfo = true, isInteractive = false })]
-        isSmallText = true
-      }
-      let data = handyman.renderCached("%gui/unlocks/battleTasksItem.tpl", view)
+      let view = getChallengeTooltipView(id)
+      if (view == null)
+        return false
+      let data = handyman.renderCached("%gui/unlocks/battleTasksItem.tpl", { items = [view], isSmallText = true })
 
       let guiScene = obj.getScene()
       obj.width = "1@unlockBlockWidth"

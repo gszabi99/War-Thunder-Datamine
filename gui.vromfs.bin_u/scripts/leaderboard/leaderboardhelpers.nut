@@ -12,6 +12,9 @@ local lastRequestData   = null
 local lastRequestSRData = null 
 local canRequestLb      = true
 
+local isLbPending       = false
+local isSelfRowPending  = false
+
 let defaultRequest = {
   lbType = ETTI_VALUE_INHISORY
   lbField = "each_player_victories"
@@ -56,6 +59,8 @@ function reset() {
   lastRequestData   = null
   lastRequestSRData = null
   canRequestLb      = true
+  isLbPending       = false
+  isSelfRowPending  = false
 }
 
 function validateRequestData(requestData) {
@@ -76,9 +81,12 @@ function handleLbRequest(requestData, lbData) {
     callBack(lbData)
 }
 
+let loadSeflRow;
+
 function loadLeaderboard(requestData) {
   lastRequestData = requestData
-  if (!canRequestLb)
+  isLbPending = !canRequestLb
+  if (isLbPending)
     return
 
   canRequestLb = false
@@ -98,18 +106,23 @@ function loadLeaderboard(requestData) {
 
   let self = callee()
   requestLeaderboardData(dataParams, headers, function(response) {
+    if (lastRequestData == null) 
+      return
     leaderboardData = convertLeaderboardData(response, false, valueType)
     canRequestLb = true
+    isLbPending = false
     if (!compareRequests(lastRequestData, requestData))
-      self(lastRequestData)
-    else
-      handleLbRequest(requestData, leaderboardData)
+      return self(lastRequestData)
+    handleLbRequest(requestData, leaderboardData)
+    if (isSelfRowPending)
+      loadSeflRow?(lastRequestSRData)
   })
 }
 
-function loadSeflRow(requestData) {
+loadSeflRow = function(requestData) {
   lastRequestSRData = requestData
-  if (!canRequestLb)
+  isSelfRowPending = !canRequestLb
+  if (isSelfRowPending)
     return
   canRequestLb = false
   let { lbField, lbType, lbMode, platformFilter, userId = null } = requestData
@@ -128,12 +141,16 @@ function loadSeflRow(requestData) {
 
   let self = callee()
   requestLeaderboardData(dataParams, headers, function(response) {
+    if (lastRequestSRData == null) 
+      return
     selfRowData = convertLeaderboardData(response, false, valueType).rows
     canRequestLb = true
+    isSelfRowPending = false
     if (!compareRequests(lastRequestSRData, requestData))
-      self(lastRequestSRData)
-    else
-      handleLbRequest(requestData, selfRowData)
+      return self(lastRequestSRData)
+    handleLbRequest(requestData, selfRowData)
+    if (isLbPending)
+      loadLeaderboard(lastRequestData)
   })
 }
 
@@ -223,14 +240,10 @@ function getLbDiff(a, b) {
 
 
 
-function getLeaderboardItemView(lbCategory, lb_value, lb_value_diff = null, params = null) {
+function getLeaderboardItemView(lbCategory, lb_value, lb_value_diff = null) {
   let view = lbCategory.getItemCell(lb_value)
   view.name <- lbCategory.headerTooltip
   view.icon <- lbCategory.headerImage
-
-  view.width  <- params?.width
-  view.pos    <- params?.pos
-  view.margin <- params?.margin
 
   if (lb_value_diff) {
     view.progress <- {

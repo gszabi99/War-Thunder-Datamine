@@ -7,12 +7,13 @@ from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/matchingRooms/mRoomInfoManager.nut" import getMroomInfo
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/matchingRooms/sessionLobbyState.nut" import getRoomSessionStartTime, getSessionLobbyMaxMembersCount
 from "%scripts/matchingRooms/sessionLobbyInfo.nut" import getRoomMGameMode, getMembersCountByTeams
 from "%scripts/onlineInfo/onlineInfo.nut" import getMatchingServerTime
 from "%scripts/statistics/mpStatisticsUtil.nut" import updateTeamCssLabel
 from "%scripts/user/playerContextMenu.nut" import showSessionPlayerRClickMenu
+from "%scripts/penitentiary/tribunal.nut" import REPORT_CTX_CHAT
 from "%scripts/dagui_library.nut" import *
 
 let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
@@ -150,7 +151,7 @@ let MRoomMembersWnd = class (BaseGuiHandlerWT) {
   }
 
   function onUserRClick(player) {
-    showSessionPlayerRClickMenu(this, player)
+    showSessionPlayerRClickMenu(this, player, { reportContext = REPORT_CTX_CHAT })
   }
 
   function onUserActions(_obj) {
@@ -159,7 +160,7 @@ let MRoomMembersWnd = class (BaseGuiHandlerWT) {
 
     let player = this.playersListWidgetWeak.getSelectedPlayer()
     let pos = this.playersListWidgetWeak.getSelectedRowPos()
-    showSessionPlayerRClickMenu(this, player, null, pos)
+    showSessionPlayerRClickMenu(this, player, { position = pos, reportContext = REPORT_CTX_CHAT })
   }
 
   function onUpdate(_obj, _dt) {

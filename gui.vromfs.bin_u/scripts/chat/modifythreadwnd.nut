@@ -16,6 +16,50 @@ from "%scripts/dagui_library.nut" import *
 let { g_chat } = require("%scripts/chat/chat.nut")
 let { g_chat_categories } = require("%scripts/chat/chatCategories.nut")
 
+const MOVE_DIFF_FOR_BORDER_PLACES_SEC = 10
+const MAX_MOVE_PLACES = 14
+let pinHours = [1, 2, 3, 4, 6, 12, 18, 24, 2 * 24, 3 * 24, 5 * 24, 7 * 24, 10 * 24, 14 * 24]
+
+let mkPinTimeMenu = @(onTime) pinHours.map(@(hours) {
+  text = loc("chat/pinThreadForTime", { time = time.hoursToString(hours) })
+  action = @() onTime(get_charserver_time_sec() + time.hoursToSeconds(hours))
+})
+
+function getMovePlaceTime(threadInfo, place) {
+  let list = getChatThreadsList()
+  if (!list.len())
+    return -1
+  place = clamp(place, 0, list.len() - 1)
+  let curPlace = find_in_array(list, threadInfo)
+  if (curPlace >= 0 && curPlace < place)
+    place++
+  return place == curPlace ? threadInfo.timeStamp
+    : place == 0 ? list[0].timeStamp + MOVE_DIFF_FOR_BORDER_PLACES_SEC
+    : place >= list.len() ? list[list.len() - 1].timeStamp - MOVE_DIFF_FOR_BORDER_PLACES_SEC
+    : list[place].timeStamp / 2 + list[place - 1].timeStamp / 2
+}
+
+function mkMoveTimeMenu(threadInfo, onTime) {
+  let placesCount = min(getChatThreadsList().len(), MAX_MOVE_PLACES)
+  return array(placesCount).map(@(_, place) {
+    text = loc("chat/moveThreadToPosition", { place = place + 1 })
+    function action() {
+      let timeInt = getMovePlaceTime(threadInfo, place)
+      if (timeInt > 0)
+        onTime(timeInt)
+    }
+  })
+}
+
+let getThreadLangOptions = @(curLangs) getGameLocalizationInfo()
+  .filter(@(lang) lang.isMainChatId)
+  .map(@(lang) { text = lang.title, icon = lang.icon, value = lang.chatId, selected = isInArray(lang.chatId, curLangs) })
+
+let getThreadTimeHeader = @(threadInfo) threadInfo.timeStamp <= 0 ? loc("chat/threadTime")
+  : "".concat(loc("chat/threadTime"), loc("ui/colon"), time.buildDateTimeStr(threadInfo.timeStamp))
+
+let getNewTimeText = @(timestamp) timestamp >= 0 ? $" -> {time.buildDateTimeStr(timestamp)}" : ""
+
 register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/chat/modifyThreadWnd.blk"
@@ -28,8 +72,6 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
   isValuesValid = false
 
   threadTime = -1
-
-  moveDiffForBorderPlacesSec = 10
 
   function initScreen() {
     if (!this.threadInfo)
@@ -56,12 +98,9 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
     pinnedCheckObj.setValue(this.threadInfo.isPinned)
     this.onChangePinned(pinnedCheckObj)
 
-    local timeHeader = loc("chat/threadTime")
-    if (this.threadInfo.timeStamp > 0) {
+    if (this.threadInfo.timeStamp > 0)
       this.threadTime = this.threadInfo.timeStamp
-      timeHeader = "".concat(timeHeader, loc("ui/colon"), time.buildDateTimeStr(this.threadInfo.timeStamp))
-    }
-    this.scene.findObject("thread_time_header").setValue(timeHeader)
+    this.scene.findObject("thread_time_header").setValue(getThreadTimeHeader(this.threadInfo))
 
     this.initLangs()
     this.initCategories()
@@ -128,8 +167,7 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
     if (this.curLangs)
       modifyTable.langs <- this.curLangs
 
-    let res = g_chat.modifyThread(this.threadInfo, modifyTable)
-    if (res)
+    if (g_chat.modifyThread(this.threadInfo, modifyTable) != false)
       this.goBack()
   }
 
@@ -147,10 +185,7 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
   }
 
   function updateSelTimeText(timestamp) {
-    this.scene.findObject("new_time_text").setValue(timestamp >= 0
-      ? $" -> {time.buildDateTimeStr(timestamp)}"
-      : ""
-    )
+    this.scene.findObject("new_time_text").setValue(getNewTimeText(timestamp))
   }
 
   function onChangeTimeStamp(obj) {
@@ -175,73 +210,21 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
   }
 
   function onPinChatMenu() {
-    let hoursList = [1, 2, 3, 4, 6, 12, 18, 24, 2 * 24, 3 * 24, 5 * 24, 7 * 24, 10 * 24, 14 * 24]
-    let menu = hoursList.map(@(hours) {
-      text = loc("chat/pinThreadForTime", { time = time.hoursToString(hours) })
-      action = function() {
-        let timeInt = get_charserver_time_sec() + time.hoursToSeconds(hours)
-        this.setChatTime(timeInt)
-      }
-    })
-    openRightClickMenu(menu, this)
+    openRightClickMenu(mkPinTimeMenu(this.setChatTime.bindenv(this)), this)
   }
 
   function onMoveChatMenu() {
-    let list = getChatThreadsList()
-    if (!list.len())
-      return
-
-    let maxPos = min(list.len(), 14)
-    let menu = []
-    for (local i = 0; i < maxPos; i++)
-      menu.append({
-        text = loc("chat/moveThreadToPosition", { place = i + 1 })
-        action = function() { this.moveChatToPlace(i) }
-      })
-    openRightClickMenu(menu, this)
-  }
-
-  function moveChatToPlace(place) {
-    let list = getChatThreadsList()
-    if (!list.len())
-      return
-
-    place = clamp(place, 0, list.len() - 1)
-    let curPlace = find_in_array(list, this.threadInfo)
-    if (curPlace >= 0 && curPlace < place)
-      place++
-
-    local timeInt = -1
-    if (place == curPlace)
-      timeInt = this.threadInfo.timeStamp
-    else if (place == 0)
-      timeInt = list[0].timeStamp + this.moveDiffForBorderPlacesSec
-    else if (place >= list.len())
-      timeInt = list[list.len() - 1].timeStamp - this.moveDiffForBorderPlacesSec
-    else
-      timeInt = list[place].timeStamp / 2 + list[place - 1].timeStamp / 2
-
-    if (timeInt > 0)
-      this.setChatTime(timeInt)
+    let menu = mkMoveTimeMenu(this.threadInfo, this.setChatTime.bindenv(this))
+    if (menu.len() > 0)
+      openRightClickMenu(menu, this)
   }
 
   function onLangBtn(obj) {
     if (!this.curLangs)
       return
 
-    let optionsList = []
-    let langsConfig = getGameLocalizationInfo()
-    foreach (lang in langsConfig)
-      if (lang.isMainChatId)
-        optionsList.append({
-          text = lang.title
-          icon = lang.icon
-          value = lang.chatId
-          selected = isInArray(lang.chatId, this.curLangs)
-        })
-
     loadHandler(MultiSelectMenu, {
-      list = optionsList
+      list = getThreadLangOptions(this.curLangs)
       align = "right"
       alignObj = obj
       onFinalApplyCb = Callback(function(langs) {
@@ -254,3 +237,5 @@ register_gui_handler("modifyThreadWnd", class (BaseGuiHandlerWT) {
     })
   }
 })
+
+return freeze({ mkPinTimeMenu, mkMoveTimeMenu, getThreadLangOptions, getThreadTimeHeader, getNewTimeText })

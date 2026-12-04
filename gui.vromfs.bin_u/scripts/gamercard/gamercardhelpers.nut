@@ -1,6 +1,7 @@
 from "%scripts/invites/invitesState.nut" import invitesAmount
 from "%scripts/chat/chatStates.nut" import hasMenuChat
 from "%scripts/dagui_natives.nut" import gchat_is_enabled
+from "%appGlobals/gamercard/gamercardState.nut" import setGamercardCounters
 from "%scripts/dagui_library.nut" import *
 
 let { lastGamercardScenes } = require("%scripts/gamercard/gamercardState.nut")
@@ -55,6 +56,8 @@ function updateGcInvites(scene) {
   updateGcButton(scene.findObject("gc_invites_btn"), haveNew)
 }
 
+invitesAmount.subscribe(@(amount) setGamercardCounters({ hasNewInvites = amount > 0 }))
+
 function countNewMessages(callback) {
   local newMessagesCount = 0
   local countInternal = null
@@ -83,6 +86,7 @@ function updateGamercardsChatInfo(prefix = "gc_") {
     let tooltip = loc(haveNew ? "mainmenu/chat_new_messages" : "mainmenu/chat")
 
     let newMessagesText = newMessagesCount ? newMessagesCount.tostring() : ""
+    setGamercardCounters({ newChatCount = newMessagesCount, chatTooltip = tooltip })
 
     doWithAllGamercards(function(scene) {
       let objBtn = scene.findObject($"{prefix}chat_btn")

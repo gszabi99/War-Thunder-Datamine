@@ -1,18 +1,16 @@
 import "%scripts/g_listener_priority.nut" as g_listener_priority
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
-from "%scripts/nationBonuses/nationBonuses.nut" import getUnitsWithNationBonuses, getNationBonusMarkState
+from "%scripts/nationBonuses/nationBonuses.nut" import getUnitsWithNationBonuses, getNationBonusMarkState, getNationBonusBattlesText
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountryIcon
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/markers/markerTooltipUtils.nut" import createMoreText, maxElementsInSimpleTooltip
 from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco
 from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler
-from "blkGetters" import get_ranks_blk
 from "%scripts/dagui_library.nut" import *
 
 let elemModelType = require("%scripts/sqDagui/elemUpdater/elemModelType.nut")
 let elemViewType = require("%scripts/sqDagui/elemUpdater/elemViewType.nut")
-let { expNewNationBonusDailyBattleCount = 1 } = get_ranks_blk()
 
 elemModelType.addTypes({
   NATION_BONUS_MARKER = {
@@ -109,7 +107,7 @@ addTooltipTypes({
           isWideIco = b.unit.unitType.isWideUnitIco
           unitTypeIco = getUnitClassIco(b.unit)
           unitName = getUnitName(b.unit.name, true)
-          value = $"{b.battlesRemainCount}/{expNewNationBonusDailyBattleCount}"
+          value = getNationBonusBattlesText(b.battlesRemainCount)
           even = idx % 2 == 0
         })
 

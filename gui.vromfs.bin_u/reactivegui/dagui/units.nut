@@ -6,7 +6,7 @@ from "daRg" import sw, sh
 from "math" import floor
 from "string" import format
 import "%appGlobals/style/cssConsts.nut" as cssConsts
-from "%rGui/style/screenState.nut" import safeAreaMenu
+from "%rGui/style/screenState.nut" import safeAreaMenu, isInVr
 from "%rGui/style/fontsState.nut" import fontSizePx
 
 
@@ -22,7 +22,7 @@ let preInclude = {
   _safearea_menu_h = format("%.2f", safeAreaMenu.get()[1])
   _safearea_hud_w = "1.0"
   _safearea_hud_h = "1.0"
-  isInVr = "0"
+  isInVr = isInVr ? "1" : "0"
 }
 
 const OP_NONE = -1

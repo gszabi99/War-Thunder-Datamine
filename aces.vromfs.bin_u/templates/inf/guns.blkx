@@ -391,6 +391,7 @@
       0.3,
       0.1
     ],
+    "gun__visualRecoilAdsMult": 1.0,
     "gun__rotationSpringMult": [
       1.0,
       1.0,
@@ -666,6 +667,8 @@
       },
       {
         "_tags": "render",
+        "gun_muzzle_fx__lastShotTime": -1e30,
+        "gun_muzzle_fx__isBurstShot": false,
         "gun_flash_fx__modEid:eid": {},
         "gun_smoke_fx__modEid:eid": {}
       },
@@ -752,7 +755,7 @@
     "gun__recoilControlMult": 0.35,
     "gun__crouchRecoilMult": 0.9,
     "gun__crawlRecoilMult": 0.8,
-    "weapon__aimPointRelativePos": 0.2,
+    "weapon__aimPointRelativePos": 0.7,
     "gun_shell_ejection__templateName": "7_62x51_ejected_shell",
     "gun__canPierceHPEntity:tag": {}
   },
@@ -1762,6 +1765,12 @@
       },
       "gun_flash_fx__scale:shared:list<r>": {
         "scale": [
+          1.0,
+          1.0
+        ]
+      },
+      "gun_flash_fx__burstChance:shared:list<r>": {
+        "chance": [
           1.0,
           1.0
         ]

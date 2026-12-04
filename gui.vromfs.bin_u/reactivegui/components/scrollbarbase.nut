@@ -42,6 +42,16 @@ function calcBarSize(bar_class, axis) {
 }
 
 
+function daguiThumbSizes(viewSize, contentSize, scrollPos, axis) {
+  let maxScroll = contentSize - viewSize
+  let knobSize = min(viewSize, max(10, (viewSize * viewSize / contentSize).tointeger()))
+  let position = clamp(scrollPos.tointeger(), 0, maxScroll)
+  let offset = (position * (viewSize - knobSize) / maxScroll).tointeger()
+  return [offset, knobSize, viewSize - offset - knobSize]
+    .map(@(length) axis == 0 ? [length, FLEX] : [FLEX, length])
+}
+
+
 function scrollbar(scroll_handler, options = {}) {
   let stateFlags = Watched(0)
   let styling   = options?.styling ?? defStyling
@@ -95,8 +105,12 @@ function scrollbar(scroll_handler, options = {}) {
       ? knobClass.colorCalc(stateFlags.get())
       : knobClass?.color
 
+    let [beforeSize, knobSize, afterSize] = options?.roundThumbAsDagui
+      ? daguiThumbSizes(elemSize, contentSize, fValue, axis)
+      : [[flex(fValue), flex(fValue)], [flex(elemSize), flex(elemSize)],
+          [flex(maxV - fValue), flex(maxV - fValue)]]
     let knob = knobClass.__merge({
-      size = [flex(elemSize), flex(elemSize)]
+      size = knobSize
       color = color
       key = "knob"
 
@@ -112,8 +126,8 @@ function scrollbar(scroll_handler, options = {}) {
       fValue = fValue
 
       knob = knob
-      min = minV 
-      max = maxV 
+      min = minV
+      max = maxV
       unit = 1
 
       flow = axis == 0 ? FLOW_HORIZONTAL : FLOW_VERTICAL
@@ -126,9 +140,9 @@ function scrollbar(scroll_handler, options = {}) {
       size = calcBarSize(cls, axis)
 
       children = [
-        { size = [flex(fValue), flex(fValue)] }
+        { size = beforeSize }
         knob
-        { size = [flex(maxV - fValue), flex(maxV - fValue)] }
+        { size = afterSize }
       ]
 
       onChange = @(val) axis == 0

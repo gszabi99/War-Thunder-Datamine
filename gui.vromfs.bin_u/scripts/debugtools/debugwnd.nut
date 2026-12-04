@@ -57,7 +57,7 @@ let debugWndHandler = class (BaseGuiHandler) {
           "".concat("File not found: \"", colorize("userlogColoredText", this.blkName), "\"")
       let txt = "".concat(ptxt
           ,"~nUsage examples:"
-          ,"~ndebug_wnd(\"%gui/debriefing/debriefing.blk\")"
+          ,"~ndebug_wnd(\"%gui/customization/customization.blk\")"
           ,"~ndebug_wnd(\"%gui/menuButton.tpl\", {buttonText=\"Test\"})") 
       let data = "".concat("textAreaCentered { pos:t='pw/2-w/2, ph/2-h/2' position:t='absolute' text='", txt, "' }")
       return this.guiScene.replaceContentFromText(obj, data, data.len(), this.callbacksContext)

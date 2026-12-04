@@ -31,6 +31,7 @@ class private BucketLambdaStamper : AstVisitor {
         bindName = n
         elemT = et
     }
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-bucket-lambda-stamping")]
     def override visitExprCall(var expr : ExprCall?) : ExpressionPtr {
         let nm = string(expr.name)
         if ((nm != "select" && nm != "select_to_array" && nm != "sum" && nm != "min"
@@ -66,7 +67,7 @@ class private BucketLambdaStamper : AstVisitor {
     }
 }
 
-[macro_function]
+[macro_function, arch(at="ARCHITECTURE_LINQ.md#linq-boost-bucket-lambda-stamping")]
 def private stamp_bucket_reducer_lambdas(var projExpr : ExpressionPtr; bindName : string; iterType : TypeDeclPtr) {
     if (projExpr == null || iterType == null || iterType.baseType != Type.tTuple
             || length(iterType.argTypes) != 2) {
@@ -89,6 +90,7 @@ class private AstCallMacro_LinqPred2 : AstCallMacro {
     
     
     
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-argument-forms")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {   
         
         macro_verify(call.arguments |> length == 2, prog, call.at, "expecting {predName}(iterator, predicate)")
@@ -100,7 +102,7 @@ class private AstCallMacro_LinqPred2 : AstCallMacro {
         var iterType = clone_iterator_type(arg0type)
         var bucketBind = "_"
         if (call.arguments[1] is ExprMakeBlock) {
-            var bblk = (call.arguments[1] as ExprMakeBlock)._block
+            let bblk = (call.arguments[1] as ExprMakeBlock)._block
             if (bblk != null && bblk is ExprBlock && length((bblk as ExprBlock).arguments) == 1) {
                 bucketBind = string((bblk as ExprBlock).arguments[0].name)
             }
@@ -266,6 +268,7 @@ class private AstCallMacro_LinqOrderByKeys : AstCallMacro {
     
     predName = "order_by_keys"
 
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-argument-forms")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 3, prog, call.at, "expecting {predName}(iterator, key-lambda, descMask)")
         assume arg0 = call.arguments[0]
@@ -310,6 +313,7 @@ class private AstCallMacro_LinqPredII2 : AstCallMacro {
     
     predName = "sequence_equal_by"
     
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-argument-forms")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         
         macro_verify(call.arguments |> length == 3, prog, call.at, "expecting {predName}(iterator or array, iterator or array, predicate)")
@@ -456,6 +460,7 @@ def private parse_equi_join_on(var on_pred : Expression?; prog : ProgramPtr; at 
 class private AstCallMacro_LinqJoinBase : AstCallMacro {
     
     fnName = "join"
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-result-lambda-typing")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 4, prog, call.at, "expecting {fnName}(srca, srcb, on, into) — 4 arguments")
         assume srcaType = call.arguments[0]._type
@@ -500,18 +505,16 @@ class private AstCallMacro_LinqJoinBase : AstCallMacro {
         res.force_at(call.at)
         return res
     }
-    def result_param1_type(iterTypeB : TypeDeclPtr; at : LineInfo) : TypeDeclPtr {
-        return null
-    }
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-result-lambda-typing")]
+    def result_param1_type(iterTypeB : TypeDeclPtr; at : LineInfo) : TypeDeclPtr => null
 }
 
 [call_macro(name="_join")]
 class private LinqJoin : AstCallMacro_LinqJoinBase {
     
     override fnName = "join"
-    def override result_param1_type(iterTypeB : TypeDeclPtr; at : LineInfo) : TypeDeclPtr {
-        return clone_type(iterTypeB)
-    }
+    def override result_param1_type(iterTypeB : TypeDeclPtr; at : LineInfo) : TypeDeclPtr =>
+        clone_type(iterTypeB)
 }
 
 [call_macro(name="_group_join")]
@@ -547,6 +550,7 @@ class private LinqFullOuterJoin : AstCallMacro_LinqJoinBase {
 [call_macro(name="_cross_join")]
 class private LinqCrossJoin : AstCallMacro {
     
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-result-lambda-typing")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 3, prog, call.at, "expecting _cross_join(srca, srcb, into) — 3 arguments")
         assume srcaType = call.arguments[0]._type
@@ -596,6 +600,7 @@ def private inject_block_param_type(var arg : ExpressionPtr; idx : int; ty : Typ
 [call_macro(name="_select_many")]
 class private LinqSelectMany : AstCallMacro {
     
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-select-many-stages")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 3, prog, call.at, "expecting _select_many(src, collection_selector, result_selector) — 3 arguments")
         assume srcaType = call.arguments[0]._type
@@ -620,6 +625,7 @@ class private LinqSelectMany2 : AstCallMacro {
     
     
     
+    [arch(at="ARCHITECTURE_LINQ.md#linq-boost-select-many-stages")]
     def override visit(prog : ProgramPtr; mod : Module?; var call : ExprCallMacro?) : Expression? {
         macro_verify(call.arguments |> length == 3, prog, call.at, "expecting _select_many_2(src, collection_selector, result_selector) — 3 arguments")
         assume collType = call.arguments[1]._type

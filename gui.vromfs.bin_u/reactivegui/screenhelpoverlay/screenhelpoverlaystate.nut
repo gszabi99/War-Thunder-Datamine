@@ -5,6 +5,7 @@ from "%rGui/globals/ui_library.nut" import *
 
 let screenHelpItems = Watched(null)
 let screenHelpSafeArea = Watched(null)
+let screenHelpStyle = Watched(null)
 
 function resolveActionBarItem(item) {
   let barRect = actionBarRect.get()
@@ -27,9 +28,11 @@ function resolveItem(item) {
   if (item?.actionType != null)
     return resolveActionBarItem(item)
 
-  let aabb = gui_scene.getCompAABBbyKey(item.targetKey)
-  if (aabb == null)
+  let keys = type(item.targetKey) == "array" ? item.targetKey : [item.targetKey]
+  let boxes = keys.map(@(key) gui_scene.getCompAABBbyKey(key)).filter(@(b) b != null)
+  if (boxes.len() == 0)
     return null
+  let aabb = boxes.reduce(@(a, n) { l = min(a.l, n.l), t = min(a.t, n.t), r = max(a.r, n.r), b = max(a.b, n.b) })
   let targetRect = { x = aabb.l, y = aabb.t, w = aabb.r - aabb.l, h = aabb.b - aabb.t }
   return item.__merge({ targetRect })
 }
@@ -53,7 +56,8 @@ let safeAreaToRect = @(sa) {
 
 
 
-function openScreenHelp(items, safeArea) {
+
+function openScreenHelp(items, safeArea, style = null) {
   let resolved = []
   foreach (it in items) {
     let r = resolveItem(it)
@@ -64,6 +68,7 @@ function openScreenHelp(items, safeArea) {
   if (resolved.len() == 0)
     return
   screenHelpSafeArea.set(safeAreaToRect(safeArea))
+  screenHelpStyle.set(style)
   screenHelpItems.set(resolved)
 }
 
@@ -75,6 +80,7 @@ function closeScreenHelp() {
 return freeze({
   screenHelpItems
   screenHelpSafeArea
+  screenHelpStyle
   openScreenHelp
   closeScreenHelp
 })

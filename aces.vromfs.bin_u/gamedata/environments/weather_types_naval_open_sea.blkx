@@ -1198,10 +1198,10 @@
     }
   },
   "overcast": {
-    "wetnessPower": 0.2,
     "cloudsShadowInfluence": 1.0,
     "enableCloudsHole": false,
-    "cloudsShadowWaterInfluence": 1.0,
+    "wind_strength": 2.0,
+    "waterWindStrength": 3.2,
     "rainSplashEnabled": false,
     "rainSound": "rain",
     "rainCockpitSound": "rain_cockpit",
@@ -1209,52 +1209,49 @@
     "cloudAircraftReflectMul": 4.0,
     "cloudAircraftReflectPowerMul": 0.5,
     "clouds_fly_cube_tex": "cloud_fly_cube",
-    "waterWindStrength": 3.2,
     "clouds_weather_gen": {
       "layers[0].coverage": [
-        0.65,
+        0.6,
         0.75
       ],
-      "layers[0].freq": 13.0,
+      "layers[0].freq": 9.0,
       "layers[0].seed": [
         8713.0,
-        8723.0
+        8733.0
       ],
-      "layers[1].coverage": 1.0,
+      "layers[1].coverage": [
+        1.0,
+        1.0
+      ],
       "layers[1].freq": 3.0,
-      "layers[1].seed": [
-        1586.0,
-        1596.0
-      ],
       "epicness": 0.0,
       "cumulonimbusCoverage": 0.0,
-      "worldSize": 98304.0
+      "worldSize": 98304.0,
+      "layers[1].seed": {
+        "p": {
+          "value": 91.0,
+          "weight": 1.0
+        }
+      }
     },
     "clouds_form": {
       "layers[0].startAt": 0.7,
-      "layers[0].thickness": 5.0,
-      "layers[0].density": 0.5,
+      "layers[0].thickness": 3.0,
+      "layers[0].density": 0.8,
       "layers[0].clouds_type": 1.0,
       "layers[0].clouds_type_variance": 0.0,
-      "layers[1].startAt": [
-        1.5,
-        2.0
-      ],
-      "layers[1].thickness": 8.0,
-      "layers[1].density": 0.85,
+      "layers[1].startAt": 2.5,
+      "layers[1].thickness": 3.5,
+      "layers[1].density": 0.6,
       "layers[1].clouds_type": 1.0,
       "layers[1].clouds_type_variance": 0.0,
-      "extinction": [
-        0.15,
-        0.25
-      ],
+      "extinction": 0.25,
       "turbulenceStrength": 0.2,
       "turbulenceFreq": 2,
       "shapeNoiseScale": 3
     },
     "clouds_rendering": {
-      "ms_contribution": 0.7,
-      "ms_attenuation": 0.2,
+      "ms_attenuation": 0.6,
       "erosion_noise_size": 51.79,
       "erosionWindSpeed": 0.5,
       "forward_eccentricity": 0.9,
@@ -1262,32 +1259,42 @@
       "forward_eccentricity_weight": 0.5
     },
     "sky": {
-      "mie_height": 8.0,
-      "mie_scale": 3.0,
+      "mie_height": 3.0,
+      "mie_scale": 10.0,
       "mie_back_assymetry": 0.2,
       "mie2_thickness": 1.0,
       "mie2_scale": 17.0,
       "mie2_altitude": 1.0,
-      "rayleigh_scale": [
-        0.1,
-        0.3
-      ],
-      "multiple_scattering_factor": 1.4
+      "rayleigh_scale": 0.2,
+      "multiple_scattering_factor": 1.1
     },
     "clouds_gen": {
-      "humidity": 0.45,
-      "persistence": 0.75,
-      "asymmetry": 0.1
-    },
-    "clouds_position": {
-      "sizeX": 111.0,
-      "sizeZ": 99.0,
-      "start_altitude": 4.0,
-      "thickness": 4.5
+      "humidity": [
+        0.47,
+        0.62
+      ],
+      "persistence": [
+        0.58,
+        0.7
+      ],
+      "asymmetry": [
+        0.08,
+        0.22
+      ]
     },
     "strata_clouds": {
-      "amount": 0.0,
-      "altitude": 6.5
+      "altitude": 7.5,
+      "amount": {
+        "p": {
+          "value": 0.3,
+          "weight": 1.0
+        }
+      },
+      "tex": {
+        "t": {
+          "name": "strata_clouds_feather_a"
+        }
+      }
     },
     "puddlesPower": {
       "p": [
@@ -1333,10 +1340,10 @@
     }
   },
   "blind": {
-    "wetnessPower": 0.2,
     "cloudsShadowInfluence": 1.0,
     "enableCloudsHole": false,
-    "cloudsShadowWaterInfluence": 1.0,
+    "wind_strength": 2.0,
+    "waterWindStrength": 5.0,
     "rainSplashEnabled": false,
     "rainSound": "rain",
     "rainCockpitSound": "rain_cockpit",
@@ -1344,52 +1351,49 @@
     "cloudAircraftReflectMul": 4.0,
     "cloudAircraftReflectPowerMul": 0.5,
     "clouds_fly_cube_tex": "cloud_fly_cube",
-    "waterWindStrength": 5.0,
     "clouds_weather_gen": {
       "layers[0].coverage": [
-        0.65,
+        0.6,
         0.75
       ],
-      "layers[0].freq": 13.0,
+      "layers[0].freq": 9.0,
       "layers[0].seed": [
         8713.0,
-        8723.0
+        8733.0
       ],
-      "layers[1].coverage": 1.0,
+      "layers[1].coverage": [
+        1.0,
+        1.0
+      ],
       "layers[1].freq": 3.0,
-      "layers[1].seed": [
-        1586.0,
-        1596.0
-      ],
       "epicness": 0.0,
       "cumulonimbusCoverage": 0.0,
-      "worldSize": 98304.0
+      "worldSize": 98304.0,
+      "layers[1].seed": {
+        "p": {
+          "value": 91.0,
+          "weight": 1.0
+        }
+      }
     },
     "clouds_form": {
       "layers[0].startAt": 0.7,
-      "layers[0].thickness": 5.0,
-      "layers[0].density": 0.5,
+      "layers[0].thickness": 3.0,
+      "layers[0].density": 0.8,
       "layers[0].clouds_type": 1.0,
       "layers[0].clouds_type_variance": 0.0,
-      "layers[1].startAt": [
-        1.5,
-        2.0
-      ],
-      "layers[1].thickness": 8.0,
-      "layers[1].density": 0.85,
+      "layers[1].startAt": 2.5,
+      "layers[1].thickness": 3.5,
+      "layers[1].density": 0.6,
       "layers[1].clouds_type": 1.0,
       "layers[1].clouds_type_variance": 0.0,
-      "extinction": [
-        0.15,
-        0.25
-      ],
+      "extinction": 0.25,
       "turbulenceStrength": 0.2,
       "turbulenceFreq": 2,
       "shapeNoiseScale": 3
     },
     "clouds_rendering": {
-      "ms_contribution": 0.7,
-      "ms_attenuation": 0.2,
+      "ms_attenuation": 0.6,
       "erosion_noise_size": 51.79,
       "erosionWindSpeed": 0.5,
       "forward_eccentricity": 0.9,
@@ -1397,32 +1401,42 @@
       "forward_eccentricity_weight": 0.5
     },
     "sky": {
-      "mie_height": 8.0,
-      "mie_scale": 3.0,
+      "mie_height": 3.0,
+      "mie_scale": 10.0,
       "mie_back_assymetry": 0.2,
       "mie2_thickness": 1.0,
       "mie2_scale": 17.0,
       "mie2_altitude": 1.0,
-      "rayleigh_scale": [
-        0.1,
-        0.3
-      ],
-      "multiple_scattering_factor": 1.4
+      "rayleigh_scale": 0.2,
+      "multiple_scattering_factor": 1.1
     },
     "clouds_gen": {
-      "humidity": 0.45,
-      "persistence": 0.75,
-      "asymmetry": 0.1
-    },
-    "clouds_position": {
-      "sizeX": 111.0,
-      "sizeZ": 99.0,
-      "start_altitude": 4.0,
-      "thickness": 4.5
+      "humidity": [
+        0.47,
+        0.62
+      ],
+      "persistence": [
+        0.58,
+        0.7
+      ],
+      "asymmetry": [
+        0.08,
+        0.22
+      ]
     },
     "strata_clouds": {
-      "amount": 0.0,
-      "altitude": 6.5
+      "altitude": 7.5,
+      "amount": {
+        "p": {
+          "value": 0.3,
+          "weight": 1.0
+        }
+      },
+      "tex": {
+        "t": {
+          "name": "strata_clouds_feather_a"
+        }
+      }
     },
     "puddlesPower": {
       "p": [

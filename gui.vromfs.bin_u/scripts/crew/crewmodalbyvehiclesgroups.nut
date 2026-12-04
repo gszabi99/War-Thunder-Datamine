@@ -85,7 +85,7 @@ class CrewModalByVehiclesGroups (CrewHandler) {
       purchaseConfirmation({ id = "need_money", text, callbackYes }, cost)
     }
     else
-      onTaskSuccess()
+      purchaseNewCrewSlot(country, onTaskSuccess)
   }
 
   function onEventPresetsByGroupsChanged(_params) {

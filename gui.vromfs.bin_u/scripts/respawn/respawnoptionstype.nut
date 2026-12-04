@@ -20,7 +20,6 @@ from "weaponryOptions" import get_option_torpedo_dive_depth_auto
 from "%scripts/controls/controlsConsts.nut" import optionControlType
 from "%scripts/respawn/respawnConsts.nut" import RespawnOptUpdBit
 from "radarOptions" import get_radar_mode_names, get_radar_scan_pattern_names, get_radar_range_values
-from "%scripts/options/optionsCtors.nut" import create_option_list
 
 let respawnBases = require("%scripts/respawn/respawnBases.nut")
 
@@ -42,13 +41,9 @@ let _isVisible = @(p) p.unit != null
 let _isNeedUpdateByTrigger = @(trigger) this.isAvailableInMission() && (trigger & this.triggerUpdateBitMask) != 0
 let _isNeedUpdContentByTrigger = @(trigger, _p) (trigger & this.triggerUpdContentBitMask) != 0
 
-function _changeLabelByTrigger(scene, unit) {
-  let obj = scene.findObject($"{this.id}_tr_label")
-  if (!obj?.isValid())
-    return
+function _changeLabelByTrigger(control, unit) {
   let idSuffix = unit.isHuman() ? "_inf" : ""
-  let locId = loc($"options/{this.id}{idSuffix}")
-  obj.setValue(locId)
+  control.setLabel(loc($"options/{this.id}{idSuffix}"))
 }
 
 function hasRadarOptions(name, weapName) {
@@ -68,21 +63,17 @@ function _update(p, trigger, isAlreadyFilled) {
   let isNeedUpdateContent = !isAlreadyFilled || this.isNeedUpdContentByTrigger(trigger, p)
   local isFilled = false
 
-  let obj = p.handler.scene.findObject(this.id)
-  if (obj?.isValid()) {
-    obj.enable(isEnable)
+  let control = p.handler.getOptionControl(this.id)
+  if (control.isValid()) {
+    control.setEnabled(isEnable)
     if (isShow) {
       let opt = this.getUseropt(p)
-      let objOptionValue = obj.getValue()
+      let curValue = control.getValue()
       if (isNeedUpdateContent) {
-        if (this.cType == optionControlType.LIST) {
-          let markup = create_option_list(null, opt.items, opt.value, null, false)
-          p.handler.guiScene.replaceContentFromText(obj, markup, markup.len(), p.handler)
-        }
+        if (this.cType == optionControlType.LIST)
+          control.setItems(opt)
         else if (this.cType == optionControlType.SLIDER) {
-          obj["min"] = opt.min
-          obj["max"] = opt.max
-          obj["step"] = opt.step
+          control.setRange(opt)
           local newValue = opt.value
 
           if(this.userOption == USEROPT_FUEL_AMOUNT_CUSTOM) {
@@ -90,28 +81,25 @@ function _update(p, trigger, isAlreadyFilled) {
             newValue = loadFuelAmountOpt.values[loadFuelAmountOpt.value]
           }
 
-          if(objOptionValue != newValue)
-            obj.setValue(newValue)
+          if(curValue != newValue)
+            control.setValue(newValue)
         }
         else if (this.cType == optionControlType.CHECKBOX)
-          if (objOptionValue != opt.value)
-            obj.setValue(opt.value)
+          if (curValue != opt.value)
+            control.setValue(opt.value)
         isFilled = true
         if (this.needCallCbOnContentUpdate)
-          p.handler?[this.cb].call(p.handler, obj)
+          p.handler?[this.cb].call(p.handler, control)
 
         if (p?.unit != null)
-          this.changeLabelByTrigger(p.handler.scene, p.unit)
+          this.changeLabelByTrigger(control, p.unit)
       }
-      if (this.needCheckValueWhenOptionUpdate && objOptionValue != opt.value)
-        obj.setValue(opt.value)
+      if (this.needCheckValueWhenOptionUpdate && curValue != opt.value)
+        control.setValue(opt.value)
     }
   }
 
-  let rowObj = p.handler.scene.findObject($"{this.id}_tr")
-  if (rowObj?.isValid()) {
-    rowObj.show(isShow)
-  }
+  control.setRowShown(isShow)
   return isFilled
 }
 
@@ -123,7 +111,7 @@ options.template <- {
   id = "" 
   sortId = 0
   getLabelText = @() loc($"options/{this.id}")
-  changeLabelByTrigger = @(_scene, _unit) null
+  changeLabelByTrigger = @(_control, _unit) null
   userOption = -1
   triggerUpdateBitMask = 0
   triggerUpdContentBitMask = 0
@@ -139,14 +127,13 @@ options.template <- {
   isNeedUpdateByTrigger = _isNeedUpdateByTrigger
   isNeedUpdContentByTrigger = _isNeedUpdContentByTrigger
   update = _update
-  tooltipName = null
 
   needCheckValueWhenOptionUpdate = false 
 }
 
 options.addTypes <- function(typesTable) {
   enums.addTypes(this, typesTable, null, "id")
-  this.types.sortby(@(a) a.sortIdx)
+  this.types.sortby("sortIdx")
 }
 
 local idx = -1
@@ -162,7 +149,6 @@ options.addTypes({
     triggerUpdateBitMask = RespawnOptUpdBit.UNIT_ID
     triggerUpdContentBitMask = RespawnOptUpdBit.UNIT_ID
     isShowForUnit = @(_p) true
-    tooltipName = "skin_tooltip"
     cb = "onSkinSelect"
     getUseropt = function(p) {
       let skinsOpt = getSkinsOption(p.unit?.name ?? "", { overridedUnitSkin = p?.overridedUnitSkin })
@@ -189,7 +175,6 @@ options.addTypes({
     triggerUpdateBitMask = RespawnOptUpdBit.UNIT_ID
     triggerUpdContentBitMask = RespawnOptUpdBit.UNIT_ID
     isShowForUnit = @(p) p.unit.isHuman() && hasSkinsForLocation(p.location)
-    tooltipName = "infantry_skin_tooltip"
     cb = "onInfantrySkinSelect"
     getUseropt = function(p) {
       let locationName = convertLevelNameToLocation(p.handler.missionTable.level)
@@ -361,14 +346,10 @@ options.addTypes({
           if (!spawn.isAvailable || !spawn.canSelect)
             res.inactive <- "yes"
           let delay = respawnBases.isPerBaseDelayRow(spawn) ? baseDelays?[spawn.id] : null
-          if (delay != null && delay > 0) {
+          if (delay != null && delay > 0)
             res.image <- "#ui/gameuiskin#respawnbase_timer_ui.svg"
-            res.iconType <- "respawnTimer"
-          }
-          else if (p?.isBadWeatherForAircraft && spawn.isSpawnIsAirfiled()) {
+          else if (p?.isBadWeatherForAircraft && spawn.isSpawnIsAirfiled())
             res.image <- "#ui/gameuiskin#weather_cloud_lightning.svg"
-            res.iconType <- "respawnCloud"
-          }
           return res
         })
         value

@@ -32,6 +32,7 @@ dx12{
   cloudsQuality:i=-1
   waterChopDetailWavesAllowed:b=no
   bloomQuality:i=1
+  treeSecondaryTexAnisotropyDiv:i=2
 }
 
 "@override:gi"
@@ -81,4 +82,9 @@ dx12{
       "@override:aircraft" { "@override:enabled":b = no }
     }
   }
+}
+
+"@override:graphics" {
+  "@delete-all:anisotropy":i=0
+  anisotropy:i=2
 }

@@ -4,7 +4,6 @@ from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
 from "%rGui/radarButtons.nut" import isRadarButtonsVisible, isRadarFiltersButtonsVisible, filtersButtons
 from "%rGui/hudState.nut" import unitType
 from "dagor.math" import IPoint3
-from "dagor.localize" import getLangId
 from "wt.behaviors" import ButtonExtendUpdatePress
 from "%rGui/globals/ui_library.nut" import *
 
@@ -56,7 +55,7 @@ function radarCanvas(color_watched, ovr = {}, handle_clicks = false) {
       font = Fonts.hud
       fontSize = hudFontHgt
 
-      screenHeight = sh(100)
+      hdpxBase = hdpx(1080)
       usePictureTargets = true
       planeTargetPicture
       helicopterTargetPicture
@@ -137,6 +136,7 @@ let customPages = {
   f8eRadar = "%rGui/planeCockpit/radarPage/mfdF8eRadar.das"
   lightningRadar = "%rGui/planeCockpit/radarPage/mfdLightningRadar.das"
   mfdF15exRadar = "%rGui/planeCockpit/radarPage/mfdF15exRadar.das"
+  mfdF35Radar = "%rGui/planeCockpit/radarPage/mfdF35Radar.das"
   mfdSu15Radar = "%rGui/planeCockpit/radarPage/mfdSu15Radar.das"
   mfdF3h2Radar = "%rGui/planeCockpit/radarPage/mfdF3h2Radar.das"
   f101Radar = "%rGui/planeCockpit/radarPage/F101Radar.das"
@@ -178,7 +178,7 @@ let radarSettings = Watched({
     cueLowHeiColor = IPoint3(0, 255, 0)
     cueUndergroundColor = IPoint3(0, 255, 0)
     isMetricUnits = false
-    radarModeNameLangId = -1
+    radarModeNamesEnglish = false
     stretchFull = false
     cScopeIndicatorHeightMult = 1.0
     vignettePath = ""
@@ -222,7 +222,7 @@ function radarSettingsUpd(page_blk, chinaLangFromBlk = false) {
     cueLowHeiColor = page_blk.getIPoint3("cueLowHeiColor", IPoint3(-1, -1, -1))
     cueUndergroundColor = page_blk.getIPoint3("cueUndergroundColor", IPoint3(-1, -1, -1))
     isMetricUnits = page_blk.getBool("isMetricUnits", false)
-    radarModeNameLangId = getLangId(page_blk.getStr("radarModeNameLangId", ""))
+    radarModeNamesEnglish = page_blk.getBool("radarModeNamesEnglish", false)
     stretchFull = page_blk.getBool("stretchFull", false)
     cScopeIndicatorHeightMult = page_blk.getReal("cScopeIndicatorHeightMult", 1.0)
     vignettePath = page_blk.getStr("vignettePath", "")
@@ -235,7 +235,7 @@ let radarMfd = @(pos_and_size, color_watched) function() {
     hideHorAngle, hideVerAngle, horAngleColor, targetColor, fontId, hasAviaHorizont, targetFormType,
     backgroundColor, textColor, radarBackgroundColor, radarScanColor, beamShape, netRowCnt, netColor, hideWeaponIndication,
     cueHeights, fontSize, showScanAzimuth, scriptPath, centerRadar, cueTopHeiColor, cueLowHeiColor, cueUndergroundColor, isMetricUnits,
-    radarModeNameLangId, stretchFull, cScopeIndicatorHeightMult, vignettePath, chinaLang } = radarSettings.get()
+    radarModeNamesEnglish, stretchFull, cScopeIndicatorHeightMult, vignettePath, chinaLang } = radarSettings.get()
   return {
     watch = [color_watched, MfdRadarHideBkg, MfdRadarFontScale, MfdViewMode, pos_and_size, radarSettings]
     size = [pos_and_size.get().w, pos_and_size.get().h]
@@ -279,7 +279,7 @@ let radarMfd = @(pos_and_size, color_watched) function() {
     cueLowHeiColor = cueLowHeiColor.x < 0 ? Color(modeColor.x, modeColor.y, modeColor.z, 255) : Color(cueLowHeiColor.x, cueLowHeiColor.y, cueLowHeiColor.z, 255)
     cueUndergroundColor = cueUndergroundColor.x < 0 ? Color(modeColor.x, modeColor.y, modeColor.z, 255) : Color(cueUndergroundColor.x, cueUndergroundColor.y, cueUndergroundColor.z, 255)
     isMetricUnits
-    radarModeNameLangId
+    radarModeNamesEnglish
     stretchFull
     cScopeIndicatorHeightMult
     chinaLang
@@ -302,10 +302,23 @@ function radarIndication(color_watched, handle_clicks = false) {
   }
 }
 
+function mlwsIndication(color_watched) {
+  return @(){
+    watch = color_watched
+    size = FLEX
+    rendObj = ROBJ_DAS_CANVAS
+    script = getDasScriptByPath("%rGui/mlwsIndication.das")
+    drawFunc = "draw_mlws_indication"
+    setupFunc = "setup_data"
+    color = color_watched.get()
+  }
+}
+
 return freeze({
   radarHud
   radarCanvas
   radarIndication
+  mlwsIndication
   radarMfd
   radarSettingsUpd
 })

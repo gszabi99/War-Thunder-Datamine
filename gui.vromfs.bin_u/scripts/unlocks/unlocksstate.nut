@@ -312,7 +312,7 @@ function buildConditionsConfig(blk, showStage = -1) {
   if (blk?._puType)
     config._puType <- blk._puType
 
-  foreach (mode in blk % "mode") {
+  foreach (mode in blk.getAllByName("mode")) {
     let modeType = mode?.type ?? ""
     config.type = modeType
 
@@ -383,7 +383,7 @@ function buildConditionsConfig(blk, showStage = -1) {
   }
 
   let haveBasicRewards = !blk?.aircraftPresentExtMoneyback
-  foreach (stage in blk % "stage") {
+  foreach (stage in blk.getAllByName("stage")) {
     let sData = { val = config.type == "char_player_exp"
                           ? getRankByExp(stage.getInt("param", 1))
                           : stage.getInt("param", 1)

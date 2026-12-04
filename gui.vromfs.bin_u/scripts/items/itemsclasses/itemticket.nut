@@ -41,7 +41,7 @@ let Ticket = class (BaseItem) {
   customLayers = null
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
 
     let params = blk?.tournamentTicketParams
     this.maxDefeatCount = params?.maxDefeatCount ?? 0
@@ -50,7 +50,7 @@ let Ticket = class (BaseItem) {
     this.battleLimit = params?.battleLimit ?? 0
     this.customLayers = blk?.customLayers ?? {}
 
-    this.eventEconomicNamesArray = params != null ? params % "tournamentName" : []
+    this.eventEconomicNamesArray = params != null ? params.getAllByName("tournamentName") : []
     if (!this.eventEconomicNamesArray.len())
       log("Item Ticket: empty tournamentTicketParams",$"Items: missing any tournamentName in ticket tournamentTicketParams, {this.id}")
     else {
@@ -68,7 +68,7 @@ let Ticket = class (BaseItem) {
   }
 
   function isCanBuy() {
-    return base.isCanBuy() && (!this.clanTournament || is_in_clan())
+    return BaseItem.isCanBuy.call(this) && (!this.clanTournament || is_in_clan())
   }
 
   function isActive(...) {
@@ -243,7 +243,7 @@ let Ticket = class (BaseItem) {
     let curTime = get_charserver_time_sec()
     let sessions = blk?.sessions
     if (sessions != null) {
-      foreach (session in sessions % "data") {
+      foreach (session in sessions.getAllByName("data")) {
         let timeExpired = (session?.timeExpired ?? 0)
         let timeDelta = timeExpired - curTime
         if (timeDelta <= 0)
@@ -351,7 +351,7 @@ let Ticket = class (BaseItem) {
       desc.append(this.getAvailableDefeatsText(eventId))
     }
 
-    desc.append(base.getDescription())
+    desc.append(BaseItem.getDescription.call(this))
     return "\n".join(desc, true)
   }
 
@@ -367,7 +367,7 @@ let Ticket = class (BaseItem) {
       desc.append(this.getTournamentRewardsText(eventId))
     }
 
-    desc.append(base.getDescription())
+    desc.append(BaseItem.getDescription.call(this))
     return "\n".join(desc, true)
   }
 

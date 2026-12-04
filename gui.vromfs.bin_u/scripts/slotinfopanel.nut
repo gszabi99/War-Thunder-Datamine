@@ -337,7 +337,7 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
       dmViewer.init(this)
       this.doWhenActiveOnce("updateVisibleTabContent")
     }
-    base.onSceneActivate(show)
+    BaseGuiHandlerWT.onSceneActivate.call(this, show)
     if (checkObj(this.infoPanelObj))
       this.infoPanelObj.show(show)
   }
@@ -348,7 +348,7 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
   }
 
   function onEventModalWndDestroy(p) {
-    base.onEventModalWndDestroy(p)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, p)
     if (this.isSceneActiveNoModals())
       this.checkUpdateAirInfo()
   }

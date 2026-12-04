@@ -443,8 +443,7 @@
         "hidableInViewer": true
       },
       "turret_12_front_dm": {
-        "armorThickness": 14.0,
-        "hidableInViewer": true
+        "armorThickness": 14.0
       },
       "turret_12_bottom_dm": {
         "armorThickness": 20.0,
@@ -459,8 +458,11 @@
         "hidableInViewer": true
       },
       "turret_13_top_dm": {
-        "armorThickness": 45.0,
-        "hidableInViewer": true
+        "armorThickness": 45.0
+      },
+      "turret_13_front_dm": {
+        "armorThickness": 150.0,
+        "armorClass": "CHA_tank_modern"
       },
       "turret_13_bottom_dm": {
         "armorThickness": 20.0,
@@ -686,7 +688,6 @@
       "turret_06_top_dm": {},
       "turret_11_top_dm": {},
       "turret_12_top_dm": {},
-      "turret_02_back_dm": {},
       "ex_armor_turret_r_05_dm": {},
       "turret_10_front_dm": {},
       "turret_12_side_dm": {},
@@ -919,6 +920,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2792,11 +2798,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "linkedAnimPart": {
             "verNode": "bone_roll_01",
@@ -3042,7 +3050,8 @@
         "ex_armor_body_l_06",
         "ex_armor_body_r_04",
         "ex_armor_body_l_04",
-        "antenna_03"
+        "antenna_03",
+        "ex_armor_turret_09"
       ]
     }
   },
@@ -4107,11 +4116,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "linkedAnimPart": {
                   "verNode": "bone_roll_01",
@@ -4407,7 +4418,8 @@
               "ex_armor_body_l_06",
               "ex_armor_body_r_04",
               "ex_armor_body_l_04",
-              "antenna_03"
+              "antenna_03",
+              "ex_armor_turret_09"
             ]
           }
         }
@@ -4419,6 +4431,7 @@
       "animation": "video/unitModifications/night_vision_system_thermal.ivf",
       "effects": {
         "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
           "gunnerThermal": {
             "resolution": [
               1200,

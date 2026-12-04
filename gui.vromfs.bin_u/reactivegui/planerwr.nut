@@ -21,8 +21,10 @@ import "%rGui/planeRwrs/rwrSpectra.nut" as rwrSpectra
 import "%rGui/planeRwrs/rwrAr830.nut" as rwrAr830
 import "%rGui/planeRwrs/rwrL150Mig.nut" as rwrL150Mig
 import "%rGui/planeRwrs/rwrL150Su30.nut" as rwrL150Su30
+import "%rGui/planeRwrs/rwrL150Su35.nut" as rwrL150Su35
 import "%rGui/planeRwrs/rwrDass.nut" as rwrDass
 import "%rGui/planeRwrs/rwrL150Ka52.nut" as rwrL150Ka52
+import "%rGui/planeRwrs/rwrF35Mfd.nut" as rwrF35Mfd
 from "%rGui/tws.nut" import tws
 from "%rGui/planeRwrs/rwrAr830Extra.nut" import rwrAr830Extra, jas39ERwrScreen
 from "%rGui/globals/ui_library.nut" import *
@@ -66,10 +68,15 @@ function rwrSettingUpd(mfd_blk, rwr_type) {
   local verticalScale = 1.0
   for (local i = 0; i < mfd_blk.blockCount(); ++i) {
     let displayBlk = mfd_blk.getBlock(i)
+    let pageListBlk = displayBlk.getBlockName() == "mfdScreenManager"
+      ? displayBlk.getBlockByName("pages")
+      : displayBlk
+    if (pageListBlk == null)
+      continue
     local displayStyle = u.copy(styleDef)
     loadStyle(displayStyle, displayBlk, styleDef)
-    for (local j = 0; j < displayBlk.blockCount(); ++j) {
-      let pageBlk = displayBlk.getBlock(j)
+    for (local j = 0; j < pageListBlk.blockCount(); ++j) {
+      let pageBlk = pageListBlk.getBlock(j)
       let typeStr = pageBlk.getStr("type", "")
       if (typeStr == "rwr") {
         loadStyle(style, pageBlk, displayStyle)
@@ -131,8 +138,10 @@ let rwrs = {
   ["L-150"] = rwrL150,
   ["L-150 MIG"] = rwrL150Mig,
   ["L-150 Su-30"] = rwrL150Su30,
+  ["L-150 Su-35"] = rwrL150Su35,
   ["DASS"] = rwrDass,
-  ["L-150 Ka-52"] = rwrL150Ka52
+  ["L-150 Ka-52"] = rwrL150Ka52,
+  ["AN/ASQ-239 MFD"] = rwrF35Mfd
 }
 
 let planeRwr = @(posWatched, sizeWatched, colorWatched, scaleDef, backHide, scale, fontSizeMult) function() {

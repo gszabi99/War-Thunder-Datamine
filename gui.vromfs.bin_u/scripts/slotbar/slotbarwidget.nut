@@ -10,17 +10,14 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, 
 from "%scripts/crew/crewWndHandler.nut" import CrewHandler, CrewWndModal
 from "%scripts/actionsList.nut" import ActionsList
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/money.nut" import zero_money, Cost
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/sqDagui/daguiUtil.nut" import getObjValidIndex
 from "%scripts/weaponry/weaponryInfo.nut" import getWeaponsStatusName, checkUnitWeapons
 from "%scripts/sqDagui/guiBhv/guiBhvUtils.nut" import getNearestSelectableChildIndex
-from "%scripts/unit/unitStatus.nut" import isUnitElite, isRequireUnlockForUnit, isUnitUsable
-from "%scripts/unit/unitBitStatus.nut" import getBitStatus
+from "%scripts/unit/unitStatus.nut" import isUnitElite, isUnitUsable
 from "%scripts/unit/unitInfoTexts.nut" import getUnitItemStatusText
-from "%scripts/unlocks/unlocksViewModule.nut" import getUnitRequireUnlockShortText
 from "%scripts/login/logout.nut" import startLogout
 from "%scripts/slotbar/slotbarStateData.nut" import isCountrySlotbarHasUnits, getSelectedCrews
 from "%scripts/slotbar/playerCurUnit.nut" import setShowUnit, getPlayerCurUnit
@@ -31,49 +28,47 @@ from "%scripts/unlocks/unlockMarkers.nut" import getUnlockIdsByCountry
 from "%scripts/user/playerCountry.nut" import switchProfileCountry, profileCountrySq
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
-from "%scripts/unit/unitInfo.nut" import bit_unit_status
-from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
+from "%scripts/slotbar/slotbarCrews.nut" import getForcedCountry as getForcedCountryImpl, addCrewData as addCrewDataImpl,
+  getUnitStatus as getUnitStatusImpl, gatherVisibleCrewsConfig as gatherVisibleCrewsConfigImpl,
+  calcSelectedCrewData as calcSelectedCrewDataImpl
 from "%scripts/slotbar/slotbarOverride.nut" import selectCountryForCurrentOverrideSlotbar
-from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
-from "%scripts/slotbar/slotbarView.nut" import fillUnitSlotTimers, getSlotObjId, getSlotObj, getUnitSlotRankText, isUnitEnabledForSlotbar, getSpareCountText, calcUnitSlotMissionInfoTextsWidth
+from "%scripts/slotbar/slotbarView.nut" import fillUnitSlotTimers, getSlotObjId, getSlotObj, getUnitSlotRankText, getSpareCountText, calcUnitSlotMissionInfoTextsWidth
   , getSlotCrewHint, updateSlotData, getSlotPartIdFromSlotId
+from "%scripts/slotbar/slotbarWidgetView.nut" import getSlotbarSlotParams, getSlotbarCountryView
 from "%scripts/firstChoice/firstChoice.nut" import getUnlockedCountries, isCountryAvailable
-from "%scripts/bonusModule.nut" import showAirExpWpBonus, getBonus
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff, getGameModeById
+from "%scripts/bonusModule.nut" import showAirExpWpBonus
+from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/crew/crew.nut" import getCrewLevel, purchaseNewCrewSlot, getCrewUnit, getCrew, updateCrewSkillsAvailable, isCrewNeedUnseenIcon, gui_modal_crew
 from "%scripts/crew/crewSpecType.nut" import getSpecTypeByCrewAndUnit
 from "%scripts/slotbar/crewsList.nut" import isCrewListOverrided, getCrewsListVersion, getCrewsList, getCrewById
 from "%scripts/utils/genericTooltip.nut" import removeAllGenericTooltip
 from "%scripts/slotbar/slotbarUnitDnDHandler.nut" import startSlotbarUnitDnD
+from "%scripts/crew/crewTakeUnitProcess.nut" import askBuyCrewSlot
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
 from "%scripts/markers/markerUtils.nut" import getCountryMarkersWidth
 from "%scripts/guiBox.nut" import GuiBox
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
-from "%scripts/matchingRooms/sessionLobbyState.nut" import hasSessionInLobby, canChangeCrewUnits, canChangeCountry
+from "%scripts/matchingRooms/sessionLobbyState.nut" import hasSessionInLobby, canChangeCrewUnits
 from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import isHandlerInScene
 from "%scripts/slotbar/slotbarPresets.nut" import setCurrentGameModeByPreset
-from "%scripts/countries/countriesCustomization.nut" import getCountryOverride, getCountryStyle, isCountryOverrided
+from "%scripts/countries/countriesCustomization.nut" import getCountryStyle
 from "%scripts/slotbar/slotbarPresetsState.nut" import isSlotbarPresetsLoading, getCurrentPresetIdx
 from "%scripts/slotbar/slotbarPresetsHelpers.nut" import getCurrentSlotbarPreset, getPresetsListFromSlotbar
-from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
-from "%scripts/slotbar/slotbarPresets/slotbarPresetsUtils.nut" import getGameModeIdByUnits
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
 from "%appGlobals/login/loginState.nut" import isLoggedIn, hasFullLoginState
 from "unit" import get_player_unit_name, is_player_unit_alive
 from "dagor.workcycle" import deferOnce
-from "string" import format
 from "%sqstd/string.nut" import startsWith
 from "gameplayBinding" import isInFlight
 from "math" import floor
-from "%scripts/invalid_user_id.nut" import INVALID_USER_ID
-from "%scripts/dagui_natives.nut" import is_crew_slot_was_ready_at_host, get_auto_refill, get_cur_circuit_name, shop_get_first_win_wp_rate, get_crew_slot_cost, is_first_win_reward_earned, shop_get_first_win_xp_rate, get_spare_aircrafts_count
-from "guiRespawn" import getAvailableRespawnBases, isRespawnScreen
+from "%scripts/dagui_natives.nut" import get_auto_refill, get_cur_circuit_name, get_spare_aircrafts_count
+from "guiRespawn" import isRespawnScreen
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryConsts.nut" import UNIT_WEAPONS_READY
 from "%scripts/seen/seenIds.nut" import SEEN
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let { initSelectedCrews, selectCrew, isUnitUnlockedInSlotbar } = require("%scripts/slotbar/slotbarState.nut")
+let { initSelectedCrews, selectCrew } = require("%scripts/slotbar/slotbarState.nut")
 let seenList = require("%scripts/seen/seenList.nut").get(SEEN.UNLOCK_MARKERS)
 let { countryDisplayStyle } = require("%scripts/countries/countriesCustomization.nut")
 
@@ -166,7 +161,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
   hasExtraInfoBlock = null 
   hasExtraInfoBlockTop = null 
   showAdditionExtraInfo = false
-  showCrewHintUnderSlot = false
   showCrewUnseenIcon = true
   showCrewInfoTranslucent = false
   unitForSpecType = null 
@@ -207,7 +201,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
   onCountryDblClick = null
   beforeFullUpdate = null 
   afterFullUpdate = null 
-  onSlotBattleBtn = null 
   getLockedCountryData = null 
   needHugeFooter = "no"
 
@@ -234,7 +227,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
   slotbarBehavior = null
   showAlwaysFullSlotbar = false
   needCheckUnitUnlock = false
-  slotbarHintText = ""
   crewPopupSlotObj = null
   modalTooltipPreferredSide = null
   canOpenOtherWindows = null
@@ -281,7 +273,7 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
   function setParams(params) {
     this.modalTooltipPreferredSide = params?.modalPreferredSide
     this.canOpenOtherWindows = params?.canOpenOtherWindows
-    base.setParams(params)
+    BaseGuiHandlerWT.setParams.call(this, params)
     if (this.ownerWeak)
       this.ownerWeak = this.ownerWeak.weakref()
     this.validateParams()
@@ -304,7 +296,7 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
 
     
     foreach (funcName in ["beforeSlotbarSelect", "afterSlotbarSelect", "onSlotDblClick", "onCountryChanged",
-        "beforeFullUpdate", "afterFullUpdate", "onSlotBattleBtn", "applySlotSelectionOverride"])
+        "beforeFullUpdate", "afterFullUpdate", "applySlotSelectionOverride"])
       if (this[funcName])
         this[funcName] = callback.make(this[funcName], this.ownerWeak)
   }
@@ -324,242 +316,11 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
     }
   }
 
-  function getForcedCountry() { 
-    if (this.singleCountry)
-      return this.singleCountry
-    if (!canChangeCountry())
-      return profileCountrySq.get()
-    if (!this.isCountryChoiceAllowed)
-      return this.customCountry || profileCountrySq.get()
-    return null
-  }
-
-  function addCrewData(list, params) {
-    let crew = params?.crew
-    let data = {
-      crew = crew,
-      unit = null,
-      isUnlocked = true,
-      status = bit_unit_status.owned
-      idInCountry = crew?.idInCountry ?? -1 
-      idCountry = crew?.idCountry ?? -1         
-    }.__update(params)
-
-    data.crewIdVisible <- data?.crewIdVisible ?? list.len()
-
-    let canSelectEmptyCrew = this.shouldSelectCrewRecruit
-      || !this.needActionsWithEmptyCrews
-      || (crew?.country != null && !isCountrySlotbarHasUnits(crew.country) && data.idInCountry == 0)
-    data.isSelectable <- data?.isSelectable
-      ?? ((data.isUnlocked || !this.shouldSelectAvailableUnit) && (canSelectEmptyCrew || data.unit != null))
-    let isControlledUnit = !isRespawnScreen()
-      && is_player_unit_alive()
-      && get_player_unit_name() == data.unit?.name
-    if (this.haveRespawnCost
-        && data.isSelectable
-        && data.unit
-        && this.totalSpawnScore >= 0
-        && (this.totalSpawnScore < data.unit.getSpawnScore() || this.totalSpawnScore < data.unit.getMinimumSpawnScore())
-        && !isControlledUnit)
-      data.isSelectable = false
-
-    if (data.isSelectable && data.unit && !(this.missionRules?.canRespawnOnUnitByRageTokens(data.unit) ?? true))
-      data.isSelectable = false
-
-    list.append(data)
-    return data
-  }
-
-  function getUnitStatus(unit, crew, country, customGameMode = null) {
-    let isUnlocked = (!this.needCheckUnitUnlock || !isRequireUnlockForUnit(unit))
-      && isUnitUnlockedInSlotbar(unit, crew, country, this.missionRules, true)
-    if (unit == null)
-      return {
-        status = bit_unit_status.empty
-        isUnlocked
-      }
-
-    if (!isUnlocked)
-      return {
-        status = bit_unit_status.locked
-        isUnlocked
-      }
-    if (!is_crew_slot_was_ready_at_host(crew.idInCountry, unit.name, false))
-      return {
-        status = bit_unit_status.broken
-        isUnlocked
-      }
-
-    local disabled = !isUnitEnabledForSlotbar(unit, this, customGameMode)
-    if (this.checkRespawnBases)
-      disabled = disabled || !getAvailableRespawnBases(unit.tags).len()
-    if (disabled)
-      return {
-        status = bit_unit_status.disabled
-        isUnlocked
-      }
-
-    return {
-      status = getBitStatus(unit)
-      isUnlocked
-    }
-  }
-
-  function getCrewUnitInPreset(crew, preset) {
-    let crewIndex = preset.crews.indexof(crew.id)
-    if (crewIndex == null)
-      return null
-    let unitName = preset.units[crewIndex]
-    return getAircraftByName(unitName)
-  }
-
-  function gatherVisibleCrewsConfig(onlyForCountryIdx = null, presetIdx = null) {
-    let res = []
-    let country = this.getForcedCountry()
-    let needNewSlot = !isCrewListOverrided.get() && this.showNewSlot
-    let needShowLockedSlots = this.missionRules == null || this.missionRules.needShowLockedSlots
-    let needEmptySlot = !isCrewListOverrided.get() && needShowLockedSlots && this.showEmptySlot
-
-    let crewsListFull = getCrewsList()
-    for (local c = 0; c < crewsListFull.len(); c++) {
-      if (onlyForCountryIdx != null && onlyForCountryIdx != c)
-        continue
-
-      let visibleCountries = this.countriesToShow ?? getShopVisibleCountries()
-      let listCountry = crewsListFull[c].country
-      if ((this.singleCountry != null && this.singleCountry != listCountry)
-        || visibleCountries.indexof(listCountry) == null
-        || (!needEmptySlot && !isCountrySlotbarHasUnits(listCountry)))
-        continue
-
-      let countryData = {
-        country = listCountry
-        id = c
-        isEnabled = !country || country == listCountry
-        crews = []
-      }
-      res.append(countryData)
-
-      if (!countryData.isEnabled)
-        continue
-
-      let curPreset = presetIdx != null ? getPresetsListFromSlotbar(listCountry)?[presetIdx] : getCurrentSlotbarPreset(listCountry)
-
-      local customGameMode = null
-      if (presetIdx != null) {
-        let curPresetGameModeId = curPreset?.gameModeId ?? ""
-        let customGameModeId = curPresetGameModeId != "" ? curPresetGameModeId : getGameModeIdByUnits(curPreset?.units ?? [])
-        customGameMode = getGameModeById(customGameModeId)
-      }
-
-      local crewInSlots = curPreset?.crewInSlots ?? []
-      if (!needEmptySlot)
-        crewInSlots = crewInSlots.filter(@(id) curPreset?.crews.contains(id) ?? false)
-
-      let crewsList = crewsListFull[c].crews
-      foreach (idx, crew in crewsList) {
-        let unit = presetIdx != null ? this.getCrewUnitInPreset(crew, curPreset) : this.getCurCrewUnit(crew)
-
-        if (!unit && !needEmptySlot)
-          continue
-        let unitName = unit?.name ?? ""
-        let { isUnlocked, status } = this.getUnitStatus(unit, crew, country, customGameMode)
-        let isUnitForcedVisible = this.missionRules && this.missionRules.isUnitForcedVisible(unitName)
-        let isUnitForcedHiden = this.missionRules && this.missionRules.isUnitForcedHiden(unitName)
-        let isUnitEnabledByRandomGroups = !this.missionRules || this.missionRules.isUnitEnabledByRandomGroups(unitName)
-        let isAllowedByLockedSlots = isUnitForcedVisible || needShowLockedSlots
-          || status == bit_unit_status.owned || status == bit_unit_status.empty
-        if (unit && (!isAllowedByLockedSlots || !isUnitEnabledByRandomGroups || isUnitForcedHiden))
-          continue
-
-        let crewIdVisible = needShowLockedSlots ? (crewInSlots.indexof(crew.id) ?? idx) : null
-        let addCrewDataConfig = { crew = crew, unit = unit, isUnlocked = isUnlocked, status = status, crewIdVisible }
-        let canSelectUnitOnMapScreen = !isRespawnScreen() && is_player_unit_alive() && get_player_unit_name() == unitName
-        if (canSelectUnitOnMapScreen)
-          addCrewDataConfig.__update({ isSelectable = true })
-        this.addCrewData(countryData.crews, addCrewDataConfig)
-      }
-
-      if (!needNewSlot)
-        continue
-
-      let slotCostTbl = get_crew_slot_cost(listCountry)
-      if (!slotCostTbl || (slotCostTbl.costGold > 0 && !hasFeature("SpendGold")))
-        continue
-
-      this.addCrewData(countryData.crews,
-        { idInCountry = crewsList.len()
-          idCountry = c
-          cost = Cost(slotCostTbl.cost, slotCostTbl.costGold)
-        })
-    }
-    return res
-  }
-
-  
-  function calcSelectedCrewData(crewsConfig) {
-    let forcedCountry = this.getForcedCountry()
-    local unitShopCountry = forcedCountry || profileCountrySq.get()
-    local curUnit = getPlayerCurUnit()
-    local curCrewId = this.crewId
-
-    if (!forcedCountry && !curCrewId) {
-      let unlockedCountries = getUnlockedCountries()
-      if (!isCountryAvailable(unitShopCountry) && unlockedCountries.len() > 0)
-        unitShopCountry = unlockedCountries[0]
-      if (curUnit && curUnit.shopCountry != unitShopCountry)
-        curUnit = null
-    }
-    else if (forcedCountry && this.curSlotIdInCountry >= 0) {
-      let curCrew = getCrew(this.curSlotCountryId, this.curSlotIdInCountry, this.singleCountry)
-      if (curCrew)
-        curCrewId = curCrew.id
-    }
-
-    if (curCrewId || this.shouldSelectCrewRecruit)
-      curUnit = null
-
-    local isFoundCurUnit = false
-    local selCrewData = null
-    foreach (countryData in crewsConfig) {
-      if (!countryData.isEnabled)
-        continue
-
-      
-      local firstAvailableCrewData = null
-      let { country } = countryData
-      let selCrewidInCountry = getSelectedCrews(country)
-      foreach (crewData in countryData.crews) {
-        let crew = crewData.crew
-        let unit = crewData.unit
-        let isSelectable = crewData.isSelectable
-        if ((crew?.id != null && curCrewId == crew.id)
-          || (unit && unit == curUnit)
-          || (!crew && this.shouldSelectCrewRecruit)) {
-          selCrewData = crewData
-          isFoundCurUnit = true
-          if (isSelectable)
-            break
-        }
-
-        if (isSelectable
-          && (!firstAvailableCrewData || selCrewidInCountry == crew?.idInCountry))
-          firstAvailableCrewData = crewData
-      }
-
-      if (isFoundCurUnit && selCrewData.isSelectable)
-        break
-
-      if (firstAvailableCrewData
-          && (!selCrewData || !selCrewData.isSelectable || unitShopCountry == countryData.country))
-        selCrewData = firstAvailableCrewData
-
-      if (!selCrewData && countryData.crews.len())
-        selCrewData = countryData.crews[0] 
-    }
-
-    return selCrewData
-  }
+  getForcedCountry = @() getForcedCountryImpl(this)
+  addCrewData = @(list, params) addCrewDataImpl(this, list, params)
+  getUnitStatus = @(unit, crew, country, customGameMode = null) getUnitStatusImpl(this, unit, crew, country, customGameMode)
+  gatherVisibleCrewsConfig = @(onlyForCountryIdx = null, presetIdx = null) gatherVisibleCrewsConfigImpl(this, onlyForCountryIdx, presetIdx)
+  calcSelectedCrewData = @(crewsConfig) calcSelectedCrewDataImpl(this, crewsConfig)
 
   
   function getSelectedCrewDataInCountry(countryData) {
@@ -626,29 +387,11 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
       if (countryData.id == this.selectedCrewData?.idCountry)
         selCountryIdx = idx
 
-      local bonusData = null
-      if (!is_first_win_reward_earned(country, INVALID_USER_ID))
-        bonusData = this.getCountryBonusData(country)
-
-      let cEnabled = countryData.isEnabled
-      let cUnlocked = isCountryAvailable(country)
-
-      let tooltipText = !cUnlocked ? loc("mainmenu/countryLocked/tooltip")
-        : isCountryOverrided(country) ? loc(country)
-        : ""
-
       this.countriesIdxs[country] <- countryData.id
 
-      countriesView.countries.append({
-        countryIdx = countryData.id
-        country = this.customViewCountryData?[country].locId ?? country
-        countryFull = this.customViewCountryData?[country].locId ?? getCountryOverride(country)
-        tooltipText
-        countryIcon = getCountryIcon(this.customViewCountryData?[country].icon ?? country)
-        bonusData = bonusData
-        isEnabled = cEnabled && cUnlocked
+      countriesView.countries.append(getSlotbarCountryView(countryData, this.customViewCountryData).__update({
         seenIconCfg = bhvUnseen.makeConfigStr(seenList.id, getUnlockIdsByCountry(country, ediff))
-      })
+      }))
     }
 
     let countriesNestObj = this.headerObj
@@ -764,12 +507,7 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
     }.bindenv(this))
   }
 
-  getCountryBonusData = @(country) getBonus(
-    shop_get_first_win_xp_rate(country),
-    shop_get_first_win_wp_rate(country), "item")
-
   function fillCountryContent(countryData, tblObj, doCheck, needUpdateCrewListVersion = false) {
-    this.updateSlotbarHint()
     if (doCheck && this.loadedCountries?[countryData.id] == getCrewsListVersion())
       return
 
@@ -958,34 +696,8 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
       return
 
     let country = getCrewsList()[this.curSlotCountryId].country
-
-    let rawCost = get_crew_slot_cost(country)
-    let cost = rawCost ? Cost(rawCost.cost, rawCost.costGold) : Cost()
-    if (!checkBalanceMsgBox(cost)) {
-      restorePrevSelection()
-      return
-    }
-
-    if (cost <= zero_money) {
-      this.purchaseNewSlot(country)
-      return
-    }
-
-    let text = warningIfGold(
-      format(loc("shop/needMoneyQuestion_purchaseCrew"),
-        cost.getTextAccordingToBalance()),
-      cost)
     this.ignoreCheckSlotbar = true
-
-    let callbackYes = Callback(
-      function() {
-        this.ignoreCheckSlotbar = false
-        this.purchaseNewSlot(country)
-      },
-      this
-    )
-    let callbackNo = Callback(@() restorePrevSelection(), this)
-    purchaseConfirmation({ id = "need_money", text, callbackYes, callbackNo }, cost)
+    askBuyCrewSlot(country, Callback(@() this.purchaseNewSlot(country), this), restorePrevSelection)
   }
 
   function getSelectedCrewDataForCurSlot() {
@@ -1351,13 +1063,13 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
   }
 
   function onSceneActivate(show) {
-    base.onSceneActivate(show)
+    BaseGuiHandlerWT.onSceneActivate.call(this, show)
     if (this.checkActiveForDelayedAction())
       this.checkSlotbar()
   }
 
   function onEventModalWndDestroy(p) {
-    base.onEventModalWndDestroy(p)
+    BaseGuiHandlerWT.onEventModalWndDestroy.call(this, p)
     if (this.checkActiveForDelayedAction())
       this.checkSlotbar()
   }
@@ -1490,11 +1202,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
       obj.isBroken = isBroken ? "yes" : "no"
       showObjById("repair_icon", isBroken, obj)
     }
-  }
-
-  function onSlotBattle(_obj) {
-    if (this.onSlotBattleBtn)
-      this.onSlotBattleBtn()
   }
 
   function onEventCrewsListChanged(_p) {
@@ -1684,67 +1391,7 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
       let crewData = countryDataCrews[i]
       let slotObjId = getSlotObjId(countryData.id, crewData.idInCountry)
       updateSlotPartsIds(slotObj, slotObjId)
-
-      let crew = crewData.crew
-      let isVisualDisabled = crewData?.isVisualDisabled ?? false
-      let isLocalState = !isCrewListOverrided.get() && (crewData?.isLocalState ?? true)
-      let isUnitOverrided = (crew?.isUnitOverrided ?? false) || isCrewListOverrided.get()
-
-      let params = (!crew) ? {
-        slotObjId
-        unit = null
-        emptyText = "#shop/recruitCrew"
-        crewImage = $"#ui/gameuiskin#slotbar_crew_recruit_{countryData.country.slice(8)}"
-        isCrewRecruit = true
-        emptyCost = crewData.cost
-        isSlotbarItem = true
-        selectOnHover = this.selectOnHover
-        slotbarWidgetHandler = this
-      } : {
-        slotObjId
-        unit = crewData.unit
-        emptyText      = isVisualDisabled ? "" : this.emptyText,
-        crewImage      = $"#ui/gameuiskin#slotbar_crew_free_{countryData.country.slice(8)}"
-        status         = !isInFlight() && isUnitOverrided ? "mounted"
-          : getUnitItemStatusText(crewData.status),
-        hasActions     = this.hasActions && !isCrewListOverrided.get()
-        toBattle       = this.toBattle
-        crewId         = crew.id
-        crew
-        isSlotbarItem  = true
-        showBR         = hasFeature("SlotbarShowBattleRating")
-        getEdiffFunc   = this.getCurrentEdiff.bindenv(this)
-        hasExtraInfoBlock = this.hasExtraInfoBlock
-        hasExtraInfoBlockTop = this.hasExtraInfoBlockTop
-        showAdditionExtraInfo = this.showAdditionExtraInfo
-        haveRespawnCost = this.haveRespawnCost
-        haveSpawnDelay = this.haveSpawnDelay
-        totalSpawnScore = this.totalSpawnScore
-        sessionWpBalance = this.sessionWpBalance
-        unlocked = crewData.isUnlocked
-        tooltipParams = {
-          showLocalState = isLocalState
-          needCrewModificators = true
-          needShopInfo = this.needCheckUnitUnlock && !isUnitOverrided
-          crewId = crew?.id
-          hideRepairInfo = isUnitOverrided
-          modalPreferredSide = this.modalTooltipPreferredSide
-          canOpenOtherWindows = this.canOpenOtherWindows
-        }
-        missionRules = this.missionRules
-        forceCrewInfoUnit = this.unitForSpecType
-        isLocalState = isLocalState
-        bottomLineText = this.needCheckUnitUnlock && isRequireUnlockForUnit(crewData.unit)
-          ? getUnitRequireUnlockShortText(crewData.unit)
-          : null
-        selectOnHover = this.selectOnHover
-        needDnD = this.draggableSlots && !isCrewListOverrided.get()
-        showCrewUnseenIcon = this.showCrewUnseenIcon
-        showCrewInfoTranslucent = this.showCrewInfoTranslucent
-        slotbarWidgetHandler = this
-      }.__update(this.getCrewDataParams(crewData))
-
-      updateSlotData(slotObj, params)
+      updateSlotData(slotObj, getSlotbarSlotParams(this, countryData, crewData, slotObjId))
     }
     this.guiScene.setUpdatesEnabled(true, true)
   }
@@ -1758,7 +1405,7 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
           c.slotIndex <- crewInSlots.indexof(c?.crew.id) ?? idx
           return c
         })
-      countryDataCrews.sortby(@(c1) c1.slotIndex)
+      countryDataCrews.sortby("slotIndex")
     }
 
     this.updateSlots(tblObj, countryData, countryDataCrews)
@@ -1832,12 +1479,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
 
   function onEventUnitWeaponChanged(p) {
     this.updateWeaponryData(this.getSlotsData(p.unitName))
-  }
-
-  function updateSlotbarHint() {
-    let obj = showObjById("slotbarHint", this.slotbarHintText != "", this.scene)
-    if (obj != null && this.slotbarHintText != "")
-     obj.findObject("slotbarHintText").setValue(this.slotbarHintText)
   }
 
   function onEventLobbyIsInRoomChanged(p) {
@@ -1946,10 +1587,8 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
       onDeactivateCb = null
       actions = actions
       cssParams = {
-        menu_align = this.showCrewHintUnderSlot ? "bottom" : null,
         ["min-width"] = "1@mainMenuButtonWidth",
       }
-      orientation = this.showCrewHintUnderSlot ? ALIGN.BOTTOM : ALIGN.TOP
       infoBlock = getSlotCrewHint(crew, unitForCrewInfo,
         {
           hasSeparator = this.hasActions ? true : false

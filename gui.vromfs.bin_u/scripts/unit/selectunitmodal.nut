@@ -94,7 +94,7 @@ local handlerClass = class (vehiclesModal.handlerClass) {
   }
 
   function filterUnits(units) {
-    base.filterUnits(units)
+    vehiclesModal.handlerClass.filterUnits.call(this, units)
     let {unitSortFunction, recordTableUnits} = this
     this.filteredUnits.sort(@(a, b) unitSortFunction(a, b, recordTableUnits))
   }

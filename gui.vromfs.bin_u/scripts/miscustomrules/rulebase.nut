@@ -385,7 +385,7 @@ let Base = class {
     if (getAmmoCost(unit, weapon.name, AMMO.WEAPON).isZero())
       return -1
 
-    foreach (blk in weaponLimitsBlk % unit.name)
+    foreach (blk in weaponLimitsBlk.getAllByName(unit.name))
       if (blk?.name == weapon.name)
         return max(blk?.respawnsLeft ?? 0, 0)
     return 0
@@ -537,7 +537,7 @@ let Base = class {
         fullGroupsList[groupBlk.getBlockName()] <- {
           name = groupBlk?.name ?? ""
           defaultUnit = groupBlk?.defaultUnit ?? ""
-          units = unitList != null ? (unitList % "unit") : []
+          units = unitList != null ? unitList.getAllByName("unit") : []
         }
       }
 

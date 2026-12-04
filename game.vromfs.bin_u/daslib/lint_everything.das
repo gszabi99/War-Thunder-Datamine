@@ -16,8 +16,6 @@ require daslib/lint_config
 [global_lint_macro]
 class LintEverythingGlobal : AstPassMacro {
     
-    
-    
     def override apply(prog : ProgramPtr; mod : Module?) : bool {
         paranoid(prog, true, build_lint_macro_disabled(prog))
         return true

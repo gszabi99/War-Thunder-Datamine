@@ -26,7 +26,6 @@ foreach (fn in [
   "%scripts/gamercard/gamercard.nut"
   "%scripts/popups/popups.nut"
 
-  "%scripts/wheelmenu/wheelmenu.nut"
   "%scripts/guiTutorial.nut"
   "%scripts/wndLib/multiSelectMenu.nut"
   "%scripts/showImage.nut"
@@ -34,8 +33,6 @@ foreach (fn in [
   "%scripts/wndLib/infoWnd.nut"
   "%scripts/wndLib/skipableMsgBox.nut"
   "%scripts/wndWidgets/navigationPanel.nut"
-
-  "%scripts/timeBar.nut"
 
   "%scripts/postFxSettings.nut"
   "%scripts/artilleryMap.nut"
@@ -52,6 +49,7 @@ foreach (fn in [
   "%scripts/leaderboard/leaderboardCategoryType.nut"
   "%scripts/leaderboard/leaderboardTable.nut"
   "%scripts/leaderboard/leaderboard.nut"
+  "%scripts/leaderboard/leaderboardWndView.nut"
 
   "%scripts/events/eventDisplayType.nut"
   "%scripts/events/eventsManager.nut"
@@ -75,14 +73,20 @@ foreach (fn in [
   "%scripts/squads/squadManager.nut"
   "%scripts/squads/squadInviteListWnd.nut"
   "%scripts/squads/squadWidgetCustomHandler.nut"
+  "%scripts/squads/squadWidgetView.nut"
+  "%scripts/gamercard/topMenuView.nut"
 
   "%scripts/chat/chatRoomType.nut"
   "%scripts/chat/chat.nut"
   "%scripts/chat/chatCategories.nut"
   "%scripts/chat/menuChatHandler.nut"
+  "%scripts/chat/menuChatDarg.nut"
+  "%scripts/wndLib/daguiModalOverBattle.nut"
+  "%scripts/chat/createRoomDarg.nut"
   "%scripts/chat/createRoomWnd.nut"
   "%scripts/chat/chatThreadInfoTags.nut"
   "%scripts/chat/chatThreadInfo.nut"
+  "%scripts/chat/modifyThreadDarg.nut"
   "%scripts/chat/chatThreadsListView.nut"
   "%scripts/chat/chatThreadHeader.nut"
   "%scripts/chat/modifyThreadWnd.nut"
@@ -104,7 +108,6 @@ foreach (fn in [
   "%scripts/controls/input/doubleAxis.nut"
   "%scripts/controls/input/image.nut"
   "%scripts/controls/input/keyboardAxis.nut"
-  "%scripts/help/rwrThreatTypesWnd.nut"
   "%scripts/controls/controlsWizard.nut"
   "%scripts/controls/controlsType.nut"
   "%scripts/controls/aircraftHelpers.nut"
@@ -180,10 +183,9 @@ foreach (fn in [
 
   "%scripts/flightMenu/flightMenu.nut"
   "%scripts/statistics/mpStatistics.nut"
-  "%scripts/statistics/mpStatisticsModal.nut"
+  "%scripts/statistics/mpStatisticsRoute.nut"
   "%scripts/respawn/misLoadingState.nut"
   "%scripts/respawn/respawn.nut"
-  "%scripts/respawn/teamUnitsLeftView.nut"
   "%scripts/misObjectives/objectiveStatus.nut"
   "%scripts/tacticalMap.nut"
 
@@ -197,6 +199,7 @@ foreach (fn in [
   "%scripts/clans/modify/modifyClanModalHandler.nut"
   "%scripts/clans/clanChangeMembershipReqWnd.nut"
   "%scripts/clans/clanPageModal.nut"
+  "%scripts/clans/clanPageDargView.nut"
   "%scripts/clans/clansModalHandler.nut"
   "%scripts/clans/clanChangeRoleModal.nut"
   "%scripts/clans/clanActivityModal.nut"
@@ -221,7 +224,6 @@ foreach (fn in [
   "%scripts/items/orderAwardMode.nut"
   "%scripts/items/orderType.nut"
   "%scripts/items/orderUseResult.nut"
-  "%scripts/items/orderActivationWindow.nut"
 
   "%scripts/userLog/userlogData.nut"
   "%scripts/userLog/userlogViewData.nut"
@@ -242,11 +244,10 @@ foreach (fn in [
 
   "%scripts/hud/hudEventManager.nut"
   "%scripts/hud/hudVisMode.nut"
-  "%scripts/hud/baseUnitHud.nut"
-  "%scripts/hud/hud.nut"
+  "%scripts/battle/battleBase.nut"
   "%scripts/hud/hudActionBarType.nut"
+  "%scripts/hud/actionBarTimers.nut"
   "%scripts/replays/spectator.nut"
-  "%scripts/hud/hudEnemyDebuffsType.nut"
   "%scripts/hud/hudRewardMessage.nut"
   "%scripts/hud/hudMessages.nut"
   "%scripts/hud/hudMessageStack.nut"
@@ -254,7 +255,6 @@ foreach (fn in [
   "%scripts/hud/hudLiveStats.nut"
   "%scripts/hud/hudTutorialElements.nut"
   "%scripts/streaks.nut"
-  "%scripts/wheelmenu/voicemenu.nut"
   "%scripts/wheelmenu/multifuncmenu.nut"
   "%scripts/hud/hudHintTypes.nut"
   "%scripts/hud/hudHints.nut"
@@ -311,6 +311,7 @@ require("%scripts/mainmenu/onMainMenuReturn.nut")
 require("%scripts/options/firstGpuBenchmarkWnd.nut")
 require("%scripts/unlocks/regionalUnlocksPromo.nut")
 require("%scripts/user/suggestionEmailRegistrationPromo.nut")
+require("%scripts/promo/profilePromoAction.nut")
 require("%scripts/statsd/missionStats.nut")
 require("%scripts/misCustomRules/ruleSharedPool.nut")
 require("%scripts/misCustomRules/ruleActiveUnitsPool.nut")

@@ -94,7 +94,7 @@ function makeTblByBranch(branch, ranksHeight, headRow = null) {
 
     
     if (ranksHeight[curAir.rank - 1] > res.tbl.len())
-      res.tbl.resize(ranksHeight[curAir.rank - 1], [])
+      res.tbl.resize(ranksHeight[curAir.rank - 1], const [])
     res.tbl.append([curAir])
 
     prevAir = curAir

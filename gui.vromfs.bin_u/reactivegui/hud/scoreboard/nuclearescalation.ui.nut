@@ -4,7 +4,8 @@ from "%rGui/missionState.nut" import scoreLimit, localTeam, ticketsTeamA, ticket
 from "%rGui/hud/scoreboard/hudElemsPkg.nut" import mkTeamProgress
 from "%rGui/globalState.nut" import isInFlight
 from "guiMission" import get_current_mission_desc
-from "eventbus" import eventbus_send
+from "%rGui/components/tooltip.nut" import hideTooltip, mkTooltipText, withHoverTooltip
+from "%rGui/components/text.nut" import LINE_SPACING
 from "%rGui/globals/ui_library.nut" import *
 
 const ANIM_TRIGGER_ALLY = "main_anim_ally"
@@ -108,20 +109,7 @@ function getTooltipText(totalScore) {
   return "\n".join([mainDesc, nextNuclearStageDesc], true)
 }
 
-let iconsKey = {}
-
-function showTooltip(score) {
-  let rect = gui_scene.getCompAABBbyKey(iconsKey)
-  if (rect == null)
-    return
-  eventbus_send("scoreboardTooltipUpdate", {
-    show = true
-    text = getTooltipText(score)
-    dargCompAABB = rect
-  })
-}
-
-return function mkNuclearEscalationHud() {
+return function mkNuclearEscalationHud(iconsKey) {
   cacheNuclearStages()
 
   let localTeamTicketsW = Computed(@() localTeam.get() == 2
@@ -143,34 +131,24 @@ return function mkNuclearEscalationHud() {
       return calcStageFill(totalScoreW.get(), stageStart, stageEnd)
     }))
 
-  let isHoveredW = Watched(false)
-
-  totalScoreW.subscribe(function updateOpenedTooltipOnScoreChange(score) {
-    if (isHoveredW.get())
-      eventbus_send("scoreboardTooltipUpdate", {
-        show = true
-        text = getTooltipText(score)
-      })
-  })
+  let tooltipText = @() {
+    watch = totalScoreW
+    padding = const [1, 0]
+    children = mkTooltipText(getTooltipText(totalScoreW.get()), const {
+      lineSpacing = LINE_SPACING
+      parSpacing = LINE_SPACING
+    })
+  }
 
   let nuclearIconsBlock = {
     key = iconsKey
     flow = FLOW_HORIZONTAL
     behavior = Behaviors.Button
-    function onElemState(sf) {
-      if ((sf & S_HOVER) != 0) {
-        isHoveredW.set(true)
-        showTooltip(totalScoreW.get())
-      }
-      else {
-        isHoveredW.set(false)
-        eventbus_send("scoreboardTooltipUpdate", { show = false })
-      }
-    }
+    onHover = nuclearStagesCache.len() == 0 ? null : withHoverTooltip(iconsKey, @() { content = tooltipText })
     gap = hdpx(4)
     padding = hdpx(4)
     children = stagesProgressW.map(mkNuclearIcon)
-    onDetach = @() eventbus_send("scoreboardTooltipUpdate", { show = false })
+    onDetach = @() hideTooltip(iconsKey)
   }
 
   return {

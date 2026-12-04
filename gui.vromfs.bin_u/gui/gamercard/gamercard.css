@@ -22,12 +22,6 @@ BottomMenuPanel {
   background-color:@bottomBarBackgroundColor;
 }
 
-BottomMenuPanel > line {
-  position: "absolute";
-  size: "pw, 1@dp";
-  background-color: '@bottomBarForegroundColor';
-}
-
 shadowSafeArea {
   size:pw, 1@bh - 1@bhInVr;
   pos:0, 0;
@@ -37,28 +31,6 @@ shadowSafeArea {
 
 BottomMenuPanel > shadowSafeArea {
   pos:0, ph;
-}
-
-CompanyLogo {
-  re-type: fgPict;
-  size: @companyLogoW, @companyLogoH;
-  foreground-svg-size: @companyLogoW, @companyLogoH;
-  foreground-image: !ui/gaijin_logo.svg;
-  foreground-repeat: aspect-ratio;
-  foreground-color: #ffffff;
-  background-image: #ui/gaijin_logo_shadow;
-  background-repeat: aspect-ratio;
-  background-color: #80000000;
-  input-transparent:yes;
-}
-
-copyright {
-  re-type:text;
-  color:@commonTextColor;
-  font:@fontNormal;
-  padding-right:0.04@sf;
-  text-align:center;
-  input-transparent:yes;
 }
 
 Red_shadow_light {

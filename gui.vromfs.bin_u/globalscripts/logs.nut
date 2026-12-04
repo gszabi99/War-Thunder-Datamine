@@ -20,8 +20,8 @@ return freeze({
   log = log.log
   console_print
   wlog
-  dlog  
-  wdlog 
+  dlog
+  wdlog
   log_with_prefix = with_prefix
   logerr
   debugTableData

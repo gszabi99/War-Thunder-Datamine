@@ -33,7 +33,7 @@ function switchContactsObj(scene, owner) {
     let guiScene = get_gui_scene()
     obj = guiScene[objName]
     if (!checkObj(obj)) {
-      guiScene.appendWithBlk("", "".concat("tdiv { id:t='", objName, "' }"))
+      guiScene.appendWithBlk(guiScene.getRoot(), "".concat("tdiv { id:t='", objName, "' }"))
       obj = guiScene[objName]
     }
   }

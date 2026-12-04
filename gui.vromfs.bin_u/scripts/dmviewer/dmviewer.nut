@@ -213,6 +213,7 @@ dmViewer = {
   ediff = null
   difficulty = null
   filtersWidget = null
+  xrayFilterUnitName = null
   ammoLoadWidgets = []
 
   modes = {
@@ -270,7 +271,7 @@ dmViewer = {
     this.absoluteArmorThreshold = cfgBlk?.armor_thickness_absolute_threshold ?? this.absoluteArmorThreshold
     this.relativeArmorThreshold = cfgBlk?.armor_thickness_relative_threshold ?? this.relativeArmorThreshold
     this.showStellEquivForArmorClassesList = (cfgBlk?.show_steel_thickness_equivalent_for_armor_class
-      ?? DataBlock()) % "o"
+      ?? DataBlock()).getAllByName("o")
 
     this.updateUnitInfo()
     let timerObj = handler.getObj("dmviewer_hint")
@@ -499,7 +500,7 @@ dmViewer = {
         isShellGun = !(gunInfo?.isBulletBelt ?? true)
       })
     }
-    weapons.sort(@(a, b) a.trigger <=> b.trigger)
+    weapons.sortby("trigger")
     let mainGun = weapons?[0]
     let breechTriggers = []
     foreach (weapon in unitWeapons) {
@@ -563,7 +564,7 @@ dmViewer = {
           hasLoadedInGunCluster = true
           break
         }
-      foreach (trigger in (stowage % "weaponTrigger"))
+      foreach (trigger in stowage.getAllByName("weaponTrigger"))
         res[trigger] <- { removeLoadedAmmo = stowage?.removeLoadedAmmo ?? true, hasLoadedInGunCluster }
     }
     return res
@@ -690,6 +691,14 @@ dmViewer = {
       let xrayFilterOption = getXrayFilterOption()
       let isShowOption = this.isDmModeValidForXrayView() && (xrayFilterOption?.values.len() ?? 0) > 0
       obj.show(isShowOption)
+      let unitName = this.unit?.name
+      if (this.xrayFilterUnitName != unitName) {
+        this.xrayFilterUnitName = unitName
+        if (isShowOption && (this.filtersWidget?.popupFilterWnd.isValid() ?? false)) {
+          this.filtersWidget.popupFilterWnd.close()
+          this.filtersWidget.onShowFilterBtnClick(null)
+        }
+      }
       if (isShowOption) {
         if (obj.childrenCount() == 0) {
           let popupFilterHandler = openPopupFilter({
@@ -923,6 +932,15 @@ dmViewer = {
     obj.pos = format("%d, %d", posX, posY)
   }
 
+  function getXrayPartTooltipInfo(unitName, partType, name) {
+    let viewer = this.__merge({
+      unit = null, isXrayBreechShown = false, clearHint = @() null,
+      xrayDescriptionCache = {}, unitDataCache = {}, dockedUnitsXrayData = {}, prevHintParams = {}
+    })
+    viewer.updateUnitInfo(unitName)
+    return viewer.getPartTooltipInfo(partType, { name, viewMode = DM_VIEWER_XRAY })
+  }
+
   function getPartTooltipInfo(partType, params) {
     let res = {
       title       = ""
@@ -1018,7 +1036,7 @@ dmViewer = {
       if (ammo?.entityMunition != "torpedo") 
         continue
 
-      foreach (shells in (ammo % "shells"))
+      foreach (shells in ammo.getAllByName("shells"))
         for (local j = 0; j < shells.blockCount(); ++j)
           if (partName == shells.getBlock(j).getBlockName())
             return shells?.isStock ?? false

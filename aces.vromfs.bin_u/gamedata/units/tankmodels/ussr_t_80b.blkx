@@ -73,14 +73,10 @@
         "genericArmorQuality": 1.2,
         "createSecondaryShatters": false
       },
-      "turret_06_front_dm": {
+      "composite_armor_hull_01_dm": {
         "armorClass": "tank_textolite",
-        "armorThickness": 50.0,
-        "createSecondaryShatters": false
-      },
-      "turret_02_front_dm": {
-        "armorClass": "tank_textolite",
-        "armorThickness": 50.0,
+        "hidableInXrayViewer": true,
+        "armorThickness": 100.0,
         "createSecondaryShatters": false
       },
       "turret_10_front_dm": {
@@ -95,20 +91,12 @@
     "driver_protection": {
       "turret_01_bottom_dm": {
         "armorThickness": 40.0,
-        "variableThickness": true
+        "variableThickness": true,
+        "armorClass": "CHA_tank_modern"
       },
       "turret_06_back_dm": {
         "armorThickness": 60.0,
         "createSecondaryShatters": false
-      }
-    },
-    "hull_composite_xray_info": {
-      "composite_armor_hull_01_dm": {
-        "armorClass": "tank_textolite",
-        "hidableInXrayViewer": true,
-        "armorThickness": 100.0,
-        "genericArmorQuality": 0.01,
-        "cumulativeArmorQuality": 0.01
       }
     },
     "hull": {
@@ -137,7 +125,8 @@
         "armorThickness": 60.0
       },
       "superstructure_back_dm": {
-        "armorThickness": 50.0
+        "armorThickness": 80.0,
+        "variableThickness": true
       },
       "superstructure_top_dm": {
         "armorThickness": 20.0,
@@ -169,7 +158,9 @@
         "armorThickness": 5.0
       },
       "turret_09_side_dm": {
-        "armorThickness": 50.0
+        "armorThickness": 50.0,
+        "armorClass": "tank_structural_steel",
+        "variableThickness": true
       },
       "turret_09_front_dm": {
         "armorThickness": 50.0
@@ -592,6 +583,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0

@@ -82,7 +82,7 @@
       "superstructure_bottom_dm": {
         "armorThickness": 5.0
       },
-      "ex_armor_01_dm": {
+      "turret_03_front_dm": {
         "armorThickness": 15.0
       },
       "composite_armor_hull_01_dm": {
@@ -350,6 +350,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2024,6 +2029,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -2197,7 +2203,13 @@
           ]
         }
       }
-    ]
+    ],
+    "animatedBones": {
+      "node": [
+        "bone_roll_02",
+        "bone_roll_01"
+      ]
+    }
   },
   "weapon_presets": {
     "preset": {
@@ -3298,6 +3310,7 @@
       "modClass": "protection",
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3521,7 +3534,13 @@
                 ]
               }
             }
-          ]
+          ],
+          "animatedBones": {
+            "node": [
+              "bone_roll_02",
+              "bone_roll_01"
+            ]
+          }
         }
       }
     },

@@ -9,7 +9,13 @@ let { sortScenesByLoadType } = require("components/sceneSorting.nut")
 
 
 
-let { sceneTree = Watched(freeze({ scenes = [], entries = {}, entityCounts = {}, freeEntities = [] })) } = entity_editor
+
+
+
+let {
+  sceneTree = Watched(freeze({ scenes = [], entries = {}, entityCounts = {} }))
+  freeEntities = Watched(freeze([]))
+} = entity_editor
 
 
 
@@ -62,6 +68,7 @@ let allModifiableScenes = Computed(function() {
 
 return {
   sceneTree
+  freeEntities
   sortedScenes
   sceneIdMap
   allModifiableScenes

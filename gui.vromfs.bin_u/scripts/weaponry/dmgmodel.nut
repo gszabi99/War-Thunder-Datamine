@@ -285,7 +285,7 @@ function getXrayFilter() {
   eachBlock(xrayFilterBlk, function(block, name, idx) {
     let { isTank = null, isShip = null, isAir = null } = block
     let isForAllUnitTypes = isTank == null && isShip == null && isAir == null
-    let units = block % "unit"
+    let units = block.getAllByName("unit")
     xrayFilterCached.append({
       name
       bit = 1 << idx

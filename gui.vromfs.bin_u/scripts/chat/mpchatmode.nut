@@ -74,7 +74,7 @@ enumsAddTypes(g_mp_chat_mode, {
   }
 })
 
-g_mp_chat_mode.types.sortby(@(a) a.sortOrder)
+g_mp_chat_mode.types.sortby("sortOrder")
 
 g_mp_chat_mode.getModeById <- function getModeById(modeId) {
   return getCachedType("id", modeId, this.cache.byId, this, this.ALL)

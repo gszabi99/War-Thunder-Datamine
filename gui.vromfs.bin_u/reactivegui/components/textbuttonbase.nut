@@ -94,7 +94,6 @@ let textButton = @(fill_color, border_width) function(text, handler, params = {}
         speed = [hdpx(100), hdpx(700)]
         size = SIZE_TO_CONTENT
         maxWidth = pw(100)
-        ellipsis = false
         margin = textMargin
         padding = params?.textPadding ?? [0, fpx(6), 0, 0]
         font

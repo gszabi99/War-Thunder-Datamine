@@ -7,7 +7,6 @@ require imgui
 require imgui/imgui_boost
 require MotionMatching
 require daslib/safe_addr
-require daslib/strings_boost
 require DagorConsole
 
 require %gameLibs.anim.motionMatching.das.motion_matching_common
@@ -16,9 +15,6 @@ require %gameLibs.anim.motionMatching.debug.das.modules.mm_ui_imgui_helpers
 require %gameLibs.anim.motionMatching.debug.das.modules.mm_ui_play_clips
 require %gameLibs.anim.motionMatching.debug.das.modules.mm_ui_edit_tags
 
-
-def index(tags : StringList; tag : string) : int
-  return find_index_if(each(tags)) <| $(s) { return eq(s, tag); }
 
 def edit_weights(var weights : FeatureWeights; nodes_name : StringList; prediction_times : FloatList)
   let hash = unsafe(addr(weights))
@@ -78,7 +74,7 @@ def edit_list(var list : auto(TT)&; text : string) : tuple<edited : bool; enlarg
     list |> resize(length(list) + 1)
     enlarged = true
     edited = true
-  return (edited=edited, enlarged=enlarged, eraseIdx=eraseIdx)
+  return (edited = edited, enlarged = enlarged, eraseIdx = eraseIdx)
 
 def edit_root_update_params(var controller : MotionMatchingController)
   safe_checkbox("Root synchronization", controller.rootSynchronization)
@@ -287,14 +283,14 @@ def motion_matching_imgui(eid : EntityId; imgui_state_eid : EntityId)
 
   query(eid) <| $ [es] (var motion_matching__controller : MotionMatchingController&;
                         motion_matching__dataBaseEid : EntityId)
-    var dataBase = motion_matching__controller.dataBase
+    let dataBase = motion_matching__controller.dataBase
     if dataBase == null
       imgui::Text("MM database is not loaded")
       return
     edit_params(eid, motion_matching__dataBaseEid)
 
     debug_visualization_tab(imgui_state_eid)
-    edit_tags(eid, *dataBase, motion_matching__controller)
+    edit_tags(*dataBase, motion_matching__controller)
     edit_presets(motion_matching__dataBaseEid)
     play_clips(eid, motion_matching__dataBaseEid, imgui_state_eid)
 

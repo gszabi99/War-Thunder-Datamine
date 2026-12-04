@@ -56,6 +56,7 @@ def human_to_ladder_anim_transfer_to_ladder_orient(info : UpdateStageInfoAct;
   if human_to_ladder_animation__lastTimeOrient >= human_to_ladder_animation__duration
     if human_to_ladder_animation__lastTimePos >= human_to_ladder_animation__duration
       human_ladder__attached = true
+      set_current_ladder(eid)
       removeSubTemplate(eid, "human_to_ladder_animation")
     return
 

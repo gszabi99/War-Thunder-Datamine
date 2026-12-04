@@ -24,7 +24,6 @@ from "%scripts/worldWar/worldWarCfgState.nut" import getLastPlayedOperationId
 from "%appGlobals/ranks_common_shared.nut" import EDifficulties
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, addListenersWithoutEnv, CONFIG_VALIDATION
 from "%appGlobals/login/loginState.nut" import hasFullLoginState, isProfileReceived
-from "%sqstd/platform.nut" import isPC
 from "dagor.workcycle" import deferOnce
 from "mission" import get_game_mode
 from "%scripts/dagui_library.nut" import *
@@ -152,31 +151,21 @@ let featuredModes = [
     modeId = "world_war_featured_game_mode"
     getText = @() loc("mainmenu/btnWorldwar")
     textDescription = @() getPlayedOperationText()
-    isWide = @() isMeNewbie() || !isPC
-    image = @() getOperationById(getLastPlayedOperationId()) != null
-      ? $"{imgFolder}{this.isWide() ? "worldwar_active_wide" : "worldwar_active_thin"}?P1"
-      : $"{imgFolder}{this.isWide() ? "worldwar_live_wide" : "worldwar_live_thin"}?P1"
-    videoPreview = null
+    image = @(isWide) getOperationById(getLastPlayedOperationId()) != null
+      ? $"{imgFolder}{isWide ? "worldwar_active_wide" : "worldwar_active_thin"}?P1"
+      : $"{imgFolder}{isWide ? "worldwar_live_wide" : "worldwar_live_thin"}?P1"
     isVisible = @() isWorldWarEnabled()
     isCrossPlayRequired = needShowCrossPlayInfo
     inactiveColor = @() !canPlayWorldwar()
     crossPlayRestricted = @() isMultiplayerPrivilegeAvailable.get() && !isCrossPlayEnabled()
     hasNewIconWidget = true
-    updateByTimeFunc = function(scene, objId) {
-      let descObj = scene.findObject($"{objId}_text_description")
-      if (checkObj(descObj))
-        descObj.setValue(getPlayedOperationText())
-    }
   }
   {
     
     modeId = "tss_featured_game_mode"
     getText = @() loc("mainmenu/btnTournamentsTSS")
     textDescription = @() null
-    isWide = false
-    
-    image = @() $"{imgFolder}tss_thin?P1"
-    videoPreview = null
+    image = @(isWide) $"{imgFolder}{isWide ? "tss_wide" : "tss_thin"}?P1"
     isVisible = @() hasFeature("Tournaments") && hasFeature("AllowExternalLink")
     hasNewIconWidget = true
     isCrossPlayRequired = needShowCrossPlayInfo
@@ -197,10 +186,7 @@ let featuredModes = [
         return loc("mainmenu/btnTournamentsAndEvents")
     }
     textDescription = function() { return null }
-    isWide = false
-    
-    image = @() $"{imgFolder}events_thin?P1"
-    videoPreview = null
+    image = @(isWide) $"{imgFolder}{isWide ? "events_wide" : "events_thin"}?P1"
     isVisible = @() getEventsVisibleInEventsWindowCount() > 0
     hasNewIconWidget = false
     inactiveColor = @() !isMultiplayerPrivilegeAvailable.get()
@@ -210,13 +196,9 @@ let featuredModes = [
     modeId = "custom_battles_featured_game_mode"
     getText = @() loc("mainmenu/btnSkirmish")
     textDescription = function() { return null }
-    isWide = false
-    
-    image = @() $"{imgFolder}custom_battles_thin?P1"
-    videoPreview = null
+    image = @(isWide) $"{imgFolder}{isWide ? "custom_battles_wide" : "custom_battles_thin"}?P1"
     isVisible = @() true
     hasNewIconWidget = false
-    newIconWidgetId = ""
     inactiveColor = @() !isMultiplayerPrivilegeAvailable.get()
       || hasMultiplayerRestritionByBalance()
   }
@@ -353,7 +335,7 @@ function getGameModesPartitions() {
     
     
     if (diffCode == -1) {
-      partition.gameModes.sortby(@(gm1) gm1.diffCode)
+      partition.gameModes.sortby("diffCode")
     }
     partitions.append(partition)
   }
@@ -507,6 +489,7 @@ function createEventGameMode(event, isTempGameMode = false) {
     return
 
   let isForClan = isEventForClan(event)
+  let isDisplayWide = isEventDisplayWide(event)
 
   let gameMode = {
     id = event.name
@@ -517,12 +500,12 @@ function createEventGameMode(event, isTempGameMode = false) {
     getText = @() getEventNameText(event)
     diffCode = getEventDiffCode(event)
     ediff = getEDiffByEvent(event)
-    image = getEventTileImageName(event, isEventDisplayWide(event))
-    videoPreview = hasFeature("VideoPreview") ? getEventPreviewVideoName(event, isEventDisplayWide(event)) : null
+    image = getEventTileImageName(event, isDisplayWide)
+    videoPreview = hasFeature("VideoPreview") ? getEventPreviewVideoName(event, isDisplayWide) : null
     displayType = getEventDisplayType(event)
     forClan = isForClan
     countries = getAvailableCountriesByEvent(event)
-    displayWide = isEventDisplayWide(event)
+    displayWide = isDisplayWide
     enableOnDebug = isEventEnableOnDebug(event)
     getEvent = function() { return (isNotAloneOnline() && this.eventForSquad) || event }
     unitTypes = null

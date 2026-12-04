@@ -455,7 +455,7 @@ def draw_object(eid : EntityId; flags : uint; name, typeName : string; var val :
     var idx = -1
     while ++idx < length(keys)
       let key = keys[idx]
-      var t = (*val)[keys[idx]]
+      let t = (*val)[keys[idx]]
       if t == null
         continue
       let it & = unsafe(*t)

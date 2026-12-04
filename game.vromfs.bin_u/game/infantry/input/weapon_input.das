@@ -121,7 +121,12 @@ def human_weapon_switch_input_es(evt : EventOnKeyDown;
         if isPassenger && !is_gun_slot_allowed_to_hold_gun_in_hatch(int(slot))
           continue
         let weapon = human_weap__gunEids[int(slot)]
-        if !!weapon && slot != (HUWeaponSlots EWS_GRENADE) && slot != (HUWeaponSlots EWS_SPECIAL)
+        if !!weapon && slot != (HUWeaponSlots EWS_SPECIAL)
+          if slot == HUWeaponSlots.EWS_GRENADE
+            if weapon == human_weap__grenadeThrower && grenade_thrower_select_current_grenade(human__eid, weapon)
+              set_weapon_slot(time, weapon, slot, ct, last_change_time)
+              return
+            continue
           if has(weapon, "drone_launcher")
             sendEvent(weapon, EventTakeDroneLauncherOrDroneTacticalPhone(atTime = time, weaponSlot = int(slot)))
             return

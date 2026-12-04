@@ -61,4 +61,5 @@ return {
   missed_contacts_data
   getPlayerFullName
   colorizeWhitePsnIcon
+  createPsnBlackIcon
 }

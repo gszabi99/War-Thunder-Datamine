@@ -17,6 +17,7 @@ require DagorSystem
 require DagorMath
 require %appGame.infantry.es.human_weap_common
 require %appGame.infantry.es.shell_fx_common
+require %appGame.infantry.es.grenade_thrower_common
 require PropsManager
 require Weapon
 
@@ -53,13 +54,10 @@ def launch_shell_es(evt : CmdLaunchShell;
                     animchar : AnimcharBaseComponent;
                     trajectory__startNodeIdx : int;
                     human_weap__throwMode : bool;
-                    human_weap__grenadeThrowDirection : float;
-                    human_phys__grenadeThrowDirectionAngle : float;
-                    human_phys__grenadeThrowLeftDirectionAngle : float;
-                    human_phys__grenadeThrowRightDirectionAngle : float;
-                    human_phys__grenadeThrowOffset : float3;
-                    human_phys__grenadeThrowLeftOffset : float3;
-                    human_phys__grenadeThrowRightOffset : float3;
+                    human_phys__grenadeQuickThrowAngle : float;
+                    human_phys__grenadePointThrowAngle : float;
+                    human_phys__grenadeQuickThrowOffset : float3;
+                    human_phys__grenadePointThrowOffset : float3;
                     human_net_phys : HumanActor const?;
                     var human_weap__localProjectileEid : EntityId?;
                     var human_weap__lastShotGunEid : EntityId?;
@@ -104,6 +102,7 @@ def launch_shell_es(evt : CmdLaunchShell;
     var launchTm = launchDesc.tm
 
     if human_weap__throwMode && human_net_phys != null
+      let isQuickThrow = !is_grenade_thrower_in_hands(eid)
       var baseThrowPoint = launchTm[3]
       if grenadeAttachSlotId == -1
         assume curState = human_net_phys.phys.currentState
@@ -112,15 +111,11 @@ def launch_shell_es(evt : CmdLaunchShell;
                                                                       curState.gunAngles.y,
                                                                       curState.leanPosition,
                                                                       curState.height)
-      let throwOffset = (human_weap__grenadeThrowDirection == -1.f ? human_phys__grenadeThrowLeftOffset :
-                         human_weap__grenadeThrowDirection == 1.f ? human_phys__grenadeThrowRightOffset :
-                         human_phys__grenadeThrowOffset)
+      let throwOffset = isQuickThrow ? human_phys__grenadeQuickThrowOffset : human_phys__grenadePointThrowOffset
       let throwPoint = baseThrowPoint + rotate(launchTm, throwOffset)
       let inBodyPoint = *animchar.nodeTree |> geomtree_getNodeWpos(trajectory__startNodeIdx)
 
-      let throwAngle = (human_weap__grenadeThrowDirection == -1.f ? human_phys__grenadeThrowLeftDirectionAngle :
-                        human_weap__grenadeThrowDirection == 1.f ? human_phys__grenadeThrowRightDirectionAngle :
-                        human_phys__grenadeThrowDirectionAngle)
+      let throwAngle = isQuickThrow ? human_phys__grenadeQuickThrowAngle : human_phys__grenadePointThrowAngle
       let rotTm = make_rot_cw_zyx(float3(0.0, deg_to_rad(throwAngle), 0.0))
 
       let throwPointOffset = throwPoint - inBodyPoint

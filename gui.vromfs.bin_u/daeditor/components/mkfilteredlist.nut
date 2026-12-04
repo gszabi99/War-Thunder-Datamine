@@ -74,7 +74,7 @@ let ListRow = StatefulComp(function(scope, mountItem, idx, mountList) {
 
 
 let listRootBase = {
-  size = flex()
+  size = FLEX
   flow = FLOW_VERTICAL
   behavior = Behaviors.Button
 }
@@ -157,9 +157,9 @@ function mkFilteredList(cfg) {
     onHover = null
     revealOnSelect = true
     revealOnItems = true
-  }.__update(cfg, { rowSize = [flex(), defRowHeight] })
+  }.__update(cfg, { rowSize = [FLEX, defRowHeight] })
   return {
-    size = flex()
+    size = FLEX
     children = FilteredList(list)
   }
 }

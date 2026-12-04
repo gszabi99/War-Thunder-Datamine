@@ -13,6 +13,7 @@ const progressBarId = "warbond_shop_progress"
 const progressBarAddId = "warbond_shop_progress_additional_bar"
 const levelItemIdPrefix = "level_"
 const maxProgressBarValue = 10000
+const SPECIAL_MEDAL_TPL = "%gui/items/warbondSpecialMedal.tpl"
 
 let getWarbondMedalsCount = @(wbClass) wbClass ? wbClass.getCurrentMedalsCount() : 0
 let showOrdinaryProgress = @(wbClass) wbClass && wbClass.haveAnyOrdinaryRequirements()
@@ -38,11 +39,11 @@ function getSpecialMedalInProgressView(wbClass) {
   }
 }
 
-function getSpecialMedalCanBuyMarkUp(wbClass) {
+function getSpecialMedalCanBuyView(wbClass) {
   if (leftSpecialTasksBoughtCount.get() < 0)
-    return ""
+    return null
 
-  let view = {
+  return {
     medal = [{
       posX = 0
       image = wbClass?.getMedalIcon()
@@ -51,8 +52,6 @@ function getSpecialMedalCanBuyMarkUp(wbClass) {
     }]
     tooltip = loc("warbonds/canBuySpecialTasks/tooltip")
   }
-
-  return handyman.renderCached("%gui/items/warbondSpecialMedal.tpl", view)
 }
 
 let getLevelItemTooltipKey = @(status) status == WARBOND_SHOP_LEVEL_STATUS.LOCKED
@@ -124,7 +123,7 @@ function getSpecialMedalsTooltip(wbClass) {
   })
 }
 
-function getSpecialMedalsMarkUp(wbClass, reqAwardMedals = 0, needShowZero = false, hasName = false, needShowInProgress = false) {
+function getSpecialMedalsView(wbClass, reqAwardMedals = 0, needShowZero = false, hasName = false, needShowInProgress = false) {
   let view = {
     medal = [getSpecialMedalView(wbClass, reqAwardMedals, needShowZero, hasName)]
     tooltip = getSpecialMedalsTooltip(wbClass)
@@ -133,9 +132,23 @@ function getSpecialMedalsMarkUp(wbClass, reqAwardMedals = 0, needShowZero = fals
   if (needShowInProgress && wbClass.needShowSpecialTasksProgress)
     view.medal.append(getSpecialMedalInProgressView(wbClass))
 
-  return handyman.renderCached("%gui/items/warbondSpecialMedal.tpl", view)
+  return view
 }
 
+let getSpecialMedalsMarkUp = @(wbClass, reqAwardMedals = 0)
+  handyman.renderCached(SPECIAL_MEDAL_TPL, getSpecialMedalsView(wbClass, reqAwardMedals))
+
+
+function getSpecialMedalsProgressView(wbClass, addCanBuySpecialTasks = false) {
+  if (!showSpecialProgress(wbClass))
+    return null
+
+  let views = [getSpecialMedalsView(wbClass, getWarbondMedalsCount(wbClass), true, true, true)]
+  let canBuyView = addCanBuySpecialTasks ? getSpecialMedalCanBuyView(wbClass) : null
+  if (canBuyView != null)
+    views.append(canBuyView)
+  return views
+}
 
 function createSpecialMedalsProgress(wbClass, placeObj, handler, addCanBuySpecialTasks = false) {
   if (!checkObj(placeObj))
@@ -145,16 +158,12 @@ function createSpecialMedalsProgress(wbClass, placeObj, handler, addCanBuySpecia
   if (!checkObj(nest))
     return
 
-  let show = showSpecialProgress(wbClass)
-  nest.show(show)
-  if (!show)
+  let views = getSpecialMedalsProgressView(wbClass, addCanBuySpecialTasks)
+  nest.show(views != null)
+  if (views == null)
     return
 
-  local data = getSpecialMedalsMarkUp(wbClass, getWarbondMedalsCount(wbClass), true, true, true)
-
-  if (addCanBuySpecialTasks)
-    data = $"{data}{getSpecialMedalCanBuyMarkUp(wbClass)}"
-
+  let data = "".join(views.map(@(view) handyman.renderCached(SPECIAL_MEDAL_TPL, view)))
   nest.getScene().replaceContentFromText(nest, data, data.len(), handler)
 }
 
@@ -233,13 +242,13 @@ return freeze({
   showSpecialProgress
   getSpecialMedalView
   getSpecialMedalInProgressView
-  getSpecialMedalCanBuyMarkUp
   getLevelItemTooltipKey
   getLevelStatus
   getLevelItemMarkUp
   getCurrentLevelItemMarkUp
   getSpecialMedalsTooltip
   getSpecialMedalsMarkUp
+  getSpecialMedalsProgressView
   createSpecialMedalsProgress
   createProgressBox
   getProgressBoxMarkUp

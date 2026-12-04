@@ -1,6 +1,5 @@
 from "%scripts/crossModuleEvents.nut" import GAME_LOCALIZATION_CHANGED
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletsList, getLastFakeBulletsIndex
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
@@ -45,7 +44,7 @@ function findUnitSystemsLWS(unitName, modName, modData) {
   if (sensors == null)
     return
 
-  foreach (sensor in sensors % "sensor") {
+  foreach (sensor in sensors.getAllByName("sensor")) {
     let sensorBlk = blkOptFromPath(sensor?.blk)
     let sensorType = sensorBlk?.type ?? ""
     if (sensorType != "lws")
@@ -96,7 +95,7 @@ function findUnitSystemsInSensors(unit, unitType) {
   if (sensors == null)
     return
 
-  foreach (sensor in sensors % "sensor") {
+  foreach (sensor in sensors.getAllByName("sensor")) {
     let sensorBlkName = sensor?.blk
     if (sensorBlkName == null || !isHumanPlayerSensor(sensor))
       continue
@@ -108,7 +107,7 @@ function findUnitSystemsInSensors(unit, unitType) {
       unitSystemsCache[unit.name].append({ name = "info/att", ttype = "UNIT_SIMPLE_TOOLTIP",
         params = { unitId = unit.name, value = "att" } })
 
-    foreach (dmPart in sensor % "dmPart") {
+    foreach (dmPart in sensor.getAllByName("dmPart")) {
       if (dmPart.contains("antenna_target_location")) {
         local sens = unitSystemsCache[unit.name].findvalue(@(v) v?.sensorBlkName == sensorBlkName)
         if (sens == null) {
@@ -146,7 +145,7 @@ function findUnitSystemsInSensors(unit, unitType) {
     return
 
   let parts = []
-  foreach (fireDirecting in sensors % "fireDirecting") {
+  foreach (fireDirecting in sensors.getAllByName("fireDirecting")) {
     local partName = getPartType(fireDirecting.dmPartMain, null)
     local part = parts.findvalue(@(v) v.name == partName)
     if (part != null)
@@ -154,7 +153,7 @@ function findUnitSystemsInSensors(unit, unitType) {
     else
       parts.append({ name = partName, dmPart = fireDirecting.dmPartMain, count = 1 })
 
-    foreach (dmPartName in fireDirecting % "dmPart") {
+    foreach (dmPartName in fireDirecting.getAllByName("dmPart")) {
       partName = getPartType(dmPartName, null)
       part = parts.findvalue(@(v) v.name == partName)
       if (part != null)
@@ -298,7 +297,7 @@ function findAirSystems(unit, unitBlk, unitType) {
       }
     }
     autoCmFusedSensors = autoCmBlk.getBool("sensorsFusion", false)
-    autoCmMultiProgram = (autoCmBlk % "program").len()
+    autoCmMultiProgram = autoCmBlk.getAllByName("program").len()
   }
 
   foreach (sensorBlk in getUnitSensorsList(commonData)) {
@@ -413,12 +412,11 @@ function getUnitSystems(unitName, unitType) {
   return unitSystemsCache[unitName]
 }
 
-function hasUnitSystems(unitName, unitType) {
-  return getUnitSystems(unitName, unitType).len() > 0
-}
-
-function getUnitSystemsMarkup(unitName, unitType) {
-  let systems = getUnitSystems(unitName, unitType).map(function(data, idx, arr) {
+function getUnitSystemsView(unitName, unitType) {
+  let list = getUnitSystems(unitName, unitType)
+  if (list.len() == 0)
+    return null
+  let systems = list.map(function(data, idx, arr) {
     let { name, ttype = null, params = null, count = 1 } = data
     let isNotLastItem = idx != arr.len() - 1
     let itemName = count == 1 ? loc(name) : $"{count}x {loc(name)}"
@@ -427,7 +425,7 @@ function getUnitSystemsMarkup(unitName, unitType) {
       tooltipId = getTooltipType(ttype).getTooltipId(unitName, params)
     }
   })
-  return handyman.renderCached("%gui/unitInfo/unitSystems.tpl", { items = systems, isTooltipByHold = showConsoleButtons.get() })
+  return { items = systems, isTooltipByHold = showConsoleButtons.get() }
 }
 
 addListenersWithoutEnv({
@@ -435,6 +433,5 @@ addListenersWithoutEnv({
 })
 
 return freeze({
-  hasUnitSystems
-  getUnitSystemsMarkup
+  getUnitSystemsView
 })

@@ -16,4 +16,3 @@
     <</onClick>>
   }
 <</items>>
-ButtonImg{}

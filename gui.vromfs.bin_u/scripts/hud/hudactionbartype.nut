@@ -2,7 +2,6 @@ import "%scripts/time.nut" as time
 import "%sqStdLibs/helpers/u.nut" as u
 import "%globalScripts/iconRender/icon3dByGameTemplate.nut" as icon3dByGameTemplate
 import "%globalScripts/iconRender/forceRealTimeRenderIcon.nut" as forceRealTimeRenderIcon
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/hud/hudActionBarInfo.nut" import getActionDesc, curHeroTemplates
 from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
 from "%sqstd/platform.nut" import isSony, isXbox
@@ -16,12 +15,19 @@ from "controls" import isXInputDevice, hasXInputDevice
 from "weaponUtils" import NONE_FUSE_MODE, CONTACT_FUSE_MODE, NON_CONTACT_FUSE_MODE, DISTANCE_FUSE_MODE
 from "hudActionBar" import getActionShortcutIndexByType, getActionBarUnitName, getOwnerUnitName, getActionDataByType, isHeroHumanDrone
 from "hudState" import getHudUnitType
+from "hudActionBarConst" import EII_PURCHASED_VEHICLE_ACCESS
 from "blkGetters" import get_current_mission_info_cached
 from "radarGuiControls" import AirRadarGuiControlMode, getNextAirRadarGuiControlMode
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/weaponConsts.nut" import *
 
 let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
+
+enum RequestedVehicleAccessMode {
+  Locked = 0
+  Open = 1
+  OpenForSquad = 2
+}
 let { EII_BULLET, EII_ARTILLERY_TARGET, EII_ANTI_AIR_TARGET, EII_EXTINGUISHER, EII_SPECIAL_UNIT, EII_WINCH, EII_WINCH_DETACH, EII_WINCH_ATTACH, EII_TOOLKIT, EII_MEDICALKIT, EII_TORPEDO, EII_TORPEDO_SIGHT, EII_HULL_AIMING, EII_DEPTH_CHARGE, EII_MINE, EII_MORTAR, EII_ROCKET, EII_GRENADE, EII_SMOKE_GRENADE, EII_REPAIR_BREACHES, EII_SMOKE_SCREEN, EII_SCOUT, EII_SUBMARINE_SONAR, EII_TORPEDO_SENSOR, EII_SPEED_BOOSTER, EII_SHIP_CURRENT_TRIGGER_GROUP, EII_AI_GUNNERS, EII_AUTO_TURRET, EII_SUPPORT_PLANE, EII_SUPPORT_PLANE_2, EII_SUPPORT_PLANE_3, EII_SUPPORT_PLANE_4, EII_SUPPORT_PLANE_ORBITING, EII_SUPPORT_PLANE_CHANGE, EII_SUPPORT_PLANE_GROUP_FLY_TO, EII_SUPPORT_PLANE_GROUP_ATTACK, EII_SUPPORT_PLANE_GROUP_HUNT, EII_SUPPORT_PLANE_GROUP_DEFEND, EII_SUPPORT_PLANE_GROUP_RETURN, EII_SUPPORT_PLANE_GROUP_ADD_FLY_TO, EII_SUPPORT_PLANE_GROUP_ADD_ATTACK, EII_SUPPORT_PLANE_GROUP_CANCEL, EII_STEALTH, EII_LOCK, EII_GUIDANCE_MODE, EII_FORCED_GUN, EII_AGM_RELEASE_LOCKED_TARGET, WEAPON_PRIMARY, WEAPON_SECONDARY, WEAPON_MACHINEGUN, AI_GUNNERS_DISABLED, AI_GUNNERS_ALL_TARGETS, AI_GUNNERS_AIR_TARGETS, AI_GUNNERS_GROUND_TARGETS, AI_GUNNERS_SHELL, EII_TERRAFORM, EII_DIVING_LOCK, EII_SHIP_DAMAGE_CONTROL, EII_NIGHT_VISION, EII_SIGHT_STABILIZATION, EII_SIGHT_STABILIZATION_OFF, EII_RAGE_SCANNER_ACTION, EII_MULTIPLE_CHOICE_SPECIAL_WEAPON_ACTIVATE, EII_UGV, EII_MINE_DETONATION, EII_UNLIMITED_CONTROL, EII_DESIGNATE_TARGET, EII_HUMAN_WEAPON, EII_HUMAN_MEDKIT, EII_HUMAN_NEXT_SQUADMATE, EII_TOGGLE_VIEW, EII_BURAV, EII_PERISCOPE, EII_RADAR_TARGET_LOCK, EII_SELECT_SPECIAL_WEAPON, EII_MISSION_SUPPORT_PLANE, EII_BUILDING, EII_MANEUVERABILITY_MODE, EII_THRUST_VECTORING_MODE, EII_BOMBER_VIEW, EII_3RD_PERSON_VIEW, EII_BUOYANCY_UP = 88, EII_BUOYANCY_DOWN = 89, EII_SLAVE_UNIT_SPAWN, EII_SLAVE_UNIT_SWITCH, EII_HOVER_MODE, EII_FBW_MODE, EII_MOUSE_AIM_OVERRIDE_ROLL, EII_ANTI_AIR_COMPLEX_MENU, EII_SLAVE_UNIT_STATUS, EII_AIR_RADAR_GUI_CONTROL_MODE, EII_RADAR_SWITCH_TARGET, EII_SENSORS_GROUP_MODE, EII_RADAR_GUI_NAVIGATION, EII_SHIP_SONAR, EII_HUMAN_ORDERS_MENU, EII_SUB_HYDROPHONE, EII_FUSE_MODE, EII_FPV_SHELL_ACTIVATE, EII_SENSOR_MODES_SWITCH, EII_CARRIER_MENU, EII_BOMBS_AUTO_RELEASE, EII_SUPPLY_TRANSPORT_CARGO, EII_SUPPLY_LOAD, EII_SUPPLY_UNLOAD } = require("hudActionBarConst")
 let { AIR_RADAR_GUI_CONTROL_BUTTONS, AIR_RADAR_GUI_CONTROL_BUTTONAS_AND_SHORTCUTS } = AirRadarGuiControlMode
 
@@ -170,9 +176,27 @@ let airHudUnitTypes = {
 }
 let isAirHud = @(hudType) hudType in airHudUnitTypes
 
+let mkFullLayer = @(image) { image, w = 1.0, h = 1.0, x = 0.0, y = 0.0 }
+let mkUnitLayer = @(image, y) { image, w = 1.0, h = 0.5, x = 0.0, y, keepAspect = true }
+let mkSpawnUnitLayers = @(image) [mkFullLayer("#ui/gameuiskin#launcher_spawn.avif"),
+  mkUnitLayer(image, 0.3), mkFullLayer("#ui/gameuiskin#launcher_spawn_arrow.avif")]
+let mkChangeUnitLayers = @(image) [mkUnitLayer(image, null), mkFullLayer("#ui/gameuiskin#launcher_change.avif")]
+let mkSlaveUnitLayers = @(image) [mkUnitLayer(image, null)]
+let supportUnitLayersByKind = {
+  isSpawn = mkSpawnUnitLayers
+  isChange = mkChangeUnitLayers
+  isSlave = mkSlaveUnitLayers
+}
+
+function getSupportUnitIconLayers(unit) {
+  if (unit == null)
+    return []
+  let supportUnitImage = this.getSupportUnitIconImage(unit)
+  return supportUnitImage == null ? [] : supportUnitLayersByKind[this.supportIconKind](supportUnitImage)
+}
+
 g_hud_action_bar_type.template <- {
   code = -1
-  backgroundImage = ""
 
   
 
@@ -186,7 +210,6 @@ g_hud_action_bar_type.template <- {
   isHidden = @() false  
   isForWheelMenu = @() false
   isForSelectWeaponMenu = @() false
-  canSwitchAutomaticMode = @() false
 
   _name = ""
   _icon = ""
@@ -326,7 +349,6 @@ enumsAddTypes(g_hud_action_bar_type, {
 
   MINE = {
     code = EII_MINE
-    canSwitchAutomaticMode = @() getHudUnitType() == HUD_UNIT_TYPE.SHIP
     _name = "mine"
     _icon = "#ui/gameuiskin#naval_mine"
     getShortcut = @(_actionItem, _hudUnitType = null) "ID_SHIP_WEAPON_MINE"
@@ -465,9 +487,7 @@ enumsAddTypes(g_hud_action_bar_type, {
     code = EII_SUB_HYDROPHONE
     isForWheelMenu = @() true
     _name = "sub_hydrophone"
-    _icon = "#ui/gameuiskin#look_for_noise_markers"
-    getLayeredIcon = @(_actionItem, _killStreakTag, _unit, _hudUnitType = null)
-      $"img \{ size:t='pw, ph'; background-image:t='{this._icon}'; background-repeat:t='part'; background-position:t='296, 0, 201, 0' \}"
+    _icon = "#ui/gameuiskin#sub_hydrophone"
     _title = loc("hotkeys/ID_SHIP_TOGGLE_HYDROPHONE_MODE")
     getTooltipText = @(actionItem = null) this.getTitle(actionItem)
     getShortcut = @(_actionItem, _hudUnitType = null) "ID_SHIP_TOGGLE_HYDROPHONE_MODE"
@@ -521,7 +541,6 @@ enumsAddTypes(g_hud_action_bar_type, {
       let hudUnitType = getHudUnitType()
       return hudUnitType == HUD_UNIT_TYPE.SHIP || hudUnitType == HUD_UNIT_TYPE.SHIP_EX
     }
-    canSwitchAutomaticMode = @() getHudUnitType() == HUD_UNIT_TYPE.SHIP
     _name = "extinguisher"
     _icon = "#ui/gameuiskin#extinguisher"
     _title = loc("hotkeys/ID_ACTION_BAR_ITEM_6")
@@ -540,7 +559,6 @@ enumsAddTypes(g_hud_action_bar_type, {
       let hudUnitType = getHudUnitType()
       return hudUnitType == HUD_UNIT_TYPE.SHIP || hudUnitType == HUD_UNIT_TYPE.SHIP_EX
     }
-    canSwitchAutomaticMode = @() getHudUnitType() == HUD_UNIT_TYPE.SHIP
     _name = "toolkit"
     _icon = "#ui/gameuiskin#tank_tool_kit"
     _title = loc("hotkeys/ID_SHIP_ACTION_BAR_ITEM_11")
@@ -631,7 +649,6 @@ enumsAddTypes(g_hud_action_bar_type, {
 
   WINCH = {
     code = EII_WINCH
-    backgroundImage = "#ui/gameuiskin#winch_request"
     isForWheelMenu = @() true
     _name = "winch"
     _icon = "#ui/gameuiskin#winch_request"
@@ -640,7 +657,6 @@ enumsAddTypes(g_hud_action_bar_type, {
 
   WINCH_DETACH = {
     code = EII_WINCH_DETACH
-    backgroundImage = "#ui/gameuiskin#winch_request_off"
     isForWheelMenu = @() true
     _name = "winch_detach"
     _icon = "#ui/gameuiskin#winch_request_off"
@@ -649,7 +665,6 @@ enumsAddTypes(g_hud_action_bar_type, {
 
   WINCH_ATTACH = {
     code = EII_WINCH_ATTACH
-    backgroundImage = "#ui/gameuiskin#winch_request_deploy"
     isForWheelMenu = @() true
     _name = "winch_attach"
     _icon = "#ui/gameuiskin#winch_request_deploy"
@@ -659,7 +674,6 @@ enumsAddTypes(g_hud_action_bar_type, {
   REPAIR_BREACHES = {
     code = EII_REPAIR_BREACHES
     isForWheelMenu = @() true
-    canSwitchAutomaticMode = @() true
     _name = "repair_breaches"
     _icon = "#ui/gameuiskin#unwatering"
     _title = loc("hotkeys/ID_REPAIR_BREACHES")
@@ -672,7 +686,6 @@ enumsAddTypes(g_hud_action_bar_type, {
   ACTIVATE_SHIP_DAMAGE_CONTROL = {
     code = EII_SHIP_DAMAGE_CONTROL
     isForWheelMenu = @() true
-    canSwitchAutomaticMode = @() false
     getTitle = @(actionItem, _killStreakTag = null)
       loc($"hotkeys/ID_SHIP_DAMAGE_CONTROL_PRESET_{actionItem.userHandle >> 3}")
     getName = @(actionItem, _killStreakTag = null) $"ship_damage_control{actionItem.userHandle >> 3}"
@@ -1284,22 +1297,37 @@ enumsAddTypes(g_hud_action_bar_type, {
   SUPPLY_TRANSPORT_CARGO = {
     code = EII_SUPPLY_TRANSPORT_CARGO
     _name = "supply_transport_cargo"
-    _icon = "!ui/gameuiskin#confrontation_supplies_icon.svg"
+    _icon = "#ui/gameuiskin#cargo_box.avif"
     _title = loc("actionBarItem/supply_transport_cargo")
   }
 
   SUPPLY_LOAD = {
     code = EII_SUPPLY_LOAD
     _name = "supply_load"
-    _icon = "!ui/gameuiskin#confrontation_supplies_loading_icon_bw.svg"
+    _icon = "#ui/gameuiskin#cargo_hud_loading.avif"
     _title = loc("actionBarItem/supply_load")
   }
 
   SUPPLY_UNLOAD = {
     code = EII_SUPPLY_UNLOAD
     _name = "supply_unload"
-    _icon = "!ui/gameuiskin#confrontation_supplies_unloading_icon_bw.svg"
+    _icon = "#ui/gameuiskin#cargo_hud_unloading.avif"
     _title = loc("actionBarItem/supply_unload")
+  }
+
+  PURCHASED_VEHICLE_ACCESS = {
+    code = EII_PURCHASED_VEHICLE_ACCESS
+    _name = "purchased_vehicle_access"
+    getIcon = @(actionItem, _killStreakTag = null, _unit = null, _hudUnitType = null)
+      actionItem?.userHandle == RequestedVehicleAccessMode.OpenForSquad ? "#ui/gameuiskin#vehicle_lock_squad.avif"
+        : (actionItem?.userHandle == RequestedVehicleAccessMode.Open ? "#ui/gameuiskin#vehicle_lock_everyone.avif"
+          : "#ui/gameuiskin#vehicle_lock_driver.avif")
+    getTitle = @(actionItem, _killStreakTag = null)
+      actionItem?.userHandle == RequestedVehicleAccessMode.OpenForSquad ? loc("actionBarItem/purchased_vehicle_access_squad")
+        : (actionItem?.userHandle == RequestedVehicleAccessMode.Open ? loc("actionBarItem/purchased_vehicle_access_open")
+        : loc("actionBarItem/purchased_vehicle_access_locked"))
+    getTooltipText = @(actionItem = null) this.getTitle(actionItem)
+    getShortcut = @(_actionItem, _hudUnitType = null) "ID_CYCLE_PURCHASED_VEHICLE_ACCESS"
   }
 
   THRUST_VECTORING_MODE = {
@@ -1355,15 +1383,12 @@ enumsAddTypes(g_hud_action_bar_type, {
     _title = loc("hotkeys/ID_SLAVE_UNIT_SPAWN")
     isForWheelMenu = @() true
     getShortcut = @(_actionItem, _hudUnitType = null) "ID_SLAVE_UNIT_SPAWN"
-    getLayeredIcon = function(_actionItem, _killStreakTag, unit, _hudUnitType = null) {
-      if (unit == null)
-        return ""
+    supportIconKind = "isSpawn"
+    function getSupportUnitIconImage(unit) {
       let supportUnits = getSupportUnits(unit.name)
-      if (supportUnits.len() == 0)
-        return ""
-      let supportUnitImage = getSupportUnitImage(supportUnits[0])
-      return handyman.renderCached("%gui/hud/supportUnitLayeredIcon.tpl", { supportUnitImage, isSpawn = true })
+      return supportUnits.len() == 0 ? null : getSupportUnitImage(supportUnits[0])
     }
+    getIconLayers = getSupportUnitIconLayers
   }
 
   SLAVE_UNIT_SWITCH = {
@@ -1372,13 +1397,12 @@ enumsAddTypes(g_hud_action_bar_type, {
     _title = loc("hotkeys/ID_SLAVE_UNIT_SWITCH")
     isForWheelMenu = @() true
     getShortcut = @(_actionItem, _hudUnitType = null) "ID_SLAVE_UNIT_SWITCH"
-    getLayeredIcon = function(_actionItem, _killStreakTag, unit, _hudUnitType = null) {
-      if (unit == null)
-        return ""
+    supportIconKind = "isChange"
+    function getSupportUnitIconImage(unit) {
       let supportUnits = getSupportUnits(unit.name)
-      let supportUnitImage = getSupportUnitImage(supportUnits.len() > 0 ? supportUnits[0] : getBaseUnit(unit.name))
-      return handyman.renderCached("%gui/hud/supportUnitLayeredIcon.tpl", { supportUnitImage, isChange = true })
+      return getSupportUnitImage(supportUnits.len() > 0 ? supportUnits[0] : getBaseUnit(unit.name))
     }
+    getIconLayers = getSupportUnitIconLayers
   }
 
   SLAVE_UNIT_STATUS = {
@@ -1393,13 +1417,12 @@ enumsAddTypes(g_hud_action_bar_type, {
         return null
       return $"ID_SLAVE_UNIT_PROHIBIT_{idx}"
     }
-    getLayeredIcon = function(_actionItem, _killStreakTag, unit, _hudUnitType = null) {
-      if (unit == null)
-        return ""
+    supportIconKind = "isSlave"
+    function getSupportUnitIconImage(unit) {
       let supportUnits = getSupportUnits(unit.name)
-      let supportUnitImage = getSupportUnitImage(supportUnits.len() > 0 ? supportUnits[0] : unit.name)
-      return handyman.renderCached("%gui/hud/supportUnitLayeredIcon.tpl", { supportUnitImage, isSlave = true })
+      return getSupportUnitImage(supportUnits.len() > 0 ? supportUnits[0] : unit.name)
     }
+    getIconLayers = getSupportUnitIconLayers
     function getTitle(actionItem = null, _killStreakTag = null) {
       let locName = loc($"actionBarItem/{this._name}")
       let idx = actionItem?.innerIdx ?? 0

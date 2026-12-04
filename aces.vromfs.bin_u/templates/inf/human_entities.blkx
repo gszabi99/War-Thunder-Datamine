@@ -394,13 +394,11 @@
     "hitpoints__lastVictimPlayer:eid": {},
     "hitpoints__lastHitByEid:eid": {}
   },
-  "itemUseProgress": {
-    "human_inventory__itemUseProgress": 0.0,
-    "_tags": "ui",
-    "_tracked": "human_inventory__itemUseProgress"
+  "spawn_immunity_disabler": {
+    "_use": "replicating",
+    "spawn_immunity_disabler:tag": {}
   },
   "human_item_use": {
-    "_use": "itemUseProgress",
     "human_inventory__savedUseProgress": -1.0,
     "human_inventory__usePausedUntilTime": -1.0,
     "_group": {
@@ -614,7 +612,6 @@
     ],
     "_tracked": [
       "human_weap__grenadeThrower",
-      "human_weap__grenadeThrowDirection",
       "human_weap__canOperate",
       "human_weap__blockAiming",
       "human_weap__reloadStartTime",
@@ -656,8 +653,6 @@
     "human_weap_anim__throwProgressVarId": -1,
     "human_weap_anim__isSecondScopeActiveVarId": -1,
     "human_weap_anim__aimStateVarId": -1,
-    "human_weap_anim__grenadeThrowDirectionVarId": -1,
-    "human_weap__grenadeThrowDirection": 0.0,
     "human_weap_anim__aimStateSpeed": 6.0,
     "human_weap_anim__aimStateValue": 0.0,
     "human_weap__prevGunAngles": [
@@ -839,7 +834,6 @@
       -25.0
     ],
     "_replicated": [
-      "human_weap__grenadeThrowDirection",
       "human_weap__gunModsBySlot",
       "human_weap__weapTemplates",
       "human_weap__inspectStartTime",
@@ -1576,21 +1570,15 @@
     "human_net_phys__replicateAimMode": true,
     "human_phys__crawlThreshold": -0.1,
     "human_phys__crawlTransitionMoveSpeedMult": 0.0,
-    "human_phys__grenadeThrowDirectionAngle": 2.5,
-    "human_phys__grenadeThrowLeftDirectionAngle": -80.0,
-    "human_phys__grenadeThrowRightDirectionAngle": 80.0,
-    "human_phys__grenadeThrowOffset": [
+    "human_phys__grenadeQuickThrowAngle": 2.5,
+    "human_phys__grenadePointThrowAngle": -2.5,
+    "human_phys__grenadeQuickThrowOffset": [
       0.2,
       0.0,
       0.0
     ],
-    "human_phys__grenadeThrowLeftOffset": [
-      0.2,
-      0.0,
-      0.0
-    ],
-    "human_phys__grenadeThrowRightOffset": [
-      0.2,
+    "human_phys__grenadePointThrowOffset": [
+      0.5,
       0.0,
       0.0
     ],
@@ -1975,6 +1963,7 @@
     "human_anim__vehicleSelectedVarId": -1,
     "human_anim__seatTypeVarId": -1,
     "human_anim__healItemSelectedVarId": -1,
+    "human_anim__itemUseProgressVarId": -1,
     "human_anim__hitPartsSelectedVarId": -1,
     "human_anim__weaponYawVarId": -1,
     "human_anim__weaponPitchVarId": -1,
@@ -3178,6 +3167,9 @@
       },
       "gun_flash_fx__scale:shared:list<r>": {
         "scale": 3.0
+      },
+      "gun_flash_fx__burstChance:shared:list<r>": {
+        "chance": 1.0
       },
       "gun_smoke_fx__nodes:shared:list<t>": {
         "node": "emitter"

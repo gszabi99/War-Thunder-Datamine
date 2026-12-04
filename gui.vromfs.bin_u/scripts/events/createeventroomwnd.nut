@@ -37,7 +37,7 @@ register_gui_handler("CreateEventRoomWnd", class (GenericOptionsModal) {
     this.options = this.roomCreationContext.getOptionsList()
     this.optionsConfig = this.roomCreationContext.getOptionsConfig()
 
-    base.initScreen()
+    GenericOptionsModal.initScreen.call(this)
     this.updateMissionsBtn()
 
     this.createSlotbar({

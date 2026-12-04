@@ -12,7 +12,7 @@ function getPresetRewardMul(unitName, weaponDamage, shouldUsePremMul = true) {
 
   if (weaponDamage >= 200000) {
     let piecewiseLinearTable = mulsBlk?.piecewiseLinearTable
-      ? mulsBlk.piecewiseLinearTable % "v"
+      ? mulsBlk.piecewiseLinearTable.getAllByName("v")
       : []
     if (piecewiseLinearTable.len() == 0)
       logerr("ERROR. BombingRewardMultipliers.piecewiseLinearTable is empty!")

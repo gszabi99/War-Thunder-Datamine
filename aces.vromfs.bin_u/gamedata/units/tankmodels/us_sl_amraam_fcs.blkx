@@ -828,6 +828,17 @@
         "armorThickness": 10.0,
         "hp": 20.0
       }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
+      }
     }
   },
   "DamageEffects": {
@@ -2917,6 +2928,18 @@
       "modRequired": false
     }
   },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": true,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_diesel_start",
+    "sfxRun": "apu_diesel",
+    "sfxStop": "apu_diesel_stop"
+  },
   "ammo": {
     "combustionTime": 10.0,
     "detonateProb": 0.15,
@@ -3886,7 +3909,9 @@
       "designationTurretIndex": -1,
       "dmPart": [
         "antenna_target_location_dm",
-        "electronic_equipment_dm"
+        "electronic_equipment_dm",
+        "auxiliary_power_unit_dm",
+        "electronic_equipment_01_dm"
       ],
       "radarParkingAzimuth": 0.0
     }

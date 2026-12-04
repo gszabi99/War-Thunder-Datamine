@@ -300,7 +300,7 @@ let WwBattleResults = class {
           return res
         }, [])
 
-      teamArmiesList.sortby(@(a) a.unitType)
+      teamArmiesList.sortby("unitType")
 
       local teamCountry = ""
       let teamArmyStates = {}

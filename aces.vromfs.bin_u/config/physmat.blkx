@@ -798,6 +798,7 @@
       "shakeMultiplier": 1.0,
       "frictionMultiplier": 1.0,
       "explMat": "steel",
+      "allowDamageDecals": true,
       "breachMat": "steel",
       "proximityExplMat": "proximityShrapnelSteelArmor",
       "aircraftProximityExplMat": "aircraftProximityShrapnel",
@@ -816,6 +817,7 @@
       "shakeMultiplier": 1.0,
       "frictionMultiplier": 1.0,
       "explMat": "steel",
+      "allowDamageDecals": true,
       "breachMat": "steel",
       "proximityExplMat": "proximityShrapnelAluminumArmor",
       "aircraftProximityExplMat": "aircraftProximityShrapnel",
@@ -861,6 +863,7 @@
       "shakeMultiplier": 1.0,
       "frictionMultiplier": 1.0,
       "explMat": "snowballSteel",
+      "allowDamageDecals": true,
       "breachMat": "snowballSteel"
     },
     "ship_metal": {
@@ -1435,7 +1438,7 @@
     },
     "ice": {
       "bf_class": "ice",
-      "explMat": "default",
+      "explMat": "ice",
       "iak": 0.5,
       "trackEffectsPreset": "snow",
       "trackDirtSpawnRateMult": 0.0,
@@ -2379,6 +2382,9 @@
       ],
       "damage_k": 0.3,
       "explMat": "default"
+    },
+    "ski": {
+      "bf_class": "ski"
     }
   },
   "InteractPropsList": {
@@ -2719,6 +2725,131 @@
       "paper": {
         "fk": 0.8,
         "rollingFrictionK": 0.15
+      },
+      "bushes": {
+        "en": false
+      }
+    },
+    "ski": {
+      "default": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.25
+      },
+      "horLandMesh": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "soil": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.25
+      },
+      "steppe": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "dirt": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.275
+      },
+      "road": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "roadSoil": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "concrete": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "bricks_red": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.2
+      },
+      "sand": {
+        "fk": 0.95,
+        "rollingFrictionK": 0.15
+      },
+      "duneSand": {
+        "fk": 0.95,
+        "rollingFrictionK": 0.15
+      },
+      "roadSand": {
+        "fk": 1.0,
+        "rollingFrictionK": 0.125
+      },
+      "snow": {
+        "fk": 0.9,
+        "rollingFrictionK": 0.03
+      },
+      "ice": {
+        "fk": 0.15,
+        "rollingFrictionK": 0.02
+      },
+      "football_ramp": {
+        "fk": 0.35,
+        "rollingFrictionK": 0.25
+      },
+      "roadSnow": {
+        "fk": 0.95,
+        "rollingFrictionK": 0.05
+      },
+      "rocks": {
+        "fk": 0.7,
+        "rollingFrictionK": 0.125
+      },
+      "rocksSlippery": {
+        "fk": 0.65,
+        "rollingFrictionK": 0.3
+      },
+      "rocksSlipperyHigh": {
+        "fk": 0.25,
+        "rollingFrictionK": 0.5
+      },
+      "fabric": {
+        "fk": 0.8,
+        "rollingFrictionK": 0.2
+      },
+      "glass": {
+        "fk": 0.6,
+        "rollingFrictionK": 0.1
+      },
+      "stone_snow": {
+        "fk": 0.7,
+        "rollingFrictionK": 0.075
+      },
+      "metal": {
+        "fk": 0.6,
+        "rollingFrictionK": 0.125
+      },
+      "steel": {
+        "fk": 0.6,
+        "rollingFrictionK": 0.125
+      },
+      "transparentMetal": {
+        "fk": 0.6,
+        "rollingFrictionK": 0.125
+      },
+      "wood": {
+        "fk": 0.8,
+        "rollingFrictionK": 0.1
+      },
+      "stone": {
+        "fk": 0.75,
+        "rollingFrictionK": 0.1
+      },
+      "ceramic": {
+        "fk": 0.6,
+        "rollingFrictionK": 0.1
+      },
+      "rubber": {
+        "fk": 0.8,
+        "rollingFrictionK": 0.25
+      },
+      "paper": {
+        "fk": 0.8,
+        "rollingFrictionK": 0.1
       },
       "bushes": {
         "en": false

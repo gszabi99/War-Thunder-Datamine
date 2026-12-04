@@ -217,21 +217,21 @@ function getSpawnScoreWeaponMulByParams(unitName, unitClass, massParams, atgmPar
   if (massParams.totalBombRocketMass > 0) {
     let bombRocketWeaponBlk = getSpawnScoreWeaponMulParamValue(unitName, unitClass, "BombRocketWeapon")
     if (bombRocketWeaponBlk?.mass != null) {
-      bombRocketMul += (interpolateArray((bombRocketWeaponBlk % "mass"), massParams.totalBombRocketMass) - 1.0)
+      bombRocketMul += (interpolateArray(bombRocketWeaponBlk.getAllByName("mass"), massParams.totalBombRocketMass) - 1.0)
       bombRocketMulMax = math.max(bombRocketMulMax, bombRocketWeaponBlk.getParamValue(bombRocketWeaponBlk.paramCount() - 1).y)
     }
   }
   if (massParams.totalNapalmBombMass > 0) {
     let napalmBombWeaponBlk = getSpawnScoreWeaponMulParamValue(unitName, unitClass, "NapalmBombWeapon")
     if (napalmBombWeaponBlk?.mass != null) {
-      bombRocketMul += (interpolateArray((napalmBombWeaponBlk % "mass"), massParams.totalNapalmBombMass) - 1.0)
+      bombRocketMul += (interpolateArray(napalmBombWeaponBlk.getAllByName("mass"), massParams.totalNapalmBombMass) - 1.0)
       bombRocketMulMax = math.max(bombRocketMulMax, napalmBombWeaponBlk.getParamValue(napalmBombWeaponBlk.paramCount() - 1).y)
     }
   }
   if (massParams.totalTorpedoMass > 0) {
     let torpedoWeaponBlk = getSpawnScoreWeaponMulParamValue(unitName, unitClass, "TorpedoWeapon")
     if (torpedoWeaponBlk?.mass != null) {
-      bombRocketMul += (interpolateArray((torpedoWeaponBlk % "mass"), massParams.totalTorpedoMass) - 1.0)
+      bombRocketMul += (interpolateArray(torpedoWeaponBlk.getAllByName("mass"), massParams.totalTorpedoMass) - 1.0)
       bombRocketMulMax = math.max(bombRocketMulMax, torpedoWeaponBlk.getParamValue(torpedoWeaponBlk.paramCount() - 1).y)
     }
   }
@@ -248,7 +248,7 @@ function getSpawnScoreWeaponMulByParams(unitName, unitClass, massParams, atgmPar
         }
       }
 
-      let guidedBombMul = interpolateArray((guidedBombWeaponBlk % "mass"), massParams.totalGuidedBombMass) * guidedBombVisibilityTypeMul
+      let guidedBombMul = interpolateArray(guidedBombWeaponBlk.getAllByName("mass"), massParams.totalGuidedBombMass) * guidedBombVisibilityTypeMul
       weaponMul = math.max(weaponMul, guidedBombMul)
     }
   }
@@ -262,7 +262,7 @@ function getSpawnScoreWeaponMulByParams(unitName, unitClass, massParams, atgmPar
     if (maxDistance > 0) {
       let atgmMaxDistanceMulBlk = getSpawnScoreWeaponMulParamValue(unitName, unitClass, "AtgmMaxDistanceMul")
       if (atgmMaxDistanceMulBlk?.dist != null) {
-        weaponMul *= interpolateArray((atgmMaxDistanceMulBlk % "dist"), maxDistance)
+        weaponMul *= interpolateArray(atgmMaxDistanceMulBlk.getAllByName("dist"), maxDistance)
       }
     }
     if (atgmParams.hasProximityFuse) {
@@ -443,15 +443,15 @@ function get_unit_spawn_score_weapon_mul(unitname, weapon, bulletArray, presetTb
           maxRocketTntMass = weaponBlk?.maxRocketTntMass ?? 0
         }
         let atgmParams = {
-          visibilityTypeArr = (weaponBlk % "atgmVisibilityType") ?? [],
+          visibilityTypeArr = weaponBlk.getAllByName("atgmVisibilityType"),
           maxDistance = weaponBlk?.atgmMaxDistance ?? 0,
           hasProximityFuse = weaponBlk?.atgmHasProximityFuse ?? false
         }
         let guidedBombParams = {
-          visibilityTypeArr = (weaponBlk % "guidedBombVisibilityType") ?? [],
+          visibilityTypeArr = weaponBlk.getAllByName("guidedBombVisibilityType"),
         }
         let aamParams = {
-          guidanceTypeArr = (weaponBlk % "aamGuidanceType") ?? []
+          guidanceTypeArr = weaponBlk.getAllByName("aamGuidanceType")
         }
         weaponMul = getSpawnScoreWeaponMulByParams(unitname, unitClass, massParams, atgmParams, guidedBombParams, aamParams)
       }
@@ -537,7 +537,7 @@ function validate_custom_mission(misblk) {
           if (unitBlk?.weapon_presets == null)
             err($"No weapon presets in {path}")
           else {
-            let presets = unitBlk.weapon_presets % "preset"
+            let presets = unitBlk.weapon_presets.getAllByName("preset")
             local found = false
             foreach (p in presets)
               if (p?.name == preset) {

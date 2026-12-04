@@ -89,7 +89,7 @@ let TournamentBattle = class (BaseInvite) {
   function remove() {
     let needSave = this.disableCurInviteUserlog()
 
-    base.remove()
+    BaseInvite.remove.call(this)
 
     if (needSave) {
       log("Invites: Tournament: invite - needSave")

@@ -3663,20 +3663,16 @@
             }
           },
           {
-            "iconType": "bombs_middle",
+            "iconType": "bombs_middle_group_x2",
             "name": "wing_left_fab_250",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
-              "node": [
-                "pylon_4",
-                "pylon_4_holder_250"
-              ]
+              "node": "pylon_4"
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/bombguns/su_ofab250.blk",
-              "emitter": "ofab250_001",
-              "bullets": 1,
+              "blk": "gamedata/weapons/containers/mbd3_u6_wing_l_su_17_ofab_250_x2.blk",
+              "emitter": "mbd3_u6_68_1",
               "external": true,
               "separate": true,
               "machLimit": 1.01
@@ -3703,20 +3699,16 @@
             }
           },
           {
-            "iconType": "bombs_middle_high_drag",
+            "iconType": "bombs_middle_high_drag_group_x2",
             "name": "wing_left_fab_250sh",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
-              "node": [
-                "pylon_4",
-                "pylon_4_holder_250"
-              ]
+              "node": "pylon_4"
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
-              "emitter": "fab_500m_62_001",
-              "bullets": 1,
+              "blk": "gamedata/weapons/containers/mbd3_u6_wing_l_su_17_fab_250sh_x2.blk",
+              "emitter": "mbd3_u6_68_1",
               "external": true,
               "separate": true,
               "machLimit": 1.01
@@ -4055,7 +4047,7 @@
           },
           {
             "iconType": "bombs_middle_high_drag",
-            "name": "wing_left_fab_250sh",
+            "name": "wing_left_middle_fab_250sh_x1",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
               "node": [
@@ -4066,6 +4058,86 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large",
+            "name": "wing_left_middle_fab_500_x1",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_high_drag",
+            "name": "wing_left_middle_fab_500sh_x1",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab_500m_62_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "pylon_6_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
               "emitter": "fab_500m_62_002",
               "bullets": 1,
               "external": true,
@@ -4133,10 +4205,7 @@
             "name": "container_s8ko",
             "reqModification": "yak_38_b8m1",
             "ShowNodes": {
-              "node": [
-                "pylon_6",
-                "mbd3_u6_68"
-              ]
+              "node": "pylon_6"
             },
             "Weapon": {
               "trigger": "rockets",
@@ -4199,119 +4268,113 @@
         "notUseforDisbalanceCalculation": true,
         "WeaponPreset": [
           {
-            "iconType": "bombs_small_group_x4",
+            "iconType": "bombs_small",
             "name": "fuse_containers_left_ofab_100_120_x4",
             "ShowNodes": {
-              "node": "pylon_2c"
+              "node": [
+                "pylon_2",
+                "pylon_2_holder_250"
+              ]
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_l_ofab_100_120_x4.blk",
-              "emitter": "mbd3_u6_68_2",
+              "blk": "gamedata/weapons/bombguns/su_ofab100_120.blk",
+              "emitter": "fab_500m_62_003",
+              "emitterOffset": [
+                0.0,
+                -0.16,
+                0.04
+              ],
+              "bullets": 1,
               "external": true,
               "separate": true,
               "machLimit": 1.01
             }
           },
           {
-            "iconType": "bombs_middle_group",
+            "iconType": "bombs_middle",
             "name": "fuse_containers_left_fab_250_x3",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
-              "node": "pylon_2c"
+              "node": [
+                "pylon_2",
+                "pylon_2_holder_250"
+              ]
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_l_fab_250_x3.blk",
-              "emitter": "mbd3_u6_68_2",
+              "blk": "gamedata/weapons/bombguns/su_ofab250.blk",
+              "emitter": "fab_500m_62_003",
+              "emitterOffset": [
+                0.0,
+                -0.18,
+                0.05
+              ],
+              "bullets": 1,
               "external": true,
               "separate": true,
               "machLimit": 1.01
             }
           },
           {
-            "iconType": "bombs_large_group_x2",
+            "iconType": "bombs_large",
             "name": "fuse_left_fab_500_x2",
             "reqModification": "mi_24_fab_500",
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "mbd3_u6_68",
-                "pylon_2_holder_500",
-                "pylon_8_holder_500",
-                "pylon_8"
+                "pylon_2_holder_500"
               ]
-            },
-            "Weapon": [
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
-                "emitter": "fab_500m_62_004",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              },
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
-                "emitter": "fab_500m_62_003",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              }
-            ]
-          },
-          {
-            "iconType": "bombs_middle_high_drag_group",
-            "name": "fuse_containers_left_fab_250sh_x3",
-            "reqModification": "mi_24_fab_250",
-            "ShowNodes": {
-              "node": "pylon_2c"
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_l_fab_250sh_x3.blk",
-              "emitter": "mbd3_u6_68_2",
+              "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
+              "emitter": "fab_500m_62_003",
+              "bullets": 1,
               "external": true,
               "separate": true,
               "machLimit": 1.01
             }
           },
           {
-            "iconType": "bombs_large_high_drag_group_x2",
+            "iconType": "bombs_middle_high_drag",
+            "name": "fuse_containers_left_fab_250sh_x3",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "pylon_2_holder_250"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
+              "emitter": "fab_500m_62_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_high_drag",
             "name": "fuse_left_fab_500sh_x2",
             "reqModification": "mi_24_fab_500",
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "mbd3_u6_68",
-                "pylon_2_holder_500",
-                "pylon_8_holder_500",
-                "pylon_8"
+                "pylon_2_holder_500"
               ]
             },
-            "Weapon": [
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
-                "emitter": "fab_500m_62_004",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              },
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
-                "emitter": "fab_500m_62_003",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              }
-            ]
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
+              "emitter": "fab_500m_62_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
           },
           {
             "iconType": "bombs_heavy_cluster",
@@ -4320,7 +4383,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "mbd3_u6_68"
+                "pylon_2_holder_500"
               ]
             },
             "Weapon": {
@@ -4340,7 +4403,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_2",
-                "mbd3_u6_68"
+                "pylon_2_holder_500"
               ]
             },
             "Weapon": {
@@ -4358,10 +4421,7 @@
             "name": "zb500",
             "reqModification": "zb_500",
             "ShowNodes": {
-              "node": [
-                "pylon_2",
-                "mbd3_u6_68"
-              ]
+              "node": "pylon_2"
             },
             "Weapon": {
               "trigger": "bombs",
@@ -4486,125 +4546,113 @@
         "notUseforDisbalanceCalculation": true,
         "WeaponPreset": [
           {
-            "iconType": "bombs_small_group_x4",
+            "iconType": "bombs_small",
             "name": "fuse_containers_right_ofab_100_120_x4",
             "ShowNodes": {
-              "node": "pylon_1c"
-            },
-            "Weapon": {
-              "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_r_ofab_100_120_x4.blk",
-              "emitter": "mbd3_u6_68_3",
-              "external": true,
-              "separate": true,
-              "machLimit": 1.01
-            }
-          },
-          {
-            "iconType": "bombs_middle_group",
-            "name": "fuse_containers_right_fab_250_x3",
-            "reqModification": "mi_24_fab_250",
-            "ShowNodes": {
               "node": [
-                "pylon_1c",
-                "mbd3_u6_68"
+                "pylon_1",
+                "pylon_1_holder_250"
               ]
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_r_fab_250_x3.blk",
-              "emitter": "mbd3_u6_68_3",
+              "blk": "gamedata/weapons/bombguns/su_ofab100_120.blk",
+              "emitter": "fab_500m_62_005",
+              "emitterOffset": [
+                0.0,
+                -0.16,
+                -0.04
+              ],
+              "bullets": 1,
               "external": true,
               "separate": true,
               "machLimit": 1.01
             }
           },
           {
-            "iconType": "bombs_large_group_x2",
+            "iconType": "bombs_middle",
+            "name": "fuse_containers_right_fab_250_x3",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "pylon_1_holder_250"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_ofab250.blk",
+              "emitter": "fab_500m_62_005",
+              "emitterOffset": [
+                0.0,
+                -0.18,
+                -0.05
+              ],
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large",
             "name": "fuse_right_fab_500_x2",
             "reqModification": "mi_24_fab_500",
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "mbd3_u6_68",
-                "pylon_1_holder_500",
-                "pylon_7_holder_500",
-                "pylon_7"
-              ]
-            },
-            "Weapon": [
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
-                "emitter": "fab_500m_62_006",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              },
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
-                "emitter": "fab_500m_62_005",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              }
-            ]
-          },
-          {
-            "iconType": "bombs_middle_high_drag_group",
-            "name": "fuse_containers_right_fab_250sh_x3",
-            "reqModification": "mi_24_fab_250",
-            "ShowNodes": {
-              "node": [
-                "pylon_1c",
-                "mbd3_u6_68"
+                "pylon_1_holder_500"
               ]
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/containers/mbd3_u6_fuse_r_fab_250sh_x3.blk",
-              "emitter": "mbd3_u6_68_3",
+              "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
+              "emitter": "fab_500m_62_005",
+              "bullets": 1,
               "external": true,
               "separate": true,
               "machLimit": 1.01
             }
           },
           {
-            "iconType": "bombs_large_high_drag_group_x2",
+            "iconType": "bombs_middle_high_drag",
+            "name": "fuse_containers_right_fab_250sh_x3",
+            "reqModification": "mi_24_fab_250",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "pylon_1_holder_250"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
+              "emitter": "fab_500m_62_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_high_drag",
             "name": "fuse_right_fab_500sh_x2",
             "reqModification": "mi_24_fab_500",
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "mbd3_u6_68",
-                "pylon_1_holder_500",
-                "pylon_7_holder_500",
-                "pylon_7"
+                "pylon_1_holder_500"
               ]
             },
-            "Weapon": [
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
-                "emitter": "fab_500m_62_006",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              },
-              {
-                "trigger": "bombs",
-                "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
-                "emitter": "fab_500m_62_005",
-                "bullets": 1,
-                "external": true,
-                "separate": true,
-                "machLimit": 1.01
-              }
-            ]
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
+              "emitter": "fab_500m_62_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
           },
           {
             "iconType": "bombs_heavy_cluster",
@@ -4613,7 +4661,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "mbd3_u6_68"
+                "pylon_1_holder_500"
               ]
             },
             "Weapon": {
@@ -4633,7 +4681,7 @@
             "ShowNodes": {
               "node": [
                 "pylon_1",
-                "mbd3_u6_68"
+                "pylon_1_holder_500"
               ]
             },
             "Weapon": {
@@ -4822,6 +4870,86 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
+              "emitter": "fab_500m_62_007",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large",
+            "name": "wing_right_middle_fab_500_x1",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab_500m_62t.blk",
+              "emitter": "fab_500m_62_007",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_high_drag",
+            "name": "wing_right_middle_fab_500sh_x1",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_fab500sh.blk",
+              "emitter": "fab_500m_62_007",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_cluster",
+            "name": "rbk_500_ao_2_5rtm",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ao_2_5rtm.blk",
+              "emitter": "fab_500m_62_007",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_heavy_middle_cluster",
+            "name": "rbk_500_ptab",
+            "reqModification": "mi_24_fab_500",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_holder_500"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/su_rbk_500_ptab.blk",
               "emitter": "fab_500m_62_007",
               "bullets": 1,
               "external": true,
@@ -5025,20 +5153,16 @@
             }
           },
           {
-            "iconType": "bombs_middle",
+            "iconType": "bombs_middle_group_x2",
             "name": "wing_right_fab_250",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
-              "node": [
-                "pylon_3",
-                "pylon_3_holder_250"
-              ]
+              "node": "pylon_3"
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/bombguns/su_ofab250.blk",
-              "emitter": "ofab250_004",
-              "bullets": 1,
+              "blk": "gamedata/weapons/containers/mbd3_u6_wing_r_su_17_ofab_250_x2.blk",
+              "emitter": "mbd3_u6_68_4",
               "external": true,
               "separate": true,
               "machLimit": 1.01
@@ -5065,20 +5189,16 @@
             }
           },
           {
-            "iconType": "bombs_middle_high_drag",
-            "name": "wing_right_middle_fab_250sh_x1",
+            "iconType": "bombs_middle_high_drag_group_x2",
+            "name": "wing_right_fab_250sh",
             "reqModification": "mi_24_fab_250",
             "ShowNodes": {
-              "node": [
-                "pylon_3",
-                "pylon_3_holder_250"
-              ]
+              "node": "pylon_3"
             },
             "Weapon": {
               "trigger": "bombs",
-              "blk": "gamedata/weapons/bombguns/su_ofab250sh.blk",
-              "emitter": "fab_500m_62_008",
-              "bullets": 1,
+              "blk": "gamedata/weapons/containers/mbd3_u6_wing_r_su_17_fab_250sh_x2.blk",
+              "emitter": "mbd3_u6_68_4",
               "external": true,
               "separate": true,
               "machLimit": 1.01
@@ -5086,7 +5206,7 @@
           },
           {
             "iconType": "bombs_large_high_drag",
-            "name": "wing_right_middle_fab_500sh_x1",
+            "name": "wing_right_fab_500sh",
             "reqModification": "mi_24_fab_500",
             "ShowNodes": {
               "node": [

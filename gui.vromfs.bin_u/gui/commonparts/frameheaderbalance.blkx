@@ -1,0 +1,64 @@
+{
+  "tdiv": {
+    "position": "absolute",
+    "pos": "pw-w-1@buttonCloseHeight, 0",
+    "Button_text": [
+      {
+        "id": "gc_warpoints",
+        "visualStyle": "noFrame",
+        "tooltip": "#mainmenu/warpoints",
+        "showBonusPersonal": "",
+        "showBonusCommon": "",
+        "_on_click": "onOnlineShopLions",
+        "img": {
+          "isFirstLeft": "yes",
+          "size": "@cIco, @cIco",
+          "background-image": "#ui/gameuiskin#shop_warpoints.svg",
+          "background-svg-size": "@cIco, @cIco"
+        },
+        "btnText": {
+          "id": "gc_balance",
+          "min-width": "0.05@sf",
+          "pos": "1@blockInterval, 50%ph-50%h",
+          "position": "relative",
+          "text-align": "left"
+        },
+        "BonusCorner": [
+          {
+            "bonusType": "personal"
+          },
+          {
+            "bonusType": "common"
+          }
+        ],
+        "chapterSeparator": {
+          "position": "absolute",
+          "pos": "pw, 0"
+        }
+      },
+      {
+        "id": "gc_eagles",
+        "visualStyle": "noFrame",
+        "tooltip": "#mainmenu/gold",
+        "_on_click": "onOnlineShopEagles",
+        "img": {
+          "isFirstLeft": "yes",
+          "size": "@cIco, @cIco",
+          "background-image": "#ui/gameuiskin#shop_warpoints_premium.svg",
+          "background-svg-size": "@cIco, @cIco"
+        },
+        "btnText": {
+          "id": "gc_gold",
+          "min-width": "0.05@sf",
+          "pos": "1@blockInterval, 50%ph-50%h",
+          "position": "relative",
+          "text-align": "left"
+        },
+        "chapterSeparator": {
+          "position": "absolute",
+          "pos": "pw, 0"
+        }
+      }
+    ]
+  }
+}

@@ -1,5 +1,4 @@
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
-from "dagor.localize" import getLangId
 from "%rGui/globals/ui_library.nut" import *
 
 let ilsJ10aBase = {
@@ -16,7 +15,6 @@ function ilsJ10a(width, height) {
     size = [width, height]
     ilsFovDegX = 14.5
     ilsFovDegY = 14.5
-    langId = getLangId("English")
   })
 }
 
@@ -25,7 +23,6 @@ function ilsJ10c(width, height) {
     size = [width, height]
     ilsFovDegX = 21.05
     ilsFovDegY = 21.05
-    langId = getLangId("English")
   })
 }
 
@@ -34,7 +31,6 @@ function ilsJf17(width, height) {
     size = [width, height]
     ilsFovDegX = 15.6
     ilsFovDegY = 15.6
-    langId = getLangId("English")
   })
 }
 
@@ -43,7 +39,6 @@ function ilsJ15t(width, height) {
     size = [width, height]
     ilsFovDegX = 17.5
     ilsFovDegY = 17.5
-    langId = getLangId("English")
   })
 }
 

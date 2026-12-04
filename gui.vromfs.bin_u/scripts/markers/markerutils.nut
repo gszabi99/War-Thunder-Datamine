@@ -1,6 +1,6 @@
 import "%scripts/seen/seenListEvents.nut" as seenListEvents
 from "%scripts/unit/remainingTimeUnit.nut" import promoteUnits
-from "%scripts/nationBonuses/nationBonuses.nut" import getUnitsWithNationBonuses, getNationBonusMarkState
+from "%scripts/nationBonuses/nationBonuses.nut" import getUnitsWithNationBonuses, getNationBonusMarkState, getNationBonusBattlesText
 from "%scripts/unlocks/unlockMarkers.nut" import getUnitsWithUnlock
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
@@ -16,13 +16,10 @@ from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, addListenersW
 from "%appGlobals/timeLoc.nut" import hoursToString
 from "dagor.workcycle" import deferOnce
 from "chard" import get_charserver_time_sec
-from "blkGetters" import get_ranks_blk
 from "%scripts/dagui_library.nut" import *
 from "%scripts/seen/seenIds.nut" import SEEN
 
 let seenList = require("%scripts/seen/seenList.nut").get(SEEN.UNLOCK_MARKERS)
-
-let { expNewNationBonusDailyBattleCount = 1 } = get_ranks_blk()
 
 function buildTimeTextValue(timeEnd) {
   if(timeEnd == null || timeEnd == "")
@@ -49,7 +46,7 @@ local idCounter = 0
 let customBuildValueFunctions = {
   promoteMarker = @(unitData) buildTimeTextValue(unitData.timeEnd)
   unlockMarker = @(unitData) unitData.endDate != null ? buildTimeTextValue(getTimestampFromStringUtc(unitData.endDate)) : ""
-  bonusMarker = @(unitData) $"{unitData.battlesRemainCount}/{expNewNationBonusDailyBattleCount}"
+  bonusMarker = @(unitData) getNationBonusBattlesText(unitData.battlesRemainCount)
   eventMarker = @(unitData) loc($"unlocks/chapter/{unitData.eventId}")
   discountMarker = @(unitData) $"{unitData.discount}%"
 }

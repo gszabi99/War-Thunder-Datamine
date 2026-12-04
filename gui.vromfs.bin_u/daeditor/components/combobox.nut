@@ -67,8 +67,8 @@ function setValueByOptions(opts, wdata, wupdate){
 function popupWrapper(popupContent, dropDirDown) {
   let align = dropDirDown ? ALIGN_TOP : ALIGN_BOTTOM
   let children = [
-    {size = const [flex(), ph(100)]}
-    {size = const [flex(), hdpx(2)]}
+    {size = const [FLEX, ph(100)]}
+    {size = const [FLEX, hdpx(2)]}
     popupContent
   ]
 
@@ -76,7 +76,7 @@ function popupWrapper(popupContent, dropDirDown) {
     children.reverse()
 
   return {
-    size = flex()
+    size = FLEX
     flow = FLOW_VERTICAL
     vplace = align
     valign = align
@@ -197,7 +197,7 @@ function combobox(watches, options, tooltip=null, combo_style=comboStyle) {
 
     return {
       zOrder = getPopupZOrder()
-      size = flex()
+      size = FLEX
       watch = options
       children = [
         dropdownBgOverlay(doClose)
@@ -223,7 +223,7 @@ function combobox(watches, options, tooltip=null, combo_style=comboStyle) {
 
     return (combo_style?.rootBaseStyle ?? {}).__merge({
       key
-      size = flex()
+      size = FLEX
       
       behavior = Behaviors.Button
       watch = [comboOpen, watches?.disable, wdata, options]

@@ -110,7 +110,7 @@ class AutoStartBattleHandler (BaseGuiHandlerWT) {
   function goBack() {
     defer(@() gui_start_mainmenu())
     leaveAllQueuesSilent()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onStartAction() {

@@ -1,11 +1,14 @@
 from "%scripts/respawn/respawnState.nut" import hasDailyFreeSpares, getDailyFreeSparesLeftCount
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
-from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType, addTooltipTypes
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/time.nut" import buildTimeStr, getUtcMidnight
 from "guiRespawn" import getNumFreeSparesPerDay
+from "json" import object_to_json_string
 from "%scripts/dagui_library.nut" import *
 
 const DAILY_FREE_SPARE_UID = "daily_free_spare"
+const TOOLTIP_TYPE = "DAILY_FREE_SPARE"
+let tooltipId = object_to_json_string({ ttype = TOOLTIP_TYPE, id = DAILY_FREE_SPARE_UID }, false)
 
 let getDailyFreeSpareIcon = @() "".concat(
   LayersIcon.genDataFromLayer(LayersIcon.findLayerCfg("universal_spare_base")),
@@ -23,46 +26,23 @@ let createDailyFreeSpareItem = @() {
   getViewData = @(_) {
     enableBackground = true
     hasFocusBorder = true
-    tooltipId = getTooltipType("DAILY_FREE_SPARE").getTooltipId(this.id)
-    isItemLocked = this.isItemLocked
+    tooltipId
+    isItemLocked = this.isItemLocked()
     layered_image = getDailyFreeSpareIcon()
   }
 }
 
-addTooltipTypes({
-  DAILY_FREE_SPARE = {
-    isCustomTooltipFill = true
-
-    function fillTooltip(obj, handler, _id, _params) {
-      if (!obj?.isValid())
-        return false
-      obj.getScene().replaceContent(obj, "%gui/items/itemTooltip.blk", handler)
-      obj.findObject("item_name").setValue(loc("item/dailyUniversalSpare"))
-
-      let iconObj = obj.findObject("item_icon")
-      let icon = getDailyFreeSpareIcon()
-      obj.getScene().replaceContentFromText(iconObj, icon, icon.len(), null)
-      iconObj.doubleSize = "no"
-
-      let maxSpares = getNumFreeSparesPerDay()
-      let descTxt = loc("items/dailyUniversalSpare/description", { max_count = maxSpares })
-
-      let remainingCount = getDailyFreeSparesLeftCount()
-      local remainingCountTxt = remainingCount > 0 ? $"{remainingCount}" : colorize("badTextColor", remainingCount)
-      remainingCountTxt = colorize("activeTextColor", $"{remainingCountTxt}/{maxSpares}")
-      remainingCountTxt = "".concat(loc("items/dailyUniversalSpare/remaining"), loc("ui/colon"),
-        remainingCountTxt, loc("ui/dot"))
-
-      local updateTimeTxt = buildTimeStr(getUtcMidnight(), false, false)
-      updateTimeTxt = loc("items/dailyUniversalSpare/updateTime", { time = updateTimeTxt })
-
-      let fullDesc = "\n".join([descTxt, remainingCountTxt, updateTimeTxt])
-      let descObj = obj.findObject("item_desc")
-      descObj.setValue(fullDesc)
-
-      return true
-    }
-  }
+addTooltipCardView(TOOLTIP_TYPE, function(_id, _params, _onUpdate) {
+  let maxSpares = getNumFreeSparesPerDay()
+  let descTxt = loc("items/dailyUniversalSpare/description", { max_count = maxSpares })
+  let remainingCount = getDailyFreeSparesLeftCount()
+  let countTxt = remainingCount > 0 ? $"{remainingCount}" : colorize("badTextColor", remainingCount)
+  let remainingTxt = "".concat(loc("items/dailyUniversalSpare/remaining"), loc("ui/colon"),
+    colorize("activeTextColor", $"{countTxt}/{maxSpares}"), loc("ui/dot"))
+  let updateTimeTxt = loc("items/dailyUniversalSpare/updateTime", { time = buildTimeStr(getUtcMidnight(), false, false) })
+  return { side = "outside", view = { title = loc("item/dailyUniversalSpare"), underTitle = "", typeHelp = "",
+    text = "\n".join([descTxt, remainingTxt, updateTimeTxt]), aboveTable = "", underTable = "",
+    icon = getDailyFreeSpareIcon() } }
 })
 
 return freeze({

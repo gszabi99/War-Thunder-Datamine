@@ -1,5 +1,6 @@
 import "%scripts/time.nut" as time
 from "%scripts/money.nut" import Cost
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/sqDagui/globalCallbacks/globalCallbacks.nut" import getGcbName, getGcbParamsMarkup
@@ -69,6 +70,7 @@ let { unlockAddProgressView } = require("%scripts/items/prizesUtils.nut")
 
 
 
+
 enum prizesStack {
   NOT_STACKED
   DETAILED
@@ -92,6 +94,14 @@ const DEFAULT_PRIZE_ICON_PADDING = "20@sf/@pf"
 let unitItemTypes = ["aircraft", "tank", "helicopter", "ship"]
 
 const template = "%gui/items/trophyDesc.tpl"
+
+function renderPrizesList(viewData) {
+  if (viewData?.asText)
+    return "\n".join([viewData?.header, ...viewData.list.map(@(r)
+      " ".join([r?.title ?? (r?.unitName == null ? null : getUnitName(r.unitName)), r?.trophyChance, r?.chanceTooltip,
+        r?.isCrossPromo ? loc("mainmenu/trophyReward/crossPromoComment") : null, r?.commentText], true))], true)
+  return handyman.renderCached(template, viewData)
+}
 
 
 local getPrizesViewData = @(_prize, _showCount = true, _params = null) ""
@@ -801,7 +811,7 @@ function getViewDataUnit(unitName, params = null, rentTimeHours = 0, numSpares =
   if (!receivedPrizes && isBought)
     infoText = "".concat(infoText, infoText.len() ? "\n" : "", colorize("badTextColor", loc(receiveOnce)))
 
-  let unitPlate = buildUnitSlot(unitName, unit, {
+  let unitSlotParams = {
     status = (!receivedPrizes && isBought) ? "locked" : "canBuy",
     isLocalState = isShowLocalState
     showAsTrophyContent = true
@@ -814,12 +824,14 @@ function getViewDataUnit(unitName, params = null, rentTimeHours = 0, numSpares =
       relatedItem = params?.relatedItem
       numSpares
     }
-  })
+  }
   return {
     classIco = classIco,
     countryIco = countryIco,
     shopItemType = shopItemType,
-    unitPlate = unitPlate,
+    unitPlate = buildUnitSlot(unitName, unit, unitSlotParams),
+    unitName
+    unitSlotParams
     commentText = infoText.len() ? infoText : null
     buttons = buttons
     buttonsCount = buttons.len()
@@ -1080,6 +1092,10 @@ function getPrizeImageByConfig(config = null, onlyImage = true, layerCfgName = "
     hasFocusBorder = true })] })
 }
 
+addTooltipCardView("PRIZE", @(prize, _params, _onUpdate)
+  { view = { title = getPrizeText(prize), text = getPrizeDescription(prize), icon = getPrizeImageByConfig(prize),
+    underTitle = "", typeHelp = "", aboveTable = "", underTable = "" }, side = "outside" })
+
 addTooltipTypes({
   PRIZE = {
     isCustomTooltipFill = true
@@ -1224,7 +1240,7 @@ function getPrizesStacksArrayForView(content, params = null) {
       d.buttonsCount <- maxButtonsCount + 1
       let buttons = d?.buttons ?? []
       if (buttons.len() < maxButtonsCount)
-        d.buttons <- buttons.resize(maxButtonsCount, { emptyButton = true })
+        d.buttons <- buttons.resize(maxButtonsCount, const { emptyButton = true })
     })
   }
 
@@ -1250,7 +1266,7 @@ function getPrizesViewArrayByCategory(prizes, titleOvr, params) {
   local buttonsCount = getMaxPrizeButtonsCount(arrayForView)
   prizeTitleView = prizeTitleView.__merge({
     buttonsCount = buttonsCount
-    buttons = array(buttonsCount, { emptyButton = true })
+    buttons = array(buttonsCount, const { emptyButton = true })
     isCategory = true
     categoryId = categoryId
     onCategoryClick = "onPrizeCategoryClick"
@@ -1379,12 +1395,12 @@ function getPrizesStacksViewByWeight(content, fixedAmountHeaderFunc, params) {
   let maxButtonsCount = prizeListView.reduce(@(res, p) max(p?.buttonsCount ?? 0, res), 0)
   prizeListView = prizeListView.map(@(p) p.__update({
     buttonsCount = maxButtonsCount
-    buttons = p?.buttons ? p.buttons.resize(maxButtonsCount, { emptyButton = true })
-      : array(maxButtonsCount, { emptyButton = true })
+    buttons = p?.buttons ? p.buttons.resize(maxButtonsCount, const { emptyButton = true })
+      : array(maxButtonsCount, const { emptyButton = true })
   }))
 
   view.list <- prizeListView
-  return handyman.renderCached(template, view)
+  return renderPrizesList(view)
 }
 
 function getPrizesStacksViewByCategory(content, fixedAmountHeaderFunc, params) {
@@ -1439,12 +1455,12 @@ function getPrizesStacksViewByCategory(content, fixedAmountHeaderFunc, params) {
   let maxButtonsCount = prizeListView.reduce(@(res, p) max(p?.buttonsCount ?? 0, res), 0)
   prizeListView = prizeListView.map(@(p) p.__update({
     buttonsCount = maxButtonsCount
-    buttons = p?.buttons ? p.buttons.resize(maxButtonsCount, { emptyButton = true })
-      : array(maxButtonsCount, { emptyButton = true })
+    buttons = p?.buttons ? p.buttons.resize(maxButtonsCount, const { emptyButton = true })
+      : array(maxButtonsCount, const { emptyButton = true })
   }))
 
   view.list <- prizeListView
-  return handyman.renderCached(template, view)
+  return renderPrizesList(view)
 }
 
 function getPrizesListText(content, fixedAmountHeaderFunc = null, hasHeaderWithoutContent = true) {
@@ -1549,7 +1565,7 @@ function getViewDataDefault(prize, showCount, params = null) {
     : prize?.unlock ? getTooltipType("SUBTROPHY").getTooltipId(prize.unlock, params)
     : getTooltipType("PRIZE").getTooltipId(isDataBlock(prize) ? convertBlk(prize) : prize)
 
-  local previewImage = null
+  local avatarId = null
   local commentText = null
   if (prize?.unlock) {
     if (params?.showAsTrophyContent && isUnlockOpened(prize.unlock))
@@ -1557,7 +1573,7 @@ function getViewDataDefault(prize, showCount, params = null) {
     if (getUnlockType(prize.unlock) == UNLOCKABLE_PILOT) {
       needShowFullTitle = false
       needShowIcon = false
-      previewImage = "".concat("cardAvatar { value:t='", prize.unlock, "'}")
+      avatarId = prize.unlock
     }
   }
 
@@ -1568,7 +1584,8 @@ function getViewDataDefault(prize, showCount, params = null) {
     icon = icon,
     title = title,
     tooltipId = tooltipId,
-    previewImage = previewImage
+    previewImage = avatarId == null ? null : "".concat("cardAvatar { value:t='", avatarId, "'}")
+    avatarId
     commentText = commentText
   }
 }
@@ -1641,19 +1658,15 @@ function getPrizesListViewData(content, params = null, hasHeaderWithoutContent =
   return view
 }
 
-function getPrizesListMarkupByData(viewData) {
-  return handyman.renderCached(template, viewData)
-}
-
 function getPrizesListView(content, params = null, hasHeaderWithoutContent = true) {
   let viewData = getPrizesListViewData(content, params, hasHeaderWithoutContent)
-  return getPrizesListMarkupByData(viewData)
+  return renderPrizesList(viewData)
 }
 
-function getPrizesStacksView(content, fixedAmountHeaderFunc = null, params = {}) {
+function getPrizesStacksViewData(content, fixedAmountHeaderFunc = null, params = {}) {
   let { stackLevel = prizesStack.DETAILED } = params
   if (stackLevel == prizesStack.NOT_STACKED && !fixedAmountHeaderFunc)
-    return getPrizesListView(content, params)
+    return getPrizesListViewData(content, params)
 
   let view = clone params
   let fixedAmount = fixedAmountHeaderFunc ? getContentFixedAmount(content) : 1
@@ -1661,8 +1674,11 @@ function getPrizesStacksView(content, fixedAmountHeaderFunc = null, params = {})
     view.header <- fixedAmountHeaderFunc(fixedAmount)
 
   view.list <- getPrizesStacksArrayForView(content, params.__merge({ fixedAmount }))
-  return handyman.renderCached(template, view)
+  return view
 }
+
+let getPrizesStacksView = @(content, fixedAmountHeaderFunc = null, params = {})
+  renderPrizesList(getPrizesStacksViewData(content, fixedAmountHeaderFunc, params))
 
 function getTrophyRewardText(config, isFull = false, color = "") {
   return getPrizeText(DataBlockAdapter(config), true, false, true, isFull, color)
@@ -1717,7 +1733,7 @@ function getCommonRewardText(configsArray) {
   }
 
   currencies = values(currencies)
-  currencies.sortby(@(a) a.type)
+  currencies.sortby("type")
   currencies = currencies.map(@(c) c.printFunc(c.val))
   currencies = loc("ui/comma").join(currencies, true)
 
@@ -1747,7 +1763,7 @@ function getTrophyReward(configsArray = []) {
   return getCommonRewardText(configsArray)
 }
 
-function getRewardsListViewData(config, params = {}) {
+function getRewardsListPrizesData(config, params = {}) {
   params = clone params
   local rewardsList = []
   local singleReward = config
@@ -1765,8 +1781,10 @@ function getRewardsListViewData(config, params = {}) {
 
   params.receivedPrizes <- true
 
-  return getPrizesListView(rewardsList, params)
+  return getPrizesListViewData(rewardsList, params)
 }
+
+let getRewardsListViewData = @(config, params = {}) renderPrizesList(getRewardsListPrizesData(config, params))
 
 return freeze({
   getPrizeText
@@ -1781,6 +1799,7 @@ return freeze({
   getPrizeImageByConfig
   getPrizeFullDescriptonView
   getRewardsListViewData
+  getRewardsListPrizesData
   getPrizeTypeIcon
   getPrizeTypeName
   getTrophyOpenCountTillPrize
@@ -1789,7 +1808,8 @@ return freeze({
   getPrizesListText
   getPrizesListView
   getPrizesStacksView
+  getPrizesStacksViewData
   getPrizesListViewData
-  getPrizesListMarkupByData
+  getPrizesListMarkupByData = renderPrizesList
   prizesStackLevel = prizesStack
 })

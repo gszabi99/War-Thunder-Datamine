@@ -1,8 +1,7 @@
 import "%rGui/globals/extWatched.nut" as extWatched
 from "eventbus" import subscribe, send, eventbus_subscribe, eventbus_send
 from "dagor.workcycle" import resetTimeout
-from "hudActionBar" import getActionBarItems
-from "%sqstd/underscore.nut" import isEqual
+from "%appGlobals/hud/actionBarViewState.nut" import actionBarView, actionBarBoxes
 from "%rGui/globals/ui_library.nut" import *
 
 let isActionBarCollapsed = Watched(false)
@@ -10,12 +9,22 @@ let isActionBarCollapsable = Watched(false)
 let isCollapseBtnHidden = extWatched("isActionBarCollapseBtnHidden", false)
 let isCollapseHintVisible = Watched(false)
 let isActionBarVisible = Watched(false)
-let actionBarPos = Watched(null)
-let actionBarSize = Watched(null)
+
+let daguiBarPos = Watched(null)
+let daguiBarSize = Watched(null)
+let actionBarPos = Computed(@() daguiBarPos.get() ?? actionBarBoxes.get()?.area.pos)
+let actionBarSize = Computed(@() daguiBarSize.get() ?? actionBarBoxes.get()?.area.size)
 let actionBarActionsCount = Watched(0)
 let actionBarCollapseShText = Watched("")
 let collapseBtnPressedTime = Watched(0)
-let actionBarExpandedMenu = Watched(null)
+let actionBarExpandedMenu = Computed(function() {
+  let { expandedMenuActionId = -1, items = [] } = actionBarView.get() ?? {}
+  if (expandedMenuActionId == -1)
+    return null
+  let name = items.findvalue(@(v) v.actionId == expandedMenuActionId)?.expandableMenuName
+  let btn = actionBarBoxes.get()?.items.findvalue(@(box) box.actionId == expandedMenuActionId)?.expandBtn
+  return btn == null ? null : { name, btnPos = btn.pos, btnSize = btn.size }
+})
 let isVisibleActionBarExpandedMenu = Computed(@() actionBarExpandedMenu.get()?.name != null)
 
 let actionBarRect = Computed(function calcActionBarRect() {
@@ -80,45 +89,24 @@ function onCollapseShortcutPress(v) {
 }
 
 function getActionBarItemRectByType(actionType) {
-  let pos = actionBarPos.get()
-  let size = actionBarSize.get()
-  if (pos == null || size == null)
+  let box = actionBarBoxes.get()?.items.findvalue(@(b) b.actionType == actionType)
+  if (box == null)
     return null
-
-  let idx = getActionBarItems().findindex(@(it) it.type == actionType)
-  if (idx == null)
-    return null
-
-  let count = actionBarActionsCount.get()
-  if (idx >= count)
-    return null
-
-  let [posX, posY] = pos
-  let [w, h] = size
-  let actionW = w / count
-  return {
-    x = posX + idx * actionW
-    y = posY
-    w = actionW
-    h
-  }
+  let { pos, size } = box
+  return { x = pos[0], y = pos[1], w = size[0], h = size[1] }
 }
 
 eventbus_subscribe("onCollapseActionBarBtn", onCollapseShortcutPress)
 subscribe("setIsActionBarVisible", @(v) isActionBarVisible.set(v))
 subscribe("setIsActionBarCollapsed", @(v) isActionBarCollapsed.set(v))
-subscribe("setActionBarExpandedMenu", @(v) actionBarExpandedMenu.set(v))
 subscribe("setActionBarState", function(params) {
   isActionBarCollapsed.set(params?.isCollapsed ?? false)
   isActionBarCollapsable.set(params?.isCollapsable ?? false)
   isActionBarVisible.set(params?.isVisible ?? false)
-  actionBarPos.set(params?.pos)
-  actionBarSize.set(params?.size)
+  daguiBarPos.set(params?.pos)
+  daguiBarSize.set(params?.size)
   actionBarCollapseShText.set(params?.shortcutText ?? "")
   actionBarActionsCount.set(params?.actionsCount ?? 0)
-  let expandedMenu = params?.expandedMenu
-  if (!isEqual(actionBarExpandedMenu.get(), expandedMenu))
-    actionBarExpandedMenu.set(expandedMenu)
 })
 
 send("getActionBarState", {})

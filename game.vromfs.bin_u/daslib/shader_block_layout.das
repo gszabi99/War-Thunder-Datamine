@@ -55,6 +55,13 @@ def public scalar_class(bt : Type) : int {
     return -1
 }
 
+
+def public is_float_class(bt : Type) : bool => scalar_class(bt) == 2
+
+
+
+def public is_signed_class(bt : Type) : bool => scalar_class(bt) == 0
+
 def public scalar_width(bt : Type) : int {
     if (bt == Type.tFloat16 || bt == Type.tHalf2 || bt == Type.tHalf3 || bt == Type.tHalf4
             || bt == Type.tInt16 || bt == Type.tShort2 || bt == Type.tShort3 || bt == Type.tShort4
@@ -91,9 +98,11 @@ enum public BlockLayoutRules {
     std430
 }
 
-def public arith_width_ok(cls, width : int) : bool {
-    return width <= 32 || (width == 64 && cls == 2)
-}
+
+
+
+[unused_argument(cls)]
+def public arith_width_ok(cls, width : int) : bool => width <= 32 || width == 64
 
 def public arith_class(bt : Type) : int {
     let ni = numeric_info(bt)
@@ -166,14 +175,14 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
         let mi = matrix_info(fld._type)
         if (mi.ok) {
             off = round_up(off, 16)
-            fields |> emplace(BlockField(name := string(fld.name), offset = off, size = 16 * mi.cols,
+            fields |> emplace(BlockField(name = string(fld.name), offset = off, size = 16 * mi.cols,
                 is_matrix = true, matrix_width = mi.width, matrix_cols = mi.cols))
             off += 16 * mi.cols
             max_align = max(max_align, 16)
             continue
         }
         if (fld._type != null && fld._type.baseType == Type.tStructure && fld._type.structType != null) {
-            var inner : array<BlockField>
+            var inscope inner : array<BlockField>
             let inner_layout = compute_block_layout("{sname}.{fld.name}", fld._type.structType, inner, errors, rules)
             delete inner
             if (!inner_layout.ok) {
@@ -183,7 +192,7 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
             let struct_align = rules == BlockLayoutRules.std140 ? round_up(inner_layout.align, 16) : inner_layout.align
             off = round_up(off, struct_align)
             let struct_size = round_up(inner_layout.size, struct_align)
-            fields |> emplace(BlockField(name := string(fld.name), offset = off, size = struct_size,
+            fields |> emplace(BlockField(name = string(fld.name), offset = off, size = struct_size,
                 is_matrix = false, matrix_width = 0, matrix_cols = 0,
                 is_array = false, array_count = 0, array_stride = 0,
                 is_struct = true, is_composite = true))
@@ -210,7 +219,7 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
                 let abase = rules == BlockLayoutRules.std140 ? 16 : block_scalar_align(ebt, rules)
                 off = round_up(off, abase)
                 let total = stride * nelem
-                fields |> emplace(BlockField(name := string(fld.name), offset = off, size = total,
+                fields |> emplace(BlockField(name = string(fld.name), offset = off, size = total,
                     is_matrix = false, matrix_width = 0, matrix_cols = 0,
                     is_array = true, array_count = nelem, array_stride = stride,
                     is_struct = false, is_composite = true))
@@ -219,7 +228,7 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
                 continue
             }
             if (et.baseType == Type.tStructure && et.structType != null) {
-                var inner : array<BlockField>
+                var inscope inner : array<BlockField>
                 let inner_layout = compute_block_layout("{sname}.{fld.name}[]", et.structType, inner, errors, rules)
                 delete inner
                 if (!inner_layout.ok) {
@@ -230,7 +239,7 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
                 let stride = round_up(inner_layout.size, struct_align)
                 off = round_up(off, struct_align)
                 let total = stride * nelem
-                fields |> emplace(BlockField(name := string(fld.name), offset = off, size = total,
+                fields |> emplace(BlockField(name = string(fld.name), offset = off, size = total,
                     is_matrix = false, matrix_width = 0, matrix_cols = 0,
                     is_array = true, array_count = nelem, array_stride = stride,
                     is_struct = true, is_composite = true))
@@ -251,7 +260,8 @@ def public compute_block_layout(sname : string; st : Structure?; var fields : ar
         }
         let falign = block_scalar_align(fbt, rules)
         off = round_up(off, falign)
-        fields |> emplace(BlockField(name := string(fld.name), offset = off, size = block_scalar_size(fbt),
+        fields |> emplace(BlockField(name = string(fld.name), offset = off,
+                                     size = block_scalar_size(fbt),
             is_matrix = false, matrix_width = 0, matrix_cols = 0))
         off += block_scalar_size(fbt)
         max_align = max(max_align, falign)

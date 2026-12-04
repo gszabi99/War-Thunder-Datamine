@@ -1,5 +1,9 @@
-from "dagor.workcycle" import defer
+from "dagor.workcycle" import defer, setTimeout, clearTimer
 import "%sqStdLibs/helpers/u.nut" as u
+from "gameplayBinding" import isInFlight
+from "eventbus" import eventbus_subscribe
+from "%appGlobals/popups/battlePopupsState.nut" import battlePopupsState
+from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 from "%scripts/g_listener_priority.nut" import DEFAULT_HANDLER
 from "%scripts/gamercard/gamercardHelpers.nut" import getActiveGamercardPopupNestObj
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
@@ -32,10 +36,75 @@ from "%scripts/utils/delayedActions.nut" import LOST_DELAYED_ACTION_MSEC
 
 
 const MAX_POPUPS_ON_SCREEN = 3
+const DEFAULT_LIFETIME_MSEC = 10000
 
 let popupsList = []
 let suspendedPopupsList = []
+let dargPopups = []
+local lastDargUid = 0
+
+battlePopupsState.set(null)
 local lastPerformDelayedCallTime = 0
+
+class DaguiPopupAnchor {
+  nest = null
+
+  constructor(nestObj) { this.nest = nestObj }
+
+  isValid = @() checkObj(this.nest)
+  isEqual = @(other) other instanceof this.getclass() && this.nest.isEqual(other.nest)
+  getBox = @() { pos = this.nest.getPosRC(), size = this.nest.getSize() }
+}
+
+local registeredDargAnchor = null
+let gamercardPosition = @() [to_pixels("1@bw + 0.5@rw - 0.4@sf - 0.55@titleLogoPlateWidth"), to_pixels("@topBarHeight")]
+
+class DargBattleAnchor {
+  getPosition = null
+
+  constructor(getPos) { this.getPosition = getPos }
+
+  isValid = @() registeredDargAnchor == this
+  isEqual = @(other) other == this
+  getBox = @() { pos = this.getPosition() ?? const [0, 0],
+    size = [to_pixels("0.4@sf"), to_pixels("100@sf/@pf")] }
+}
+
+let isBattleAnchorOn = @() registeredDargAnchor != null && isInFlight()
+
+function registerDargPopupAnchor(getPosition = gamercardPosition) {
+  let anchor = DargBattleAnchor(getPosition)
+  registeredDargAnchor = anchor
+  return anchor
+}
+
+function unregisterDargPopupAnchor(anchor) {
+  if (registeredDargAnchor == anchor)
+    registeredDargAnchor = null
+}
+
+function updateDargPopups() {
+  if (dargPopups.len() == 0)
+    return
+  dargPopups.replace_with(dargPopups.filter(@(p) p.isValidView()))
+  let nests = []
+  foreach (p in dargPopups) {
+    let { dargAnchor } = p
+    let nest = nests.findvalue(@(n) n.anchor.isEqual(dargAnchor))
+      ?? nests.append({ anchor = dargAnchor, ...dargAnchor.getBox(), popups = [] }).top()
+    nest.popups.append({ uid = p.uid, title = p.title ?? "", msg = p.message ?? "",
+      buttons = p.buttons.map(@(b) { id = b.id, text = b.text }), hasClickAction = p.onClickPopupAction != null })
+  }
+  let state = nests.len() == 0 ? null : nests.map(@(n) { pos = n.pos, size = n.size, popups = n.popups })
+  
+  if (!u.isEqual(state, battlePopupsState.get()))
+    battlePopupsState.set(state)
+}
+
+function refreshDargPopupAnchor(anchor) {
+  if (anchor != null && registeredDargAnchor == anchor)
+    updateDargPopups()
+}
 
 let getPopupCount = @() popupsList.len()
 
@@ -60,6 +129,8 @@ function savePopup(newPopup) {
 }
 
 function canShowPopup() {
+  if (isBattleAnchorOn())
+    return !hasDaguiModalOverBattle.get()
   let popupNestObj = getActiveGamercardPopupNestObj()
   if (!checkObj(popupNestObj))
     return false
@@ -71,6 +142,7 @@ function removeInvalidPopups() {
   for (local i = popupsList.len() - 1; i >= 0; --i)
     if (!popupsList[i].isValidView())
       popupsList.remove(i)
+  updateDargPopups()
 }
 
 function removePopup(popup) {
@@ -110,7 +182,7 @@ function performDelayedFlushPopupsIfCan() {
             self()
           }
 
-          let popupNestObj = getActiveGamercardPopupNestObj()
+          let popupNestObj = isBattleAnchorOn() ? null : getActiveGamercardPopupNestObj()
           popup.show(popupNestObj)
           popupsList.append(popup)
 
@@ -134,6 +206,10 @@ class Popup {
   buttons = []
   selfObj = null
   onClickPopupAction = null
+  isDarg = false
+  uid = 0
+  dargAnchor = null
+  onTimeout = null
 
   constructor(config) {
     this.onClickPopupAction = config.onClickPopupAction
@@ -146,10 +222,26 @@ class Popup {
   }
 
   function isValidView() {
-    return checkObj(this.selfObj)
+    return this.isDarg ? (this.dargAnchor?.isValid() ?? false) : checkObj(this.selfObj)
+  }
+
+  
+  function showInDarg(anchor) {
+    lastDargUid++
+    this.uid = lastDargUid
+    this.dargAnchor = anchor
+    let self = this
+    this.onTimeout = @() self.requestDestroy(false)
+    setTimeout((this.lifetime > 0 ? this.lifetime : DEFAULT_LIFETIME_MSEC) / 1000.0, this.onTimeout)
+    dargPopups.append(this)
+    updateDargPopups()
   }
 
   function show(popupNestObj) {
+    
+    this.isDarg = isInFlight()
+    if (this.isDarg)
+      return this.showInDarg(registeredDargAnchor ?? DaguiPopupAnchor(popupNestObj))
     popupNestObj.setUserData(this)
 
     let popupGuiScene = get_cur_gui_scene()
@@ -177,7 +269,12 @@ class Popup {
   }
 
   function destroy(isForced = false) {
-    if (checkObj(this.selfObj))
+    if (this.isDarg) {
+      this.dargAnchor = null
+      clearTimer(this.onTimeout)
+      updateDargPopups()
+    }
+    else if (checkObj(this.selfObj))
       this.selfObj.fade = isForced ? "forced" : "out"
   }
 
@@ -226,6 +323,16 @@ class Popup {
   }
 }
 
+eventbus_subscribe("battlePopups.action", function(p) {
+  let popup = dargPopups.findvalue(@(d) d.uid == p.uid)
+  if (p.action == "click")
+    popup?.onClickPopup(null)
+  else if (p.action == "button")
+    popup?.onPopupButtonClick(p)
+  else
+    popup?.requestDestroy()
+})
+
 function addPopup(title, msg, onClickPopupAction = null, buttons = null, handler = null, groupName = null, lifetime = 0) {
   savePopup(Popup({ title, msg, onClickPopupAction, buttons, handler, groupName, lifetime }))
   performDelayedFlushPopupsIfCan()
@@ -255,4 +362,8 @@ return freeze({
   MAX_POPUPS_ON_SCREEN
   addPopup
   removePopupByHandler
+  updateDargPopups
+  registerDargPopupAnchor
+  unregisterDargPopupAnchor
+  refreshDargPopupAnchor
 })

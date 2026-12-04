@@ -686,6 +686,326 @@
       ]
     }
   },
+  "ai_aircraft_pilot": {
+    "_group": {
+      "_tags": "server",
+      "ai_pilot__enabled": true,
+      "ai_pilot__missing": false,
+      "ai_pilot__lastDir": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_pilot__lastPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_pilot__reach": 0,
+      "ai_pilot__reachFlyAtHeight": -1.0,
+      "ai_pilot__reachFlyMaxSpeed": -1.0,
+      "ai_pilot__reachFromPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_pilot__reachFromRad": -1.0,
+      "ai_pilot__reachFromSpd": -1.0,
+      "ai_pilot__reachPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_pilot__reachRad": 10.0,
+      "ai_pilot__reachSpd": 0.0,
+      "ai_pilot__reachDists": [
+        5.0,
+        2.0,
+        5.0
+      ],
+      "ai_pilot__stare": false,
+      "ai_pilot__staring": 0,
+      "ai_pilot__stareAngle": 15.0,
+      "ai_pilot__stareRange": [
+        -1.0,
+        0.0
+      ],
+      "ai_pilot__stareOvers": [
+        15.0,
+        15.0
+      ],
+      "ai_pilot__starePitch": [
+        60.0,
+        45.0
+      ],
+      "ai_pilot__stareByStabAng": 15.0,
+      "ai_pilot__starePos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_pilot__stareInReach": true,
+      "ai_pilot__stareByPitch": false,
+      "ai_pilot__test": false,
+      "ai_pilot__testResetTime": 0.0,
+      "ai_pilot__testStarted": false,
+      "ai_pilot__testStartTm": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "ai_pilot__testTimer": 0.0
+    },
+    "ai_aircraft_pilot:tag": {}
+  },
+  "ai_aircraft_pilot_unit_waypoints": {
+    "ai_pilot_unit_waypoints__wayVersion": -1,
+    "ai_pilot_unit_waypoints__currState": 0,
+    "ai_pilot_unit_waypoints__currIndex": -1,
+    "ai_pilot_unit_waypoints__waitTimer": 0.0,
+    "ai_pilot_unit_waypoints__stareTimer": 0.0
+  },
+  "ai_aircraft_helicopter": {
+    "_group": {
+      "_tags": "server",
+      "ai_helicopter__anglesFixes": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "ai_helicopter__coefsAITClip": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ai_helicopter__coefsHtVert": [
+        0.7,
+        2.2,
+        0.5
+      ],
+      "ai_helicopter__coefsManeuv": [
+        0.2,
+        50.0,
+        0.1
+      ],
+      "ai_helicopter__coefsPIDYaw": [
+        0.04,
+        0.003,
+        0.07
+      ],
+      "ai_helicopter__coefsPIDPit": [
+        0.04,
+        0.003,
+        0.07
+      ],
+      "ai_helicopter__coefsPIDRol": [
+        0.04,
+        0.003,
+        0.07
+      ],
+      "ai_helicopter__coefsYawStab": 0.75,
+      "ai_helicopter__limitRolAile": [
+        -1.0,
+        1.0
+      ],
+      "ai_helicopter__limitPitElev": [
+        -1.0,
+        1.0
+      ],
+      "ai_helicopter__limitYawRudd": [
+        -1.0,
+        1.0
+      ],
+      "ai_helicopter__maxAngPit": [
+        45.0,
+        25.0,
+        50.0
+      ],
+      "ai_helicopter__maxAngRol": [
+        20.0,
+        10.0,
+        50.0
+      ],
+      "ai_helicopter__maxCloseDist": 2.0,
+      "ai_helicopter__maxSpeeds": [
+        50.0,
+        20.0,
+        10.0,
+        5.0
+      ],
+      "ai_helicopter__powerRange": [
+        0.0,
+        1.1
+      ],
+      "ai_helicopter__powerThrustCoef": 0.04,
+      "ai_helicopter__powerToFloat": 0.5,
+      "ai_helicopter__statePIDYaw": [
+        0.0,
+        0.0
+      ],
+      "ai_helicopter__statePIDPit": [
+        0.0,
+        0.0
+      ],
+      "ai_helicopter__statePIDRol": [
+        0.0,
+        0.0
+      ],
+      "ai_helicopter__stayCorrHeading": [
+        1.0,
+        5.0,
+        0.0
+      ]
+    },
+    "ai_aircraft_helicopter:tag": {}
+  },
+  "ai_aircraft_pilot_helicopter_mi_24a": {
+    "_use": [
+      "ai_aircraft_pilot",
+      "ai_aircraft_helicopter"
+    ],
+    "_group": {
+      "_tags": "server",
+      "ai_helicopter__anglesFixes": [
+        0.0,
+        -0.15,
+        1.5
+      ],
+      "ai_helicopter__coefsAITClip": [
+        0.1,
+        1.0,
+        1.0
+      ],
+      "ai_helicopter__coefsPIDYaw": [
+        0.03,
+        0.0001,
+        0.07
+      ],
+      "ai_helicopter__coefsPIDPit": [
+        0.01,
+        0.003,
+        0.15
+      ],
+      "ai_helicopter__coefsPIDRol": [
+        0.04,
+        0.003,
+        0.07
+      ],
+      "ai_helicopter__coefsYawStab": 0.9,
+      "ai_helicopter__limitRolAile": [
+        -0.9,
+        0.9
+      ],
+      "ai_helicopter__limitPitElev": [
+        -0.75,
+        0.75
+      ],
+      "ai_helicopter__limitYawRudd": [
+        -0.3,
+        0.3
+      ],
+      "ai_helicopter__maxAngPit": [
+        25.0,
+        20.0,
+        50.0
+      ],
+      "ai_helicopter__maxAngRol": [
+        20.0,
+        10.0,
+        50.0
+      ],
+      "ai_helicopter__maxSpeeds": [
+        85.0,
+        20.0,
+        10.0,
+        7.5
+      ],
+      "ai_helicopter__powerThrustCoef": 0.08,
+      "ai_helicopter__powerToFloat": 0.65
+    }
+  },
+  "ai_aircraft_pilot_helicopter_ah_64d": {
+    "_use": [
+      "ai_aircraft_pilot",
+      "ai_aircraft_helicopter"
+    ],
+    "_group": {
+      "_tags": "server",
+      "ai_helicopter__anglesFixes": [
+        0.0,
+        -0.2,
+        3.0
+      ],
+      "ai_helicopter__coefsAITClip": [
+        0.1,
+        1.0,
+        1.0
+      ],
+      "ai_helicopter__coefsPIDYaw": [
+        0.03,
+        0.0001,
+        0.07
+      ],
+      "ai_helicopter__coefsPIDPit": [
+        0.01,
+        0.003,
+        0.15
+      ],
+      "ai_helicopter__coefsPIDRol": [
+        0.04,
+        0.003,
+        0.07
+      ],
+      "ai_helicopter__coefsYawStab": 0.9,
+      "ai_helicopter__limitRolAile": [
+        -0.9,
+        0.9
+      ],
+      "ai_helicopter__limitPitElev": [
+        -0.75,
+        0.75
+      ],
+      "ai_helicopter__limitYawRudd": [
+        -0.3,
+        0.3
+      ],
+      "ai_helicopter__maxAngPit": [
+        25.0,
+        20.0,
+        50.0
+      ],
+      "ai_helicopter__maxAngRol": [
+        20.0,
+        10.0,
+        50.0
+      ],
+      "ai_helicopter__maxSpeeds": [
+        85.0,
+        20.0,
+        10.0,
+        7.5
+      ],
+      "ai_helicopter__powerThrustCoef": 0.08,
+      "ai_helicopter__powerToFloat": 0.65
+    }
+  },
   "aircraft": {
     "_use": [
       "base_unit",
@@ -837,6 +1157,7 @@
       "human_grid_obj"
     ],
     "restricted_area_timer": -1.0,
+    "hitpoints__fuseArmorEquivalent": 0.7,
     "agent_dangers__tag": "human",
     "human_net_phys": {},
     "unit_storage__human": {},

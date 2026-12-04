@@ -6,6 +6,9 @@ let spectatorCameraTarget = sharedWatched("spectatorCameraTarget", @() null)
 let isReplaySystemWindowOpened = sharedWatched("isReplaySystemWindowOpened", @() false)
 let spectatorTeams = sharedWatched("spectatorTeams", @() null)
 
+let spectatorTarget = sharedWatched("spectatorTarget", @() null)
+let spectatorMapSide = sharedWatched("spectatorMapSide", @() "right")
+
 let spectatorAirHudOffsetX = sharedWatched("spectatorAirHudOffsetX", @() 0)
 
 let spectatorToolbarShortcuts = freeze([
@@ -22,6 +25,8 @@ return freeze({
   spectatorCameraTarget
   isReplaySystemWindowOpened
   spectatorTeams
+  spectatorTarget
+  spectatorMapSide
   spectatorAirHudOffsetX
   spectatorToolbarShortcuts
 })

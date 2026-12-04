@@ -202,7 +202,7 @@ function getSortedArrayByParamsTable(parameters, crewUnitType) {
     })
   }
 
-  res.sortby(@(a) a.sortOrder)
+  res.sortby("sortOrder")
   return res
 }
 

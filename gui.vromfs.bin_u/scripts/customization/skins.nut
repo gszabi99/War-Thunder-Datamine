@@ -48,16 +48,16 @@ function getTechnicsSkins(levelPath) {
   let levelBlk = blkFromPath($"{string.slice(levelPath, 0, -3)}blk")
   let technicsSkins = levelBlk?.technicsSkins
   return isDataBlock(technicsSkins)
-    ? technicsSkins % "groundSkin"
+    ? technicsSkins.getAllByName("groundSkin")
     : []
 }
 
-function getBestSkinsList(unitName, isLockedAllowed) {
+function getBestSkinsList(unitName, isLockedAllowed, overridedLevelPath = null) {
   let unit = getAircraftByName(unitName)
   if (!unit)
     return [DEFAULT_SKIN_NAME]
 
-  let level = getMissionLevelPath(unit)
+  let level = overridedLevelPath ?? getMissionLevelPath(unit)
   if (!level)
     return [DEFAULT_SKIN_NAME]
 
@@ -77,7 +77,8 @@ function getBestSkinsList(unitName, isLockedAllowed) {
 }
 
 
-function getAutoSkin(unitName) {
+function getAutoSkin(unitName, overridedLevelPath = null) {
+  let levelPath = overridedLevelPath ?? getMissionLevelPath(getAircraftByName(unitName))
   local isPrioritySkinAvailable = false
 
   let prioritySkin = getPrioritySkin(unitName)
@@ -86,7 +87,7 @@ function getAutoSkin(unitName) {
     isPrioritySkinAvailable = isPrioritySkinAvailable || (decorator && decorator.isUnlocked())
   }
 
-  local list = getBestSkinsList(unitName, false)
+  local list = getBestSkinsList(unitName, false, levelPath)
     .filter(@(s) !isSkinBanned($"{unitName}/{s}"))
   if (list.len() == 0)
     return isPrioritySkinAvailable ? prioritySkin : DEFAULT_SKIN_NAME
@@ -103,7 +104,6 @@ function getAutoSkin(unitName) {
   if (couponSkins.len() > 0)
     list = couponSkins
 
-  let levelPath = getMissionLevelPath(getAircraftByName(unitName))
   let technicsSkins = getTechnicsSkins(levelPath)
 
   foreach (skin in technicsSkins) {
@@ -222,7 +222,7 @@ function addSkinItemToOption(option, locName, value, decorator, shouldSetFirst =
 
 function getSkinsOption(unitName, params = {}) {
   let { showLocked = false, needAutoSkin = true, showDownloadable = false,
-    overridedUnitSkin = null } = params
+    overridedUnitSkin = null, overridedLevelPath = null } = params
   let descr = {
     items      = []
     values     = []
@@ -296,7 +296,7 @@ function getSkinsOption(unitName, params = {}) {
 
   let hasAutoSkin = needAutoSkin && isAutoSkinAvailable(unitName)
   if (!hasOverridedSkin && hasAutoSkin) {
-    let autoSkin = getAutoSkin(unitName)
+    let autoSkin = getAutoSkin(unitName, overridedLevelPath)
     let decorator = getDecorator(getSkinId(unitName, autoSkin), decoratorTypes.SKINS)
     let locName = loc("skins/auto", { skin = (decorator?.getName() ?? "") })
     let access = addSkinItemToOption(descr, locName, null, decorator, true, needIcon)
@@ -325,7 +325,7 @@ function getCurUserSkin() {
   let opt = get_option(USEROPT_USER_SKIN)
   let curVal = opt.value
   let curUserSkinName = opt.values?[curVal] ?? ""
-  return (userSkins % "skin").findvalue(@(s) s.name == curUserSkinName)
+  return userSkins.getAllByName("skin").findvalue(@(s) s.name == curUserSkinName)
 }
 
 let getSkinConditionByPercent = @(val) 2 * val - 100

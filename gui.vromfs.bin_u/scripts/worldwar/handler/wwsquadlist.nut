@@ -22,7 +22,7 @@ let WwSquadList = class (BaseGuiHandlerWT) {
   isFirstSquadInfoUpdate = true
 
   function getSceneTplView() {
-    return { members = array(g_squad_manager.getSMMaxSquadSize(), {}) }
+    return { members = array(g_squad_manager.getSMMaxSquadSize(), const {}) }
   }
 
   function initScreen() {

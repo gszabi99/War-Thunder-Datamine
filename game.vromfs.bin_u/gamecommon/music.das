@@ -61,6 +61,16 @@ def music_init_es(evt : Event;
   print("[MUSIC] es inited")
 
 
+[es(tag=sound, on_event=EventEntityManagerBeforeClear)]
+def music_backup_on_ecs_clear_es(evt : Event)
+  backup_music_entity_state()
+
+
+[es(tag=sound, on_event=EventOnFastReconnectEcsCleared)]
+def music_restore_on_fast_reconnect_es(evt : Event)
+  restore_music_entity_state()
+
+
 def get_game_state(forced : bool) : GameState
   if is_in_hangar()
     return forced ? GameState.FORCED : GameState.HANGAR

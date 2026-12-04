@@ -76,7 +76,7 @@ function findIntersectsObj(draggedPresetRect, presets) {
   let objs = presets
     .filter(@(p) isIntersects(draggedPresetRect, p.dropTargetObjRect))
     .map(@(p) p.__update({ dist = distanceOfCenters(draggedPresetRect, p.dropTargetObjRect) }))
-    .sortby(@(p1) p1.dist)
+    .sortby("dist")
 
   return objs.len() > 0 ? objs[0] : null
 }

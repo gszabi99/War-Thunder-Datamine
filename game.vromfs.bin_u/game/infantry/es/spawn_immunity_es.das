@@ -3,6 +3,9 @@ require math
 require math.base
 require %game.events
 
+def is_spawn_immunity_disabled()
+  return find_query() <| $ [es(REQUIRE=spawn_immunity_disabler)] () => true
+
 [es]
 def spawn_immunity_es(info : ParallelUpdateFrameDelayed;
                       var hitpoints__dmgMult : float&;
@@ -45,6 +48,25 @@ def set_immunity_on_reanimation(evt : Event;
                                 var spawn_immunity__timer : float&;
                                 var spawn_immunity__initialPos : float3&;
                                 var spawn_immunity__posInited : bool&)
+  if is_spawn_immunity_disabled()
+    return
   spawn_immunity__posInited = true
   spawn_immunity__initialPos = transform[3]
   spawn_immunity__timer = reanimation__immunityDuration
+
+
+[es(on_appear)]
+def spawn_immunity_disabled_on_appear_es(evt : Event;
+                                         var spawn_immunity__timer : float&)
+  if is_spawn_immunity_disabled()
+    spawn_immunity__timer = -1.f
+
+
+
+[es(on_appear, REQUIRE=spawn_immunity_disabler)]
+def spawn_immunity_disabler_appear_es(evt : Event)
+  query() <| $ [es] (var spawn_immunity__timer : float&;
+                     var hitpoints__dmgMult : float&)
+    if spawn_immunity__timer > 0.f
+      spawn_immunity__timer = -1.f
+      hitpoints__dmgMult = 1.f

@@ -3,8 +3,7 @@ from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/mainmenu/mainMenuHandler.nut" import MainMenu
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
-from "%sqStdLibs/helpers/handyman.nut" import handyman
+from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getAllUnlocksWithBlkOrder
 from "%scripts/time.nut" import getTimestampFromStringUtc, buildDateStr
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
@@ -12,29 +11,38 @@ from "%scripts/unlocks/unlocksAction.nut" import openUnlockManually, buyUnlock
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/items/trophyRewardList.nut" import openUnlockPrizesList
-from "%scripts/popups/popupFilterWidget.nut" import openPopupFilter, RESET_ID, SELECT_ALL_ID
-from "%scripts/unlocks/favoriteUnlocks.nut" import toggleUnlockFavButton, initUnlockFavInContainer
+from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID
+from "%scripts/unlocks/favoriteUnlocks.nut" import toggleUnlockFav, isUnlockFav
+from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig, getUnlockMainCondDescByCfg, getUnlockNameText, getUnlockCondsDescByCfg, getUnlockMultDescByCfg
-from "%scripts/unlocks/unlocksViewModule.nut" import fillUnlockTitle, fillUnlockImage, fillUnlockProgressBar, fillUnlockPurchaseButton, fillUnlockManualOpenButton, canPreviewUnlockPrize, doPreviewUnlockPrize
+from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockTitle, getUnlockImageConfig, getProgressBarViewData,
+  canPreviewUnlockPrize, doPreviewUnlockPrize
+from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%appGlobals/config/specEventsCfg.nut" import eventsCfg, eventsFilters
+from "%scripts/unlocks/specEventsState.nut" import getEventsCfgChapters, getSpecEventKeyByUnlockId
+from "%appGlobals/unlocks/specEventsState.nut" import setSpecEventsField, resetSpecEventsScreen
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
+from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/login/loginState.nut" import isProfileReceived
+from "%scripts/unlocks/personalUnlocks.nut" import getSpecEventCanClaimRewardManualUnlocks
 from "dagor.time" import get_local_unixtime
 from "dagor.workcycle" import deferOnce
-from "math" import ceil
-from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, findUnusableUnitForManualUnlock, canClaimUnlockReward, isUnlockComplete, isUnlockOpened, getUnlockCompletedVal
+from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, findUnusableUnitForManualUnlock, canClaimUnlockReward,
+  isUnlockComplete, isUnlockOpened, getUnlockCompletedVal, isUnlockVisibleByTime
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
-const DEFAULT_CARDS_COUNT = 11
+let getUnclaimedRewardsEventKeys = @()
+  getSpecEventCanClaimRewardManualUnlocks().map(@(u) getSpecEventKeyByUnlockId(u.id))
 
 function getEventActive(data) {
   let { beginTs, endTs } = data
   let currTs = get_local_unixtime()
   return beginTs < currTs && endTs > currTs
 }
-
 
 function getEventStatusText(data) {
   let { beginTs, endTs } = data
@@ -47,7 +55,6 @@ function getEventStatusText(data) {
 
   return loc("mainmenu/dataRemaningTimeShort", { time = buildDateStr(endTs) })
 }
-
 
 function getOrderStatusText(data, isCompleted) {
   if (isCompleted)
@@ -64,24 +71,79 @@ function getOrderStatusText(data, isCompleted) {
   return loc("mainmenu/taskRemaningTime", { time = buildDateStr(endTs) })
 }
 
+function getUnlockIcon(cfg) {
+  let { style, image, ratio, params, effect } = getUnlockImageConfig(cfg)
+  return { effect, markup = cfg?.iconData ?? LayersIcon.getIconData(style, image, ratio, null, params) }
+}
+
+function getRewardTooltipId(unlockCfg) {
+  let userLogId = unlockCfg?.userLogId ?? ""
+  let itemId = unlockCfg?.trophyId ?? (findItemById(userLogId) != null ? userLogId : null)
+  return itemId != null ? getTooltipType("ITEM").getTooltipId(itemId)
+    : getTooltipType("UNLOCK").getTooltipId(unlockCfg.id)
+}
+
+
+function getPurchaseCost(cfg) {
+  let { id } = cfg
+  let cost = getUnlockCost(id)
+  let canBuy = (cost.gold == 0 || hasFeature("SpendGold")) && (cfg?.stages ?? []).len() <= 1 && !isUnlockOpened(id)
+    && !(cfg.manualOpen && canClaimUnlockReward(id)) && !cost.isZero() && isUnlockVisibleByTime(id, false)
+  return canBuy ? cost : null
+}
+
+function getOrderView(order, currTs) {
+  let { unlockCfg, beginTs, endTs } = order
+  let unlockId = unlockCfg.id
+  let isActive = (beginTs == -1 || beginTs <= currTs) && (endTs == -1 || endTs > currTs)
+  let isCompleted = isUnlockComplete(unlockCfg) || isUnlockOpened(unlockId)
+  let progress = unlockCfg.getProgressBarData()
+  let markersView = progress.show && !isCompleted ? getProgressBarViewData(unlockCfg) : null
+  let cost = getPurchaseCost(unlockCfg)
+  let isFav = isUnlockFav(unlockId)
+  return {
+    unlockId
+    icon = getUnlockIcon(unlockCfg)
+    title = getUnlockTitle(unlockCfg)
+    statusText = getOrderStatusText(order, isCompleted)
+    mainCondText = getUnlockMainCondDescByCfg(unlockCfg)
+    tooltip = "{0}\n{1}".subst(getUnlockCondsDescByCfg(unlockCfg, ["timeRange"]), getUnlockMultDescByCfg(unlockCfg))
+    progress = !progress.show ? null : isCompleted ? 1000 : progress.value
+    markers = markersView?.markers ?? []
+    markersTooltip = markersView?.tooltip ?? ""
+    canFav = isActive && !isCompleted
+    isFav
+    favHint = locByVendor(isFav ? "mainmenu/UnlockAchievementsRemoveFromFavorite/hint"
+      : "mainmenu/UnlockAchievementsToFavorite/hint")
+    costText = cost == null ? null
+      : "".concat(loc("mainmenu/btnBuyInstantly"), " (", cost.getTextAccordingToBalance(), ")")
+  }
+}
+
 let SpecEvents = class (BaseGuiHandlerWT) {
   wndType         = handlerType.BASE
-  sceneBlkName    = "%gui/unlocks/specEventsModal.blk"
-  emptyOrderBlk   = "%gui/unlocks/specEventsOrders.blk"
-  emptyRewardBlk  = "%gui/unlocks/specEventsRewards.blk"
+  sceneBlkName    = "%gui/unlocks/specEventsDargShell.blk"
 
   chaptersCache = null
   eventsCache = null
   eventsCacheFiltered = null
   selectedEventKey = null
-  selectedOrderValue = null
-  maxViewEvents = 0
-  filtersWidget = null
   selectedFilters = null
+  scrollSeq = 0
+
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "specEvents" }]
 
   function initScreen() {
-    this.selectedOrderValue = null
+    resetSpecEventsScreen()
     this.prepareEventsUnlocks()
+    
+    
+    let isFakeSelectedEvent = this.selectedEventKey != null
+      && ((this.selectedEventKey not in this.eventsCache)
+        || (this.eventsCache[this.selectedEventKey]?.isFake ?? false))
+    if (isFakeSelectedEvent)
+      this.selectedEventKey = null
     this.applyEventsFilter()
     this.updateNavBar()
     this.updateEventsScreen()
@@ -91,24 +153,17 @@ let SpecEvents = class (BaseGuiHandlerWT) {
     if (this.eventsCache != null)
       return
 
-    this.chaptersCache = {}
+    let { eventKeyByChapter, eventKeyByGroup } = getEventsCfgChapters()
+    this.chaptersCache = eventKeyByChapter.map(@(_) [])
     this.eventsCache = {}
-
-    let ordersGroups = {}
-    foreach (eventKey, eventCfg in eventsCfg) {
-      let [ chapter ] = eventKey.split("/")
-      this.chaptersCache[chapter] <- []
-      foreach (groupId in (eventCfg?.groups ?? []))
-        ordersGroups[groupId] <- eventKey
-    }
 
     foreach (unlockBlk in getAllUnlocksWithBlkOrder()) {
       let { chapter = "", group = ""} = unlockBlk
       let eventId = $"{chapter}/{group}"
       if (chapter in this.chaptersCache && group == "")
         this.chaptersCache[chapter].append(unlockBlk)
-      else if (eventId in ordersGroups) {
-        let eventKey = ordersGroups[eventId]
+      else if (eventId in eventKeyByGroup) {
+        let eventKey = eventKeyByGroup[eventId]
         if (eventKey not in this.eventsCache)
           this.eventsCache[eventKey] <- {
             eventKey
@@ -119,8 +174,8 @@ let SpecEvents = class (BaseGuiHandlerWT) {
 
         let { id, locId = null, mode = null } = unlockBlk
         let { beginDate = null, endDate = null } = mode == null ? null
-          : (mode % "condition").findvalue(@(v) v?.type == "timeRange")
-              ?? (mode % "hostCondition").findvalue(@(v) v?.type == "timeRange")
+          : mode.getAllByName("condition").findvalue(@(v) v?.type == "timeRange")
+              ?? mode.getAllByName("hostCondition").findvalue(@(v) v?.type == "timeRange")
 
         let beginTs = beginDate == null ? -1 : getTimestampFromStringUtc(beginDate)
         let endTs = endDate == null ? -1 : getTimestampFromStringUtc(endDate)
@@ -162,106 +217,49 @@ let SpecEvents = class (BaseGuiHandlerWT) {
   }
 
   function updateNavBar() {
-    if (this.selectedEventKey == null)
-      setBreadcrumbGoBackParams(this)
-    else
-      this.scene.findObject("back_scene_name").setValue(loc("mainmenu/btnBack"))
+    setBreadcrumbGoBackParams(this)
+    setSpecEventsField("backSceneName", this.selectedEventKey == null ? getBackSceneName() : loc("mainmenu/btnBack"))
   }
 
   function updateEventsScreen(fromGoBack = false) {
     if (this.selectedEventKey == null) {
-      this.updateEventsFilter()
+      setSpecEventsField("filterView", this.getFilterView())
       this.updateEventsList(!fromGoBack)
     }
     else
       this.updateOrdersList()
   }
 
-  function updateEventsPaginator(listBox) {
-    let scrollX = listBox.getScrollX()
-    let slotWidth = to_pixels("1@eventSlotWidth + 1@eSItemMargin")
-    let needShowLeft = scrollX > (slotWidth / 2)
-    let needShowRight= scrollX < ((listBox.childrenCount() - this.maxViewEvents) * slotWidth - slotWidth/2)
-
-    this.scene.findObject("prevEventBtn").enable(needShowLeft)
-    this.scene.findObject("nextEventBtn").enable(needShowRight)
-    showObjById("prevEventBg", needShowLeft, this.scene)
-    showObjById("nextEventBg", needShowRight, this.scene)
-  }
-
   function updateEventsList(autoScrollToEvent = true) {
     let currTs = get_local_unixtime()
-    let eventsList = this.eventsCacheFiltered.values().sortby(@(a) a.endTs)
-
-    let navBtn = this.scene.findObject("prevEventBtn")
-    let btnSize = navBtn.getSize()
-
-    let slotWidth = to_pixels("1@eventSlotWidth + 1@eSItemMargin")
-    let maxVisibleSlots = ((to_pixels("@rw") - btnSize[0]*2)/ slotWidth)
-    this.maxViewEvents = min(maxVisibleSlots, eventsList.len())
-
-    let listWidth = $"{this.maxViewEvents}*{slotWidth} + 1"
-    this.scene.findObject("eventsNest").width = listWidth
-    let eventsListObj = showObjById("eventsContainer", true, this.scene)
-    eventsListObj.width = listWidth
+    let eventsList = this.eventsCacheFiltered.values().sortby("endTs")
 
     let rewardsList = this.chaptersCache
-    let view = {
-      events = eventsList.map(function(event, idx) {
-        let { eventKey, beginTs } = event
-        let rewards = rewardsList?[eventKey.split("/")?[0]] ?? []
-        let total = rewards.len()
-        let completed = rewards.filter(@(unlockBlk)
-          isUnlockComplete(buildConditionsConfig(unlockBlk))).len()
-
-        return {
-          eventKey, total, completed
-          eventId = $"event_{idx}"
-          isActive = getEventActive(event)
-          bgImage = eventsCfg?[eventKey].bgImage
-          nameText = loc(eventsCfg?[eventKey].eventLocId ?? "")
-          statusText = getEventStatusText(event)
-          isLocked = currTs < beginTs
-          progBar = array(completed, { bgcolor = "@cardProgressFGColor" })
-            .extend(array(total - completed, { bgcolor = "@cardProgressBGColor" }))
-        }
-      })
-    }
-
-    showObjById("rewardsAndOrdersContainer", false, this.scene)
-    showObjById("filter_nest", true, this.scene)
-    let markup = handyman.renderCached("%gui/unlocks/specEvents.tpl", view)
-    this.guiScene.replaceContentFromText(eventsListObj, markup, markup.len(), this)
-
-    if (autoScrollToEvent) {
-      let objIdxToScroll = eventsList.findindex(@(v)
-        (v.beginTs == -1 || v.beginTs <= currTs) && (v.endTs == -1 || v.endTs > currTs)
-        ) ?? eventsList.len() - 1
-
-      eventsListObj.scrollToX(slotWidth * objIdxToScroll)
-    }
-
-    let reqPaginator = this.eventsCacheFiltered.len() > this.maxViewEvents
-    if (reqPaginator)
-      this.updateEventsPaginator(eventsListObj)
-
-    showObjById("eventsButtons", reqPaginator, this.scene)
+    let unclaimedRewardsEventKeys = getUnclaimedRewardsEventKeys()
+    setSpecEventsField("events", eventsList.map(function(event) {
+      let { eventKey, beginTs } = event
+      let chapter = eventKey.split("/")?[0]
+      let rewards = rewardsList?[chapter] ?? []
+      return {
+        eventKey
+        total = rewards.len()
+        completed = rewards.filter(@(unlockBlk) isUnlockComplete(buildConditionsConfig(unlockBlk))).len()
+        isActive = getEventActive(event)
+        bgImage = eventsCfg?[eventKey].bgImage
+        nameText = loc(eventsCfg?[eventKey].eventLocId ?? "")
+        statusText = getEventStatusText(event)
+        isLocked = currTs < beginTs
+        hasUnclaimedRewards = unclaimedRewardsEventKeys.contains(eventKey)
+      }
+    }))
+    
+    if (autoScrollToEvent)
+      setSpecEventsField("scrollTo", { seq = ++this.scrollSeq, idx = eventsList.findindex(@(v)
+        (v.beginTs == -1 || v.beginTs <= currTs) && (v.endTs == -1 || v.endTs > currTs)) ?? eventsList.len() - 1 })
+    setSpecEventsField("orders", null)
   }
 
-  function updateEventsFilter() {
-    let obj = this.scene.findObject("filter_nest")
-    let popupFilterHandler = openPopupFilter({
-      scene = obj
-      btnTitle = loc("tournaments/filters")
-      btnName = "RB"
-      popupAlign = "bottom"
-      onChangeFn = this.applyFilter.bindenv(this)
-      filterTypesFn = this.getFilterList.bindenv(this)
-    })
-    this.filtersWidget = popupFilterHandler.weakref()
-  }
-
-  function applyFilter(objId, _objName, value) {
+  function applyFilter(objId, value) {
     if (this.selectedFilters == null)
       this.selectedFilters = {}
 
@@ -277,224 +275,49 @@ let SpecEvents = class (BaseGuiHandlerWT) {
       this.selectedFilters.$rawdelete(objId)
 
     this.applyEventsFilter()
-    this.updateEventsList()
+    this.updateEventsScreen()
   }
 
-  function getFilterList() {
-    let res = []
-    foreach (filterData in eventsFilters) {
-      res.append({
-        text = loc(filterData.locId)
-        id = filterData.id
-        value = this.selectedFilters?[filterData.id] ?? false
-      })
-    }
-    return [{ checkbox = res }]
-  }
-
-  function findRewardCard(obj) {
-    local card = obj
-    while (card?.isValid() && (card?.isSpecEventOrder ?? "") != "yes")
-      card = card.getParent()
-    return card
-  }
-
-  function isRewardBtnsNestHovered(cardObj, btnsNestObj) {
-    return cardObj.isMouseOver() || btnsNestObj.isMouseOver()
-  }
-
-  function setRewardCardActive(cardObj, isActive) {
-    if (!cardObj?.isValid())
-      return
-    let state = isActive ? "yes" : "no"
-    cardObj.hoverActive = state
-    let nest = cardObj.findObject("rewardBtnsNest")
-    if (nest?.isValid())
-      nest.showHidden = state
-  }
-
-  function showRewardBtnsNestExclusive(cardObj) {
-    let container = cardObj.getParent()
-    if (!container?.isValid())
-      return
-    for (local i = 0; i < container.childrenCount(); i++) {
-      let card = container.getChild(i)
-      this.setRewardCardActive(card, card.isEqual(cardObj))
-    }
-  }
-
-  function onOrderRewardHover(obj) {
-    if (!obj?.isValid())
-      return
-    this.showRewardBtnsNestExclusive(obj)
-  }
-
-  function onOrderRewardUnhover(obj) {
-    if (!obj?.isValid())
-      return
-    let btnsNest = obj.findObject("rewardBtnsNest")
-    if (!btnsNest?.isValid())
-      return
-    this.setRewardCardActive(obj, this.isRewardBtnsNestHovered(obj, btnsNest))
-  }
-
-  function onOrderRewardBtnsUnhover(obj) {
-    if (!obj?.isValid())
-      return
-    let cardObj = this.findRewardCard(obj)
-    if (!cardObj?.isValid())
-      return
-    let nest = cardObj.findObject("rewardBtnsNest")
-    if (!nest?.isValid())
-      return
-    this.setRewardCardActive(cardObj, this.isRewardBtnsNestHovered(cardObj, nest))
-  }
-
-  function fillReward(unlockBlk, unlockCfg, containerObj) {
-    let hasCompleted = isUnlockComplete(unlockCfg)
-    let hasFinished = hasCompleted && !canClaimUnlockReward(unlockCfg.id)
-    let { num = "" } = unlockBlk?.mode
-
-    fillUnlockImage(unlockCfg, containerObj)
-    fillUnlockManualOpenButton(unlockCfg, containerObj)
-
-    showObjById("locked_sign", !hasFinished && !hasCompleted, containerObj)
-    showObjById("complete_img", hasFinished, containerObj)
-    containerObj.findObject("progress_bar").setValue(hasCompleted ? 1000 : 0)
-    containerObj.findObject("progress_icon")["background-image"] = hasCompleted
-      ? "#ui/gameuiskin#default_unlocked.avif"
-      : "#ui/gameuiskin#default_locked.avif"
-
-    let progValueTxtObj = containerObj.findObject("progress_value")
-    progValueTxtObj.overlayTextColor = hasCompleted ? "premium" : "premiumNotEarned"
-    progValueTxtObj.setValue(num.tostring())
-
-    containerObj.findObject("progress_nest").tooltip = loc("mainmenu/taskMarksReceived",
-      { completed = getUnlockCompletedVal(unlockCfg), total = num })
-    containerObj.findObject("achivment_ico_nest").tooltip = colorize("unlockHeaderColor",
-      loc("mainmenu/awardTrophy"))
-
-    let previewPrizeBtnObj = containerObj.findObject("preview_prize_btn")
-    previewPrizeBtnObj.show(canPreviewUnlockPrize(unlockCfg))
-    previewPrizeBtnObj.unlockId = unlockCfg.id
-
-    let showPrizesBtnObj = containerObj.findObject("show_prizes_btn")
-    showPrizesBtnObj.show(unlockCfg?.trophyId != null)
-    showPrizesBtnObj.trophyId = unlockCfg?.trophyId ?? ""
+  function getFilterView() {
+    let { selectedFilters } = this
+    return [{ typeName = "unitType", checkbox = eventsFilters.map(@(filterData) {
+      text = loc(filterData.locId)
+      id = filterData.id
+      value = selectedFilters?[filterData.id] ?? false
+    }) }]
   }
 
   function updateOrdersList() {
-    showObjById("eventsContainer", false, this.scene)
-    showObjById("eventsButtons", false, this.scene)
-    showObjById("filter_nest", false, this.scene)
-
     let currTs = get_local_unixtime()
     let rewardsList = this.chaptersCache?[this.selectedEventKey.split("/")?[0]] ?? []
-    let rewardsCount = rewardsList.len()
+    local bigRewardIdx = rewardsList.findindex(@(r) r?.isMainReward ?? false)
+      ?? rewardsList.findindex(@(r, i) i == rewardsList.len() - 1
+        || (findItemById(r?.userLogId ?? "")?.getContent() ?? []).findindex(@(c) (c?.unit ?? "") != "") != null)
 
-    let rewardsAndOrdersContainer = showObjById("rewardsAndOrdersContainer", true, this.scene)
-    let rewardsContainerObj = rewardsAndOrdersContainer.findObject("rewardsContainer")
-    let addRewardsCount = rewardsCount - rewardsContainerObj.childrenCount()
-    if (addRewardsCount > 0)
-      this.guiScene.createMultiElementsByObject(rewardsContainerObj, this.emptyRewardBlk,
-        "specEventsReward", addRewardsCount, this)
-
-    let ordersList = this.eventsCacheFiltered?[this.selectedEventKey].orders ?? []
-
-    local bigRewardIdx = rewardsList.findindex(@(r) r?.isMainReward ?? false) ?? -1
-    let defaultRewardSlotWidth = to_pixels("156@sf/@pf")
-    let totalWidth = DEFAULT_CARDS_COUNT * defaultRewardSlotWidth
-
-    for (local i = 0; i < rewardsContainerObj.childrenCount(); i++) {
-      let child = rewardsContainerObj.getChild(i)
-      child.show(rewardsCount > i)
-      if (rewardsCount <= i)
-        continue
-
-      let unlockBlk = rewardsList[i]
-      let { userLogId = "", isMainReward = false } = unlockBlk
+    setSpecEventsField("rewards", rewardsList.map(function(unlockBlk, i) {
       let unlockCfg = buildConditionsConfig(unlockBlk)
-      let trophy = findItemById(userLogId)
-      let content = trophy?.getContent() ?? []
-
-      local isBigReward = isMainReward
-      if (bigRewardIdx < 0) {
-        if (i == rewardsList.len() - 1 || content.findindex(@(c) (c?.unit ?? "") != "") != null) {
-          bigRewardIdx = i
-          isBigReward = true
-        }
+      let hasCompleted = isUnlockComplete(unlockCfg)
+      let { num = "" } = unlockBlk?.mode
+      return {
+        unlockId = unlockCfg.id
+        icon = getUnlockIcon(unlockCfg)
+        isBig = i == bigRewardIdx
+        hasCompleted
+        hasFinished = hasCompleted && !canClaimUnlockReward(unlockCfg.id)
+        canManualOpen = unlockCfg.manualOpen && canClaimUnlockReward(unlockCfg.id)
+        num = num.tostring()
+        marksTooltip = loc("mainmenu/taskMarksReceived", { completed = getUnlockCompletedVal(unlockCfg), total = num })
+        canPreview = canPreviewUnlockPrize(unlockCfg)
+        trophyId = unlockCfg?.trophyId
+        tooltipId = getRewardTooltipId(unlockCfg)
       }
-
-      showObjById("bg_image", isBigReward, child)
-      showObjById("last_vertical_line", isBigReward, child)
-      this.fillReward(unlockBlk, unlockCfg, child)
-    }
-
-    let bigSlotsWidth = defaultRewardSlotWidth * 2
-    let smallSlotsCount = max(rewardsCount - 1, 1)
-    let rewardSlotWidth = (totalWidth - bigSlotsWidth) / smallSlotsCount
-
-    for (local i = 0; i < rewardsCount; i++) {
-      let child = rewardsContainerObj.getChild(i)
-      let isBigReward = i == bigRewardIdx
-      child.findObject("reward_container").width = isBigReward
-        ? bigSlotsWidth
-        : rewardSlotWidth
-
-      child.findObject("achivment_ico_nest")["max-width"] = isBigReward ? bigSlotsWidth : defaultRewardSlotWidth
-    }
-
-    let containersWidth = $"{totalWidth} + {rewardsCount + 1}*@dp"
-    rewardsAndOrdersContainer.width = containersWidth
-
-    let ordersCount = ordersList.len()
-    let ordersContainerObj = rewardsAndOrdersContainer.findObject("ordersContainer")
-    let addOrdersCount = ordersCount - ordersContainerObj.childrenCount()
-    if (addOrdersCount > 0)
-      this.guiScene.createMultiElementsByObject(ordersContainerObj, this.emptyOrderBlk,
-        "expandable", addOrdersCount, this)
-
-    let ordersPerRow = 2
-    let lastRowStartIdx = (ceil(ordersCount.tofloat() / ordersPerRow) - 1) * ordersPerRow
-    for (local i = 0; i < ordersContainerObj.childrenCount(); i++) {
-      let child = ordersContainerObj.getChild(i)
-      child.show(ordersCount > i)
-      if (ordersCount <= i)
-        continue
-
-      child["isLastRow"] = i >= lastRowStartIdx ? "yes" : "no"
-
-      let order = ordersList[i]
-      let { unlockCfg, beginTs, endTs } = order
-      let { id } = unlockCfg
-      let isActive = (beginTs == -1 || beginTs <= currTs) && (endTs == -1 || endTs > currTs)
-      let isCompleted = isUnlockComplete(unlockCfg) || isUnlockOpened(id)
-
-      fillUnlockImage(unlockCfg, child)
-      fillUnlockProgressBar(unlockCfg, child)
-      fillUnlockPurchaseButton(unlockCfg, child)
-      showObjById("checkbox_favorites", isActive && !isCompleted, child)
-      if (isActive && !isCompleted)
-        initUnlockFavInContainer(unlockCfg.id, child)
-
-      fillUnlockTitle(unlockCfg, child)
-      child.findObject("status_text").setValue(getOrderStatusText(order, isCompleted))
-      child.findObject("main_cond_text").setValue(getUnlockMainCondDescByCfg(unlockCfg))
-
-      child.tooltip = "{0}\n{1}".subst(
-        getUnlockCondsDescByCfg(unlockCfg, ["timeRange"]), getUnlockMultDescByCfg(unlockCfg)
-      )
-    }
+    }))
+    setSpecEventsField("orders", (this.eventsCacheFiltered?[this.selectedEventKey].orders ?? [])
+      .map(@(order) getOrderView(order, currTs)))
   }
 
-  function onEventClick(listObj) {
-    let selectedId = listObj.getValue()
-    if (selectedId < 0 || (selectedId > listObj.childrenCount() - 1))
-      return
-    let obj = listObj.getChild(selectedId)
-
-    let { eventKey } = obj
-    if (this.eventsCache[eventKey]?.isFake ?? false)
+  function onEventClick(eventKey) {
+    if ((this.eventsCache?[eventKey] ?? { isFake = true })?.isFake ?? false)
       return
 
     this.selectedEventKey = eventKey
@@ -502,27 +325,7 @@ let SpecEvents = class (BaseGuiHandlerWT) {
     this.updateEventsScreen()
   }
 
-  function scrollByEventCount(scrollCount) {
-    let eventsListObj = this.scene.findObject("eventsContainer")
-    let slotWidth = to_pixels("1@eventSlotWidth + 1@eSItemMargin")
-    let scrollX = eventsListObj.getScrollX()
-    let curEventIdx = ceil(scrollX.tofloat() / slotWidth)
-    eventsListObj.scrollToX((curEventIdx + scrollCount) * slotWidth)
-  }
-
-  function onMovePrevEvent() {
-    this.scrollByEventCount(-1)
-  }
-
-  function onMoveNextEvent() {
-    this.scrollByEventCount(1)
-  }
-
-  function onBuyUnlock(obj) {
-    let unlockId = obj?.unlockId
-    if (unlockId == null)
-      return
-
+  function onBuyUnlock(unlockId) {
     let cost = getUnlockCost(unlockId)
     let text = warningIfGold(loc("onlineShop/needMoneyQuestion", {
       purchase = colorize("unlockHeaderColor", getUnlockNameText(-1, unlockId))
@@ -537,43 +340,12 @@ let SpecEvents = class (BaseGuiHandlerWT) {
     purchaseConfirmation({ id = "question_buy_unlock", text, callbackYes }, cost)
   }
 
-  function getButtonObj(btnName) {
-    if (this.selectedOrderValue == null)
-      return null
-
-    let rewardsContainerObj = this.scene.findObject("ordersContainer")
-    let child = rewardsContainerObj.getChild(this.selectedOrderValue)
-    if (!(child?.isValid() ?? false))
-      return null
-
-    return child.findObject(btnName)
+  function onToggleFavorite(unlockId) {
+    toggleUnlockFav(unlockId)
+    this.updateOrdersList()
   }
 
-  function onTryBuyUnlock(_obj) {
-    let btnObj = this.getButtonObj("purchase_button")
-    if ((btnObj?.isValid() ?? false) && btnObj.isVisible())
-      this.onBuyUnlock(btnObj)
-  }
-
-  function onOrderSelect(obj) {
-    this.selectedOrderValue = obj.getValue()
-  }
-
-  function unlockToFavorites(obj) {
-    toggleUnlockFavButton(obj)
-  }
-
-  function onTryMarkAsFavorites(_obj) {
-    let btnObj = this.getButtonObj("checkbox_favorites")
-    if ((btnObj?.isValid() ?? false) && btnObj.isVisible())
-      toggleUnlockFavButton(btnObj)
-  }
-
-  function onManualOpenUnlock(obj) {
-    let unlockId = obj?.unlockId ?? ""
-    if (unlockId == "")
-      return
-
+  function onManualOpenUnlock(unlockId) {
     let unit = findUnusableUnitForManualUnlock(unlockId)
     if (unit) {
       this.msgBox("cantClaimReward", loc("msgbox/cantClaimManualUnlockPrize",
@@ -588,18 +360,16 @@ let SpecEvents = class (BaseGuiHandlerWT) {
     })
   }
 
-  function onPrizePreview(obj) {
-    let unlockCfg = buildConditionsConfig(getUnlockById(obj.unlockId))
+  function onPrizePreview(unlockId) {
+    let unlockCfg = buildConditionsConfig(getUnlockById(unlockId))
     deferOnce(@() doPreviewUnlockPrize(unlockCfg))
   }
 
-  function showUnlockPrizes(obj) {
-    openUnlockPrizesList(obj.trophyId)
-  }
-
   function goBack() {
+    if (this.scene?.isValid())
+      hideDargTooltip(this)
     if (this.selectedEventKey == null)
-      base.goBack()
+      BaseGuiHandlerWT.goBack.call(this)
     else {
       this.selectedEventKey = null
       this.updateNavBar()
@@ -646,7 +416,23 @@ let SpecEvents = class (BaseGuiHandlerWT) {
 
 register_gui_handler("SpecEvents", SpecEvents)
 
-let openSpecEventsWnd = @() handlersManager.loadHandler(SpecEvents)
+subscribeScreenActions("specEvents.action", SpecEvents, {
+  event = @(h, p) h.onEventClick(p.eventKey)
+  filter = @(h, p) h.applyFilter(p.id, p.value)
+  buy = @(h, p) h.onBuyUnlock(p.unlockId)
+  favorite = @(h, p) h.onToggleFavorite(p.unlockId)
+  manualOpen = @(h, p) h.onManualOpenUnlock(p.unlockId)
+  preview = @(h, p) h.onPrizePreview(p.unlockId)
+  prizes = @(_, p) openUnlockPrizesList(p.trophyId)
+  back = @(h, _) h.goBack()
+}.map(whenNoModals).__update({
+  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p.rect)
+}))
+
+function openSpecEventsWnd(eventKey = null) {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  handlersManager.loadHandler(SpecEvents, { selectedEventKey = eventKey })
+}
 
 return freeze({
   openSpecEventsWnd

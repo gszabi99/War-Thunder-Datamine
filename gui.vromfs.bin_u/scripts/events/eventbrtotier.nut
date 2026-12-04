@@ -14,7 +14,7 @@ function initBrToTierConformity() {
     return
 
   brToTier.clear()
-  foreach (p2 in brToTierBlk % "brToTier")
+  foreach (p2 in brToTierBlk.getAllByName("brToTier"))
     if (u.isPoint2(p2))
       brToTier[p2.x] <- p2.y.tointeger()
 }

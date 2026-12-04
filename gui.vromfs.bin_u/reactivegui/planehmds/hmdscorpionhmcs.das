@@ -45,7 +45,7 @@ def draw_hmd(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Rend
   draw_forestall(ctx, rdata, data)
   draw_bar_alt(ctx, rdata, data, hero)
   draw_ralt(ctx, rdata, data, fmw)
-  draw_horizont(ctx, rdata, data, hero)
+  draw_horizont(ctx, data, hero)
   draw_hmd_azimuth(ctx, rdata, data)
   draw_plane_azimuth(ctx, rdata, data, hero)
   draw_aim_lock(ctx, rdata, data)
@@ -91,7 +91,11 @@ def draw_ralt(var ctx : GuiContext&; rdata : ElemRenderData& const; data : Canva
   ctx |> goto_xy(rdata.pos.x + rdata.size.x * 0.62, rdata.pos.y + rdata.size.y * 0.65)
   ctx |> draw_str_scaled(1.0, altStr, altStr |> length())
 
-def draw_horizont(var ctx : GuiContext&; rdata : ElemRenderData& const; data : CanvasParams&; hero : Unit?)
+def project_ladder_line(origin : float3; horDir : float3; normalDir : float3; angle : float; var pos1 : float2&; var pos2 : float2&) : bool
+  let anglePoint = origin + (float3(0, sin(angle), 0) + horDir * cos(angle)) * 1000.
+  return world_to_hmd_screen(anglePoint - normalDir * 100., pos1) && world_to_hmd_screen(anglePoint + normalDir * 100., pos2)
+
+def draw_horizont(var ctx : GuiContext&; data : CanvasParams&; hero : Unit?)
   let app = get_app()
   if app == null || app.flightControlMode == null
     return
@@ -102,20 +106,19 @@ def draw_horizont(var ctx : GuiContext&; rdata : ElemRenderData& const; data : C
   let lookDir = normalize(camera.viewData.lookAt - camera.viewData.lookFrom)
   let horDir = normalize(float3(lookDir.x, 0., lookDir.z))
   let normalDir = cross(horDir, float3(0., 1., 0.))
-  var worldPos = hero.unitTm * camera.viewData.lookFrom
-  worldPos.y = 0.
-  let horizontPoint1 = worldPos + horDir * 100000. + normalDir * 50000.
-  let horizontPoint2 = worldPos + horDir * 100000. - normalDir * 50000.
-  var hmdPos1 : float2
-  var hmdPos2 : float2
-  if world_to_hmd_screen(horizontPoint1, hmdPos1) && world_to_hmd_screen(horizontPoint2, hmdPos2)
-    if hmdPos1.y < rdata.size.y * 0.75 && hmdPos2.y < rdata.size.y * 0.75 && hmdPos1.y > rdata.size.y * 0.25 && hmdPos2.y > rdata.size.y * 0.25
-      ctx |> draw_line(hmdPos1.x, hmdPos1.y, hmdPos2.x, hmdPos2.y, ctx |> hdpx(data.lineWidth))
+  let ladderOrigin = hero.unitTm * camera.viewData.lookFrom
+  let horizonToRungWidth = 5.
+  let maxHorizonOffset = 20. * PI / 180.
+  let pitch = dir_to_angles(lookDir).y
+  let horizonAngle = clamp(0., pitch - maxHorizonOffset, pitch + maxHorizonOffset)
+  var hmdPos1, hmdPos2 : float2
+  if project_ladder_line(ladderOrigin, horDir, normalDir, horizonAngle, hmdPos1, hmdPos2)
+    let center = (hmdPos1 + hmdPos2) * 0.5
+    let halfDir = (hmdPos2 - hmdPos1) * 0.5 * horizonToRungWidth
+    if horizonAngle == 0.
+      ctx |> draw_line(center - halfDir, center + halfDir, ctx |> hdpx(data.lineWidth))
     else
-      let dir = hmdPos2 - hmdPos1
-      let newP1 = float2(hmdPos1.x, clamp(hmdPos1.y, rdata.size.y * 0.25, rdata.size.y * 0.75))
-      let newP2 = newP1 + dir
-      ctx |> render_line_dashed(newP1, newP2, ctx |> hdpx(15.), ctx |> hdpx(10.), ctx |> hdpx(data.lineWidth), data.color)
+      ctx |> render_line_dashed(center - halfDir, center + halfDir, ctx |> hdpx(15.), ctx |> hdpx(10.), ctx |> hdpx(data.lineWidth), data.color)
 
   var fctx : StdGuiFontContext
   let fontSize = int(float(data.fontSize) * 0.9)
@@ -124,26 +127,17 @@ def draw_horizont(var ctx : GuiContext&; rdata : ElemRenderData& const; data : C
   ctx |> set_font(data.fontId, 0, 0)
   ctx |> set_font_ht(fontSize)
 
-  let startStep = roundi(dir_to_angles(lookDir).y / (PI * 0.5) * 9.)
+  let startStep = roundi(pitch / (PI * 0.5) * 9.)
   for i in range(-2, 3)
     if startStep + i == 0
       continue
-    let angle = PI / 18. * float(startStep + i)
-    let anglePoint = hero.unitTm * camera.viewData.lookFrom + (float3(0, sin(angle), 0) + horDir * cos(angle)) * 1000.
-    var hmdAngPos : float2
-    if !world_to_hmd_screen(anglePoint, hmdAngPos)
+    var hmdAngPos1, hmdAngPos2 : float2
+    if !project_ladder_line(ladderOrigin, horDir, normalDir, PI / 18. * float(startStep + i), hmdAngPos1, hmdAngPos2)
       continue
-
-    let p1 = anglePoint - normalDir * 100.
-    let p2 = anglePoint + normalDir * 100.
-    var hmdAngPos1 : float2
-    var hmdAngPos2 : float2
-    world_to_hmd_screen(p1, hmdAngPos1)
-    world_to_hmd_screen(p2, hmdAngPos2)
     let dir = hmdAngPos2 - hmdAngPos1
     let rightPoint = hmdAngPos1 + dir * 0.3
     let lightPoint = hmdAngPos1 + dir * 0.7
-    let dirNormal = float2(dir.y, -dir.x * float(sign(startStep + i))) * 0.03
+    let dirNormal = float2(dir.y, -dir.x) * 0.03 * float(sign(startStep + i))
     let downPos1 = hmdAngPos1 + dirNormal
     let downPos2 = hmdAngPos2 + dirNormal
 

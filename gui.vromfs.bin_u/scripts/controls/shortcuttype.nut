@@ -60,22 +60,6 @@ g_shortcut_type.expandShortcuts <- function expandShortcuts(shortcutIdList, show
   return result
 }
 
-g_shortcut_type.getShortcutMarkup <- function getShortcutMarkup(shortcutId, preset) {
-  local markup = ""
-  let shortcutType = this.getShortcutTypeByShortcutId(shortcutId)
-  if (!shortcutType.isAssigned(shortcutId, preset))
-    return markup
-
-  let expanded = this.expandShortcuts([shortcutId])
-  foreach (expandedShortcut in expanded) {
-    let expandedType = this.getShortcutTypeByShortcutId(expandedShortcut)
-    let input = expandedType.getFirstInput(expandedShortcut, preset)
-    markup = "".concat(markup, input.getMarkup())
-  }
-
-  return markup
-}
-
 function isAssignedToJoyAxis(shortcutId) {
   let axisDesc = g_shortcut_type._getDeviceAxisDescription(shortcutId)
   return axisDesc.axisId >= 0

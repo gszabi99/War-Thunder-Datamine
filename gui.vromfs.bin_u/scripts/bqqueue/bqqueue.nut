@@ -43,7 +43,7 @@ function getValidServerTime() {
 }
 
 function initUrl() {
-  urls.set(shuffle((get_cur_circuit_block() ?? DataBlock()) % "charServer"))
+  urls.set(shuffle((get_cur_circuit_block() ?? DataBlock()).getAllByName("charServer")))
   currentUrlIndex.set(0)
 }
 

@@ -49,13 +49,13 @@ let RestrictionsWeaponryPresetModal = class (BaseGuiHandlerWT) {
     if(this.isForced && this.ok_fn != null)
       this.ok_fn()
 
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onPresetChange() {
     if (this.ok_fn != null)
       this.ok_fn()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 register_gui_handler("RestrictionsWeaponryPresetModal", RestrictionsWeaponryPresetModal)

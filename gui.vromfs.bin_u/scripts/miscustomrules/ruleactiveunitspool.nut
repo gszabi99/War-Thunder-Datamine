@@ -108,7 +108,7 @@ let ActiveUnitsPool = class (RuleBase) {
   }
 
   function calcFullUnitLimitsData(_isTeamMine = true) {
-    let res = base.calcFullUnitLimitsData()
+    let res = RuleBase.calcFullUnitLimitsData.call(this)
     let teamBlk = this.getMyTeamDataBlk()
     if (!teamBlk)
       return res

@@ -74,6 +74,7 @@ def gun_human_recoil_es(info : ParallelUpdateFrameDelayed;
                            gun__recoilDirAmount = 0.f;
                            gun__recoilDir = 0.f;
                            gun__visualRecoilMult = 1.f;
+                           gun__visualRecoilAdsMult = 1.f;
                            gun_dynamic_recoil__recoilMultForCurrentShot : float = 1.0)
 
     human_weap__curRecoilMult = 1.f
@@ -97,6 +98,7 @@ def gun_human_recoil_es(info : ParallelUpdateFrameDelayed;
       return
 
     let baseRecoilAmountForCurrentShot = gun__recoilAmount * gun_dynamic_recoil__recoilMultForCurrentShot * human_weap__curRecoilMult
+    let visualRecoilMult = human_net_phys.phys.currentState.isAiming ? gun__visualRecoilMult * gun__visualRecoilAdsMult : gun__visualRecoilMult
     for event in gun_launch_events.launchEvents
       var seed = phys_time_to_seed(event.atTime) ^ gun__salt
       let ang = _frnd(seed) * TWOPI
@@ -109,7 +111,7 @@ def gun_human_recoil_es(info : ParallelUpdateFrameDelayed;
         offs.y *= entity_mods__verticalRecoilOffsMult
         human_net_phys.phys.currentState.gunAimOffset += offs * (gun__recoilOffsMult ?? human_net_phys__recoilOffsMult)
         aimOffsetDelta += offs * (gun__recoilControlMult ?? human_net_phys__recoilControlMult) * platformRecoilControlMult
-        human_weap__recoil += recoilAmountForCurrentShot * gun__visualRecoilMult
+        human_weap__recoil += recoilAmountForCurrentShot * visualRecoilMult
 
     human_input__aimOffset += aimOffsetDelta
 

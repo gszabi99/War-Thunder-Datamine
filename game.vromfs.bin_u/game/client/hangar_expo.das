@@ -1,0 +1,447 @@
+require ecs
+require DagorMath
+require DagorSystem
+require math.base
+require DagorDataBlock
+require Unit
+require math.random
+require ExpoShowcase
+require CollRes
+require %appGame.wt_events
+require WTCamera
+require DagorMathUtils
+require hud
+require FlightModelWrap
+
+let degToRad = PI / 180.
+let radToDeg = 180. / PI
+
+let boxEdgePairs = fixed_array(int2(0, 1), int2(0, 2), int2(0, 4), int2(1, 3), int2(1, 5), int2(2, 3), int2(2, 6), int2(3, 7), int2(4, 5), int2(4, 6), int2(5, 7), int2(6, 7))
+
+def create_back_model(unit_name : string;
+                      transform : float3x4;
+                      positioning : string;
+                      need_collision : bool;
+                      need_lightning : bool;
+                      can_change : bool = false;
+                      anchor : EntityId = INVALID_ENTITY_ID;
+                      placingRad : float3 = float3(0.))
+  var res = INVALID_ENTITY_ID
+  resolve_unit_creation_data_from_name(unit_name,  true) <| $(cd : UnitCreationData)
+    let model = cd.modelBlk |> datablock_getStr("model", "")
+    if model.empty()
+      logerr("Background model entity {unit_name} has no model")
+      return
+    var templ = "background_model_expo"
+    if need_lightning
+      templ += cd.unitType == UnitType.UT_Airplane ? "+expo_model_lighting_plane" : "+expo_model_lighting_tank"
+    res = createEntity(templ) <| $(init)
+      init |> set("background_model__tm", transform)
+      init |> set("background_model__unitName", unit_name)
+      init |> set("background_model__model", model)
+      init |> set("collres__res", model + "_collision")
+      init |> set("background_model__isPlane", cd.unitType == UnitType.UT_Airplane)
+      init |> set("background_model__isShip", cd.unitType == UnitType.UT_Ship)
+      init |> set("background_model__placingType", positioning)
+      init |> set("background_model__expo_anchor", anchor)
+      init |> set("background_model__placingRad", placingRad)
+      init |> set("background_model__need_hull_collision", need_collision)
+      init |> set("background_model__need_prism_collision", need_collision && cd.unitType == UnitType.UT_Airplane)
+      init |> set("background_model__canChange", can_change)
+  return res
+
+[es(no_order, on_event=EventFlightStart)]
+def hangar_expo_central_showroom_creation_es(evt : Event;
+                                             eid : EntityId;
+                                             transform : float3x4;
+                                             expo_anchor_pedestal__radius : float;
+                                             expo_anchor_pedestal__sector : float2;
+                                             var expo_anchor_pedestal__createdCnt : int&;
+                                             expo_anchor_pedestal__debugUnitList : StringList const?)
+  let isDebug = expo_anchor_pedestal__debugUnitList != null && *expo_anchor_pedestal__debugUnitList |> length() > 0
+  let cnt = isDebug ? *expo_anchor_pedestal__debugUnitList |> length() : get_expo_showcase_count(ExpoGroup.GROUP_GROUND_AIR_AND_TANK)
+  if cnt <= 0
+    return
+  let nameC = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[0]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 0)
+  create_back_model(nameC, transform, "center", true, true)
+  ++expo_anchor_pedestal__createdCnt
+  if cnt <= 1
+    return
+  var rotTm = IDENT_TM
+  rotyTM(-expo_anchor_pedestal__sector.x * degToRad, rotTm)
+  var tmOnCircle = transform * rotTm
+  tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
+  let nameL = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[1]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 1)
+  create_back_model(nameL, tmOnCircle, "fwd_left_rad", true, true, false, eid, tmOnCircle[0] * expo_anchor_pedestal__radius)
+  ++expo_anchor_pedestal__createdCnt
+
+  if cnt <= 2
+    return
+  rotyTM(-(180. - expo_anchor_pedestal__sector.x) * degToRad, rotTm)
+  tmOnCircle = transform * rotTm
+  tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
+  let nameR = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[2]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 2)
+  create_back_model(nameR, tmOnCircle, "fwd_right_rad", true, true, false, eid, tmOnCircle[0] * expo_anchor_pedestal__radius)
+  ++expo_anchor_pedestal__createdCnt
+
+[es(no_order, on_event=EventFlightStart, REQUIRE_NOT=expo_anchor_pier_hydroplane)]
+def hangar_expo_piers_showroom_creation_es(evt : Event;
+                                           transform : float3x4;
+                                           expo_anchor_pier__align : string;
+                                           expo_anchor_pier_ship : Tag const?;
+                                           expo_anchor_pier_boat : Tag const?;
+                                           expo_anchor_pier__debugUnit : das_string const?)
+  let expoType = expo_anchor_pier_ship != null ? ExpoGroup.GROUP_BIG_SHIP : expo_anchor_pier_boat != null ? ExpoGroup.GROUP_BOATS : ExpoGroup.GROUP_COUNT
+  let unitName = expo_anchor_pier__debugUnit != null && *expo_anchor_pier__debugUnit != "" ? string(*expo_anchor_pier__debugUnit) : get_expo_showcase_unit_name(expoType, 0)
+  if unitName.empty()
+    return
+  create_back_model(unitName, transform, expo_anchor_pier__align, false, false, false)
+
+[es(no_order, on_event=EventFlightStart, REQUIRE=expo_anchor_pier_hydroplane)]
+def hangar_expo_hydroplane_showroom_creation_es(evt : Event;
+                                                transform : float3x4;
+                                                expo_anchor_pier__align : string;
+                                                expo_anchor_pier__debugUnit : das_string const?)
+  let unitName = expo_anchor_pier__debugUnit != null && *expo_anchor_pier__debugUnit != "" ? string(*expo_anchor_pier__debugUnit) : get_expo_showcase_unit_name(ExpoGroup.GROUP_HYDROPLANE, 0)
+  if unitName.empty()
+    return
+  createEntity("aircraft+unit_init_params+stop_engines+unit_placing_shift") <| $(init)
+    init |> set("unit__className", unitName)
+    init |> set("transform", transform)
+    init |> set("unit_placing_shift__type", expo_anchor_pier__align)
+
+[es(on_appear, after=unit_init_completed_es)]
+def unit_placing_set_tm_init_es(evt : Event;
+                                var unit__ref : UnitRef&;
+                                unit_placing_shift__type : string)
+  if unit_placing_shift__type.empty()
+    return
+  var pos = unit__ref.unit.pos
+  let bbox = unit__ref.unit.boundingBox
+  if unit_placing_shift__type == "fwd_right"
+    pos = pos - unit__ref.unit.unitTm[0] * bbox.boxMax.x + unit__ref.unit.unitTm[2] * bbox.boxMax.z
+  else
+    return
+  *unit__ref.unit |> teleportToPos(false, pos)
+  *unit__ref.unit |> setStealth(true, 0., uint8((1 << 1) | (1 << 2)))
+  *unit__ref.unit |> hideEffects(true)
+  *unit__ref.unit |> hideCrew(true)
+
+[es(on_appear, after=unit_placing_set_tm_init_es, REQUIRE=stop_engines)]
+def unit_with_disabled_phys_init_es(evt : Event;
+                                    var unit__ref : UnitRef&)
+  unit_park(unit__ref.unit)
+
+[es(on_appear)]
+def on_backmodel_create_es(evt : Event;
+                           background_model__bboxMax : float3;
+                           background_model__bboxMin : float3;
+                           background_model__tm : float3x4;
+                           background_model__expo_anchor : EntityId)
+  if background_model__expo_anchor == INVALID_ENTITY_ID
+    return
+  query(background_model__expo_anchor) <| $ [es] (expo_anchor_pedestal__sector : float2;
+                                                  transform : float3x4;
+                                                  expo_anchor_pedestal__radius : float;
+                                                  expo_anchor_pedestal__padding : float;
+                                                  var expo_anchor_pedestal__createdCnt : int&;
+                                                  expo_anchor_pedestal__debugUnitList : StringList const?)
+    let isDebug = expo_anchor_pedestal__debugUnitList != null && *expo_anchor_pedestal__debugUnitList |> length() > 0
+    let cnt = isDebug ? *expo_anchor_pedestal__debugUnitList |> length() : get_expo_showcase_count(ExpoGroup.GROUP_GROUND_AIR_AND_TANK)
+    if cnt <= expo_anchor_pedestal__createdCnt
+      return
+
+    let dir = background_model__tm[3] - transform[3]
+    let cx = dot(dir, transform[0])
+    let cz = dot(dir, transform[2])
+    let isBack = cx < 0.
+
+    let bboxWidth = background_model__bboxMax - background_model__bboxMin
+    let angleSize = 2. * atan((bboxWidth.z + expo_anchor_pedestal__padding) * 0.5 / expo_anchor_pedestal__radius)
+    
+    
+    let newSignedAngle = atan2(cz, cx) + (isBack ? 1. : -1.) * angleSize
+
+    
+    let newSignedNorm = atan2(sin(newSignedAngle), cos(newSignedAngle))
+    let newLocalAngle = isBack ? (PI - abs(newSignedNorm)) : abs(newSignedNorm)
+    let safeAngle = 10.
+    if newLocalAngle > (expo_anchor_pedestal__sector.y - safeAngle) * degToRad
+      return
+
+    var rotTm = IDENT_TM
+    rotyTM(newSignedAngle, rotTm)
+    var tmOnCircle = transform * rotTm
+    tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
+
+    let unitName = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[expo_anchor_pedestal__createdCnt]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, expo_anchor_pedestal__createdCnt)
+    create_back_model(unitName, tmOnCircle,
+                      isBack ? "fwd_right_rad" : "fwd_left_rad",
+                      true,
+                      true,
+                      false,
+                      background_model__expo_anchor,
+                      tmOnCircle[0] * expo_anchor_pedestal__radius)
+    ++expo_anchor_pedestal__createdCnt
+
+[es(tag=hangar, on_appear, on_event=EventExpoUnitListReady, REQUIRE=tv_billboard_camera__modelEid)]
+def on_tv_billboard_camera_init_es(evt : Event;
+                                   eid : EntityId)
+  sendEvent(eid, EventChangeBillboardCamera())
+
+[es(tag=hangar)]
+def on_billboard_camera_arc_change_es(evt : EventChangeBillboardCamera;
+                                      var tv_billboard_camera__modelEid : EntityId&;
+                                      tv_billboard_camera__arcsBeforeChangeModel : int;
+                                      var tv_billboard_camera__arcsEnd : int&;
+                                      var tv_billboard_camera__pointIdx : int&;
+                                      var tv_billboard_camera__zfar : float&;
+                                      var tv_billboard_camera__onWater : bool&;
+                                      tv_billboard_camera__pointTypeSeq : StringList)
+  if tv_billboard_camera__modelEid != INVALID_ENTITY_ID
+    tv_billboard_camera__arcsEnd += 1
+    if tv_billboard_camera__arcsEnd < tv_billboard_camera__arcsBeforeChangeModel
+      return
+    destroyEntity(tv_billboard_camera__modelEid)
+    tv_billboard_camera__modelEid = INVALID_ENTITY_ID
+  var place = IDENT_TM
+  var model = ""
+  var zfar = 0.
+  var onWater = false
+  if tv_billboard_camera__pointTypeSeq |> length() == 0
+    return
+  if tv_billboard_camera__pointIdx >= tv_billboard_camera__pointTypeSeq |> length()
+    tv_billboard_camera__pointIdx = 0
+  find_query() <| $ [es] (expo_unit_preview_place__type : string;
+                          expo_unit_preview_place__zfar : float;
+                          transform : float3x4)
+    if expo_unit_preview_place__type.empty() || tv_billboard_camera__pointTypeSeq[tv_billboard_camera__pointIdx] != expo_unit_preview_place__type
+      return false
+    var group = ExpoGroup.GROUP_GROUND_AIR_AND_TANK
+    if expo_unit_preview_place__type == "big_ship"
+      group = ExpoGroup.GROUP_BIG_SHIP
+    elif expo_unit_preview_place__type == "air_or_tank"
+      group = ExpoGroup.GROUP_GROUND_AIR_AND_TANK
+    elif expo_unit_preview_place__type == "hydroplane"
+      group = ExpoGroup.GROUP_HYDROPLANE
+    elif expo_unit_preview_place__type == "boat"
+      group = ExpoGroup.GROUP_BOATS
+    else
+      return false
+    let idx = group == ExpoGroup.GROUP_GROUND_AIR_AND_TANK ? rnd_int(0, min(5, get_expo_showcase_count(group) - 1)) : 0
+    let unitName = get_expo_showcase_unit_name(group, idx)
+    if unitName.empty()
+      return false
+    model = unitName
+    place = transform
+    zfar = expo_unit_preview_place__zfar
+    onWater = group != ExpoGroup.GROUP_GROUND_AIR_AND_TANK
+    return true
+  if model.empty()
+    return
+  tv_billboard_camera__modelEid = create_back_model(model, place, "center", false, false)
+  tv_billboard_camera__zfar = zfar
+  tv_billboard_camera__onWater = onWater
+  tv_billboard_camera__arcsEnd = 0
+  tv_billboard_camera__pointIdx++
+  if tv_billboard_camera__pointIdx >= tv_billboard_camera__pointTypeSeq |> length()
+    tv_billboard_camera__pointIdx = 0
+
+
+[es(tag=noHangar, before=main_update_camera_es)]
+def expo_model_tracer_updater_es(act : UpdateStageInfoAct;
+                                 var expo_model_tracer__outlineModel : EntityId&;
+                                 var expo_model_tracer__cardBbox : float2&;
+                                 expo_model_tracer__mapHover : bool)
+  if expo_model_tracer__mapHover
+    return
+  let expoTraceDist = 7.0
+  let expoTraceDistShip = 20.0
+  let expoTraceDistHydroplane = 20.0
+  let cameraPos = get_camera_orig_pos()
+  let cameraDir = get_camera_orig_dir()
+  var bestDist = FLT_MAX
+  var bestEid = INVALID_ENTITY_ID
+  query() <| $ [es] (eid : EntityId;
+                     transform : float3x4;
+                     collres : CollisionResource const?;
+                     background_model__bboxMax : float3;
+                     background_model__bboxMin : float3;
+                     background_model__isShip : bool)
+    let maxDist = background_model__isShip ? expoTraceDistShip : expoTraceDist
+    let itm = inverse(transform)
+    let bbox = BBox3(background_model__bboxMin, background_model__bboxMax)
+    let from = itm * cameraPos
+    let to = itm * (cameraPos + cameraDir * maxDist)
+    let dist = length(cameraPos - transform * bbox.center)
+    if dist >= bestDist || !test_segment_box_intersection(from, to, bbox)
+      return
+    var hitDist = background_model__isShip ? 100.0 : 40.0
+    if collres == null || collres_traceray(*collres, transform, cameraPos, cameraDir, hitDist, null)
+      bestDist = dist
+      bestEid = eid
+
+  query() <| $ [es(REQUIRE=unit_tag__aircraft)] (eid : EntityId;
+                                                 transform : float3x4;
+                                                 unit__ref : UnitRef)
+    if unit__ref.unit.isDelayed
+      return
+    let itm = inverse(transform)
+    let from = itm * cameraPos
+    let to = itm * (cameraPos + cameraDir * expoTraceDist)
+    let dist = length(cameraPos - transform * unit__ref.unit.boundingBox.center)
+    if dist >= bestDist || !test_segment_box_intersection(from, to, unit__ref.unit.boundingBox)
+      return
+    var hitDist = expoTraceDistHydroplane
+    let fmw = as_fmw(unit__ref.unit)
+    var normal = float3(0.)
+    if fmw == null || fmw_trace_ray(*fmw, cameraPos, cameraDir, hitDist, normal, true, true, true, null)
+      bestDist = dist
+      bestEid = eid
+
+  query() <| $ [es(REQUIRE=demonstrated_shell__blk)] (eid : EntityId;
+                                                      transform : float3x4;
+                                                      simpleObject__bboxMax : float3;
+                                                      simpleObject__bboxMin : float3;
+                                                      simpleObject__scale : float;
+                                                      simpleObject__visible : bool)
+    if !simpleObject__visible
+      return
+    let itm = inverse(transform)
+    let bbox = BBox3(simpleObject__bboxMin * simpleObject__scale, simpleObject__bboxMax * simpleObject__scale)
+    let from = itm * cameraPos
+    let to = itm * (cameraPos + cameraDir * expoTraceDist)
+    let dist = length(cameraPos - transform * bbox.center)
+    if dist < bestDist && test_segment_box_intersection(from, to, bbox)
+      bestDist = dist
+      bestEid = eid
+
+  expo_model_tracer__outlineModel = bestEid
+
+  var minX = FLT_MAX
+  var maxX = -FLT_MAX
+  if bestEid != INVALID_ENTITY_ID
+    query(bestEid) <| $ [es] (transform : float3x4;
+                              simpleObject__bboxMin : float3;
+                              simpleObject__bboxMax : float3;
+                              simpleObject__scale : float;
+                              demonstrated_shell__length : float;
+                              demonstrated_shell__caliber : float)
+      var bboxMin = simpleObject__bboxMin * simpleObject__scale
+      var bboxMax = simpleObject__bboxMax * simpleObject__scale
+      let extents = bboxMax - bboxMin
+      if extents.y <= 0.01 || extents.z <= 0.01
+        let shellLen = max(demonstrated_shell__length, extents.x)
+        let shellCal = max(demonstrated_shell__caliber, 0.01)
+        let center = (bboxMin + bboxMax) * 0.5
+        let halfExt = float3(shellLen * 0.5, shellCal * 0.5, shellCal * 0.5)
+        bboxMin = center - halfExt
+        bboxMax = center + halfExt
+      let camLocal = inverse(transform) * cameraPos
+      if !(BBox3(bboxMin, bboxMax) & camLocal)
+        let corners = fixed_array(
+          transform * float3(bboxMin.x, bboxMin.y, bboxMin.z),
+          transform * float3(bboxMin.x, bboxMin.y, bboxMax.z),
+          transform * float3(bboxMin.x, bboxMax.y, bboxMin.z),
+          transform * float3(bboxMin.x, bboxMax.y, bboxMax.z),
+          transform * float3(bboxMax.x, bboxMin.y, bboxMin.z),
+          transform * float3(bboxMax.x, bboxMin.y, bboxMax.z),
+          transform * float3(bboxMax.x, bboxMax.y, bboxMin.z),
+          transform * float3(bboxMax.x, bboxMax.y, bboxMax.z))
+        let nearPlane = 1.0
+        for corner in corners
+          if dot(corner - cameraPos, cameraDir) >= nearPlane
+            var sp = float2(0.)
+            world_to_screen(corner, sp)
+            minX = min(minX, sp.x)
+            maxX = max(maxX, sp.x)
+        for edge in boxEdgePairs
+          let cornerA = corners[edge.x]
+          let cornerB = corners[edge.y]
+          let za = dot(cornerA - cameraPos, cameraDir)
+          let zb = dot(cornerB - cameraPos, cameraDir)
+          if (za >= nearPlane) != (zb >= nearPlane)
+            var sp = float2(0.)
+            world_to_screen(cornerA + (cornerB - cornerA) * ((nearPlane - za) / (zb - za)), sp)
+            minX = min(minX, sp.x)
+            maxX = max(maxX, sp.x)
+  expo_model_tracer__cardBbox = float2(minX, maxX)
+
+[es(tag=render, on_appear)]
+def on_tv_billboard_with_light_create_es(evt : Event;
+                                         transform : float3x4;
+                                         hangar_tv_billboard_with_light__lightTempl : string;
+                                         hangar_tv_billboard_with_light__lightTm : float3x4;
+                                         var hangar_tv_billboard_with_light__light : EntityId&)
+  if hangar_tv_billboard_with_light__lightTempl.empty()
+    return
+  hangar_tv_billboard_with_light__light = createEntity(hangar_tv_billboard_with_light__lightTempl) <| $(init)
+    init |> set("transform", transform * hangar_tv_billboard_with_light__lightTm)
+
+[es(tag=render, on_disappear)]
+def on_tv_billboard_with_light_disappear_es(evt : Event;
+                                            hangar_tv_billboard_with_light__light : EntityId)
+  destroyEntity(hangar_tv_billboard_with_light__light)
+
+[es(tag=render, track=tv_billboard_camera__fadeOut)]
+def tv_billboard_fade_out_changed_es(evt : Event;
+                                     tv_billboard_camera__fadeOut : float)
+  query() <| $ [es] (var hangar_tv_billboard_with_light__baseBrightness : float&;
+                     hangar_tv_billboard_with_light__light : EntityId)
+    var br = getRW_float(hangar_tv_billboard_with_light__light, "light__brightness")
+    if br != null
+      if hangar_tv_billboard_with_light__baseBrightness < 0.f
+        hangar_tv_billboard_with_light__baseBrightness = *br
+      *br = hangar_tv_billboard_with_light__baseBrightness * (1.f - tv_billboard_camera__fadeOut)
+
+[es(tag=render, on_appear)]
+def create_lights_after_create_back_model_es(evt : Event;
+                                             transform : float3x4;
+                                             var expo_model_lighting__lights : EidList&;
+                                             expo_model_lighting__templates : StringList;
+                                             expo_model_lighting__tms : TMatrixList)
+  if expo_model_lighting__lights |> length() > 0
+    return
+  let cnt = min(expo_model_lighting__templates |> length(), expo_model_lighting__tms |> length())
+  for i in 0..cnt
+    let templ = string(expo_model_lighting__templates[i])
+    let tm = expo_model_lighting__tms[i]
+    let eid = createEntity(templ) <| $(init)
+      init |> set("transform", transform * tm)
+    expo_model_lighting__lights |> push(eid)
+
+[es(tag=render, on_disappear)]
+def destroy_lights_after_destroy_back_model_es(evt : Event;
+                                               var expo_model_lighting__lights : EidList&)
+  for eid in expo_model_lighting__lights
+    destroyEntity(eid)
+  expo_model_lighting__lights |> clear()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

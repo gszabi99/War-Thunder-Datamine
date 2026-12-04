@@ -36,8 +36,8 @@ let WwArmyGroup = class {
     this.supremeCommanderUid   = (blk?.supremeCommanderUid ?? "")
     this.supremeCommanderNick = (blk?.supremeCommanderNick ?? "")
     this.owner                = WwArmyOwner(blk.getBlockByName("owner"))
-    this.managerUids          = blk.getBlockByName("managerUids") % "item"
-    this.observerUids         = blk.getBlockByName("observerUids") % "item"
+    this.managerUids          = blk.getBlockByName("managerUids").getAllByName("item")
+    this.observerUids         = blk.getBlockByName("observerUids").getAllByName("item")
     this.armyManagers         = this.getArmyManagers(blk.getBlockByName("managerStats"))
   }
 

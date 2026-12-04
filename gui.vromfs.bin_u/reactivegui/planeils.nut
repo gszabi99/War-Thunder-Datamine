@@ -67,6 +67,10 @@ let ilsKa50 = createScriptComponent("%rGui/planeIlses/ilsKa50.das", {
   fontId = Fonts.hud
 })
 
+let ilsVHud = createScriptComponent("%rGui/planeIlses/ilsVHud.das", {
+  fontId = Fonts.hud
+})
+
 let ilsF106 = createScriptComponent("%rGui/planeCockpit/radarPage/F106Radar.das", {
   fontId = Fonts.hud
   setupFunc = "setup_radar_data"
@@ -125,6 +129,7 @@ let ilsSetting = Watched({
   isIlsJf17 = false
   isIlsJ15t = false
   isIlsKa50 = false
+  isIlsVHud = false
 })
 
 function ilsSettingsUpd(blk) {
@@ -180,6 +185,7 @@ function ilsSettingsUpd(blk) {
     isIlsJf17 = blk.getBool("ilsJf17", false)
     isIlsJ15t = blk.getBool("ilsJ15t", false)
     isIlsKa50 = blk.getBool("ilsKa50", false)
+    isIlsVHud = blk.getBool("ilsVHud", false)
   })
 }
 
@@ -190,13 +196,13 @@ let planeIls = @(width, height) function() {
     isMarconi, isTornado, isElbit, isIls28K, isASG23, isF15a, isEP17, isAmx, isVDO,
     isKai24p, isF20, isChinaLang, isMetric, isKaiserA10c, isF15e, isF117, isSu34, isTyphoon,
     isIlsRafale, isIlsF18, isIlsCth3022Su30, isIlsCth3022Yak130, isIlsF106, isIlsK19, isIlsJ10a,
-    isIlsJ10c, isIlsJf17, isIlsJ15t, isIlsKa50 } = ilsSetting.get()
+    isIlsJ10c, isIlsJf17, isIlsJ15t, isIlsKa50, isIlsVHud } = ilsSetting.get()
   let isStockHeli = !(isASP17 || isAVQ7 || isBuccaneerIls || is410SUM1Ils || isSeaHarrierIls || isLCOSS ||
       isASP23 || isEP12 || isEP08 || isShimadzu || isIPP2_53 || isTCSF196 || isJ8HK ||
       isKaiserA10 || isF14 || isMig17pf || isTcsfVe130 || isSu145 || isIls31 || isMarconi ||
       isTornado || isElbit || isIls28K || isASG23 || isF15a || isEP17 || isAmx || isVDO || isKai24p ||
       isF20 || isKaiserA10c || isF15e || isF117 || isSu34 || isTyphoon || isIlsRafale || isIlsF18 || isIlsCth3022Su30 ||
-      isIlsF106 || isIlsCth3022Yak130 || isIlsK19 || isIlsJ10a || isIlsJ10c || isIlsJf17 || isIlsJ15t || isIlsKa50)
+      isIlsF106 || isIlsCth3022Yak130 || isIlsK19 || isIlsJ10a || isIlsJ10c || isIlsJf17 || isIlsJ15t || isIlsKa50 || isIlsVHud)
   return {
     watch = ilsSetting
     children = [
@@ -245,7 +251,8 @@ let planeIls = @(width, height) function() {
       (isIlsJ10c ? ilsJ10c(width, height) : null),
       (isIlsJf17 ? ilsJf17(width, height) : null),
       (isIlsJ15t ? ilsJ15t(width, height) : null),
-      (isIlsKa50 ? ilsKa50(width, height) : null)
+      (isIlsKa50 ? ilsKa50(width, height) : null),
+      (isIlsVHud ? ilsVHud(width, height) : null)
     ]
   }
 }

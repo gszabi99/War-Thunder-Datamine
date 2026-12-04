@@ -1,13 +1,10 @@
 import "%scripts/login/twoStepModal.nut" as twoStepModal
-import "%scripts/wndLib/editBoxHandler.nut" as openEditBoxDialog
 import "%scripts/login/loginWndState.nut" as loginWndState
-import "regexp2" as regexp2
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/loading/animBg.nut" import animBgLoad
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY
 from "guiOptions" import setGuiOptionsMode
-from "%scripts/dirtyWordsFilter.nut" import isNamePassing
 from "%scripts/utils/errorMsgBox.nut" import showErrorMessageBox
 from "eventbus" import eventbus_subscribe, eventbus_send
 from "%scripts/dagui_natives.nut" import enable_keyboard_layout_change_tracking, enable_keyboard_locks_change_tracking
@@ -15,20 +12,15 @@ from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
-const LOGIN_SHELL_BLK = "%gui/loginDargShell.blk"
-
-let validateNickRegexp = regexp2(@"[^_0-9a-zA-Z]")
-
 
 let LoginWndHandler = class (BaseGuiHandler) {
-  sceneBlkName = LOGIN_SHELL_BLK
+  sceneBlkName = "%gui/loginDargShell.blk"
 
   defaultSaveLoginFlagVal = false
   defaultSavePasswordFlagVal = false
   defaultSaveAutologinFlagVal = false
 
-  
-  getWidgetsList = @() this.sceneBlkName == LOGIN_SHELL_BLK ? [{ widgetId = DargWidgets.SCREEN, screen = "login" }] : []
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "login" }]
 
   function initScreen() {
     animBgLoad()
@@ -78,17 +70,6 @@ eventbus_subscribe("loginScreen.msgBox", function(box) {
 eventbus_subscribe("loginScreen.openTwoStep", @(_) twoStepModal.open({
   getLoginFormValue = loginWndState.getFormValue
   continueLogin = loginWndState.continueLogin
-}))
-
-eventbus_subscribe("loginScreen.openGuestNick", @(_) openEditBoxDialog({
-  title = loc("mainmenu/chooseName")
-  label = loc("choose_nickname_req")
-  maxLen = 16
-  validateFunc = @(nick) validateNickRegexp.replace("", nick)
-  editboxWarningTooltip = loc("invalid_nickname")
-  checkWarningFunc = isNamePassing
-  canCancel = true
-  okFunc = @(nick) eventbus_send("loginScreen.action", { action = "guestNick", nick })
 }))
 
 return freeze({ LoginWndHandler })

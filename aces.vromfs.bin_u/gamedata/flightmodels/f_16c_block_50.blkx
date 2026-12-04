@@ -2846,7 +2846,6 @@
             0.5,
             0.5
           ],
-          "cameraFromTargetingPod": true,
           "page": [
             {
               "type": "radar",
@@ -2908,10 +2907,12 @@
             },
             {
               "type": "thermal",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromTargetingPod": true,
               "turretIdx": 0
             }
           ]
@@ -2923,14 +2924,15 @@
             1.0,
             0.5
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "thermal",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -4208,7 +4210,8 @@
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_agm_84d.blk",
               "emitter": "bomb_2000lb_001",
-              "bullets": 1
+              "bullets": 1,
+              "machLimit": 1.01
             }
           }
         ]
@@ -4354,26 +4357,6 @@
               "external": true,
               "separate": true,
               "machLimit": 1.01
-            }
-          },
-          {
-            "iconType": "glide_guided_bomb_small_spice",
-            "name": "us_gbu_53",
-            "reqModification": "us_gbu_53",
-            "ShowNodes": {
-              "node": [
-                "pylon4",
-                "pylon4_holder"
-              ]
-            },
-            "Weapon": {
-              "trigger": "guided bombs",
-              "blk": "gamedata/weapons/bombguns/us_gbu_53.blk",
-              "emitter": "bomb_2000lb_002",
-              "bullets": 1,
-              "external": true,
-              "separate": true,
-              "machLimit": 1.1
             }
           },
           {
@@ -5671,7 +5654,8 @@
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_agm_84d.blk",
               "emitter": "bomb_2000lb_004",
-              "bullets": 1
+              "bullets": 1,
+              "machLimit": 1.01
             }
           }
         ]

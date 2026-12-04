@@ -51,7 +51,7 @@ let MainMenu = class (InstantDomination) {
     set_presence_to_player("menu")
 
     if (isAuthorized.get())
-      base.initScreen()
+      InstantDomination.initScreen.call(this)
 
     tryOpenTutorialRewardHandler()
 
@@ -87,7 +87,7 @@ let MainMenu = class (InstantDomination) {
         return
       }
     }
-    base.onStart()
+    InstantDomination.onStart.call(this)
   }
 
   function onEventOnlineInfoUpdate(_params) {

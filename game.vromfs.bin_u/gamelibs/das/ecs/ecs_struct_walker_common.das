@@ -115,7 +115,7 @@ def descend_field(data : uint8?; type_name : string; field_name : string;
 
 
 [no_aot]
-def resolve_struct_field(data : uint8?; tinfo : TypeInfo; offset : uint;
+def resolve_struct_field(data : uint8?; tinfo : TypeInfo implicit; offset : uint;
                          blk : block<(var field_data : uint8?; ti : TypeInfo const?; is_struct : bool; field_type_name : string) : void>)
   unsafe
     let isPtr = tinfo.basicType == Type.tPointer && tinfo.firstType != null

@@ -6,7 +6,7 @@ from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/viewUtils/paginator.nut" import generatePaginator
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/clans/clanActions.nut" import blacklistAction
 from "%scripts/clans/clanState.nut" import myClanInfo
 from "%scripts/wndLib/rightClickMenu.nut" import openRightClickMenu

@@ -26,17 +26,17 @@ let mkAnimations = @() [
   }
 ]
 
-let killMarkImage = {
+let markAnimations = mkAnimations()
+let mkMarkImage = @(color) {
   size = worldKillMarkSize
   rendObj = ROBJ_IMAGE
-  color = worldKillMarkColor
+  color
   valign = ALIGN_CENTER
   transform = {}
-  animations = mkAnimations()
+  animations = markAnimations
   image = Picture("!ui/gameuiskin#heartbeat.svg:{0}:{1}:K"
     .subst(worldKillMarkSize[0].tointeger(), worldKillMarkSize[1].tointeger()))
 }
-let downedMarkImage = killMarkImage.__merge({color=worldDownedMarkColor})
 
 function mkKillMark(mark){
   let pos = mark.killPos
@@ -47,7 +47,7 @@ function mkKillMark(mark){
       worldPos = dagorMath.Point3(pos[0], pos[1], pos[2])
     }
     transform = {}
-    children = mark.isKillHit ? killMarkImage : downedMarkImage
+    children = mkMarkImage(mark.isKillHit ? worldKillMarkColor : worldDownedMarkColor)
     key = mark?.id ?? {}
   } : null
 }

@@ -55,25 +55,20 @@
     },
     "armor_jet_engine": {
       "engine1_dm": {
-        "genericDamageMult": 1.6,
         "hp": 50.5
       }
     },
     "c_dural3": {
       "aileron_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 30.5
       },
       "aileron_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 30.5
       },
       "elevator0_dm": {
-        "genericDamageMult": 0.3,
         "hp": 30.5
       },
       "elevator1_dm": {
-        "genericDamageMult": 0.3,
         "hp": 30.5
       },
       "fin_dm": {
@@ -86,7 +81,6 @@
         "hp": 30.5
       },
       "rudder_dm": {
-        "genericDamageMult": 0.3,
         "hp": 22.0
       }
     },
@@ -100,31 +94,24 @@
         "deadExplProb": 0.5
       },
       "tail_dm": {
-        "genericDamageMult": 0.5,
         "hp": 100.5
       },
       "wing1_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 62.0
       },
       "wing1_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 62.0
       },
       "wing2_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 51.8
       },
       "wing2_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 51.8
       },
       "wing_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 80.5
       },
       "wing_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 80.5
       }
     },
@@ -151,6 +138,11 @@
       },
       "spar_r_dm": {
         "hp": 56.9
+      }
+    },
+    "dural5": {
+      "radar1_dm": {
+        "hp": 35.0
       }
     },
     "glass38": {
@@ -413,17 +405,32 @@
         "onHit": [
           {
             "fire": 0.001,
+            "leak_oil": 0.8,
             "cut": 0.0
           },
           {
             "damage": 30.0,
             "fire": 0.005,
+            "leak_oil": 0.95,
+            "cut": 0.0
+          },
+          {
+            "damage": 60.0,
+            "fire": 0.25,
+            "leak_oil": 0.95,
+            "cut": 0.0
+          },
+          {
+            "damage": 100.0,
+            "fire": 0.5,
+            "leak_oil": 0.95,
             "cut": 0.0
           },
           {
             "damage": 200.0,
             "damageType": "explosion",
-            "fire": 1.0,
+            "spar1_r_dm": 0.4,
+            "spar1_l_dm": 0.4,
             "canCut": true
           },
           {
@@ -436,12 +443,26 @@
         ],
         "onKill": [
           {
-            "fire": 0.1,
+            "fire": 25.0,
+            "leak_oil": 10.0,
             "cut": 0.0
           },
           {
             "damage": 30.0,
-            "fire": 1.0,
+            "fire": 30.0,
+            "leak_oil": 10.0,
+            "cut": 0.0
+          },
+          {
+            "damage": 60.0,
+            "fire": 40.0,
+            "leak_oil": 10.0,
+            "cut": 0.0
+          },
+          {
+            "damage": 100.0,
+            "fire": 50.0,
+            "leak_oil": 10.0,
             "cut": 0.0
           },
           {
@@ -579,19 +600,16 @@
             "smoke": 0.2
           },
           {
-            "damage": 30.0,
-            "wing_r_dm": 0.1,
-            "wing_l_dm": 0.1
+            "damage": 45.0,
+            "tail_dm": 0.4
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 0.6
           },
           {
             "damage": 50.0,
-            "wing_r_dm": 0.2,
-            "wing_l_dm": 0.2
-          },
-          {
-            "damage": 100.0,
-            "wing_r_dm": 0.3,
-            "wing_l_dm": 0.3
+            "tail_dm": 1.0
           },
           {
             "damage": 200.0,
@@ -614,48 +632,41 @@
         ],
         "onKill": [
           {
-            "wingcontrol_l_dm": 1.0,
-            "wingcontrol_r_dm": 1.0,
-            "nothing": 9.0
+            "tail_dm": 1.0,
+            "nothing": 10.0
           },
           {
-            "damage": 7.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
-            "nothing": 8.0
-          },
-          {
-            "damage": 10.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 3.0,
+            "tail_dm": 1.0,
             "nothing": 7.0
           },
           {
-            "damage": 20.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 7.0,
+            "tail_dm": 1.0,
             "nothing": 6.0
           },
           {
-            "damage": 30.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 10.0,
+            "tail_dm": 1.0,
             "nothing": 5.0
           },
           {
-            "damage": 50.0,
+            "damage": 20.0,
+            "tail_dm": 1.0,
+            "nothing": 4.0
+          },
+          {
+            "damage": 30.0,
+            "tail_dm": 1.0,
+            "nothing": 3.0
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 100.0,
             "fire": 5.0,
             "spar1_r_dm": 1.0,
             "spar2_r_dm": 1.0,
@@ -837,6 +848,9 @@
         "name": "pilot_dm"
       },
       {
+        "name": "radar1_dm"
+      },
+      {
         "name": "rudder_dm",
         "onHit": [
           {
@@ -908,15 +922,15 @@
       {
         "name": "spar_l_dm",
         "onKill": {
-          "nothing": 100.0,
-          "cut": 0.001
+          "nothing": 2.0,
+          "cut": 3.0
         }
       },
       {
         "name": "spar_r_dm",
         "onKill": {
-          "nothing": 100.0,
-          "cut": 0.001
+          "nothing": 2.0,
+          "cut": 3.0
         }
       },
       {
@@ -927,18 +941,16 @@
             "smoke": 0.2
           },
           {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "spar1_r_dm": 0.4,
-            "spar1_l_dm": 0.4,
-            "canCut": true
+            "damage": 30.0,
+            "cut": 0.25
           },
           {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 1.0,
-            "spar1_r_dm": 1.0,
-            "canCut": true
+            "damage": 50.0,
+            "cut": 0.5
+          },
+          {
+            "damage": 65.0,
+            "cut": 1.0
           }
         ],
         "onKill": [
@@ -952,10 +964,23 @@
             "nothing": 9.0
           },
           {
-            "damage": 200.0,
-            "spar1_l_dm": 1.0,
-            "spar1_r_dm": 1.0,
-            "canCut": true
+            "damage": 20.0,
+            "cut": 1.0,
+            "nothing": 4.0
+          },
+          {
+            "damage": 30.0,
+            "cut": 1.0,
+            "nothing": 3.0
+          },
+          {
+            "damage": 50.0,
+            "cut": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 65.0,
+            "cut": 1.0
           }
         ]
       },
@@ -1912,6 +1937,7 @@
       },
       {
         "name": "wing_l_dm",
+        "defaultEffectPart": "spar_l_dm",
         "onHit": [
           {
             "smoke": 0.1,
@@ -1973,6 +1999,7 @@
       },
       {
         "name": "wing_r_dm",
+        "defaultEffectPart": "spar_r_dm",
         "onHit": [
           {
             "smoke": 0.1,
@@ -2372,7 +2399,7 @@
   "sensors": {
     "sensor": {
       "blk": "gamedata/sensors/us_an_apg_501.blk",
-      "dmPart": "radar_dm"
+      "dmPart": "radar1_dm"
     }
   },
   "commonWeapons": {

@@ -125,7 +125,7 @@ function addRecentContacts(contacts) {
   let maxCount = getMaxContactsByGroup(EPL_RECENT_SQUAD)
   if (uidsToSave.len() > maxCount) {
     let resArray = uidsToSave.keys().map(@(v) { uid = v, serverTime = uidsToSave[v] })
-    resArray.sort(@(a, b) b.serverTime <=> a.serverTime)
+    resArray.sortby_reversed("serverTime")
     for (local i = maxCount; i < resArray.len(); i++)
       uidsToSave.$rawdelete(resArray[i].uid)
   }

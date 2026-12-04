@@ -95,7 +95,7 @@ let MyClanSquadsListModal = class (BaseGuiHandlerWT) {
     this.curList = []
     this.selectedSquad = null
     this.onlineUsersTable = {}
-    let view = { squad = array(this.minListItems, { buttonsList = this.createSquadButtons() }) }
+    let view = { squad = array(this.minListItems, freeze({ buttonsList = this.createSquadButtons() })) }
     local blk = handyman.renderCached(("%gui/clans/clanSquadsList.tpl"), view)
     this.guiScene.appendWithBlk(this.squadsListObj, blk, this)
 

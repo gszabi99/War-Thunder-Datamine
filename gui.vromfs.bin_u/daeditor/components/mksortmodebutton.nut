@@ -5,6 +5,9 @@ const SORT_BY_INDEX = " # "
 const SORT_BY_NAMES = " ABC "
 const SORT_BY_EIDS  = " EID "
 
+let riExtraNameQuery = SqQuery("sortModeRiExtraNameQuery", {comps_ro = [["ri_extra__name", TYPE_STRING]]})
+let getRiExtraName = @(eid) riExtraNameQuery.perform(eid, @(_eid, comp) comp.ri_extra__name)
+
 function sortEntityByEid(eid1, eid2) {
   return eid1 <=> eid2
 }
@@ -16,8 +19,8 @@ function sortEntityByNames(eid1, eid2) {
     return -1
   if (tplName1 > tplName2)
     return 1
-  let riExtraName1 = obsolete_dbg_get_comp_val(eid1, "ri_extra__name")
-  let riExtraName2 = obsolete_dbg_get_comp_val(eid2, "ri_extra__name")
+  let riExtraName1 = getRiExtraName(eid1)
+  let riExtraName2 = getRiExtraName(eid2)
   if (riExtraName1 != null && riExtraName2 != null)
     return riExtraName1 <=> riExtraName2
   return eid1 <=> eid2

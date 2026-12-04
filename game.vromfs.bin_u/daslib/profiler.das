@@ -3,6 +3,7 @@ options indenting = 4
 options unsafe_table_lookup = false
 options strict_smart_pointers = true
 options threadlock_context
+options no_global_variables = false
 
 module profiler shared private
 
@@ -17,6 +18,7 @@ require daslib/debugger
 require daslib/fio
 require strings
 require daslib/ast
+require daslib/cmp
 
 struct PerfNode {
     
@@ -67,13 +69,9 @@ struct ProfilerConfig {
 
 var map_time_units : table<string; int64> <- {"ns" => 1l, "us" => 1_000l, "ms" => 1_000_000l, "s" => 1_000_000_000l}
 
-def is_time_unit_correct(unit : string) {
-    return key_exists(map_time_units, unit)
-}
+def is_time_unit_correct(unit : string) => key_exists(map_time_units, unit)
 
-def convert_ns_to_unit(time : int64; to : string) {
-    return time / map_time_units[to]
-}
+def convert_ns_to_unit(time : int64; to : string) => time / map_time_units[to]
 
 def parse_profiler_args() : ProfilerConfig {
     
@@ -298,7 +296,7 @@ class PerformanceProfilerAgent : ProfilerBaseAgent {
     def dump_top_heap_offenders(var flat : table<SimFunction?; FlatEntry>) {
         var entries <- [for (e in values(flat)); e; where e.own_heap > 0l]
         if (empty(entries)) return
-        entries |> sort() <| $(a, b) => a.own_heap > b.own_heap
+        entries |> sort() <| cmp_by(-_.own_heap)
         to_log(LOG_INFO, "\nTop heap offenders (own allocations):\n")
         var shown = 0
         for (e in entries) {
@@ -310,7 +308,7 @@ class PerformanceProfilerAgent : ProfilerBaseAgent {
     def dump_top_string_heap_offenders(var flat : table<SimFunction?; FlatEntry>) {
         var entries <- [for (e in values(flat)); e; where e.own_string_heap > 0l]
         if (empty(entries)) return
-        entries |> sort() <| $(a, b) => a.own_string_heap > b.own_string_heap
+        entries |> sort() <| cmp_by(-_.own_string_heap)
         to_log(LOG_INFO, "\nTop string-heap offenders (own allocations):\n")
         var shown = 0
         for (e in entries) {
@@ -497,7 +495,7 @@ class MemoryLeakProfilerAgent : ProfilerBaseAgent {
                 sorted |> push((v.size, k))
                 totalBytes += v.size
             }
-            sorted |> sort() <| $(a, b) => a._0 > b._0
+            sorted |> sort() <| cmp_by(-_._0)
             var ctxName = "<unnamed>"
             if (!empty(ctx.name)) {
                 ctxName = "{ctx.name}"
@@ -518,7 +516,7 @@ class MemoryLeakProfilerAgent : ProfilerBaseAgent {
 
 [unused_argument(ctx)]
 def debug_agent(ctx : Context) {
-    assert(this_context().category.debug_context)
+    verify(this_context().category.debug_context)
     let cfg <- parse_profiler_args()
     if (cfg.track_leaks) {
         install_new_debug_agent(new MemoryLeakProfilerAgent(), "memleaks")

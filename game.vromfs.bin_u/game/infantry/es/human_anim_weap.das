@@ -1,4 +1,5 @@
 require ecs
+require app
 require DngHuman
 require PhysVars
 require DagorSystem
@@ -40,8 +41,11 @@ def human_anim_weap_es(info : ParallelUpdateFrameDelayed;
                        animchar__visible : bool = true;
                        human_anim__selectedWeaponVarId : int;
                        human_net_phys : HumanActor;
+                       phys__tickRate : int = 1;
                        var phys_vars : PhysVars)
   if human_weap__radioMode || !animchar__visible
+    return
+  if phys__tickRate == 0 && is_dedicated()
     return
 
   let gunSlot = determine_current_weapon_slot(info.curTime, human_net_phys)

@@ -8,6 +8,7 @@ module sql_migrate shared public
 
 
 options _comment_hygiene = true
+options no_global_variables = false
 
 require strings public
 require daslib/strings_boost
@@ -20,6 +21,7 @@ require daslib/templates_boost
 require daslib/sql public
 require daslib/sql_provider public
 require daslib/sql_boost public
+require daslib/cmp
 
 
 
@@ -109,7 +111,7 @@ def private _registry_max_version(stream : string) : int {
 
 def private _registry_sorted(stream : string) : array<MigrationEntry> {
     var out <- [for (e in _registry); e; where e.stream == stream]
-    sort(out, $(a, b) => a.version < b.version)
+    sort(out, cmp_by(_.version))
     return <- out
 }
 
@@ -309,7 +311,7 @@ def pending_migrations(db) : array<PendingMigration> {
     if (r |> is_err) {
         panic(r |> unwrap_err)
     }
-    return <- r._value
+    return move_unwrap(r)
 }
 
 def try_migration_history(db) : Result<array<MigrationRecord>, string> {
@@ -328,7 +330,7 @@ def migration_history(db) : array<MigrationRecord> {
     if (r |> is_err) {
         panic(r |> unwrap_err)
     }
-    return <- r._value
+    return move_unwrap(r)
 }
 
 def migrate_to_latest(db) : int {
@@ -349,9 +351,8 @@ def try_migrate_to_latest(db) : Result<int, string> {
     return <- _migrate_inner(db, false)
 }
 
-def private _audit_has_version(db; version : int) : bool {
-    return _scalar_int_or_zero(db, "SELECT COUNT(*) FROM __schema_version WHERE version = {version}") > 0
-}
+def private _audit_has_version(db; version : int) : bool =>
+    _scalar_int_or_zero(db, "SELECT COUNT(*) FROM __schema_version WHERE version = {version}") > 0
 
 def private _baseline_inner(db; version : int; blocking : bool) : Result<int, string> {
     let stream = _::_migration_stream_key(db)
@@ -527,6 +528,7 @@ class SqlMigrationMacro : AstFunctionAnnotation {
     }
 }
 
+[arch(at="ARCHITECTURE_SQL_LINQ.md#sql-migrate-rail")]
 def struct_convert_field(var dst : auto(SCF_T)&; src : SCF_T) : void {
     
     dst = src

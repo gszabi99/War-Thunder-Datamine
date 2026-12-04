@@ -382,10 +382,9 @@ function getUserLogBattleRewardTooltip(rewardDetails, eventName, isPlainText = f
     })
     .filter(@(row) row)
   let visibleColumns = getVisibleTableColumns(tableRows)
-  visibleColumns[0].isFirstCol <- true
 
   return {
-    columns = visibleColumns
+    columns = visibleColumns.map(@(col, idx) { titleLocId = col.titleLocId, isFirstCol = idx == 0 })
     rows = tableRows.map(@(reward, i) {
       isEven = i % 2 == 0
       cells = visibleColumns.map(function(col, colIdx) {
@@ -399,6 +398,13 @@ function getUserLogBattleRewardTooltip(rewardDetails, eventName, isPlainText = f
   }
 }
 
+function getRewardViewForLog(logs, params) {
+  let { logIdx, rewardId } = params
+  let entry = logs?.findvalue(@(row) row.idx == logIdx.tointeger())
+  let reward = getBattleRewardTable(entry?.container?[rewardId])
+  return getUserLogBattleRewardTooltip(getBattleRewardDetails(reward), rewardId)
+}
+
 addTooltipTypes({
   USER_LOG_REWARD = {
     isCustomTooltipFill = true
@@ -409,11 +415,7 @@ addTooltipTypes({
       if (!obj?.isValid())
         return false
 
-      let { logIdx, rewardId } = params
-      let foundReward = getBattleRewardTable(handler.logs.findvalue(@(l) l.idx == logIdx.tointeger())?.container[rewardId])
-      if (foundReward == null)
-        return false
-      let view = getUserLogBattleRewardTooltip(getBattleRewardDetails(foundReward), rewardId)
+      let view = getRewardViewForLog(handler.logs, params)
       local blk = handyman.renderCached("%gui/userLog/userLogBattleRewardTooltip.tpl", view)
       obj.getScene().replaceContentFromText(obj, blk, blk.len(), handler)
       let objHeight = obj.getSize()[1]
@@ -431,4 +433,4 @@ addTooltipTypes({
   }
 })
 
-return getUserLogBattleRewardTooltip
+return freeze({ getUserLogBattleRewardTooltip, getRewardViewForLog })

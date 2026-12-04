@@ -24,12 +24,12 @@ let Knob = freeze({
 })
 
 const ContentRoot = {
-  size = flex()
+  size = FLEX
 }
 
 
 function calcBarSize(bar_style, axis) {
-  return axis == 0 ? [flex(), bar_style._height] : [bar_style._width, flex()]
+  return axis == 0 ? [FLEX, bar_style._height] : [bar_style._width, FLEX]
 }
 
 
@@ -93,8 +93,8 @@ function scrollbar(scroll_handler, options={}) {
       fValue = fValue
 
       knob
-      min = minV 
-      max = maxV 
+      min = minV
+      max = maxV
       unit = 1
 
       flow = axis == 0 ? FLOW_HORIZONTAL : FLOW_VERTICAL
@@ -125,7 +125,7 @@ let DEF_SIDE_SCROLL_OPTIONS = {
   rootBase = null
   scrollAlign = ALIGN_RIGHT
   orientation = O_VERTICAL
-  size = flex()
+  size = FLEX
   maxWidth = null
   maxHeight = null
   needReservePlace = true 
@@ -236,12 +236,12 @@ function makeHVScrolls(content, options={}) {
   }
 
   return {
-    size = flex()
+    size = FLEX
     flow = FLOW_VERTICAL
 
     children = [
       {
-        size = flex()
+        size = FLEX
         flow = FLOW_HORIZONTAL
         clipChildren = true
         children = [

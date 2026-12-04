@@ -196,7 +196,7 @@ let BaseItem = class {
     this.hiddenInCountries = shareSubtree(hiddenInCountriesStr == "" ? [] : hiddenInCountriesStr.split(","))
 
     this.shopFilterMask = this.iType
-    let types = blk % "additionalShopItemType"
+    let types = blk.getAllByName("additionalShopItemType")
     foreach (t in types)
       this.shopFilterMask = this.shopFilterMask | getInventoryItemType(t)
 
@@ -323,15 +323,18 @@ let BaseItem = class {
     return loc($"item/{this.defaultLocId}")
   }
 
-  function getNameMarkup(count = 0, showTitle = true, hasPadding = false, tooltipParams = {}) {
-    return handyman.renderCached("%gui/items/itemString.tpl", {
+  function getNameView(count = 0, showTitle = true, hasPadding = false, tooltipParams = {}) {
+    return {
       title = showTitle ? colorize("activeTextColor", this.getName()) : null
       icon = this.getSmallIconName()
       tooltipId = getTooltipType("ITEM").getTooltipId(this.id, tooltipParams.__merge({isDisguised = this.isDisguised}))
       count = count > 1 ? "".concat(colorize("activeTextColor", " x"), colorize("userlogColoredText", count)) : null
       hasPadding = hasPadding
-    })
+    }
   }
+
+  getNameMarkup = @(count = 0, showTitle = true, hasPadding = false, tooltipParams = {})
+    handyman.renderCached("%gui/items/itemString.tpl", this.getNameView(count, showTitle, hasPadding, tooltipParams))
 
   function getDescriptionTitle() {
     return this.getName()

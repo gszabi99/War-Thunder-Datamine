@@ -23,7 +23,7 @@ let FramedOptionsWnd = class (GenericOptions) {
         tableObj.invisibleSelection = "yes"
     }
 
-    base.initScreen()
+    GenericOptions.initScreen.call(this)
 
     this.align = setPopupMenuPosAndAlign(this.alignObj, this.align, this.scene.findObject("main_frame"))
     this.initOpenAnimParams()
@@ -36,7 +36,7 @@ let FramedOptionsWnd = class (GenericOptions) {
   function applyReturn() {
     if (!this.applyFunc)
       this.restoreMainOptions()
-    base.applyReturn()
+    GenericOptions.applyReturn.call(this)
   }
 
   function initOpenAnimParams() {

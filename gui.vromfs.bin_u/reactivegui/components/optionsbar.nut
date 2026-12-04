@@ -31,14 +31,13 @@ function bar(idx, p, state, onChange, onHover) {
   let watch = [state, sf, isEnabled, highlight]
   let key = $"{id}_bar{idx}"
   let tooltip = p.items[idx]?.text
-  let hintState = withHint(sf, key, @() tooltip)
-  
+  let hintState = withHint(sf, key, @() tooltip, S_HOVER)
   function onElemState(s) {
     if ((s & S_HOVER) != 0 && (sf.get() & S_HOVER) == 0)
       onHover?(idx)
     hintState(s)
   }
-  let onDetach = tooltipDetach(sf, key)
+  let onDetach = tooltipDetach(sf, key, S_HOVER)
   function onClick() {
     if (!(isEnabled?.get() ?? true) || idx == state.get())
       return
@@ -51,14 +50,14 @@ function bar(idx, p, state, onChange, onHover) {
     return {
       watch
       key
-      size = flex()
+      size = FLEX
       padding = barPadding
       behavior = Behaviors.Button
       skipDirPadNav = p?.skipDirPadNav
       onElemState
       onDetach
       onClick
-      children = { size = [flex(), barH], vplace = ALIGN_BOTTOM, rendObj = ROBJ_SOLID, color }
+      children = { size = [FLEX, barH], vplace = ALIGN_BOTTOM, rendObj = ROBJ_SOLID, color }
     }
   }
 }
@@ -66,7 +65,7 @@ function bar(idx, p, state, onChange, onHover) {
 function optionsBar(p, state, onChange = null, size = null, onHover = null) {
   let { items = [], isEnabled = null } = p
   let [w, h] = size ?? [cssConst("sliderWidth"), cssConst("optContainerHeight")]
-  let bars = { size = flex(), flow = FLOW_HORIZONTAL,
+  let bars = { size = FLEX, flow = FLOW_HORIZONTAL,
     children = items.map(@(_, idx) bar(idx, p, state, onChange, onHover)) }
   let watch = [state, isEnabled]
   return function() {

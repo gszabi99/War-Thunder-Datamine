@@ -1,6 +1,14 @@
 import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
+from "frp" import Watched
+from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
+from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
+from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
+from "%appGlobals/weaponry/purchaseAmount.nut" import purchaseAmount
+from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
+from "%scripts/user/balance.nut" import get_balance
+from "%scripts/weaponry/weaponryVisual.nut" import getWeaponItemViewParams, getShellMarks
+import "%scripts/weaponry/weaponryCellModel.nut" as mkCellModel
 from "%scripts/money.nut" import Cost
 from "%scripts/unit/unitShopInfo.nut" import canSpendGoldOnUnitWithPopup
 from "%scripts/unit/unitActions.nut" import repairNoMsgBox
@@ -16,7 +24,8 @@ from "%scripts/popups/popups.nut" import addPopup
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/weaponry/weaponryTypes.nut" import getUpgradeTypeByItem
 from "%scripts/unit/unitChecks.nut" import updateUnitAfterSwitchMod
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, add_event_listener
+from "eventbus" import eventbus_subscribe
 from "dagor.time" import get_time_msec
 from "string" import format
 from "%scripts/dagui_natives.nut" import char_send_blk, shop_get_researchable_module_name
@@ -25,6 +34,39 @@ from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
 
 const PROCESS_TIME_OUT = 60000
 local activePurchaseProcess = null
+local lastAmountId = 0
+
+let PurchaseAmountHost = class (BaseGuiHandlerWT) {
+  wndType = handlerType.MODAL
+  sceneBlkName = "%gui/wndLib/modalWithDargBack.blk"
+  hasDargModal = true
+  purchase = null
+  covered = null
+  onShellBack = @(_) null
+
+  onEventActiveHandlersChanged = @(_) this.covered.set(!this.isSceneActiveNoModals())
+  onEventWaitBoxCreated = @(_) this.covered.set(!this.isSceneActiveNoModals())
+
+  function onDestroy() {
+    if (this.purchase?.amountHost == this) {
+      this.purchase.amountHost = null
+      this.purchase.complete()
+    }
+  }
+}
+register_gui_handler("PurchaseAmountHost", PurchaseAmountHost)
+
+function getDefaultPurchaseAmount(maxAmount, cost, balance) {
+  if (cost.gold > 0)
+    return 1
+  return cost.wp > 0 && balance.wp >= 0
+    ? max(1, min((balance.wp / cost.wp).tointeger(), maxAmount)) : max(1, maxAmount)
+}
+
+function getAmountPrice(cost, amount) {
+  let total = cost.multiply(amount)
+  return total.isZero() ? "" : total.getTextAccordingToBalance()
+}
 
 function canBuyForEagles(cost, unit) {
   if (cost.isZero())
@@ -42,16 +84,7 @@ function canBuyForEagles(cost, unit) {
 }
 
 function canBuyItem(cost, unit, afterRefillFunc = null, silent = false) {
-  if (cost.isZero())
-    return false
-
-  if (!canBuyForEagles(cost, unit))
-    return false
-
-  if (!checkBalanceMsgBox(cost, afterRefillFunc, silent))
-    return false
-
-  return true
+  return canBuyForEagles(cost, unit) && checkBalanceMsgBox(cost, afterRefillFunc, silent)
 }
 
 local class WeaponsPurchaseProcess {
@@ -74,6 +107,11 @@ local class WeaponsPurchaseProcess {
   afterSuccessfullPurchaseCb = null
   onCompleteCb = null
   onConfirmCb = null
+  usesBattleHolder = false
+  amountHost = null
+  isConfirming = false
+  
+  showConfirmation = null
 
   msgLocId = ""
   repairMsgLocId = ""
@@ -90,41 +128,72 @@ local class WeaponsPurchaseProcess {
     this.afterSuccessfullPurchaseCb = additionalParams?.afterSuccessfullPurchaseCb
     this.onCompleteCb = additionalParams?.onFinishCb
     this.onConfirmCb = additionalParams?.onConfirmCb
+    this.usesBattleHolder = additionalParams?.usesBattleHolder ?? false
+    this.showConfirmation = additionalParams?.showConfirmation ?? purchaseConfirmation
 
     this.modItem = additionalParams?.modItem
     if (!u.isEmpty(this.modItem)) {
       this.modName = this.modItem.name
       this.modType = this.modItem.type
     }
-
-    this.checkMultiPurchase()
   }
 
   function checkMultiPurchase() {
-    local canBuyAmount = 1
-    if (!u.isEmpty(this.modItem) && this.modType != weaponsItem.primaryWeapon) {
-      let statusTbl = getItemStatusTbl(this.unit, this.modItem)
-      if (!statusTbl.canBuyMore) {
-        if (statusTbl.showPrice)
-          addPopup("", loc("weaponry/enoughAmount"), null, null, null, "enough_amount")
-        return this.complete()
-      }
+    if (u.isEmpty(this.modItem) || this.modType == weaponsItem.primaryWeapon)
+      return this.execute()
 
-      canBuyAmount = statusTbl.maxAmount - statusTbl.amount
+    let statusTbl = getItemStatusTbl(this.unit, this.modItem)
+    if (!statusTbl.canBuyMore) {
+      if (statusTbl.showPrice)
+        addPopup("", loc("weaponry/enoughAmount"), null, null, null, "enough_amount")
+      return this.complete()
     }
 
+    let canBuyAmount = statusTbl.maxAmount - statusTbl.amount
     if (canBuyAmount == 1 || (hasFeature("BuyAllPresets") && this.isAllPresetPurchase))
       return this.execute(canBuyAmount)
 
-    let params = {
-      item = this.modItem
-      unit = this.unit
-      buyFunc = Callback(function(amount) { this.execute(amount, false) }, this)
-      onExitFunc = Callback(function() { this.complete() }, this)
+    local covered = hasDaguiModalOverBattle
+    if (!this.usesBattleHolder) {
+      covered = Watched(false)
+      this.amountHost = loadHandler(PurchaseAmountHost, { purchase = this, covered })
+      if (this.amountHost?.purchase != this) {
+        this.amountHost = null
+        return this.complete()
+      }
     }
+    let cost = this.getPrice()
+    let amount = getDefaultPurchaseAmount(canBuyAmount, cost, get_balance())
+    let view = getWeaponItemViewParams(this.modName, this.unit, this.modItem, { canShowStatusImage = false })
+    let stock = mkCellModel(this.unit, this.modItem, view, getShellMarks(this.unit, this.modItem, null), null, false)
+      .__update({ isEnabled = false, amountText = $"{statusTbl.amount}/{statusTbl.maxAmount}" })
+    purchaseAmount.set({ id = ++lastAmountId, covered,
+      title = getModItemName(this.unit, this.modItem), stock, owned = statusTbl.amount,
+      maxBuyAmount = canBuyAmount, discount = view.discount, amount, pending = false, priceText = getAmountPrice(cost, amount) })
+  }
 
-    if (loadHandler(get_gui_handler("MultiplePurchase"), params) == null)
-      this.complete() 
+  function updateAmountPrice() {
+    let view = purchaseAmount.get()
+    if (view == null)
+      return
+    let priceText = getAmountPrice(this.getPrice(), view.amount)
+    if (view.priceText != priceText)
+      purchaseAmount.set(view.__merge({ priceText }))
+  }
+
+  function onAmountAction(p) {
+    let view = purchaseAmount.get()
+    if (view == null || view.id != p.id || view.pending || this.isConfirming || view.covered.get())
+      return
+    if (p.action == "buy")
+      this.execute(view.amount, false)
+    else if (p.action == "cancel")
+      this.complete()
+    else if (p.action == "set") {
+      let amount = clamp(p.value.tointeger(), 1, view.maxBuyAmount)
+      if (amount != view.amount)
+        purchaseAmount.set(view.__merge({ amount, priceText = getAmountPrice(this.getPrice(), amount) }))
+    }
   }
 
   function complete() {
@@ -132,10 +201,16 @@ local class WeaponsPurchaseProcess {
       return
 
     this.isCompleted = true
+    purchaseAmount.set(null)
+    this.amountHost?.goBack()
+    this.amountHost = null
     this.onCompleteCb?()
   }
 
   function execute(amount = 1, completeOnCancel = true) {
+    if (this.isCompleted)
+      return
+    this.isConfirming = false
     this.fillModItemSpecificParams(amount)
 
     if (!canBuyItem(this.cost, this.unit, null, this.silent)) {
@@ -147,17 +222,26 @@ local class WeaponsPurchaseProcess {
     let repairCost = this.checkRepair ? this.unit.getRepairCost() : Cost()
     let price = this.cost + repairCost
     this.msgLocParams.cost <- price.getTextAccordingToBalance()
+    local answered = false
     let callbackYes = Callback(function() {
+      if (answered || this.isCompleted)
+        return
+      answered = true
       if (repairCost.isZero())
         this.mainFunc(amount)
       else
-        this.repair(Callback(@() this.mainFunc(amount), this),
+        this.repair(Callback(@() this.isCompleted ? null : this.mainFunc(amount), this),
           Callback(@() this.execute(amount, completeOnCancel), this))
     }, this)
+    this.isConfirming = true
     if (this.silent)
       return callbackYes()
 
     let callbackNo = Callback(function() {
+      if (answered)
+        return
+      answered = true
+      this.isConfirming = false
       if (completeOnCancel)
         this.complete()
     }, this)
@@ -167,7 +251,7 @@ local class WeaponsPurchaseProcess {
         this.msgLocParams
       ), price)
 
-    let isConfirmationShown = purchaseConfirmation(
+    let isConfirmationShown = this.showConfirmation(
       { id = "mechanic_execute_msg", text, callbackYes, callbackNo, onExitFunc = callbackNo,
         onAnswerCb = this.onConfirmCb },
       price
@@ -176,12 +260,34 @@ local class WeaponsPurchaseProcess {
       this.complete() 
   }
 
+  function addPurchaseTask(taskId, taskOptions, afterOpFunc) {
+    if (purchaseAmount.get() == null) {
+      addTask(taskId, taskOptions, afterOpFunc)
+      this.complete()
+      return
+    }
+
+    this.isConfirming = false
+    purchaseAmount.mutate(@(v) v.pending = true)
+    let purchase = this
+    let onError = @() purchase.isCompleted ? null : purchaseAmount.mutate(@(v) v.pending = false)
+    if (!addTask(taskId, taskOptions, function() {
+      purchase.complete()
+      afterOpFunc()
+    }, onError))
+      onError()
+  }
+
   function repair(afterSuccessFunc = null, afterBalanceRefillFunc = null) {
     let repairCost = this.unit.getRepairCost()
-    if (!canBuyItem(repairCost, this.unit, afterBalanceRefillFunc, this.silent))
-      this.complete()
-    else
-      repairNoMsgBox(this.unit, afterSuccessFunc, Callback(@() this.complete(), this))
+    if (!canBuyForEagles(repairCost, this.unit))
+      return this.complete()
+    if (!checkBalanceMsgBox(repairCost, afterBalanceRefillFunc, this.silent)) {
+      if (this.silent)
+        this.complete()
+      return
+    }
+    repairNoMsgBox(this.unit, afterSuccessFunc, Callback(@() this.complete(), this))
   }
 
   function fillModItemSpecificParams(amount = 1) {
@@ -246,8 +352,7 @@ local class WeaponsPurchaseProcess {
       afterSuccessfullPurchaseCb?()
     })(this.unit, this.afterSuccessfullPurchaseCb)
 
-    addTask(taskId, taskOptions, afterOpFunc)
-    this.complete()
+    this.addPurchaseTask(taskId, taskOptions, afterOpFunc)
   }
 
   
@@ -277,8 +382,7 @@ local class WeaponsPurchaseProcess {
       afterSuccessfullPurchaseCb?()
     })(this.unit, this.afterSuccessfullPurchaseCb)
 
-    addTask(taskId, taskOptions, afterOpFunc)
-    this.complete()
+    this.addPurchaseTask(taskId, taskOptions, afterOpFunc)
   }
 
   
@@ -312,8 +416,7 @@ local class WeaponsPurchaseProcess {
       afterSuccessfullPurchaseCb?()
     })(this.unit, this.modName, this.afterSuccessfullPurchaseCb)
 
-    addTask(taskId, taskOptions, afterOpFunc)
-    this.complete()
+    this.addPurchaseTask(taskId, taskOptions, afterOpFunc)
   }
 
   
@@ -355,8 +458,7 @@ local class WeaponsPurchaseProcess {
       this.afterSuccessfullPurchaseCb?()
     }, this)
 
-    addTask(taskId, taskOptions, afterOpFunc)
-    this.complete()
+    this.addPurchaseTask(taskId, taskOptions, afterOpFunc)
   }
 
   function getItemTextWithAmount(amount) {
@@ -373,7 +475,7 @@ function weaponsPurchase(unit, additionalParams = {}) {
     unit = getAircraftByName(unit)
 
   if (u.isEmpty(unit))
-    return
+    return null
 
   if (activePurchaseProcess?.isCompleted == false)
     if (get_time_msec() - activePurchaseProcess.processStartTime < PROCESS_TIME_OUT)
@@ -381,10 +483,17 @@ function weaponsPurchase(unit, additionalParams = {}) {
     else
       activePurchaseProcess.complete()
 
-  activePurchaseProcess = WeaponsPurchaseProcess(unit, additionalParams)
+  let purchase = WeaponsPurchaseProcess(unit, additionalParams)
+  activePurchaseProcess = purchase
+  purchase.checkMultiPurchase()
+  return purchase.isCompleted ? null : purchase.complete.bindenv(purchase)
 }
+
+eventbus_subscribe("weaponPurchaseAmount.action", @(p) activePurchaseProcess?.onAmountAction(p))
+add_event_listener("ProfileUpdated", @(_) activePurchaseProcess?.updateAmountPrice())
 
 return freeze({
   canBuyItem
+  getDefaultPurchaseAmount
   weaponsPurchase
 })

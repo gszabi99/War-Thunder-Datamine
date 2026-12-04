@@ -1,6 +1,5 @@
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponDescTextByTriggerGroup, getDefaultBulletName
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletSetNameByBulletName
-from "mission" import get_mission_time
 from "hudActionBarConst" import EII_BULLET, EII_ROCKET, EII_SMOKE_GRENADE, EII_FORCED_GUN, EII_SELECT_SPECIAL_WEAPON, EII_MISSION_SUPPORT_PLANE, EII_GRENADE
 from "guiMission" import get_mission_difficulty_int
 from "%scripts/dagui_library.nut" import *
@@ -77,21 +76,11 @@ function getActionItemModificationName(item, unit) {
   return null
 }
 
-function getActionItemStatus(item) {
-  let { count = 0, available = true, cooldownEndTime = 0 } = item
-  let isAvailable = available && count != 0
-  return {
-    isAvailable
-    isReady = isAvailable && cooldownEndTime <= get_mission_time()
-  }
-}
-
 return freeze({
   cacheActionDescs
   getActionDesc
   shouldActionBarFontBeTiny
   getActionItemAmountText
   getActionItemModificationName
-  getActionItemStatus
   curHeroTemplates
 })

@@ -1470,12 +1470,14 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm"
           ],
@@ -1503,7 +1505,7 @@
         "emitter": "antenna_target_tagging",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
-        "parkForDisableRadar": true,
+        "parkForDisableRadar": false,
         "speedYaw": 25.0,
         "speedPitch": 25.0,
         "bullets": 1,
@@ -2585,6 +2587,7 @@
       {
         "blk": "gamedata/sensors/su_khrizantema.blk",
         "dmPart": "antenna_target_tagging_dm",
+        "turretIndex": 2,
         "designationFromBody": false,
         "designationTurretIndex": 0
       },
@@ -2669,6 +2672,7 @@
             {
               "blk": "gamedata/sensors/su_khrizantema.blk",
               "dmPart": "antenna_target_tagging_dm",
+              "turretIndex": 2,
               "designationFromBody": false,
               "designationTurretIndex": 0
             },

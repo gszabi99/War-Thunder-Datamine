@@ -73,7 +73,7 @@ function getSortedRecipesToShow(recipes, maxRecipes, hasFakeRecipes) {
   let isFullRecipesList = recipes.len() <= maxRecipes
   local recipesToShow = recipes
   if (!hasFakeRecipes)
-    recipesToShow.sortby(@(a) a.sortReqQuantityComponents)
+    recipesToShow.sortby("sortReqQuantityComponents")
   if (isFullRecipesList)
     return recipesToShow
 

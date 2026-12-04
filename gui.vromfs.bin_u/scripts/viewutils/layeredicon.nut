@@ -25,6 +25,9 @@ let { GUI } = require("%scripts/utils/configs.nut")
 
 
 
+
+
+
 let layersCfgParams = {
   x = {
     formatValue = "%.2fpw",
@@ -138,6 +141,19 @@ LayersIcon.getIconData <- function getIconData(iconStyle, image = null, ratio = 
   }
 
   return data
+}
+
+LayersIcon.getIconLayers <- function getIconLayers(iconStyle) {
+  this.initConfigOnce()
+  let style = layersIconConfig.styles?[iconStyle]
+  if (!style)
+    return []
+  return split_by_chars(style, "; ").map(function(name) {
+    let cfg = LayersIcon.findLayerCfg(name)
+    if (cfg == null || (cfg?.type ?? "image") != "image")
+      throw null
+    return { image = cfg?.img ?? "", w = cfg?.w ?? 1.0, h = cfg?.h ?? 1.0, x = cfg?.x, y = cfg?.y }
+  })
 }
 
 LayersIcon.getCustomSizeIconData <- function getCustomSizeIconData(image, size, pos = null) {

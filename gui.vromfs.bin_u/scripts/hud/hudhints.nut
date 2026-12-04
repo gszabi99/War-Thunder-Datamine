@@ -38,7 +38,6 @@ const CATASTROPHIC_HINT_PRIORITY = 0
 const HINT_UID_LIMIT = 16384
 const DEFAULT_HINT_TOP_IMAGE_SIZE = "0.06@shHud"
 
-let animTimerPid = dagui_propid_add_name_id("_transp-timer")
 local cachedHintsSeenData = null
 
 enum MISSION_HINT_TYPE {
@@ -58,39 +57,19 @@ g_hud_hints = {
   }
 }
 
-g_hud_hints._buildMarkup <- function _buildMarkup(eventData, hintObjId) {
-  return g_hints.buildHintMarkup(this.buildText(eventData), this.getHintMarkupParams(eventData, hintObjId))
-}
+let getHinToptImagesView = @(imagesCfg) imagesCfg?.map(@(cfg) {
+  image = cfg.src
+  caption = cfg?.caption != null ? loc(cfg.caption) : null
+  size = to_pixels(cfg?.size ?? DEFAULT_HINT_TOP_IMAGE_SIZE)
+})
 
-function getHinToptImagesView(imagesCfg) {
-  if (!imagesCfg)
-    return null
-  let images = []
-  local maxSize = 0
-  foreach (image in imagesCfg) {
-    let size = image?.size ?? DEFAULT_HINT_TOP_IMAGE_SIZE
-    let sizePx = to_pixels(size)
-    maxSize = max(sizePx, maxSize)
-    images.append({
-      image = image.src
-      caption = image?.caption != null ? loc(image.caption) : null
-      size
-    })
-  }
-  return { images, maxSize }
-}
-
-g_hud_hints._getHintMarkupParams <- function _getHintMarkupParams(eventData, hintObjId) {
+g_hud_hints._getHintMarkupParams <- function _getHintMarkupParams(eventData) {
   return {
-    id = hintObjId || this.name
     style = this.getHintStyle()
     time = this.getTimerTotalTimeSec(eventData)
-    timeoffset = this.getTimerCurrentTimeSec(eventData, get_time_msec()) 
     animation = this.shouldBlink ? "wink" : this.shouldFadeOut ? "show" : null
     showKeyBoardShortcutsForMouseAim = eventData?.showKeyBoardShortcutsForMouseAim ?? false
     isVerticalAlignText = this.isVerticalAlignText
-    isWrapInRowAllowed = this.isWrapInRowAllowed
-    showShortcutsNameIfNotAssign = this.showShortcutsNameIfNotAssign
     topImages = getHinToptImagesView(this.hintTopImages)
     hasBackdrop = this.hintType == g_hud_hint_types.NAVAL_TOP
   }
@@ -158,6 +137,11 @@ function getSubmarineDepthShortcutsText() {
     ])
 
   return " ".concat(diveSurfaceText, notAssignedText)
+}
+
+let getShipFireLocParams = @(_hintData) {
+  shortcut = isXInputDevice() ? "{{ID_SHIP_WEAPON_ALL}}"
+    : g_hint_tag.IMAGE.makeFullTag({ image = "#ui/gameuiskin#mouse_left" })
 }
 
 g_hud_hints._buildText <- function _buildText(data) {
@@ -338,11 +322,9 @@ let genMissionHint = @(hintType, checkHintTypeNameFunc) {
     return "".concat(g_hint_tag.TIMER.makeFullTag(), " ", res)
   }
 
-  getHintMarkupParams = function(eventData, hintObjId) {
-    let res = g_hud_hints._getHintMarkupParams.call(this, eventData, hintObjId)
-    res.hideWhenStopped <- true
-    res.timerOffsetX <- "-w" 
-    res.isOrderPopup <- (eventData?.isOverFade ?? false)
+  getHintMarkupParams = function(eventData) {
+    let res = g_hud_hints._getHintMarkupParams.call(this, eventData)
+    res.hasLeftTimer <- true
     res.isVerticalAlignText = this.isVerticalAlignText && this.getTimerTotalTimeSec(eventData) != 0
 
     res.animation <- (eventData?.shouldBlink ?? false) ? "wink"
@@ -364,16 +346,7 @@ let genMissionHint = @(hintType, checkHintTypeNameFunc) {
   getLifeTime = @(eventData) (eventData?.time ?? 0)
 
   isInstantHide = @(eventData) !(eventData?.shouldFadeout ?? true)
-  hideHint = function(hintObject, isInstant) {
-    if (isInstant)
-      hintObject.getScene().destroyElement(hintObject)
-    else {
-      hintObject.animation = "hide"
-      hintObject.selfRemoveOnFinish = "-1"
-      hintObject.setFloatProp(animTimerPid, 1.0)
-    }
-    return !isInstant
-  }
+  hasHideAnim = true
   isHideOnWatchedHeroChanged = false
   isHideOnMissionEnd = false
   isShowedInVR = true
@@ -437,14 +410,6 @@ function resetHintShowCount(uid) {
 }
 
 
-function updateHintEventTime(uid) {
-  let hintSeenData = getHintSeenData(uid)
-  if (hintSeenData == null)
-    return
-  hintSeenData.seenTime = get_charserver_time_sec()
-  saveHintSeenData(hintSeenData, uid)
-}
-
 function increaseHintShowCount(uid) {
   let hintSeenData = getHintSeenData(uid)
   if (hintSeenData == null)
@@ -494,8 +459,6 @@ g_hud_hints.template <- {
   hintType = g_hud_hint_types.COMMON
   uid = -1
   priority = 0
-  isWrapInRowAllowed = false            
-  showShortcutsNameIfNotAssign = false  
   getHintNestId = g_hud_hints._getHintNestId
   getHintStyle = g_hud_hints._getHintStyle
 
@@ -520,7 +483,6 @@ g_hud_hints.template <- {
   
   shortcuts = null
   getShortcuts          = g_hud_hints._getShortcuts
-  buildMarkup           = g_hud_hints._buildMarkup
   buildText             = g_hud_hints._buildText
   getHintMarkupParams   = g_hud_hints._getHintMarkupParams
   getLifeTime           = g_hud_hints._getLifeTime
@@ -535,10 +497,7 @@ g_hud_hints.template <- {
   }
 
   isInstantHide = @(_eventData) true
-  hideHint = function(hintObject, _isInstant) {  
-    hintObject.getScene().destroyElement(hintObject)
-    return false
-  }
+  hasHideAnim = false
   isHideOnDeath = @(eventData) eventData?.isHideOnDeath ?? true
   isHideOnWatchedHeroChanged = true
   isHideOnMissionEnd = false
@@ -1384,37 +1343,6 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     buildText = @(eventData) format(loc("hints/exceed_max_depth_to_launch"), eventData.maxDepth)
     totalCount = 2
     lifeTime = 5.0
-  }
-
-  SUBMARINE_DEPTH_CHANGE = {
-    hintType = g_hud_hint_types.COMMON
-    locId = "hints/submarine_depth_change"
-    showEvent = "hint:submarine_depth_change"
-    totalCount = 2
-    lifeTime = 5.0
-    shortcuts = [
-      "submarine_depth_rangeMin"
-      "submarine_depth_rangeMax"
-    ]
-  }
-
-  SUBMARINE_PERISCOPE_DEPTH = {
-    hintType = g_hud_hint_types.COMMON
-    locId = "hints/submarine_periscope_depth"
-    showEvent = "hint:submarine_periscope_depth"
-    totalCount = 2
-    getLocParams = @(hintData) { depth = hintData.depth }
-    lifeTime = 5.0
-    delayTime = 6.0
-  }
-
-  SUBMARINE_PERISCOPE_USE = {
-    hintType = g_hud_hint_types.COMMON
-    locId = "hints/submarine_periscope_use"
-    showEvent = "hint:submarine_periscope_use"
-    totalCount = 2
-    lifeTime = 5.0
-    delayTime = 12.0
   }
 
   SUBMARINE_TORPEDO_WRONG_DEPTH = {
@@ -2458,7 +2386,6 @@ NEED_STOP_FOR_RADAR = {
     locId = "hints/how_to_use_binocular"
     lifeTime = 8.0
     shortcuts = "ID_CAMERA_BINOCULARS"
-    isWrapInRowAllowed = true
     uid = 11229
     totalCount=3
     secondsOfForgetting=90*(3600*24)
@@ -2472,7 +2399,6 @@ NEED_STOP_FOR_RADAR = {
       "ID_FIRE_GM_MACHINE_GUN"
       "ID_FIRE_MGUNS"
     ]
-    isWrapInRowAllowed = true
     lifeTime = 8.0
     delayTime = 0
   }
@@ -2579,7 +2505,6 @@ NEED_STOP_FOR_RADAR = {
     }
     lifeTime = 8.0
     shortcuts = ""
-    isWrapInRowAllowed = true
     uid = 11244
     totalCount=3
     secondsOfForgetting=90*(3600*24)
@@ -2595,7 +2520,6 @@ NEED_STOP_FOR_RADAR = {
     }
     lifeTime = 8.0
     shortcuts = ""
-    isWrapInRowAllowed = true
     uid = 11245
     totalCount=3
     secondsOfForgetting=90*(3600*24)
@@ -2611,20 +2535,20 @@ NEED_STOP_FOR_RADAR = {
     }
     lifeTime = 8.0
     shortcuts = ""
-    isWrapInRowAllowed = true
     uid = 11246
     totalCount=3
     secondsOfForgetting=90*(3600*24)
   }
   SM_HOW_TO_CHANGE_DEPTH = {
-    hintType = g_hud_hint_types.NAVAL_TOP
+    hintType = g_hud_hint_types.COMMON
     isHideOnWatchedHeroChanged = true
+    locId = "hints/submarine_depth_change"
     showEvent = "hint:sm_how_to_change_depth"
-    lifeTime = 5.0
-    buildText = @(_data) getSubmarineDepthShortcutsText()
+    hideEvent = "hint:sm_how_to_change_depth:hide"
+    getLocParams = @(_hintData) { shortcut = getSubmarineDepthShortcutsText() }
     isVerticalAlignText = true
     uid = 11248
-    totalCount=2
+    totalCount=1
     secondsOfForgetting=7*(3600*24)
   }
   SM_NOISE_ON_MINIMAP = {
@@ -2632,7 +2556,10 @@ NEED_STOP_FOR_RADAR = {
     isHideOnWatchedHeroChanged = true
     locId     = "hints/sm_noise_on_minimap"
     showEvent = "hint:sm_noise_on_minimap"
-    lifeTime = 7.0
+    hideEvent = "hint:sm_noise_on_minimap:hide"
+    selfRemove = true
+    uid = 11253
+    totalCount = 1
     hintTopImages = [
       {
         src = "!#ui/gameuiskin#small_forward_icon.svg"
@@ -2648,16 +2575,53 @@ NEED_STOP_FOR_RADAR = {
     isVerticalAlignText = true
   }
   SM_HOW_TO_USE_PERISCOPE = {
-    hintType = g_hud_hint_types.NAVAL_TOP
+    hintType = g_hud_hint_types.COMMON
     isHideOnWatchedHeroChanged = true
-    locId     = "hints/sm_how_to_use_periscope"
+    locId = "hints/submarine_periscope_use"
     showEvent = "hint:sm_how_to_use_periscope"
-    shortcuts = "ID_SUBMARINE_TOGGLE_PERISCOPE"
-    lifeTime = 5.0
+    hideEvent = "hint:sm_how_to_use_periscope:hide"
     hintTopImages = [
       { src = "!#ui/gameuiskin#periscope_icon.svg", size = "0.086@shHud" }
     ]
     isVerticalAlignText = true
+    uid = 11254
+    totalCount = 1
+    secondsOfForgetting = 7 * (3600 * 24)
+  }
+  SM_PERISCOPE_WRONG_DEPTH = {
+    hintType = g_hud_hint_types.COMMON
+    isHideOnWatchedHeroChanged = true
+    locId = "hints/sm_periscope_wrong_depth"
+    showEvent = "hint:sm_periscope_wrong_depth"
+    getLocParams = @(hintData) { depth = format("%g", hintData.depth) }
+    selfRemove = true
+    uid = 11257
+    totalCount = 1
+    secondsOfForgetting = 7 * (3600 * 24)
+  }
+  SM_VIEW_NEEDS_PERISCOPE = {
+    hintType = g_hud_hint_types.COMMON
+    isHideOnWatchedHeroChanged = true
+    locId = "hints/sm_view_needs_periscope"
+    showEvent = "hint:sm_view_needs_periscope"
+    shortcuts = "ID_SUBMARINE_TOGGLE_PERISCOPE"
+    isVerticalAlignText = true
+    selfRemove = true
+    uid = 11256
+    totalCount = 1
+    secondsOfForgetting = 7 * (3600 * 24)
+  }
+  SM_LOOK_INTO_PERISCOPE = {
+    hintType = g_hud_hint_types.COMMON
+    isHideOnWatchedHeroChanged = true
+    locId = "hints/sm_look_into_periscope"
+    showEvent = "hint:sm_look_into_periscope"
+    hideEvent = "hint:sm_look_into_periscope:hide"
+    shortcuts = "ID_TOGGLE_VIEW_SUBMARINE"
+    isVerticalAlignText = true
+    uid = 11255
+    totalCount = 1
+    secondsOfForgetting = 7 * (3600 * 24)
   }
   SM_HOW_TO_CHANGE_TORPEDO_SIGHT = {
     hintType = g_hud_hint_types.NAVAL_TOP
@@ -2677,13 +2641,11 @@ NEED_STOP_FOR_RADAR = {
   }
 
   SM_SEARCH_FOR_NOISE_SOURCE = {
-    hintType = g_hud_hint_types.NAVAL_TOP
-    isHideOnWatchedHeroChanged = true
     showEvent = "hint:sm_search_for_noise_source"
+    hideEvent = "hint:sm_search_for_noise_source:hide"
     locId = "hints/sm_search_for_noise_source"
-    lifeTime = 5.0
     uid = 11250
-    totalCount=2
+    totalCount=1
     secondsOfForgetting=7*(3600*24)
     hintTopImages = [
       { src = "!#ui/gameuiskin#look_for_noise_markers.avif", size = "0.2@shHud" }
@@ -2691,26 +2653,56 @@ NEED_STOP_FOR_RADAR = {
     isVerticalAlignText = true
   }
   SM_USE_HYDROPHONE = {
-    hintType = g_hud_hint_types.NAVAL_TOP
-    isHideOnWatchedHeroChanged = true
     showEvent = "hint:sm_use_hydrophone"
+    hideEvent = "hint:sm_use_hydrophone:hide"
     locId = "hints/sm_use_hydrophone"
     shortcuts = "ID_SHIP_TOGGLE_HYDROPHONE_MODE"
-    lifeTime = 5.0
     hintTopImages = [
       { src = "!#ui/gameuiskin#acoustic_countermeasures.avif", size = "0.08@shHud" }
     ]
     isVerticalAlignText = true
   }
   SM_INSPECT_NOISE_SOURCE = {
-    hintType = g_hud_hint_types.NAVAL_TOP
-    isHideOnWatchedHeroChanged = true
     showEvent = "hint:sm_inspect_noise_source"
+    hideEvent = "hint:sm_inspect_noise_source:hide"
     locId = "hints/sm_inspect_noise_source"
-    lifeTime = 7.0
     hintTopImages = [
       { src = "!#ui/gameuiskin#inspect_the_noise_source.avif", size = "0.15@shHud" }
     ]
+    isVerticalAlignText = true
+  }
+  SM_HYDROPHONE_HOLD = {
+    locId = "hints/sm_hydrophone_hold"
+    showEvent = "hint:sm_hydrophone_hold"
+    hideEvent = "hint:sm_hydrophone_hold:hide"
+    getLocParams = getShipFireLocParams
+    isVerticalAlignText = true
+  }
+  SM_HYDROPHONE_TUNE = {
+    locId = "hints/sm_hydrophone_tune"
+    showEvent = "hint:sm_hydrophone_tune"
+    hideEvent = "hint:sm_hydrophone_tune:hide"
+    getLocParams = getShipFireLocParams
+    isVerticalAlignText = true
+  }
+  SM_HYDROPHONE_RELEASE = {
+    locId = "hints/sm_hydrophone_release"
+    showEvent = "hint:sm_hydrophone_release"
+    hideEvent = "hint:sm_hydrophone_release:hide"
+    getLocParams = getShipFireLocParams
+    isVerticalAlignText = true
+  }
+  SM_HYDROPHONE_WAIT = {
+    locId = "hints/sm_hydrophone_wait"
+    showEvent = "hint:sm_hydrophone_wait"
+    hideEvent = "hint:sm_hydrophone_wait:hide"
+    isVerticalAlignText = true
+  }
+  SM_HYDROPHONE_LAUNCH = {
+    locId = "hints/sm_hydrophone_launch"
+    showEvent = "hint:sm_hydrophone_launch"
+    hideEvent = "hint:sm_hydrophone_launch:hide"
+    shortcuts = "ID_SUBMARINE_WEAPON_TORPEDOES"
     isVerticalAlignText = true
   }
 
@@ -2728,15 +2720,48 @@ NEED_STOP_FOR_RADAR = {
     ]
     isVerticalAlignText = true
   }
-  SHIP_SONAR_LOCATE_NOISE_SOURCE = {
+  SHIP_SONAR_USE_ACTIVE = {
     hintType = g_hud_hint_types.NAVAL_TOP
-    isHideOnWatchedHeroChanged = true
-    showEvent = "hint:ship_sonar_locate_noise_source"
-    locId = "hints/sm_inspect_noise_source"
-    lifeTime = 7.0
+    locId = "hints/ship_sonar_use_active"
+    showEvent = "hint:ship_sonar_use_active"
+    hideEvent = "hint:ship_sonar_use_active:hide"
+    shortcuts = "ID_SHIP_SWITCH_ACTIVE_SONAR"
+    uid = 11258
+    totalCount = 1
+    secondsOfForgetting = 7 * (3600 * 24)
     hintTopImages = [
-      { src = "!#ui/gameuiskin#inspect_the_noise_source.avif", size = "0.15@shHud" }
+      { src = "!#ui/gameuiskin#sonar_indicator.avif", size = "0.08@shHud" }
     ]
+    isVerticalAlignText = true
+  }
+  SHIP_SONAR_SEARCH_ECHO = {
+    hintType = g_hud_hint_types.NAVAL_TOP
+    locId = "hints/ship_sonar_search_echo"
+    showEvent = "hint:ship_sonar_search_echo"
+    hideEvent = "hint:ship_sonar_search_echo:hide"
+    isVerticalAlignText = true
+  }
+  SHIP_SONAR_SEND_PING = {
+    hintType = g_hud_hint_types.NAVAL_TOP
+    locId = "hints/ship_sonar_send_ping"
+    showEvent = "hint:ship_sonar_send_ping"
+    hideEvent = "hint:ship_sonar_send_ping:hide"
+    getLocParams = getShipFireLocParams
+    isVerticalAlignText = true
+  }
+  SHIP_SONAR_LOCK_TARGET = {
+    hintType = g_hud_hint_types.NAVAL_TOP
+    locId = "hints/ship_sonar_lock_target"
+    showEvent = "hint:ship_sonar_lock_target"
+    hideEvent = "hint:ship_sonar_lock_target:hide"
+    shortcuts = "ID_LOCK_TARGET"
+    isVerticalAlignText = true
+  }
+  SHIP_SONAR_CHANGE_VIEW = {
+    hintType = g_hud_hint_types.NAVAL_TOP
+    locId = "hints/ship_sonar_change_view"
+    showEvent = "hint:ship_sonar_change_view"
+    hideEvent = "hint:ship_sonar_change_view:hide"
     isVerticalAlignText = true
   }
 
@@ -2818,15 +2843,6 @@ NEED_STOP_FOR_RADAR = {
     totalCount = 2
   }
 
-  SUBMARINE_NOISE_LEVEL = {
-    hintType = g_hud_hint_types.COMMON
-    locId     = "hints/submarine_noise_level"
-    showEvent = "hint:submarine_noise_level"
-    lifeTime = 15.0
-    totalCount=2
-    isHideOnWatchedHeroChanged = true
-  }
-
   RAGE_SCANNER_ACTIVE = {
     hintType = g_hud_hint_types.COMMON
     locId     = "hints/rage_scanner_active"
@@ -2876,7 +2892,7 @@ NEED_STOP_FOR_RADAR = {
   }
 
   KILL_STREAK_REWARD = {
-    getHintNestId = @() "hud_messages_reward_messages"
+    getHintNestId = @() "reward_hints"
     getLocId = @(hintData) $"hints/kill_streak_reward_{hintData.streakType}"
     getLocParams = @(hintData) { points = hintData.points }
     showEvent = "hint:kill_streak_reward"
@@ -3029,7 +3045,10 @@ NEED_STOP_FOR_RADAR = {
   WARNING_ROYAL_AREA = {
     hintType = g_hud_hint_types.WARNING_HINTS
     toggleHint = ["warn:royal_area"]
-    buildText = @(data) data.isShrinkZone ? colorize("@red", data.text) : colorize("@white", data.text)
+    buildText = @(data) data.text
+    
+    getHintMarkupParams = @(data) g_hud_hints._getHintMarkupParams.call(this, data)
+      .__update(data.isShrinkZone ? {} : { style = "hudHintCommon" })
     shouldBlink = true
     isAllowedByDiff = { [g_difficulty.SIMULATOR.name] = false }
   }
@@ -3326,7 +3345,8 @@ NEED_STOP_FOR_RADAR = {
 
   EXPLOSIVE_BOX_USE = {
     hintType = g_hud_hint_types.COMMON
-    locId    = "hints/resupply/explosive_box_refill"
+    getLocId = @(hintData) hintData?.price != null ? "hints/resupply/paid_explosive_box_refill" : "hints/resupply/explosive_box_refill"
+    getLocParams = @(hintData) { price = hintData?.price }
     showEvent = "hint:resupply/explosive_box_refill:show"
     hideEvent = "hint:resupply/useful_box:hide"
     shortcuts = "ID_HUMAN_USE"
@@ -3334,7 +3354,8 @@ NEED_STOP_FOR_RADAR = {
 
   AMMO_BOX_USE = {
     hintType = g_hud_hint_types.COMMON
-    locId    = "hints/resupply/ammo_box_refill"
+    getLocId = @(hintData) hintData?.price != null ? "hints/resupply/paid_ammo_box_refill" : "hints/resupply/ammo_box_refill"
+    getLocParams = @(hintData) { price = hintData?.price }
     showEvent = "hint:resupply/ammo_box_refill:show"
     hideEvent = "hint:resupply/useful_box:hide"
     shortcuts = "ID_HUMAN_USE"
@@ -3575,6 +3596,13 @@ NEED_STOP_FOR_RADAR = {
     lifeTime = 3.0
   }
 
+  VEHICLE_LOCKED = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/vehicle/lockUse"
+    showEvent = "hint:vehicle/lockUse"
+    lifeTime = 3.0
+  }
+
   SUPPLY_SPAWN_BLOCKED = {
     hintType = g_hud_hint_types.COMMON
     locId    = "hint/supplySpawnBlocked"
@@ -3594,6 +3622,21 @@ NEED_STOP_FOR_RADAR = {
     locId    = "hint/supplyUnloaded"
     showEvent = "hint:supply/unloaded"
     lifeTime = 3.0
+  }
+
+  GARRISON_HOLDS_ZONE = {
+    hintType  = g_hud_hint_types.COMMON
+    locId     = "hints/garrison/clear_garrison"
+    showEvent = "hint:garrison/clear_garrison:show"
+    hideEvent = "hint:garrison/clear_garrison:hide"
+  }
+
+  GARRISON_CLEARED = {
+    hintType  = g_hud_hint_types.COMMON
+    locId     = "hints/garrison/garrison_cleared"
+    showEvent = "hint:garrison/garrison_cleared:show"
+    hideEvent = "hint:garrison/garrison_cleared:hide"
+    lifeTime  = 10.0
   }
 
   SUPPLY_UNDER_FIGHT = {
@@ -3780,7 +3823,6 @@ return {
   getHintSeenCount
   getHintSeenTime
   increaseHintShowCount
-  updateHintEventTime
   resetHintShowCount
   getHintByShowEvent
 }

@@ -222,7 +222,7 @@ function riBuildTags() {
   let tags = []
   foreach (word, count in allWords)
     tags.append({word = word, count = count})
-  tags.sortby(@(a) a.word)
+  tags.sortby("word")
   riTags.set(tags)
 }
 
@@ -800,13 +800,13 @@ let riGroupCombo = combobox({value=riGroup, changeVarOnListUpdate=false, update=
 
 function riSelectWindow() {
   return {
-    size = flex()
+    size = FLEX
     children = [
       @() {
         watch = [riGroup, riGroupsChanged, riEditGroupName, riEditGroupNameMode, riTagsShown, riFilteredEmpty]
         behavior = Behaviors.Button
         eventPassThrough = false
-        size = flex()
+        size = FLEX
         rendObj = ROBJ_SOLID
         color = Color(30,30,30, 190)
         padding = hdpx(10)
@@ -821,7 +821,7 @@ function riSelectWindow() {
             children = [
               txt(" SELECT RENDINST", {hplace = ALIGN_LEFT, vplace = ALIGN_BOTTOM})
               {
-                size = [flex(), sh(2.7)]
+                size = [FLEX, sh(2.7)]
               }
               {
                 size = const [sw(9), sh(2.7)]
@@ -847,7 +847,7 @@ function riSelectWindow() {
           riTagsShown.get() ? riTagsList : null
           !riTagsShown.get() && !riFilteredEmpty.get() ? riNamesList : null
           !riTagsShown.get() && riFilteredEmpty.get() ? vflow(
-            Size(flex(), flex()),
+            Size(FLEX, FLEX),
             { size = const [0, sh(25)] },
             riIsEmptyGroup(riGroup.get()) ? txt("No render instances in this group", {hplace = ALIGN_CENTER}) : null,
             { size = const [0, sh(2)] },
@@ -878,7 +878,7 @@ function riSelectWindow() {
           children = [
             txt(riEditGroupsData.get().name)
             { size = [0, sh(0.8)] }
-            vflow(Size(flex(), SIZE_TO_CONTENT), riEditGroupsData.get().groups.map(mkEditGroup))
+            vflow(Size(FLEX, SIZE_TO_CONTENT), riEditGroupsData.get().groups.map(mkEditGroup))
             { size = [0, sh(1)] }
             {
               hplace = ALIGN_CENTER
@@ -903,6 +903,9 @@ function openSelectRI(selectedRI, onSelect=null) {
   riSelectShown.set(true)
 }
 
+let riExtraNameQuery = SqQuery("riSelectExtraNameQuery", {comps_ro = [["ri_extra__name", TYPE_STRING]]})
+let riExtraNameRwQuery = SqQuery("riSelectExtraNameRwQuery", {comps_rw = [["ri_extra__name", TYPE_STRING]]})
+
 let riSelectEid = Watched(INVALID_ENTITY_ID)
 
 
@@ -914,7 +917,7 @@ selectedEntity.subscribe_with_nasty_disregard_of_frp_update(function(eid) {
 function onSelectRI(v){
   let eid = riSelectEid.get()
   if ((eid ?? INVALID_ENTITY_ID) != INVALID_ENTITY_ID){
-    obsolete_dbg_set_comp_val(eid, "ri_extra__name", v)
+    riExtraNameRwQuery.perform(eid, function(_eid, comps) { comps.ri_extra__name = v })
     entity_editor?.save_component(eid, "ri_extra__name")
     let newEid = entity_editor?.get_instance().reCreateEditorEntity(eid)
     if (newEid != INVALID_ENTITY_ID) {
@@ -942,7 +945,7 @@ function initRISelect(file, groups) {
 
 function openRISelectForEntity(eid) {
   riInits()
-  let riName = obsolete_dbg_get_comp_val(eid, "ri_extra__name")
+  let riName = riExtraNameQuery.perform(eid, @(_eid, comps) comps.ri_extra__name)
   if (riName == null)
     return
   riSelectEid.set(eid)

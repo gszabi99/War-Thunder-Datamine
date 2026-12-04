@@ -267,6 +267,10 @@
     },
     "teamPresence:object": {}
   },
+  "capture_zone_proxy_index": {
+    "_singleton": true,
+    "capture_zone_proxy_index__eids:list<eid>": {}
+  },
   "objective_zone_navmesh": {
     "_group": {
       "_tags": "server",
@@ -324,13 +328,40 @@
           "entityTemplate": "hummer_h1",
           "unitClass": "tankModels/us_hummer_h1",
           "name": "supply/transport/jeep",
-          "cost": 300
+          "cost": 15,
+          "supplyTransport": false,
+          "mods:list<t>": {
+            "m": [
+              "tank_tool_kit",
+              "manual_extinguisher"
+            ]
+          }
         },
         {
-          "entityTemplate": "hummer_h1",
-          "unitClass": "tankModels/us_hummer_h1",
+          "entityTemplate": "ural_4320",
+          "unitClass": "tankModels/ussr_ural_4320",
           "name": "supply/transport/truck",
-          "cost": 500
+          "cost": 50,
+          "mods:list<t>": {
+            "m": [
+              "tank_tool_kit",
+              "manual_extinguisher"
+            ]
+          }
+        },
+        {
+          "entityTemplate": "tank+closed_vehicle_seats",
+          "unitClass": "tankModels/us_apc_m113",
+          "name": "supply/transport/apc",
+          "cost": 250,
+          "supplyTransport": false,
+          "spawnPoint": true,
+          "mods:list<t>": {
+            "m": [
+              "tank_tool_kit",
+              "manual_extinguisher"
+            ]
+          }
         }
       ]
     },
@@ -368,24 +399,33 @@
       "supply_graph_node",
       "supply_terminal"
     ],
+    "supply_node__hasBaseLink": false,
+    "_tracked": "supply_node__hasBaseLink",
+    "_replicated": "supply_node__hasBaseLink"
+  },
+  "supply_depot": {
+    "_use": "supply_node",
     "supply_node__maxPoints": 0,
     "supply_node__pointsPerMinute": 0,
     "supply_node__points": 0,
     "supply_node__spawnCost": 10,
     "supply_node__supplyTransportArea": "",
-    "supply_node__hasBaseLink": false,
-    "_tracked": [
-      "supply_node__points",
-      "supply_node__hasBaseLink"
-    ],
+    "_tracked": "supply_node__points",
     "_replicated": [
       "supply_node__points",
-      "supply_node__hasBaseLink"
+      "supply_node__maxPoints",
+      "supply_node__pointsPerMinute"
     ],
-    "_group": {
-      "_tags": "server",
-      "supply_node__pointsCarry": 0.0
-    }
+    "_group": [
+      {
+        "_tags": "server",
+        "supply_node__pointsCarry": 0.0
+      },
+      {
+        "_tags": "render",
+        "supply_area_wall__points:list<p3>": {}
+      }
+    ]
   },
   "supply_base": {
     "_use": [
@@ -423,7 +463,11 @@
       "supply_graph__name"
     ],
     "supply_base__loadArea": "",
-    "supplyBase:tag": {}
+    "supplyBase:tag": {},
+    "_group": {
+      "_tags": "render",
+      "supply_area_wall__points:list<p3>": {}
+    }
   },
   "supply_laptop": {
     "_use": [
@@ -467,27 +511,53 @@
     "supply_laptop__nodeEid:eid": {},
     "_group": {
       "_tags": "render",
-      "hud_icon__mapScale": 0.25
+      "hud_icon__mapScale": 0.25,
+      "hud_icon__offsetY": 0.4,
+      "hud_icon__maxDistanceSq": 900.0
     }
   },
   "capture_zone_proxy_strongpoint": {
     "_use": "supply_node",
-    "supply_node__maxPoints": 300,
-    "supply_node__pointsPerMinute": 30,
-    "strongpoint:tag": {}
+    "capzone_strongpoint__index": -1,
+    "_tracked": [
+      "capzone_strongpoint__index",
+      "supply_node__nearestSettlementEids"
+    ],
+    "_replicated": [
+      "capzone_strongpoint__index",
+      "supply_node__nearestSettlementEids"
+    ],
+    "capzone_strongpoint__settlementZoneId": -1,
+    "strongpoint:tag": {},
+    "supply_node__nearestSettlementEids:list<eid>": {},
+    "capzone__heroBorderDistance:r": {
+      "value": -1.0,
+      "_tags": "gameClient"
+    },
+    "hud_map__fadeIcon:b": {
+      "value": false,
+      "_tags": "gameClient"
+    },
+    "_group": {
+      "_tags": "server",
+      "supply_node__maxSettlementHops": 1
+    }
   },
   "capture_zone_proxy_sectored": {
     "_use": [
       "capture_zone_proxy_polygon",
-      "supply_node"
+      "supply_depot"
     ],
     "sectored_capzone__nextUpdateAt": 0.0,
     "sectored_capzone__lastUpdateAt": 0.0,
     "sectored_capzone__updatePeriod": 1.0,
     "sectored_capzone__canCaptureByVehicles": true,
+    "_replicated": [
+      "sectored_capzone__sectorEids",
+      "sectored_capzone__strongpointsHeld"
+    ],
     "sectored_capzone__strongpointsHeld": false,
     "_tracked": "sectored_capzone__strongpointsHeld",
-    "_replicated": "sectored_capzone__strongpointsHeld",
     "supply_node__maxPoints": 600,
     "supply_node__pointsPerMinute": 60,
     "sectoredCapzone:tag": {},
@@ -571,7 +641,7 @@
       "capture_zone__zoneId",
       "infantry_spawn__owningTeam",
       "capzone__hasEnemyInside",
-      "infantry_spawn__hasEnoughSuppliesForSpawn",
+      "infantry_spawn__available",
       "dynamic_respawn__prevPositionsClient"
     ],
     "infantry_spawn__zoneName": "",
@@ -601,11 +671,11 @@
     "_tracked": [
       "infantry_spawn__owningTeam",
       "capzone__hasEnemyInside",
-      "infantry_spawn__hasEnoughSuppliesForSpawn",
+      "infantry_spawn__available",
       "dynamic_respawn__prevPositionsClient"
     ],
     "capzone__hasEnemyInside": false,
-    "infantry_spawn__hasEnoughSuppliesForSpawn": true,
+    "infantry_spawn__available": true,
     "dynamic_respawn__selected": false,
     "dynamic_respawn__selectedSpawnPos": [
       0.0,

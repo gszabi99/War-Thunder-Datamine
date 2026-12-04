@@ -17,7 +17,7 @@ let ModificationBase = class (BaseItem) {
   shouldAlwaysShowRank = false
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
 
     let conditionsBlk = this.getConditionsBlk(blk)
     if (u.isDataBlock(conditionsBlk))
@@ -28,11 +28,11 @@ let ModificationBase = class (BaseItem) {
 
   function initConditions(conditionsBlk) {
     if ("mod" in conditionsBlk)
-      this.modsList = conditionsBlk % "mod"
+      this.modsList = conditionsBlk.getAllByName("mod")
     if ("unitType" in conditionsBlk)
-      this.unitTypes = conditionsBlk % "unitType"
+      this.unitTypes = conditionsBlk.getAllByName("unitType")
     if ("country" in conditionsBlk)
-      this.countries = conditionsBlk % "country"
+      this.countries = conditionsBlk.getAllByName("country")
 
     let minRank = conditionsBlk?.minRank
     let maxRank = conditionsBlk?.maxRank
@@ -44,7 +44,7 @@ let ModificationBase = class (BaseItem) {
   getDescriptionOutroArray = @() null
 
   function getDescription() {
-    let textParts = [base.getDescription()]
+    let textParts = [BaseItem.getDescription.call(this)]
 
     let intro = this.getDescriptionIntroArray()
     if (intro)

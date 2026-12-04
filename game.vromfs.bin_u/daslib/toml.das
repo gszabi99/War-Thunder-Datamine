@@ -1,6 +1,7 @@
 options gen2
 options indenting = 4
 options strict_smart_pointers = false
+options no_aliasing = false
 
 module toml shared public
 
@@ -44,7 +45,7 @@ let private {
 
 variant private TomlToken {
     _symbol   : int       
-    _newline  : void?     
+    _newline              
     _bare     : string    
     _string   : string    
     _integer  : int64     
@@ -69,9 +70,7 @@ let private {
     Tok_error    = typeinfo variant_index<_error>(type<TomlToken>)
 }
 
-def private is_bare_char(c : int) : bool {
-    return is_alpha(c) || is_number(c) || c == '-' || c == '_'
-}
+def private is_bare_char(c : int) : bool => is_alpha(c) || is_number(c) || c == '-' || c == '_'
 
 def private hex_value(c : int) : int {
     if (is_number(c)) return c - '0'
@@ -167,7 +166,7 @@ def private read_basic_string(data : array<uint8>&; var st : LexState&; var err 
             elif (esc == '\\') push(buf, uint8('\\'))
             elif (esc == 'u' || esc == 'U') {
                 let digits = esc == 'u' ? 4 : 8
-                var cp = uint(0)
+                var cp = 0u
                 for (_ in range(digits)) {
                     if (st.pos >= st.n) {
                         err = "incomplete \\{esc == 'u' ? "u" : "U"} escape at {st.line}:{st.row}"
@@ -179,7 +178,7 @@ def private read_basic_string(data : array<uint8>&; var st : LexState&; var err 
                         err = "non-hex character in \\{esc == 'u' ? "u" : "U"} escape at {st.line}:{st.row}"
                         return ""
                     }
-                    cp = (cp << uint(4)) | uint(hv)
+                    cp = (cp << 4u) | uint(hv)
                     advance(data, st)
                 }
                 utf8_encode(buf, cp)
@@ -255,7 +254,7 @@ def private read_ml_basic_string(data : array<uint8>&; var st : LexState&; var e
             elif (esc == '\\') push(buf, uint8('\\'))
             elif (esc == 'u' || esc == 'U') {
                 let digits = esc == 'u' ? 4 : 8
-                var cp = uint(0)
+                var cp = 0u
                 for (_ in range(digits)) {
                     if (st.pos >= st.n) {
                         err = "incomplete \\{esc == 'u' ? "u" : "U"} escape at {st.line}:{st.row}"
@@ -267,7 +266,7 @@ def private read_ml_basic_string(data : array<uint8>&; var st : LexState&; var e
                         err = "non-hex character in \\{esc == 'u' ? "u" : "U"} escape at {st.line}:{st.row}"
                         return ""
                     }
-                    cp = (cp << uint(4)) | uint(hv)
+                    cp = (cp << 4u) | uint(hv)
                     advance(data, st)
                 }
                 utf8_encode(buf, cp)
@@ -703,7 +702,7 @@ def private next_token(data : array<uint8>&; var st : LexState&; var out : TomlT
     let c = int(data[st.pos])
     if (c == '\n') {
         advance(data, st)
-        out = TomlTokenAt(value = TomlToken(_newline = null), line = start_line, row = start_row)
+        out = TomlTokenAt(value = TomlToken(_newline), line = start_line, row = start_row)
         return true
     }
     if (c == '=' || c == '[' || c == ']' || c == '{' || c == '}' || c == ',' || c == '.') {
@@ -801,7 +800,8 @@ def private new_stream(text : string) : TomlTokenStream {
             push(ts.data, b)
         }
     }
-    ts.state = LexState(pos = 0, n = length(ts.data), line = 1, row = 0)
+    let count = length(ts.data)
+    ts.state = LexState(pos = 0, n = count, line = 1, row = 0)
     ts.has_ahead = false
     return <- ts
 }
@@ -1001,7 +1001,7 @@ def private parse_inline_table(var ts : TomlTokenStream&; var err : string&) : J
         return root
     }
     while (true) {
-        var path : array<string>
+        var inscope path : array<string>
         var pline, prow : int
         if (!parse_key_path(ts, path, err, pline, prow)) return null
         var tk : TomlTokenAt
@@ -1072,9 +1072,7 @@ struct private TomlState {
     inline_closed : table<uint64>
 }
 
-def private jvkey(p : JsonValue?) : uint64 {
-    return intptr(unsafe(reinterpret<void?>(p)))
-}
+def private jvkey(p : JsonValue?) : uint64 => intptr(unsafe(reinterpret<void?>(p)))
 
 def private mark_inline_subtree(var closed : table<uint64>&; v : JsonValue?) : void {
     
@@ -1188,7 +1186,7 @@ def private apply_keyval(var state : TomlState&; var current : JsonValue?; path 
         }
         holder = ensure_table(holder, path[i], err, at_line, at_row)
         if (holder == null) return false
-        var prefix : array<string>
+        var inscope prefix : array<string>
         prefix |> reserve(length(state.current_path) + i + 1)
         prefix |> push_from(state.current_path)
         for (j in range(i + 1)) {
@@ -1240,7 +1238,7 @@ def public read_toml(text : string implicit; var error : string&) : JsonValue? {
                 is_aot = true
                 ts.has_ahead = false
             }
-            var path : array<string>
+            var inscope path : array<string>
             var pline, prow : int
             if (!parse_key_path(ts, path, error, pline, prow)) return null
             var tk : TomlTokenAt
@@ -1279,7 +1277,7 @@ def public read_toml(text : string implicit; var error : string&) : JsonValue? {
             }
             continue
         }
-        var path : array<string>
+        var inscope path : array<string>
         var pline, prow : int
         if (!parse_key_path(ts, path, error, pline, prow)) return null
         var tk : TomlTokenAt
@@ -1405,16 +1403,6 @@ def private is_table_array(v : JsonValue?) : bool {
         }
     }
     return true
-}
-
-def private sorted_keys(tab : table<string; JsonValue?>) : array<string> {
-    var ks : array<string>
-    ks |> reserve(length(tab))
-    for (k in keys(tab)) {
-        ks |> push(k)
-    }
-    ks |> sort() $(a, b) => a < b
-    return <- ks
 }
 
 def private write_toml_inline(var writer : StringBuilderWriter; v : JsonValue?; var path : array<string>; var error : string&) : bool {

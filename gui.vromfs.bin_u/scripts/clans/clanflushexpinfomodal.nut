@@ -29,7 +29,7 @@ let handlerClass = class (clanVehiclesModal) {
       }),
       this.needChoseResearch ? $"\n{loc("mainmenu/nextResearchSquadronVehicle")}" : ""
     )
-    return base.getSceneTplView().__update({
+    return clanVehiclesModal.getSceneTplView.call(this).__update({
       flushExpText
       flushExpUnit = this.getFlushExpUnitView()
     })
@@ -44,7 +44,7 @@ let handlerClass = class (clanVehiclesModal) {
       buildUnitSlot(unit.name, unit, this.getUnitItemParams(unit)))
   }
 
-  getUnitItemParams = @(unit) base.getUnitItemParams(unit).__update({
+  getUnitItemParams = @(unit) clanVehiclesModal.getUnitItemParams.call(this, unit).__update({
     tooltipParams = {
       needShopInfo = true
       canOpenOtherWindows = this.canQuitByGoBack
@@ -80,12 +80,12 @@ let handlerClass = class (clanVehiclesModal) {
       return
     }
 
-    base.onEventUnitBought(p)
+    clanVehiclesModal.onEventUnitBought.call(this, p)
   }
 
   function goBack() {
     disableSeenUserlogs([this.userlog.id])
-    base.goBack()
+    clanVehiclesModal.goBack.call(this)
   }
 }
 

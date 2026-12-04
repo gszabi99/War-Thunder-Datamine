@@ -581,7 +581,7 @@ let _leaderboards = {
       return convertLeaderboardData(blk).rows
     }
     let res = []
-    foreach (row in blk % "event") {
+    foreach (row in blk.getAllByName("event")) {
       let table = {}
       for (local i = 0; i < row.paramCount(); i++)
         table[row.getParamName(i)] <- row.getParamValue(i)

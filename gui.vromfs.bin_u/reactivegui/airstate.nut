@@ -39,7 +39,6 @@ let HmdRocketAimVisible = Watched(false)
 let RocketSightMode = Watched(0) 
 let RocketSightSizeFactor = Watched(0.0)
 
-let TATargetVisible = Watched(false)
 
 let GunDirectionX = Watched(0.0)
 let GunDirectionY = Watched(0.0)
@@ -317,7 +316,6 @@ let helicopterState = {
   RocketSightMode,
   RocketSightSizeFactor,
 
-  TATargetVisible,
 
   GunDirectionX,
   GunDirectionY,

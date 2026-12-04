@@ -35,6 +35,14 @@ def new_thread(var l : lambda) {
     invoke(l)
 }
 
+[tag_function(new_job_tag)]
+def new_thread_loop(var l : lambda<bool>) {
+    
+    
+    
+    while (invoke(l)) {}
+}
+
 [tag_function_macro(tag="new_job_tag")]
 class private NewJobMacro : AstFunctionAnnotation {
     
@@ -460,7 +468,7 @@ def pop_archive(stream : Stream?; blk : block<(var value : auto(TT)&) : void>) :
     
     
     var any = false
-    var value : TT -# -& -const
+    var value : TT -# -& -const = default<TT -# -& -const>
     _builtin_stream_pop(stream) $(bytes : array<uint8># -const) {
         if (!empty(bytes)) {
             any = true
@@ -479,7 +487,7 @@ def pop_archive(stream : Stream?; blk : block<(var value : auto(TT)&) : void>) :
 def try_pop_archive(stream : Stream?; blk : block<(var value : auto(TT)&) : void>) : bool {
     
     var any = false
-    var value : TT -# -& -const
+    var value : TT -# -& -const = default<TT -# -& -const>
     any = _builtin_stream_try_pop(stream) $(bytes : array<uint8># -const) {
         mem_archive_load(bytes, value)
     }
@@ -496,7 +504,7 @@ def pop_archive_with_timeout(stream : Stream?; timeout_ms : int; blk : block<(va
     
     
     var any = false
-    var value : TT -# -& -const
+    var value : TT -# -& -const = default<TT -# -& -const>
     _builtin_stream_pop_with_timeout(stream, timeout_ms) $(bytes : array<uint8># -const) {
         if (!empty(bytes)) {
             any = true
@@ -515,7 +523,7 @@ def pop_archive_with_timeout(stream : Stream?; timeout_ms : int; blk : block<(va
 def gather_archive(stream : Stream?; blk : block<(var value : auto(TT)&) : void>) {
     
     _builtin_stream_gather(stream) $(bytes : array<uint8># -const) {
-        var value : TT -# -& -const
+        var value : TT -# -& -const = default<TT -# -& -const>
         mem_archive_load(bytes, value)
         invoke(blk, value)
         unsafe {
@@ -775,35 +783,45 @@ def public capture_jobque_seq_box(var box : SeqBox?) : SeqBox? {
     return box
 }
 
-def public release_capture_jobque_channel(ch : Channel?) {
+[arch(at="ARCHITECTURE_JOBQUE.md#thread-loop-final-release")]
+def public release_capture_jobque_channel(ch : Channel? const&) {
+    if (is_thread_loop_capture(unsafe(addr(ch)))) { return }
     
     if (ch != null) {
         panic("Channel has not been released. missing channel|>release or channel|>notify_and_release")
     }
 }
 
-def public release_capture_jobque_job_status(js : JobStatus?) {
+[arch(at="ARCHITECTURE_JOBQUE.md#thread-loop-final-release")]
+def public release_capture_jobque_job_status(js : JobStatus? const&) {
+    if (is_thread_loop_capture(unsafe(addr(js)))) { return }
     
     if (js != null) {
         panic("JobStatus has not been released. missing status|>release or status|>notify_and_release")
     }
 }
 
-def public release_capture_jobque_lock_box(js : LockBox?) {
+[arch(at="ARCHITECTURE_JOBQUE.md#thread-loop-final-release")]
+def public release_capture_jobque_lock_box(js : LockBox? const&) {
+    if (is_thread_loop_capture(unsafe(addr(js)))) { return }
     
     if (js != null) {
         panic("LockBox has not been released. missing box|>release or box|>notify_and_release")
     }
 }
 
-def public release_capture_jobque_stream(s : Stream?) {
+[arch(at="ARCHITECTURE_JOBQUE.md#thread-loop-final-release")]
+def public release_capture_jobque_stream(s : Stream? const&) {
+    if (is_thread_loop_capture(unsafe(addr(s)))) { return }
     
     if (s != null) {
         panic("Stream has not been released. missing stream|>release or stream|>notify_and_release")
     }
 }
 
-def public release_capture_jobque_seq_box(box : SeqBox?) {
+[arch(at="ARCHITECTURE_JOBQUE.md#thread-loop-final-release")]
+def public release_capture_jobque_seq_box(box : SeqBox? const&) {
+    if (is_thread_loop_capture(unsafe(addr(box)))) { return }
     
     
     

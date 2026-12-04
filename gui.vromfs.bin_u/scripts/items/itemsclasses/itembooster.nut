@@ -79,7 +79,7 @@ let Booster = class (BaseItem) {
   stopProgress = null
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     this._initBoosterParams(blk?.rateBoosterParams)
     if (this.isActive())
       this.stopProgress = (invBlk?.progress ?? 0)
@@ -170,7 +170,7 @@ let Booster = class (BaseItem) {
   }
 
   function getMainActionData(isShort = false, params = {}) {
-    let res = base.getMainActionData(isShort, params)
+    let res = BaseItem.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (this.isInventoryItem && this.amount && !this.isActive())
@@ -182,7 +182,7 @@ let Booster = class (BaseItem) {
   }
 
   function doMainAction(cb, handler, params = null) {
-    let baseResult = base.doMainAction(cb, handler, params)
+    let baseResult = BaseItem.doMainAction.call(this, cb, handler, params)
     if (!baseResult)
       return this.activate(cb, handler)
     return false
@@ -452,7 +452,7 @@ let Booster = class (BaseItem) {
   }
 
   function getName(colored = true) {
-    return  " ".concat(base.getName(colored), this.getEffectDesc())
+    return  " ".concat(BaseItem.getName.call(this, colored), this.getEffectDesc())
   }
 
   function getShortDescription(colored = true) {
@@ -585,20 +585,12 @@ let FakeBooster = class (Booster) {
   showBoosterInSeparateList = true
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    Booster.constructor.call(this, blk, invBlk, slotData)
     this.iconStyle = blk?.iconStyle ?? this.id
   }
 
-  function getIcon(addItemName = true) {
-    return base.getIcon(addItemName)
-  }
-
-  function getName(colored = true) {
-    return base.getName(colored)
-  }
-
   function getDescription() {
-    local desc = "".concat(base.getDescription(), loc("ui/colon"), this.getEffectDesc())
+    local desc = "".concat(Booster.getDescription.call(this), loc("ui/colon"), this.getEffectDesc())
     if (!this.isInventoryItem)
       return desc
 

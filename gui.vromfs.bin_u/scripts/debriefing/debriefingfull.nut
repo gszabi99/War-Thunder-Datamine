@@ -14,7 +14,6 @@ from "%scripts/events/eventInfo.nut" import getEventEconomicName
 from "%scripts/misCustomRules/missionCustomState.nut" import getCurMissionRules
 from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/missions/missionsUtils.nut" import isMissionExtrByName
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/weaponry/weaponryDescription.nut" import getModItemName
 from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
 from "%scripts/userLog/userlogUtils.nut" import getUserLogsList, isUserlogVisible
@@ -47,7 +46,6 @@ let { g_mission_type } = require("%scripts/missions/missionType.nut")
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
 let { MISSION_OBJECTIVE } = require("%scripts/missions/missionsUtilsModule.nut")
 
-const TOOLTIP_MINIMIZE_SCREEN_WIDTH_PERCENT = 0.95
 
 local debriefingResult = null
 local dynamicResult = -1
@@ -83,12 +81,6 @@ function getMissionRewardSources(rewardSources, skillBonusLevel, paramsOvr = {})
   }, { currencyImg = "#ui/gameuiskin#item_type_RP.svg" }.__merge(paramsOvr))
 }
 
-function adjustTooltipSize(obj) {
-  let [tooltipWidth] = obj.getSize()
-  if (tooltipWidth >= screen_width() * TOOLTIP_MINIMIZE_SCREEN_WIDTH_PERCENT)
-    obj.findObject("battle_reward_table").minimized = "yes"
-}
-
 let getTableNameById = @(row) $"tbl{row.getRewardId()}"
 
 let cellNoValSymbol = loc("ui/mdash")
@@ -109,7 +101,7 @@ let debriefingRowDefault = {
   getValueFunc = null
   icon = "icon/summation" 
   getIcon = @() loc(this.icon, "")
-  fillTooltipFunc = null 
+  getBattleRewardView = null
   tooltipExtraRows = null 
   tooltipComment = null  
   tooltipRowBonuses = @(_unitId, _unitData) null
@@ -480,11 +472,9 @@ debriefingRows = [
     showOnlyWhenFullResult = true
     isOverall = false
 
-    fillTooltipFunc = function(debriefing, obj, handler) {
-      if (debriefing.researchPointsUnits.len() == 0) {
-        obj["class"] = "empty"
-        return
-      }
+    getBattleRewardView = function(debriefing) {
+      if (debriefing.researchPointsUnits.len() == 0)
+        return null
 
       let unitBonuses = debriefing.researchPointsUnits.map(function(unitBonus) {
         let { noBonusExpTotal = 0, premAccExpTotal = 0, boosterExpTotal = 0,
@@ -544,8 +534,7 @@ debriefingRows = [
         }
       })
 
-      let markup = handyman.renderCached("%gui/userLog/userLogBattleRewardTooltip.tpl", { columns, rows })
-      handler.guiScene.replaceContentFromText(obj, markup, markup.len(), handler)
+      return { columns, rows }
     }
   }
   {
@@ -554,9 +543,9 @@ debriefingRows = [
     text = "debriefing/nationResearchBonus"
     rowProps =  { winAwardColor = "yes"}
     hideUnitSessionTimeInTooltip = true
-    fillTooltipFunc = function(debriefing, obj, handler) {
+    getBattleRewardView = function(debriefing) {
       let unitBonuses = debriefing.researchPointsUnits.filter(@(i) i?.newNationBonusExp != null)
-      let view = {
+      return {
         columns = [
           {titleLocId = "options/unit", isFirstCol = true }
           {titleLocId = "debriefing/basicRp"}
@@ -570,13 +559,13 @@ debriefingRows = [
             { cell = { text = loc($"{bonus.unit}_shop") }, isFirstCol = true }
             { cell = {
                 text =  bonus.noBonusExpTotal
-                image = { src = "#ui/gameuiskin#item_type_RP.svg" } }
-                cellType = "tdRight"
+                image = { src = "#ui/gameuiskin#item_type_RP.svg" }
+                cellType = "tdRight" }
             }
             { cell = { text = bonus?.invUnitName ? loc($"{bonus.invUnitName}_shop") : cellNoValSymbol }}
             { cell = {
-              text = bonus?.invUnitName ? getRomanNumeralRankByUnitName(bonus.invUnitName) : cellNoValSymbol }
-              cellType = "tdCenter"
+              text = bonus?.invUnitName ? getRomanNumeralRankByUnitName(bonus.invUnitName) : cellNoValSymbol
+              cellType = "tdCenter" }
             }
             { cell = {
                 cellType = "tdRight"
@@ -589,9 +578,6 @@ debriefingRows = [
             }]
           })
       }
-
-      let markup = handyman.renderCached("%gui/userLog/userLogBattleRewardTooltip.tpl", view)
-      handler.guiScene.replaceContentFromText(obj, markup, markup.len(), handler)
     }
   }
   { id = "UnitTotal"
@@ -602,11 +588,9 @@ debriefingRows = [
     showOnlyWhenFullResult = true
     isOverall = true
 
-    fillTooltipFunc = function(debriefing, obj, handler) {
-      if (debriefing.researchPointsUnits.len() == 0) {
-        obj["class"] = "empty"
-        return
-      }
+    getBattleRewardView = function(debriefing) {
+      if (debriefing.researchPointsUnits.len() == 0)
+        return null
 
       let unitBonuses = debriefing.researchPointsUnits.map(function(unitBonus) {
         let { noBonusExpTotal = 0, premAccExpTotal = 0, boosterExpTotal = 0,
@@ -688,8 +672,8 @@ debriefingRows = [
             
             hasLinkInResTreeFormula ? { cell = {
                 text = linkInTheResearchTreeFormula
-                image = childBonusExp ? { src = "#ui/gameuiskin#item_type_RP.svg" } : null }
-                cellType = "tdRight"
+                image = childBonusExp ? { src = "#ui/gameuiskin#item_type_RP.svg" } : null
+                cellType = "tdRight" }
             } : null
             
             hasRankDiffFormuls ? { cell = {
@@ -717,11 +701,7 @@ debriefingRows = [
         }
       })
 
-      let view = { columns, rows }
-      let markup = handyman.renderCached("%gui/userLog/userLogBattleRewardTooltip.tpl", view)
-      handler.guiScene.replaceContentFromText(obj, markup, markup.len(), handler)
-
-      adjustTooltipSize(obj)
+      return { columns, rows, canMinimize = true }
     }
   }
   { id = "ecSpawnScore"

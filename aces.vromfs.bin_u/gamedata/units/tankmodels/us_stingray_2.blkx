@@ -255,7 +255,9 @@
       "ex_armor_l_10_dm": {},
       "ex_armor_r_07_dm": {},
       "ex_armor_r_13_dm": {},
-      "turret_11_bottom_dm": {}
+      "turret_11_bottom_dm": {},
+      "ex_armor_l_09_dm": {},
+      "ex_armor_r_10_dm": {}
     },
     "body_side_screens": {
       "armorClass": "t_90_rubber_fabric_screens",
@@ -346,6 +348,11 @@
         "hp": 50.0
       },
       "gun_barrel_08_dm": {
+        "armorThrough": 10.0,
+        "armorThickness": 5.0,
+        "hp": 50.0
+      },
+      "gun_barrel_09_dm": {
         "armorThrough": 10.0,
         "armorThickness": 5.0,
         "hp": 50.0
@@ -2115,7 +2122,7 @@
     "Weapon": [
       {
         "trigger": "gunner0",
-        "blk": "gamedata/Weapons/groundModels_weapons/105mm_LRF_user_cannon.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/105mm_LRF_user_cannon.blk",
         "emitter": "bone_gun_barrel",
         "flash": "emtr_gun_flame",
         "defaultYaw": 0.0,
@@ -2152,11 +2159,13 @@
           "secondGunnerDm": "commander_dm",
           "verDriveDm": [
             "drive_turret_v_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
-            "turret_hydraulics_dm"
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm"
           ]
         },
         "limits": {
@@ -2218,7 +2227,7 @@
       {
         "trigger": "gunner1",
         "triggerGroup": "coaxial",
-        "blk": "gamedata/Weapons/groundModels_weapons/7_62mm_M73_user_machinegun.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/7_62mm_M73_user_machinegun.blk",
         "emitter": "bone_mg_gun_twin",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
@@ -2268,7 +2277,7 @@
       {
         "trigger": "gunner2",
         "triggerGroup": "machinegun",
-        "blk": "gamedata/Weapons/groundModels_weapons/12_7mm_M2_HB_user_machinegun.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/12_7mm_M2_HB_user_machinegun.blk",
         "emitter": "bone_mg_aa_v_01",
         "flash": "bone_mg_aa_flame_01",
         "useEmitter": true,
@@ -3407,7 +3416,7 @@
           "Weapon": [
             {
               "trigger": "gunner0",
-              "blk": "gamedata/Weapons/groundModels_weapons/105mm_LRF_user_cannon.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/105mm_LRF_user_cannon.blk",
               "emitter": "bone_gun_barrel",
               "flash": "emtr_gun_flame",
               "defaultYaw": 0.0,
@@ -3444,11 +3453,13 @@
                 "secondGunnerDm": "commander_dm",
                 "verDriveDm": [
                   "drive_turret_v_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
-                  "turret_hydraulics_dm"
+                  "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm"
                 ]
               },
               "limits": {
@@ -3510,7 +3521,7 @@
             {
               "trigger": "gunner1",
               "triggerGroup": "coaxial",
-              "blk": "gamedata/Weapons/groundModels_weapons/7_62mm_M73_user_machinegun.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/7_62mm_M73_user_machinegun.blk",
               "emitter": "bone_mg_gun_twin",
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
@@ -3560,7 +3571,7 @@
             {
               "trigger": "gunner2",
               "triggerGroup": "machinegun",
-              "blk": "gamedata/Weapons/groundModels_weapons/12_7mm_M2_HB_user_machinegun.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/12_7mm_M2_HB_user_machinegun.blk",
               "emitter": "bone_mg_aa_v_01",
               "flash": "bone_mg_aa_flame_01",
               "useEmitter": true,

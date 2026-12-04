@@ -1,83 +1,946 @@
 {
   "repeat": {
     "name": "scripted_soldier",
-    "setDebugSym": {
-      "beh": "S0"
+    "setDebugSym": [
+      {
+        "beh": "S0"
+      },
+      {
+        "act": "T0"
+      },
+      {
+        "act": "T1"
+      },
+      {
+        "act": "T2"
+      },
+      {
+        "act": "T3"
+      },
+      {
+        "act": "T4"
+      },
+      {
+        "act": "T5"
+      },
+      {
+        "act": "T6"
+      },
+      {
+        "act": "T7"
+      }
+    ],
+    "getAgentAIPos": {
+      "outPosParam": "wishPos"
     },
+    "setIntVar": [
+      {
+        "to": "onRoute",
+        "value": 0
+      },
+      {
+        "to": "onRouteAct",
+        "value": 0
+      },
+      {
+        "to": "onRouteTgt",
+        "value": 0
+      },
+      {
+        "to": "onRouteHold",
+        "value": 0
+      },
+      {
+        "to": "onRouteAttack",
+        "value": 0
+      },
+      {
+        "to": "shootEnemy",
+        "value": 0
+      },
+      {
+        "to": "takeStance",
+        "value": -1
+      },
+      {
+        "to": "minStance",
+        "value": 0
+      },
+      {
+        "to": "maxStance",
+        "value": 2
+      },
+      {
+        "to": "maxStanceInAttack",
+        "value": 2
+      },
+      {
+        "to": "doMove",
+        "value": 0
+      },
+      {
+        "to": "doShoot",
+        "value": 0
+      }
+    ],
+    "setRealVar": [
+      {
+        "to": "onRouteTime",
+        "value": 0.0
+      },
+      {
+        "to": "maxMoveSpeed",
+        "value": 1.0
+      },
+      {
+        "to": "moveStrafeNearDist",
+        "value": 2.5
+      },
+      {
+        "to": "minDistToSprint",
+        "value": 10000.0
+      },
+      {
+        "to": "finalLookClipAngle",
+        "value": -1.0
+      }
+    ],
     "copyEcsValue": {
-      "ecsName": "scripted_bot__combatMode",
-      "blackboardName": "combatMode"
+      "blackboardName": "combatMode",
+      "ecsName": "scripted_bot__combatMode"
     },
-    "orderedSelector": {
-      "sequencer": [
-        {
-          "name": "scripted.combat",
-          "subTree": {
-            "treeName": "scripted.acquireTarget"
+    "orderedSelector": [
+      {
+        "isVarsIntEqual": [
+          {
+            "lhs": "combatMode",
+            "rhs_value": 20
           },
-          "orderedSelector": {
-            "sequencer": [
+          {
+            "lhs": "combatMode",
+            "rhs_value": 21
+          }
+        ],
+        "sequencer": {
+          "followScriptedRoute": {
+            "outPosParam": "wishPos",
+            "outActParam": "onRouteAct",
+            "outTgtParam": "onRouteTgt",
+            "outTimeParam": "onRouteTime"
+          },
+          "setIntVar": {
+            "to": "onRoute",
+            "value": 1
+          }
+        },
+        "continue": {}
+      },
+      {
+        "sequencer": [
+          {
+            "isVarsIntEqual": {
+              "lhs": "combatMode",
+              "rhs_value": 1
+            },
+            "setIntVar": {
+              "to": "onRouteAttack",
+              "value": 1
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "combatMode",
+              "rhs_value": 2
+            },
+            "setIntVar": {
+              "to": "onRouteAttack",
+              "value": 2
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "combatMode",
+              "rhs_value": 3
+            },
+            "setIntVar": {
+              "to": "onRouteAttack",
+              "value": 3
+            }
+          },
+          {
+            "isVarsIntEqual": [
               {
-                "isVarsIntEqual": {
-                  "lhs": "combatMode",
-                  "rhs_value": 1
-                },
-                "followScriptedRoute": {
-                  "outPosParam": "wishPos"
-                },
-                "setDebugSym": {
-                  "act": "C1"
-                },
-                "success": {
-                  "parallel": {
-                    "repeat": {
-                      "followScriptedRoute": {
-                        "outPosParam": "wishPos"
-                      }
-                    },
-                    "moveShoot": {
-                      "posParam": "wishPos",
-                      "targetUnitParam": "shootEnemy",
-                      "angleThreshold": 180.0,
-                      "onlyAliveTarget": true,
-                      "keepCrouch": false,
-                      "minStance": 2,
-                      "chooseStance": true,
-                      "forceStanceLimit": true,
-                      "alwaysAiming": true,
-                      "shootCyclesRange": [
-                        2,
-                        3
-                      ],
-                      "shootTime": [
-                        0.3,
-                        1.0
-                      ],
-                      "minAimTime": [
-                        0.15,
-                        0.2
-                      ],
-                      "cyclesSuccess": true,
-                      "closeShootRange": [
-                        1.0,
-                        25.0
-                      ],
-                      "closeShootAngles": [
-                        30.0,
-                        30.0
-                      ],
-                      "lostTargetCooldownRange": [
-                        0.0,
-                        1.0
-                      ],
-                      "checkFriendlyFireRadius": 0.05
-                    }
-                  }
-                }
+                "lhs": "combatMode",
+                "rhs_value": 10
               },
               {
-                "setDebugSym": {
-                  "act": "C0"
+                "lhs": "onRoute",
+                "rhs_value": 0
+              }
+            ],
+            "setIntVar": {
+              "to": "onRouteHold",
+              "value": 1
+            }
+          },
+          {
+            "isVarsIntEqual": [
+              {
+                "lhs": "combatMode",
+                "rhs_value": 11
+              },
+              {
+                "lhs": "onRoute",
+                "rhs_value": 0
+              }
+            ],
+            "setIntVar": [
+              {
+                "to": "onRouteHold",
+                "value": 1
+              },
+              {
+                "to": "onRouteAttack",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "combatMode",
+              "rhs_value": 20
+            },
+            "setIntVar": {
+              "to": "onRouteHold",
+              "value": 1
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "combatMode",
+              "rhs_value": 21
+            },
+            "setIntVar": [
+              {
+                "to": "onRouteHold",
+                "value": 1
+              },
+              {
+                "to": "onRouteAttack",
+                "value": 1
+              }
+            ]
+          }
+        ],
+        "continue": {}
+      },
+      {
+        "sequencer": [
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAttack",
+              "rhs_value": 1
+            },
+            "findDanger": {
+              "paramName": "shootEnemy",
+              "radiusParamName": "enemyRadius",
+              "minDanger": 0.1,
+              "tag": "human"
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAttack",
+              "rhs_value": 2
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAttack",
+              "rhs_value": 3
+            }
+          }
+        ],
+        "continue": {}
+      },
+      {
+        "sequencer": [
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteHold",
+              "rhs_value": 1
+            },
+            "setDebugSym": {
+              "act": "H1"
+            },
+            "getAgentAIPos": {
+              "outPosParam": "wishPos"
+            },
+            "wait": {
+              "range": [
+                0.5,
+                1.0
+              ],
+              "resetable": true
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 0
+            },
+            "setDebugSym": {
+              "act": "H0"
+            },
+            "getAgentAIPos": {
+              "outPosParam": "wishPos"
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 1
+            },
+            "setDebugSym": {
+              "act": "W0"
+            },
+            "getAgentAIPos": {
+              "outPosParam": "wishPos"
+            },
+            "checkReloadWeapon": {
+              "waitReloadFinish": false,
+              "enoughAmmoRatio": 0.9
+            },
+            "setIntVar": {
+              "to": "doShoot",
+              "value": 1
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 2
+            },
+            "setDebugSym": {
+              "act": "R1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 2
+              },
+              {
+                "to": "minStance",
+                "value": 1
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 3
+            },
+            "setDebugSym": {
+              "act": "W1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 2
+              },
+              {
+                "to": "minStance",
+                "value": 0
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ],
+            "setRealVar": {
+              "to": "maxMoveSpeed",
+              "value": 0.5
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 4
+            },
+            "setDebugSym": {
+              "act": "S1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 2
+              },
+              {
+                "to": "minStance",
+                "value": 2
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ],
+            "setRealVar": [
+              {
+                "to": "moveStrafeNearDist",
+                "value": 1.5
+              },
+              {
+                "to": "minDistToSprint",
+                "value": 1.5
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 5
+            },
+            "setDebugSym": {
+              "act": "N1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 2
+              },
+              {
+                "to": "minStance",
+                "value": 0
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 1
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ],
+            "setRealVar": [
+              {
+                "to": "maxMoveSpeed",
+                "value": 0.25
+              },
+              {
+                "to": "moveStrafeNearDist",
+                "value": 5.0
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 6
+            },
+            "setDebugSym": {
+              "act": "C1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 1
+              },
+              {
+                "to": "minStance",
+                "value": 0
+              },
+              {
+                "to": "maxStance",
+                "value": 1
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 7
+            },
+            "setDebugSym": {
+              "act": "P1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 0
+              },
+              {
+                "to": "minStance",
+                "value": 0
+              },
+              {
+                "to": "maxStance",
+                "value": 0
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 1
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 8
+            },
+            "setDebugSym": {
+              "act": "D1"
+            },
+            "setIntVar": [
+              {
+                "to": "takeStance",
+                "value": 2
+              },
+              {
+                "to": "minStance",
+                "value": 2
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 0
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 9
+            },
+            "setDebugSym": {
+              "act": "Q1"
+            },
+            "setIntVar": [
+              {
+                "to": "minStance",
+                "value": 0
+              },
+              {
+                "to": "maxStance",
+                "value": 2
+              },
+              {
+                "to": "maxStanceInAttack",
+                "value": 2
+              },
+              {
+                "to": "doMove",
+                "value": 1
+              },
+              {
+                "to": "doShoot",
+                "value": 1
+              }
+            ],
+            "setRealVar": [
+              {
+                "to": "maxMoveSpeed",
+                "value": 0.5
+              },
+              {
+                "to": "moveStrafeNearDist",
+                "value": 7.5
+              }
+            ]
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 10
+            },
+            "setDebugSym": {
+              "act": "U1"
+            },
+            "setIntVar": [
+              {
+                "to": "doMove",
+                "value": 0
+              },
+              {
+                "to": "doShoot",
+                "value": 0
+              }
+            ],
+            "orderedSelector": {
+              "isLookingToPos": {
+                "posParam": "wishPos",
+                "offAngle": 5.0
+              },
+              "rotateToPoint": {
+                "posParam": "wishPos",
+                "aimSpeedCoef": 0.5,
+                "maxSimAngle": [
+                  70.0,
+                  90.0
+                ],
+                "minSimAngle": 33.0,
+                "minSimSpeedCoef": 0.5
+              }
+            },
+            "getAgentAIPos": {
+              "outPosParam": "wishPos"
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "onRouteAct",
+              "rhs_value": 11
+            },
+            "setDebugSym": {
+              "act": "Y1"
+            },
+            "orderedSelector": {
+              "sequencer": {
+                "isVarsRealLess": {
+                  "lhs": "onRouteTime",
+                  "rhs_value": 0.0
+                },
+                "setRealVar": {
+                  "to": "onRouteTime",
+                  "value": 10000.0
+                }
+              },
+              "continue": {}
+            },
+            "getTime": [
+              {
+                "to": "dynLookTime1"
+              },
+              {
+                "to": "dynLookTime2",
+                "addParam": "onRouteTime"
+              }
+            ],
+            "copyPoint3Var": {
+              "to": "dynLookPos",
+              "from": "wishPos"
+            },
+            "getAgentAIPos": {
+              "outPosParam": "wishPos"
+            }
+          }
+        ]
+      },
+      {
+        "sequencer": {
+          "checkAtTime": {
+            "timeParam": "dynLookTime1",
+            "timeToParam": "dynLookTime2"
+          },
+          "orderedSelector": [
+            {
+              "isZeroPoint3": {
+                "var": "dynLookPos"
+              },
+              "isLookingToPos": {
+                "posParam": "dynLookPos",
+                "offAngle": 5.0
+              },
+              "rotateToPoint": {
+                "posParam": "dynLookPos",
+                "aimSpeedCoef": 0.5,
+                "maxSimAngle": [
+                  70.0,
+                  90.0
+                ],
+                "minSimAngle": 33.0,
+                "minSimSpeedCoef": 0.5
+              }
+            },
+            {
+              "sequencer": [
+                {
+                  "isVarsIntEqual": {
+                    "lhs": "onRouteAct",
+                    "rhs_value": 6
+                  },
+                  "setRealVar": {
+                    "to": "maxMoveSpeed",
+                    "value": 0.5
+                  }
+                },
+                {
+                  "isVarsIntEqual": {
+                    "lhs": "onRouteAct",
+                    "rhs_value": 7
+                  },
+                  "setRealVar": {
+                    "to": "maxMoveSpeed",
+                    "value": 0.5
+                  }
+                }
+              ]
+            }
+          ],
+          "setRealVar": {
+            "to": "moveStrafeNearDist",
+            "value": 10000.0
+          },
+          "copyPoint3Var": {
+            "to": "finalLookPos",
+            "from": "dynLookPos"
+          }
+        },
+        "continue": {}
+      },
+      {
+        "sequencer": [
+          {
+            "isVarsIntEqual": {
+              "lhs": "takeStance",
+              "rhs_value": 0
+            },
+            "changeStance": {
+              "stanceName": "crawl"
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "takeStance",
+              "rhs_value": 1
+            },
+            "changeStance": {
+              "stanceName": "crouch"
+            }
+          },
+          {
+            "isVarsIntEqual": {
+              "lhs": "takeStance",
+              "rhs_value": 2
+            },
+            "changeStance": {
+              "stanceName": "stand"
+            }
+          }
+        ]
+      }
+    ],
+    "zeroPoint3": {
+      "var": "finalLookPos"
+    },
+    "parallel": {
+      "wait": {
+        "range": [
+          2.0,
+          3.0
+        ],
+        "resetable": true
+      },
+      "repeat": {
+        "copyEcsValue": {
+          "blackboardName": "checkCombatMode",
+          "ecsName": "scripted_bot__combatMode"
+        },
+        "sequencer": {
+          "not": {
+            "isVarsIntEqual": {
+              "lhs": "checkCombatMode",
+              "rhs": "combatMode"
+            }
+          },
+          "recalculateTree": {}
+        }
+      },
+      "orderedSelector": {
+        "sequencer": [
+          {
+            "reaction": {
+              "event": "regularCheck",
+              "findObstaclesAlongsidePath": {
+                "dist": 3.0
+              }
+            },
+            "isVarsIntEqual": [
+              {
+                "lhs": "doMove",
+                "rhs_value": 1
+              },
+              {
+                "lhs": "doShoot",
+                "rhs_value": 1
+              }
+            ],
+            "setDebugSym": {
+              "act": "A1"
+            },
+            "success": {
+              "sequencer": {
+                "subTree": {
+                  "treeName": "scripted.checkTargetAndRotate"
+                },
+                "moveShoot": {
+                  "posParam": "wishPos",
+                  "minStanceParam": "minStance",
+                  "maxStanceParam": "maxStanceInAttack",
+                  "timeToStuck": 0.9,
+                  "avoidAiObstacles": false,
+                  "distThreshold": 0.5,
+                  "useTeamCustomNav": true,
+                  "targetUnitParam": "shootEnemy",
+                  "angleThreshold": 180.0,
+                  "onlyAliveTarget": true,
+                  "keepCrouch": true,
+                  "chooseStance": true,
+                  "forceStanceLimit": true,
+                  "alwaysAiming": true,
+                  "shootCyclesRange": [
+                    2,
+                    3
+                  ],
+                  "shootTime": [
+                    0.3,
+                    1.0
+                  ],
+                  "minAimTime": [
+                    0.15,
+                    0.2
+                  ],
+                  "cyclesSuccess": true,
+                  "closeShootRange": [
+                    1.0,
+                    25.0
+                  ],
+                  "closeShootAngles": [
+                    30.0,
+                    30.0
+                  ],
+                  "lostTargetCooldownRange": [
+                    0.0,
+                    1.0
+                  ],
+                  "checkFriendlyFireRadius": 0.05
+                }
+              }
+            },
+            "subTree": {
+              "treeName": "scripted.moveToWishPos"
+            }
+          },
+          {
+            "reaction": {
+              "event": "regularCheck",
+              "findObstaclesAlongsidePath": {
+                "dist": 3.0
+              }
+            },
+            "isVarsIntEqual": [
+              {
+                "lhs": "doMove",
+                "rhs_value": 1
+              },
+              {
+                "lhs": "doShoot",
+                "rhs_value": 0
+              }
+            ],
+            "setDebugSym": {
+              "act": "A2"
+            },
+            "callTree": {
+              "treeName": "scripted.moveToWishPos"
+            }
+          },
+          {
+            "isVarsIntEqual": [
+              {
+                "lhs": "doMove",
+                "rhs_value": 0
+              },
+              {
+                "lhs": "doShoot",
+                "rhs_value": 1
+              }
+            ],
+            "setDebugSym": {
+              "act": "A3"
+            },
+            "success": {
+              "sequencer": {
+                "callTree": {
+                  "treeName": "scripted.checkTargetAndRotate"
                 },
                 "shootAtUnit": {
                   "targetUnitParam": "shootEnemy",
@@ -114,83 +977,121 @@
                   "checkFriendlyFireRadius": 0.05
                 }
               }
-            ]
-          }
-        },
-        {
-          "name": "scripted.route",
-          "setDebugSym": {
-            "act": "R0"
+            }
           },
-          "parallel": {
-            "repeat": [
-              {
-                "followScriptedRoute": {
-                  "outPosParam": "wishPos"
-                }
-              },
-              {
-                "checkReloadWeapon": {
-                  "waitReloadFinish": false,
-                  "enoughAmmoRatio": 0.5
-                }
-              },
-              {
-                "sequencer": {
-                  "subTree": {
-                    "treeName": "scripted.acquireTarget"
-                  },
-                  "recalculateTree": {}
-                }
-              }
-            ],
-            "moveToPos": {
-              "posParam": "wishPos",
-              "incLadders": true,
-              "jumpDownTraceCheck": [
-                0.4,
-                1.0,
-                0.15
-              ]
+          {
+            "setDebugSym": {
+              "act": "A4"
+            },
+            "wait": {
+              "range": [
+                0.2,
+                0.3
+              ],
+              "resetable": true
             }
           }
-        }
-      ]
+        ]
+      }
     }
   },
-  "sequencer": {
-    "name": "scripted.acquireTarget",
-    "getUnitFireType": {
-      "outParam": "fireType"
+  "sequencer": [
+    {
+      "name": "scripted.moveToWishPos",
+      "moveToPos": {
+        "startRestTimerRange": [
+          0.465,
+          0.47
+        ],
+        "noSprintTurnDeg": 60.0,
+        "forceNavDirTimeAfterClimb": 1.5,
+        "restTimerRange": [
+          3.0,
+          5.0
+        ],
+        "posParam": "wishPos",
+        "sprintTimerRange": [
+          10.0,
+          20.0
+        ],
+        "minDistToSprintParam": "minDistToSprint",
+        "lookVisc": 0.1,
+        "tryClimbing": true,
+        "maxClimbWalkSpeed": 0.25,
+        "jumpClimbTime": 1.0,
+        "minStanceParam": "minStance",
+        "maxStanceParam": "maxStance",
+        "incLadders": true,
+        "strafeNearDistParam": "moveStrafeNearDist",
+        "maxSpeedParam": "maxMoveSpeed",
+        "timeToStuck": 0.9,
+        "incObstacles": false,
+        "avoidAiObstacles": false,
+        "distThreshold": 0.5,
+        "pauseStuckTimerOnHtVel": 0.5,
+        "rotateDistThreshold": 0.7,
+        "rotateFactors": [
+          0.7,
+          0.5,
+          0.5,
+          0.25
+        ],
+        "rotateStartTime": 0.5,
+        "finalLookSetup": [
+          1.0,
+          1.0,
+          4.0,
+          0.17
+        ],
+        "finalLookPosParam": "finalLookPos",
+        "finalLookClipAngleParam": "finalLookClipAngle",
+        "slowdownDistCoef": 1.2,
+        "slowdownSpeedCoef": 1.0,
+        "waitMoveVisc": 0.1,
+        "fixMoveVisc": 0.05,
+        "jumpDownTraceCheck": [
+          0.4,
+          1.0,
+          0.15
+        ],
+        "useTeamCustomNav": true
+      }
     },
-    "not": [
-      {
-        "isVarsIntEqual": {
-          "lhs": "fireType",
-          "rhs_value": 0
-        }
+    {
+      "name": "scripted.checkTargetAndRotate",
+      "checkTarget": {
+        "targetUnitParam": "shootEnemy"
       },
-      {
-        "isVarsIntEqual": {
-          "lhs": "fireType",
-          "rhs_value": 1
-        }
+      "checkReloadWeapon": {
+        "checkOnly": false,
+        "enoughAmmoRatio": 0.5
       },
-      {
-        "checkReloadWeapon": {
-          "checkOnly": true,
-          "enoughAmmoRatio": 0.5
+      "getRandomPointAroundTarget": {
+        "targetUnitParam": "shootEnemy",
+        "posParam": "posNearTarget",
+        "radiusRange": [
+          0.0,
+          1.0
+        ],
+        "awayMinRadius": 7.0,
+        "minDistanceFromAllies": 7.0
+      },
+      "orderedSelector": {
+        "isLookingToPos": {
+          "posParam": "posNearTarget",
+          "offAngle": 5.0
+        },
+        "rotateToPoint": {
+          "posParam": "posNearTarget",
+          "aimSpeedCoef": 0.5,
+          "maxSimAngle": [
+            70.0,
+            90.0
+          ],
+          "minSimAngle": 33.0,
+          "minSimSpeedCoef": 0.5
         }
       }
-    ],
-    "findDanger": {
-      "paramName": "shootEnemy",
-      "radiusParamName": "enemyRadius",
-      "minDanger": 0.1,
-      "tag": "human"
-    },
-    "checkTargetTraceable": {
-      "targetParam": "shootEnemy"
     }
-  }
+  ]
 }

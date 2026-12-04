@@ -1,54 +1,14 @@
 from "%scripts/hud/hudUnitType.nut" import HUD_UNIT_TYPE
 from "%scripts/hud/hudActionBarInfo.nut" import shouldActionBarFontBeTiny
+from "%scripts/hud/actionBarItemsView.nut" import getShortcutView
+from "%appGlobals/hud/actionBarViewState.nut" import DEFAULT_ITEM_VIEW
 from "hudState" import getHudUnitType
 from "weaponSelector" import has_secondary_weapons
-from "%globalScripts/inputDeviceConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
-
-let { g_shortcut_type } = require("%scripts/controls/shortcutType.nut")
 
 const WEAPON_SELECTOR_SHORTCUT_ID = "ID_OPEN_VISUAL_WEAPON_SELECTOR"
 
-const EXTRA_ACTION_ID_PREFIX = "extra_action_bar_item_"
-let getExtraActionBarObjId = @(itemId) $"{EXTRA_ACTION_ID_PREFIX}{itemId}"
-
-let extraItemViewTemplate = {
-  id = 0
-  actionId = 0
-  selected = "no"
-  active = "yes"
-  activeBool = true
-  visualEnable = "yes"
-  enableBool = true
-  wheelmenuEnabled = false
-  shortcutText = ""
-  useShortcutTinyFont = false
-  isXinput = false
-  showShortcut = true
-  amount = ""
-  cooldown = 360
-  cooldownIncFactor = 0
-  blockedCooldown = 360
-  blockedCooldownIncFactor = 0
-  progressCooldown = 360
-  progressCooldownIncFactor = 0
-  automatic = false
-  hasSecondActionsBtn = false
-  isCloseSecondActionsBtn =  false
-  icon = null
-  inProgressTime = 0.0
-  countEx = -1
-}
-
-let getWeaponSelectorActions = @() [
-  {
-    shortcutId = WEAPON_SELECTOR_SHORTCUT_ID
-    icon = "#ui/gameuiskin#weapon_selector_icon"
-    tooltipLocId = "tooltip/weaponSelector"
-  }
-]
-
-function addWeaponSelectorActions(items, extraId) {
+function getExtraActionItemsView() {
   let hudUnitType = getHudUnitType()
   let isAir = hudUnitType == HUD_UNIT_TYPE.AIRCRAFT
     || hudUnitType == HUD_UNIT_TYPE.HUMAN_DRONE
@@ -56,39 +16,16 @@ function addWeaponSelectorActions(items, extraId) {
     || hudUnitType == HUD_UNIT_TYPE.HUMAN_DRONE_HELI
   let isSupportedUnit = isAir || isHeli
   if (!isSupportedUnit || !hasFeature("AirVisualWeaponSelector") || !has_secondary_weapons())
-    return extraId
+    return []
 
-  foreach (action in getWeaponSelectorActions()) {
-    let { shortcutId, icon, tooltipLocId } = action
-    let shType = g_shortcut_type.getShortcutTypeByShortcutId(shortcutId)
-    let scInput = shType.getFirstInput(shortcutId)
-    let shortcutText = scInput.getTextShort()
-    let isXinput = scInput.hasImage() && scInput.getDeviceId() != STD_KEYBOARD_DEVICE_ID
-    let showShortcut = isXinput || shortcutText != ""
-    let item = extraItemViewTemplate.__merge({
-      id = getExtraActionBarObjId(extraId)
-      shortcutText
-      isXinput = showShortcut && isXinput
-      useShortcutTinyFont = shouldActionBarFontBeTiny(shortcutText)
-      onClick = "onActivateByShortcutId"
-      mainShortcutId = shortcutId
-      icon
-      cooldownParams = { degree = 360, incFactor = 0 }
-      blockedCooldownParams = { degree = 360, incFactor = 0 }
-      progressCooldownParams = { degree = 360, incFactor = 0 }
-      tooltipText = loc(tooltipLocId)
-    })
-    extraId++
-    items.append(item)
-  }
-  return extraId
-}
-
-function getExtraActionItemsView() {
-  local extraId = 1
-  let items = []
-  extraId = addWeaponSelectorActions(items, extraId)
-  return items
+  let shortcut = getShortcutView(WEAPON_SELECTOR_SHORTCUT_ID)
+  let { text, isXinput } = shortcut
+  return [DEFAULT_ITEM_VIEW.__merge({
+    shortcut = isXinput || text != "" ? shortcut.__update({ isTiny = shouldActionBarFontBeTiny(text) }) : null
+    clickShortcutId = WEAPON_SELECTOR_SHORTCUT_ID
+    icon = "#ui/gameuiskin#weapon_selector_icon"
+    tooltipText = loc("tooltip/weaponSelector")
+  })]
 }
 
 return freeze({

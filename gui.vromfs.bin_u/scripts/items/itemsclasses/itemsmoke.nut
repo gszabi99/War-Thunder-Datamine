@@ -41,7 +41,7 @@ let Smoke = class (BaseItem) {
   tags = null
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     this.id = blk.unlockId
     this.usingStyle = this.getUsingStyle(blk)
     this.canBuy = true
@@ -79,9 +79,9 @@ let Smoke = class (BaseItem) {
   }
 
   getName = @(colored = true) 
-    $"{loc("itemTypes/aerobatic_smoke")} {base.getName(colored)}"
+    $"{loc("itemTypes/aerobatic_smoke")} {BaseItem.getName.call(this, colored)}"
 
-  getDescriptionTitle = @() base.getName()
+  getDescriptionTitle = @() BaseItem.getName.call(this)
 
   getIcon = @(_addItemName = true)
     LayersIcon.getIconData(this.usingStyle, this.defaultIcon, 1.0, this.defaultIconStyle)

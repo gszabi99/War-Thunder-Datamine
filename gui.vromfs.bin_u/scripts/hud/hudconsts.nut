@@ -44,9 +44,7 @@ enum HUD_TYPE {
   HUMAN,
   HUMAN_DRONE,
   HUMAN_DRONE_HELI,
-
-
-
+  EXPO,
 
   NONE
 }

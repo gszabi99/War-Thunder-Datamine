@@ -14,6 +14,73 @@ from "%scripts/utils_sa.nut" import buildTableRow
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
+function getCustomSelfStatsTooltip(category, customSelfStats) {
+  if (category.id == "EVENT_SCORE_RATING" || category.id == "EVENT_SCORE_RATING_X10000") {
+    let bestStats = (customSelfStats?["$sessions"] ?? [])
+      .filter(@(s) (s?.stats.score_rating ?? 0) > 0)
+      .sortby(@(a) -a.stats.score_rating)
+
+    if (bestStats.len() == 0)
+      return ""
+
+    let bestStatsStrArr = []
+    bestStats.each(@(s) bestStatsStrArr.append(" ".concat(
+      $"{stdMath.round_by_value(s.stats.score_rating, 0.1)}",
+      "=",
+      $"({s.stats?.ext1 ?? 0} + 0.2 x {s.stats?.ext2 ?? 0})",
+      "/",
+      $"{time.buidPartialTimeStr((s.stats?.missiontime ?? 0) * 0.001)}"
+    )))
+
+    return $"{loc("results_best")}{loc("ui/colon")}\n{"\n".join(bestStatsStrArr)}"
+  }
+
+  let { field } = category
+  local bestStats = (customSelfStats?["$sessions"] ?? [])
+    .map(@(s) s?.stats[field] ?? 0).filter(@(stat) stat > 0).sort().reverse()
+
+  if (bestStats.len() == 0)
+    return ""
+
+  bestStats = bestStats.map(@(value) category.lbDataType.getShortTextByValue(value))
+  return $"{loc("results_best")}{loc("ui/colon")}\n{"\n".join(bestStats)}"
+}
+
+
+let getLbHeaderView = @(p) p.lbPresets.filter(@(category) p.lbModel.checkLbRowVisibility(category, p.lbParams))
+  .map(@(category) { id = category.id, image = category.headerImage, tooltip = category.headerTooltip,
+    active = p.lbCategory == category })
+
+
+function getLbRowView(row, selfPos, p) {
+  let { lbModel, lbPresets, lbParams, lbCategory, isClanLb } = p
+  let { bePromoted = null, beDemoted = null } = row
+  let needAddClanTag = row?.needAddClanTag ?? false
+  let clanTag = row?.clanTag ?? ""
+  let name = row?.name ?? ""
+  let playerName = getCustomNick(getContactByName(name)) ?? (isClanLb ? name : getPlayerName(name))
+  let isMainPlayer = selfPos == row.pos && row.pos >= 0
+  let customSelfStats = isMainPlayer ? lbParams?.customSelfStats : null
+  let cells = lbPresets.filter(@(category) lbModel.checkLbRowVisibility(category, lbParams)).map(function(category) {
+    let cell = category.getItemCell(category.field in row ? row[category.field] : 0, row)
+    cell.active <- lbCategory == category
+    if (customSelfStats != null) {
+      let customTooltip = getCustomSelfStatsTooltip(category, customSelfStats)
+      cell.tooltip <- cell?.tooltip == null ? customTooltip : $"{cell.tooltip}\n\n{customTooltip}"
+      cell.text = $"{cell.text} ┋"
+    }
+    return cell
+  })
+  return {
+    posText = row.pos >= 0 ? (row.pos + 1).tostring() : loc("leaderboards/notAvailable")
+    trend = bePromoted ? 1 : beDemoted ? -1 : 0
+    name = needAddClanTag ? getPlayerFullName(playerName, clanTag) : playerName
+    clanId = needAddClanTag && clanTag == "" ? (row?.clanId ?? "") : ""
+    isMainPlayer
+    cells
+  }
+}
+
 let LeaderboardTable = class (BaseGuiHandlerWT) {
   wndType = handlerType.CUSTOM
   sceneBlkName = null
@@ -61,24 +128,12 @@ let LeaderboardTable = class (BaseGuiHandlerWT) {
     local data = ""
     if (hasHeader) {
       let headerRow = [
-        { text = "#multiplayer/place", width = "0.1@sf" },
+        { text = "#multiplayer/place", width = "0.1@sf" }
         { text = this.isClanLb ? "#clan/clan_name" : "#multiplayer/name",
           tdalign = "center", width = this.isClanLb ? 0 : "0.12@sf" }
+        ...getLbHeaderView(this.getViewParams()).map(@(h) { id = h.id, image = h.image, tooltip = h.tooltip,
+          needText = false, active = h.active, callback = "onCategory" })
       ]
-      foreach (category in this.lbPresets) {
-        if (!this.lbModel.checkLbRowVisibility(category, this.lbParams))
-          continue
-
-        let block = {
-          id = category.id
-          image = category.headerImage
-          tooltip = category.headerTooltip
-          needText = false
-          active = this.lbCategory == category
-          callback = "onCategory"
-        }
-        headerRow.append(block)
-      }
       data = "".concat(data, buildTableRow("row_header", headerRow, null, "isShortLeaderBoardHeader:t='yes'"))
     }
 
@@ -108,14 +163,16 @@ let LeaderboardTable = class (BaseGuiHandlerWT) {
     showObjById("lb_table", hasHeader && hasTable, this.scene)
   }
 
-  function getImageParams(row) {
-    let { bePromoted = null, beDemoted = null } = row
-    if (!bePromoted && !beDemoted)
+  getViewParams = @() { lbModel = this.lbModel, lbPresets = this.lbPresets, lbParams = this.lbParams,
+    lbCategory = this.lbCategory, isClanLb = this.isClanLb }
+
+  function getImageParams(trend) {
+    if (trend == 0)
       return {}
 
-    let rotation = bePromoted ? 0 : 180
-    let color = bePromoted ? "@goodTextColor" : "@badTextColor"
-    let tooltipText = bePromoted ? loc("leaderboard/bePromoted/tooltip")
+    let rotation = trend > 0 ? 0 : 180
+    let color = trend > 0 ? "@goodTextColor" : "@badTextColor"
+    let tooltipText = trend > 0 ? loc("leaderboard/bePromoted/tooltip")
       : loc("leaderboard/beDemoted/tooltip")
     return {
       image = "#ui/gameuiskin#spinnerListBox_arrow_up.svg"
@@ -128,93 +185,28 @@ let LeaderboardTable = class (BaseGuiHandlerWT) {
   }
 
   function getTableRowMarkup(row, rowIdx, selfPos) {
-    let needAddClanTag = row?.needAddClanTag ?? false
-    let clanTag = row?.clanTag ?? ""
-    let rowName = row?.name ?? ""
-    let playerName = getCustomNick(getContactByName(rowName))
-      ?? (this.isClanLb ? rowName : getPlayerName(rowName))
-    let { bePromoted = null, beDemoted = null } = row
-    let rawParam = bePromoted ? "background-color:t='#00031803'"
-      : beDemoted ? "background-color:t='#00190705'"
+    let { posText, trend, name, clanId, isMainPlayer, cells } = getLbRowView(row, selfPos, this.getViewParams())
+    let rawParam = trend > 0 ? "background-color:t='#00031803'"
+      : trend < 0 ? "background-color:t='#00190705'"
       : ""
-    let nameText = needAddClanTag ? getPlayerFullName(playerName, clanTag)
-      : playerName
     let rowData = [
-      {
-        text = row.pos >= 0 ? (row.pos + 1).tostring() : loc("leaderboards/notAvailable")
-        rawParam
-      }.__update(this.getImageParams(row))
+      { text = posText, rawParam }.__update(this.getImageParams(trend))
       {
         id = "name"
         tdalign = "left"
         textType = "textareaNoTab"
-        text = colorizeWhitePsnIcon(nameText)
+        text = colorizeWhitePsnIcon(name)
         rawParam
       }
     ]
-    let isMainPlayer = selfPos == row.pos && row.pos >= 0
-    let customSelfStats = isMainPlayer ? this.lbParams?.customSelfStats : null
-    foreach (category in this.lbPresets) {
-      if (!this.lbModel.checkLbRowVisibility(category, this.lbParams))
-        continue
-
-      let itemCell = this.getItemCell(category, row)
+    foreach (itemCell in cells) {
       if (rawParam != "")
         itemCell.rawParam <- itemCell?.rawParam == null ? rawParam
           : "; ".concat(itemCell.rawParam, rawParam)
-      if (customSelfStats != null) {
-        let customTooltip = this.getCustomSelfStatsTooltip(category, customSelfStats)
-        itemCell.tooltip <- itemCell?.tooltip == null ? customTooltip
-          : $"{itemCell.tooltip}\n\n{customTooltip}"
-        itemCell.text = $"{itemCell.text} ┋"
-      }
       rowData.append(itemCell)
     }
-    let clanId = needAddClanTag && clanTag == "" ? (row?.clanId ?? "") : ""
     let rowParamsText = $"clanId:t='{clanId}';{isMainPlayer ? "mainPlayer:t='yes';" : ""}"
-    let data = buildTableRow($"row_{rowIdx}", rowData, rowIdx % 2 == 0, rowParamsText)
-
-    return data
-  }
-
-  function getCustomSelfStatsTooltip(category, customSelfStats) {
-    if (category.id == "EVENT_SCORE_RATING" || category.id == "EVENT_SCORE_RATING_X10000") {
-      let bestStats = (customSelfStats?["$sessions"] ?? [])
-        .filter(@(s) (s?.stats.score_rating ?? 0) > 0)
-        .sortby(@(a) -a.stats.score_rating)
-
-      if (bestStats.len() == 0)
-        return ""
-
-      let bestStatsStrArr = []
-      bestStats.each(@(s) bestStatsStrArr.append(" ".concat(
-        $"{stdMath.round_by_value(s.stats.score_rating, 0.1)}",
-        "=",
-        $"({s.stats?.ext1 ?? 0} + 0.2 x {s.stats?.ext2 ?? 0})",
-        "/",
-        $"{time.buidPartialTimeStr((s.stats?.missiontime ?? 0) * 0.001)}"
-      )))
-
-      return $"{loc("results_best")}{loc("ui/colon")}\n{"\n".join(bestStatsStrArr)}"
-    }
-
-    let { field } = category
-    local bestStats = (customSelfStats?["$sessions"] ?? [])
-      .map(@(s) s?.stats[field] ?? 0).filter(@(stat) stat > 0).sort().reverse()
-
-    if (bestStats.len() == 0)
-      return ""
-
-    bestStats = bestStats.map(@(value) category.lbDataType.getShortTextByValue(value))
-    return $"{loc("results_best")}{loc("ui/colon")}\n{"\n".join(bestStats)}"
-  }
-
-  function getItemCell(curLbCategory, row) {
-    let value = curLbCategory.field in row ? row[curLbCategory.field] : 0
-    let res = curLbCategory.getItemCell(value, row)
-    res.active <- this.lbCategory == curLbCategory
-
-    return res
+    return buildTableRow($"row_{rowIdx}", rowData, rowIdx % 2 == 0, rowParamsText)
   }
 
   function generateSelfRow(selfRow) {
@@ -269,4 +261,4 @@ let LeaderboardTable = class (BaseGuiHandlerWT) {
 }
 register_gui_handler("LeaderboardTable", LeaderboardTable)
 
-return freeze({ LeaderboardTable })
+return freeze({ LeaderboardTable, getLbHeaderView, getLbRowView })

@@ -9,8 +9,11 @@ require MPlayer
 require Unit
 require %game.unit.unit_events
 require %appGame.wt_events
+require %appGame.infantry.es.vehicle.vehicle_events
 
+let requestedVehicleSubTemplates = "+unit_init_params+requested_vehicle"
 let supplyTransportSubTemplates = "+unit_init_params+requested_vehicle+supply_transport"
+let spawnPointSubTemplate = "+vehicle_spawn_point"
 
 def private find_transport_spawn_pos(area_name : string; free_radius : float; var spawn_tm : float3x4&) : bool
   let areaId = get_area_id(area_name)
@@ -77,6 +80,9 @@ def vehicle_spawn_request_es(evt : RequestSpawnVehicle;
     let templateName = string(*templatePtr)
     let unitClass = string(*unitClassPtr)
     let cost = get_int(offer, "cost") ?? 0
+    let carriesSupplies = get_bool(offer, "supplyTransport") ?? true
+    let isSpawnPoint = get_bool(offer, "spawnPoint") ?? false
+    let mods = get_ecs_StringList(offer, "mods")
     if empty(templateName) || empty(unitClass)
       return
     var spawnTm = supply_terminal__transportSpawnTm
@@ -86,13 +92,20 @@ def vehicle_spawn_request_es(evt : RequestSpawnVehicle;
     if !spend_player_spawn_score(*player, cost)
       send_net_event(requester_eid, CmdHeroLogEvent(event = "supply", text = "supply/not_enough_score"))
       return
-    createEntity(templateName + supplyTransportSubTemplates) <| $(init)
+    let subTemplates = (isSpawnPoint ? spawnPointSubTemplate : "") + (carriesSupplies ? supplyTransportSubTemplates : requestedVehicleSubTemplates)
+    createEntity(templateName + subTemplates) <| $(init)
       init |> set("unit__className", unitClass)
       init |> set("transform", spawnTm)
-      init |> set("team", int(MultiplayerTeam.MP_TEAM_NEUTRAL))
+      init |> set("team", isSpawnPoint ? laptopTeam : int(MultiplayerTeam.MP_TEAM_NEUTRAL))
+      init |> set("requested_vehicle__purchasedByPlayer", possessedByPlr)
+      init |> set("requested_vehicle__purchaseTeam", laptopTeam)
+      init |> set("requested_vehicle__accessMode", int(RequestedVehicleAccessMode.Locked))
       init |> set("unit__ownsUnitId", true)
       init |> set("setting__toGround", true)
-      init |> set("supply_transport__team", laptopTeam)
+      if mods != null
+        init |> set("unit_params__modList", *mods)
+      if carriesSupplies
+        init |> set("supply_transport__team", laptopTeam)
 
 [es(tag=server)]
 def requested_vehicle_dead_es(evt : EventUnitBecameDead;

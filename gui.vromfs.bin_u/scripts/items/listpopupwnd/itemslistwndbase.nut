@@ -7,6 +7,7 @@ from "%scripts/sqDagui/daguiUtil.nut" import setPopupMenuPosAndAlign, move_mouse
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/dagui_library.nut" import *
 
+
 let ItemsListWndBase = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneTplName = "%gui/items/universalSpareApplyWnd.tpl"

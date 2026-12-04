@@ -327,7 +327,8 @@ def squadmates_spawn_position(evt : Event)
     let needSpawnerEntity = canSpawnOnPlayer || (spawnOnPlayersCount > 0 && isLocalTeamPlayer)
 
     let ownedUnit = getOwnedUnit(*player)
-    if needSpawnerEntity && ownedUnit != null && (ownedUnit.isHuman || has(ownedUnit.eid, "vehicle_seats__seatEids"))
+    if (needSpawnerEntity && ownedUnit != null && (ownedUnit.isHuman || has(ownedUnit.eid, "vehicle_seats__seatEids"))
+        && !is_spawn_point_vehicle_or_occupant(ownedUnit.eid))
       if !player_spawn__eid
         player_spawn__eid = createEntity("squad_dynamic_respawn") <| $(var init : ComponentsInitializer)
           set(init, "transform", ownedUnit.unitTm)
@@ -447,20 +448,6 @@ def private is_spawn_pos_blocked_by_vehicle(pos : float3) : bool
   var t = 6.5
   return trace_entities_in_grid_by_capsule(ecs_hash("vehicles"), fromPos, traceDir, t, 0.35, INVALID_ENTITY_ID)
 
-def private try_spawn_into_free_seat(soldier_eid : EntityId; vehicle_eid : EntityId; var spawn_tm : float3x4&) : int
-  var seatNo = -1
-  query(vehicle_eid) <| $ [es] (unit__ref : UnitRef;
-                                vehicle_seats__seatEids : EidList)
-    let unit = unit__ref.unit
-    if !unit.isAlive || unit.isDelayed
-      return
-    seatNo = find_free_passenger_seat_no(soldier_eid, vehicle_seats__seatEids)
-    if seatNo < 0
-      return
-    spawn_tm = unit.unitTm
-    enter_vehicle_now(soldier_eid, vehicle_eid, seatNo)
-  return seatNo
-
 [unused_argument(dynamic_respawn__capzoneMargin), es(REQUIRE=human)]
 def squadmates_spawn_calculation_and_verify(var evt : EventCalcAndVerifySpawnTm;
                                             eid : EntityId;
@@ -491,6 +478,9 @@ def squadmates_spawn_calculation_and_verify(var evt : EventCalcAndVerifySpawnTm;
     let unit = unit__ref.unit
     if !unit.isAlive || unit.isDelayed || (!dynamic_respawn__onUnitAllowed && dynamic_respawn__onUnitCanBlockSpawn)
       print("[SPSQUAD] spawn on unit {spawnOnEid} rejected: alive={unit.isAlive} delayed={unit.isDelayed} allowed={dynamic_respawn__onUnitAllowed} canBlock={dynamic_respawn__onUnitCanBlockSpawn}")
+      return
+    if is_spawn_point_vehicle_or_occupant(spawnOnEid)
+      print("[SPSQUAD] spawn on unit {spawnOnEid} rejected: vehicle spawn point")
       return
     let unitPos = unit.unitTm[3]
     if unit.isHuman

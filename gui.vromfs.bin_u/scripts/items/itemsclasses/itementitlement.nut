@@ -23,17 +23,17 @@ let Entitlement = class (ItemCouponBase) {
   }
 
   getName = @(colored = true) this.showAsContentItem() ? getEntitlementName(this.getConfig())
-    : base.getName(colored)
+    : ItemCouponBase.getName.call(this, colored)
 
   getDescription = @() this.showAsContentItem() ? getEntitlementDescription(this.getConfig(), this.getEntitlement())
-    : base.getDescription()
+    : ItemCouponBase.getDescription.call(this)
 
   getBigIcon = @() this.getIcon()
 
   function getIcon(addItemName = true) {
     return this.showAsContentItem()
       ? LayersIcon.getIconData("reward_entitlement")
-      : base.getIcon(addItemName)
+      : ItemCouponBase.getIcon.call(this, addItemName)
   }
 }
 

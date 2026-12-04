@@ -13,7 +13,7 @@ function findSupportPlaneShip(unitName) {
   let supportPlane = unitBlk?.supportPlane
   if (supportPlane == null) {
     unitSupportPlaneCache[unitName] <- null
-    return unitSupportPlaneCache[unitName]
+    return
   }
 
   let supportPlaneClass = supportPlane.supportPlaneClass
@@ -47,7 +47,7 @@ function findSupportPlaneTank(unitName) {
   let supportPlaneClass = unitBlk?.supportPlane.supportPlaneClass
   if (supportPlaneClass == null) {
     unitSupportPlaneCache[unitName] <- null
-    return unitSupportPlaneCache[unitName]
+    return
   }
 
   unitSupportPlaneCache[unitName] <- {

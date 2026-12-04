@@ -40,7 +40,7 @@ let maxCrewLevel = {
   [CUT_AIRCRAFT] = 75,
   [CUT_TANK] = 150,
   [CUT_SHIP] = 100,
-  [CUT_HUMAN] = 150
+  [CUT_HUMAN] = 85
 }
 
 function isCountryHasAnyEsUnitType(country, esUnitTypeMask) {
@@ -228,6 +228,11 @@ function loadCrewSkills() {
         item.costTbl.append(totalCost)
         idx++
       }
+      let maxSkill = item.costTbl.len()
+      let totalSteps = min(totalSkillsSteps, max(maxSkill, 1))
+      item.maxSkill <- maxSkill
+      item.totalSteps <- totalSteps
+      item.stepSize <- max(ceil(maxSkill.tofloat() / totalSteps).tointeger(), 1)
       item.useSpecializations <- itemBlk?.use_specializations ?? false
       item.useLeadership <- itemBlk?.use_leadership ?? false
       page.items.append(item)
@@ -319,12 +324,11 @@ function isCrewMaxLevel(crew, unit, country, crewUnitType = -1) {
 }
 
 function getCrewTotalSteps(skillItem) {
-  return min(totalSkillsSteps, max(getCrewMaxSkillValue(skillItem), 1))
+  return skillItem.totalSteps
 }
 
 function getSkillStepSize(skillItem) {
-  let maxSkill = getCrewMaxSkillValue(skillItem)
-  return max(ceil(maxSkill.tofloat() / getCrewTotalSteps(skillItem)).tointeger(), 1)
+  return skillItem.stepSize
 }
 
 function crewSkillValueToStep(skillItem, value) {
@@ -430,33 +434,52 @@ function getCrewSkillPageIdToRunTutorial(crew) {
 
 let minStepsForCrewStatus = [1, 2, 3]
 
-function count_available_skills(crew, crewUnitType) { 
+function count_available_skills(crew, crewUnitType, cache) { 
   let curPoints = ("skillPoints" in crew) ? crew.skillPoints : 0
   if (!curPoints)
     return {needUnseenIcon = false, count = 0}
 
-  let crewSkills = get_aircraft_crew_by_id(crew.id)
+  local crewSkills = cache.crewSkills
+  if (crewSkills == null) {
+    crewSkills = get_aircraft_crew_by_id(crew.id)
+    cache.crewSkills = crewSkills
+  }
+
+  let pages = cache.pages
+
+  let unitTypeMask = 1 << crewUnitType
   local notMaxTotal = 0
   let available = [0, 0, 0]
   local maxStepCost = 0
 
-  foreach (page in crewSkillPages)
+  foreach (page in crewSkillPages) {
+    if ((page.crewUnitTypeMask & unitTypeMask) == 0)
+      continue
+    local pageSkills = pages?[page.id]
+    if (pageSkills == null) {
+      pageSkills = crewSkills?[page.id]
+      pages[page.id] <- pageSkills
+    }
     foreach (item in page.items) {
-      if (!item.isVisible(crewUnitType))
+      if ((item.crewUnitTypeMask & unitTypeMask) == 0)
         continue
 
-      let totalSteps = getCrewTotalSteps(item)
-      let crewSkillValue = crewSkills?[page.id][item.name] ?? 0
-      let curStep = crewSkillValueToStep(item, crewSkillValue)
+      let totalSteps = item.totalSteps
+      let crewSkillValue = pageSkills?[item.name] ?? 0
+      let curStep = crewSkillValue.tointeger() / item.stepSize
       if (curStep == totalSteps)
         continue
 
       notMaxTotal++
+      let step = item.stepSize
+      let maxSkill = item.maxSkill
+      let curCost = item.costTbl?[crewSkillValue - 1] ?? 0
       foreach (idx, amount in minStepsForCrewStatus) {
         if (curStep + amount > totalSteps)
           continue
 
-        let stepCost = getNextCrewSkillStepCost(item, crewSkillValue, amount)
+        let nextValue = min(crewSkillValue + step * amount - (crewSkillValue % step), maxSkill)
+        let stepCost = nextValue == crewSkillValue ? 0 : (item.costTbl?[nextValue - 1] ?? 0) - curCost
         if (amount == 1
           && item?.memberName != "groundService" && (item?.memberName != "gunner" || item?.name != "members"))
           maxStepCost = max(stepCost, maxStepCost)
@@ -465,6 +488,7 @@ function count_available_skills(crew, crewUnitType) {
           available[idx]++
       }
     }
+  }
 
   let needUnseenIcon = !(maxStepCost == 0 || maxStepCost > curPoints)
 
@@ -499,10 +523,11 @@ function updateCrewSkillsAvailable(forceUpdate = false) {
     foreach (_idx, crew in (cList?.crews ?? [])) {
       let data = {}
       let unseenIconsData = {}
+      let skillsCache = { crewSkills = null, pages = {} }
       foreach (unitType in unitTypes.types) {
         let crewUnitType = unitType.crewUnitType
         if (!data?[crewUnitType]) {
-          let skillsAvailable = count_available_skills(crew, crewUnitType)
+          let skillsAvailable = count_available_skills(crew, crewUnitType, skillsCache)
           data[crewUnitType] <- skillsAvailable.count
           unseenIconsData[crewUnitType] <- skillsAvailable.needUnseenIcon
         }

@@ -22,7 +22,7 @@ from "%rGui/options/options.nut" import crosshairColorOpt
 from "%rGui/radarComponent.nut" import maxLabelWidth, maxLabelHeight
 from "%rGui/hud/actionBarTopPanel.nut" import actionBarTopPanel
 from "%globalScripts/panelIds.nut" import PNL_ID_ILS, PNL_ID_MFD
-from "%rGui/radar.nut" import radarHud, radarIndication
+from "%rGui/radar.nut" import radarHud, radarIndication, mlwsIndication
 from "%rGui/hudState.nut" import isPlayingReplay, isSpectatorMode
 from "%rGui/radarState.nut" import isCollapsedRadarInReplay, IsRadarDamaged, ViewMode
 from "%rGui/hud/dmgIndicatorState.nut" import dmgIndicatorWidth
@@ -196,6 +196,7 @@ let aircraftDefaultHud = @(){
     twsElement(IsTwsDamaged.get() ? AlertColorHigh : HudColor, twsPosWatched, twsSize)
     radarElement(IsRadarDamaged.get() ? AlertColorHigh : HudColor, radarPosWatched.get(), radarSizeComp.get(), isSquareRadarEnabled.get())
     radarIndication(HudColor)
+    mlwsIndication(HudColor)
     !isCollapsedRadarInReplay.get() ? radarHud(radarSizeComp.get()[0], radarSizeComp.get()[1], radarPosWatched.get()[0], radarPosWatched.get()[1], HudColor, const {
       canZoom = true
       magnifiedIndicator = true

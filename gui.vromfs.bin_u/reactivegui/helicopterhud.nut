@@ -7,13 +7,13 @@ from "%rGui/style/screenState.nut" import bw, bh, rw, rh
 from "%rGui/airState.nut" import IndicatorsVisible, MainMask, SecondaryMask, TertiaryMask, IsArbiterHudVisible, IsPilotHudVisible, IsMainHudVisible
   , IsGunnerHudVisible, HudColor, MfdColor, AlertColorHigh, IsMfdEnabled, IsSightHudVisible
 from "%rGui/radarState.nut" import isCollapsedRadarInReplay, IsRadarDamaged, IsRadarVisible, IsRadar2Visible, ViewMode
-from "%rGui/airHudElems.nut" import paramsTable, taTarget, compassElem, rocketAim, vertSpeed, horSpeed
-from "%rGui/airSight.nut" import gunDirection, fixedGunsDirection, helicopterCCRP, bombSightComponent
+from "%rGui/airHudElems.nut" import paramsTable, compassElem, rocketAim, vertSpeed, horSpeed, agmLaunchZoneTps
+from "%rGui/airSight.nut" import gunDirection, fixedGunsDirection, helicopterCCRP, bombSightComponent, laserPointComponent
 from "%rGui/airHudComponents.nut" import radarElement, twsElement
 from "%rGui/airHudLeftPanel.nut" import leftPanel
 from "%rGui/hud/actionBarTopPanel.nut" import actionBarTopPanel
 from "%globalScripts/panelIds.nut" import PNL_ID_ILS, PNL_ID_MFD
-from "%rGui/radar.nut" import radarHud, radarIndication
+from "%rGui/radar.nut" import radarHud, radarIndication, mlwsIndication
 from "%rGui/options/options.nut" import isHeliPilotHudDisabled
 from "%rGui/planeHmd.nut" import planeHmdElem
 from "%rGui/hudState.nut" import isPlayingReplay, isSpectatorMode
@@ -88,8 +88,8 @@ function helicopterMainHud() {
       vertSpeed(sh(4.0), sh(15), sw(50) + hdpx(315), sh(42.5), HudColor.get())
       horSpeed(HudColor.get())
       helicopterParamsTableView(HudColor, isPlayingReplay.get(), isSpectatorMode.get())
-      taTarget(sw(25), sh(25), false)
       bombSightComponent(sh(10.0), sh(10.0), HudColor)
+      agmLaunchZoneTps(HudColor)
     ]
     : null
   }
@@ -146,7 +146,9 @@ function mkHelicopterIndicators() {
           moveMagnifiedIndicatorRight = !IsSightHudVisible.get()
         }, true) : null
       IsRadarVisible.get() || IsRadar2Visible.get() ? radarIndication(HudColor) : null
+      mlwsIndication(HudColor)
       sensorViewIndicators
+      laserPointComponent(HudColor)
     ]
   }
 }

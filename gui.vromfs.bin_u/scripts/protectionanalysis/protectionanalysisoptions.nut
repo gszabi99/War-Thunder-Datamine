@@ -1,11 +1,10 @@
 import "%sqstd/math.nut" as stdMath
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "hangarEventCommand" import set_protection_checker_params
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%scripts/measureType.nut" import measureType
-from "%scripts/sqDagui/daguiUtil.nut" import enableObjsByTable
 from "%scripts/weaponry/shellSelectOptions/shellSelectOptions.nut" import mkShellSelectOptions
+from "%scripts/weaponry/weaponryInfo.nut" import WEAPON_TYPE
 
 
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
@@ -36,53 +35,27 @@ function getSecondaryShellTypes() {
   return res
 }
 
-function updateDistanceNativeUnitsText(options) {
-  let descObj = options.nestObj.findObject("distanceNativeUnitsText")
-  if (!descObj?.isValid())
-    return
-  let distance = options.DISTANCE.value
-  let desc = measureType.DISTANCE.getMeasureUnitsText(distance)
-  descObj.setValue(desc)
-}
-
-function updateArmorPiercingText(options) {
-  let descObj = options.nestObj.findObject("armorPiercingText")
-  if (!descObj?.isValid())
-    return
-  local desc = loc("ui/mdash")
-
-  let bullet   = options.BULLET.value
-  let distance = options.DISTANCE.value
-
-  if (bullet?.bulletParams.armorPiercing) {
-    local pMin
-    local pMax
-
-    for (local i = 0; i < bullet.bulletParams.armorPiercing.len(); i++) {
-      let v = {
-        armor = bullet.bulletParams.armorPiercing[i]?[0] ?? 0,
-        dist  = bullet.bulletParams.armorPiercingDist[i],
-      }
-      if (!pMin)
-        pMin = { armor = v.armor, dist = 0 }
-      if (!pMax)
-        pMax = pMin
-      if (v.dist <= distance)
-        pMin = v
-      pMax = v
-      if (v.dist >= distance)
-        break
-    }
-    if (pMax && pMax.dist < distance)
-      pMax.dist = distance
-
-    if (pMin && pMax) {
-      let armor = stdMath.lerp(pMin.dist, pMax.dist, pMin.armor, pMax.armor, distance)
-      desc =  " ".concat(stdMath.round(armor).tointeger(), loc("measureUnits/mm"))
-    }
+function getArmorPiercingText(bullet, distance) {
+  let armorPiercing = bullet?.bulletParams.armorPiercing ?? []
+  if (armorPiercing.len() == 0)
+    return loc("ui/mdash")
+  let { armorPiercingDist } = bullet.bulletParams
+  local pMin
+  local pMax
+  foreach (i, armor in armorPiercing) {
+    let v = { armor = armor?[0] ?? 0, dist = armorPiercingDist[i] }
+    if (!pMin)
+      pMin = { armor = v.armor, dist = 0 }
+    if (v.dist <= distance)
+      pMin = v
+    pMax = v
+    if (v.dist >= distance)
+      break
   }
-
-  descObj.setValue(desc)
+  if (pMax.dist < distance)
+    pMax.dist = distance
+  let armor = stdMath.lerp(pMin.dist, pMax.dist, pMin.armor, pMax.armor, distance)
+  return " ".concat(stdMath.round(armor).tointeger(), loc("measureUnits/mm"))
 }
 
 function setAnalysisParams(options) {
@@ -105,22 +78,11 @@ let options = mkShellSelectOptions({
 })
 
 let isBulletAvailable = @() options?.BULLET.value != null
+let isTorpedoSelected = @() options?.BULLET.value?.weaponType == WEAPON_TYPE.TORPEDOES
 
-function mkSliderMarkup(option) {
-  return handyman.renderCached("%gui/dmViewer/distanceSlider.tpl", {
-    containerId =$"container_{option.id}"
-    id = option.id
-    sliderWidth = "1@sliderWidth"
-    min = 0
-    max = 0
-    value = 0
-    step = 0
-    width = "fw"
-    btnOnDec = "onButtonDec"
-    btnOnInc = "onButtonInc"
-    onChangeSliderValue = "onChangeOption"
-  })
-}
+let sliderRowView = @(o, valueText, infoRows = []) { kind = "slider", id = o.id, label = o.getLabel(),
+  value = o.value, minValue = o.minValue, maxValue = o.maxValue, step = o.step, valueText, infoRows }
+let devSliderRowView = @(o, valueText) { ...sliderRowView(o, valueText), isDev = true }
 
 local sortIdCount = options.types.len()
 options.addTypes({
@@ -132,39 +94,13 @@ options.addTypes({
     minValue = -1
     maxValue = -1
     step = 0
-    valueWidth = "fw"
+    isShown = isBulletAvailable
 
-    getControlMarkup = @() mkSliderMarkup(this)
-
-    function getInfoRows() {
-      let res = [{
-        valueId = "armorPiercingText"
-        valueWidth = this.valueWidth
-        label = $"{loc("bullet_properties/armorPiercing")}{loc("ui/colon")}"
-      }]
-
-      if (measureType.DISTANCE.isMetricSystem() == false)
-        res.insert(0, {
-        valueId = "distanceNativeUnitsText"
-        valueWidth = "fw"
-        label = ""
-      })
-
-      return res
-    }
-
-    getValFromObj = @(obj) obj?.isValid() ? obj.getValue() : 0
-
-    function afterChangeFunc(obj) {
-      let parentObj = obj.getParent().getParent()
-      parentObj.findObject($"value_{this.id}").setValue($"{this.value}{loc("measureUnits/meters_alt")}")
-      enableObjsByTable(parentObj, {
-        buttonInc = this.value < this.maxValue
-        buttonDec = this.value > this.minValue
-      })
-      updateDistanceNativeUnitsText(options)
-      updateArmorPiercingText(options)
-    }
+    getRowView = @() sliderRowView(this, $"{this.value}{loc("measureUnits/meters_alt")}", [
+      measureType.DISTANCE.isMetricSystem() ? null : { label = "", text = measureType.DISTANCE.getMeasureUnitsText(this.value) }
+      { label = $"{loc("bullet_properties/armorPiercing")}{loc("ui/colon")}",
+        text = getArmorPiercingText(options.BULLET.value, this.value) }
+    ].filter(@(r) r != null))
 
     function updateParams() {
       let minValue = options.BULLET.value?.bulletParams.armorPiercingDist[0].tointeger() ?? 0
@@ -175,57 +111,8 @@ options.addTypes({
         : options.targetDistance ?? (options.UNIT.value?.isShipOrBoat() ? 2000 : 500)
       this.value = clamp(preferredDistance, this.minValue, this.maxValue)
     }
-
-    function updateView(_handler, scene) {
-      let obj = scene.findObject(this.id)
-      if (!obj?.isValid())
-        return
-      let parentObj = obj.getParent().getParent()
-      if (isBulletAvailable()) {
-        obj.min = this.minValue
-        obj.max = this.maxValue
-        obj.optionAlign = this.step
-        obj.setValue(this.value)
-      }
-      parentObj.display = isBulletAvailable() ? "show" : "hide"
-    }
   }
   
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

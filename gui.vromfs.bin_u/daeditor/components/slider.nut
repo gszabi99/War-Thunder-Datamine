@@ -79,7 +79,7 @@ function slider(orient, var, options={}) {
   return function() {
     let factor = math.clamp(scaling.to(var.get(), minval, maxval), 0, 1)
     return {
-      size = flex()
+      size = FLEX
       behavior = Behaviors.Slider
       watch = [var, sliderStateFlags]
       orientation = orient
@@ -112,7 +112,7 @@ function slider(orient, var, options={}) {
             rendObj = ROBJ_FRAME
             color = calcFrameColor(sliderStateFlags.get())
             borderWidth = const [hdpx(1),0,hdpx(1),hdpx(1)]
-            size = flex()
+            size = FLEX
           }
         }
         knob
@@ -126,7 +126,7 @@ function slider(orient, var, options={}) {
             rendObj = ROBJ_FRAME
             color = calcFrameColor(sliderStateFlags.get())
             borderWidth = const [1,1,1,0]
-            size = flex()
+            size = FLEX
           }
         }
         sliderStateFlags.get() & S_HOVER ? hotkeysElem  : null

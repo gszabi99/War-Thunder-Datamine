@@ -843,7 +843,7 @@ class IsPointSafe : BehNodeAdapter
     checkSeenByEnemyAI = datablock_getBool(data, "checkSeenByEnemyAI", checkSeenByEnemyAI)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     let pos = owner.blackBoard |> datablock_getPoint3(posParam)
     if !is_point_safe_from_enemies(pos, agent.eid, agent.teamId, checkSeenByEnemyAI)
       return EBehResult.ER_FAILED
@@ -2623,7 +2623,7 @@ class FindCoverAroundPoint : BehNodeAdapter
     var res = EBehResult.ER_FAILED
     let visibleMap = get_global_visible_covers_map()
 
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     let agentIndoor = is_pos_indoor(agent.pos)
 
     let agentEid = beh_tree_eid(owner)
@@ -2937,7 +2937,7 @@ class FindWayBackToNavmesh : BehNodeAdapter
         res |> push(angles_to_dir(float2(arcCenterAngle - angleStep * float(i + 1), 0.0)))
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     var res = EBehResult.ER_FAILED
     query(agent.eid) <| $ [es] (walker_agent__getBackToNavmeshPolys : UInt64List;
                                 var walker_agent__getBackToNavmeshTraces : Point3List&)
@@ -3087,7 +3087,7 @@ class CheckTeamLimiter : BehNodeAdapter
     wait = datablock_getBool(data, "wait", wait)
   def override update(dt : float) : EBehResult
     if kind >= 0 && limit > 0
-      var agent = beh_tree_entity_agent(*owner)
+      let agent = beh_tree_entity_agent(*owner)
       if !team_bots_tick_limiter_check(agent.teamId, kind, limit)
         return wait ? EBehResult.ER_RUNNING : EBehResult.ER_FAILED
     return EBehResult.ER_SUCCESS
@@ -4097,7 +4097,7 @@ class SetDebugSym : BehNodeAdapter
     idxR = data |> datablock_getInt("r", 0)
 
   def override update(dt : float) : EBehResult
-    var agent = beh_tree_entity_agent(*owner)
+    let agent = beh_tree_entity_agent(*owner)
     query(agent.eid) <| $ [es] (var beh_tree__debugSym1 : int3&;
                                 var beh_tree__debugSym2 : int3&;
                                 var beh_tree__debugSym3 : int3&;
@@ -4451,25 +4451,6 @@ class IsTestPerfOrSimplifiedAI : BehNodeAdapter
     query(beh_tree_eid(owner)) <| $ [es] (beh_tree__limitedMode : int)
       result = beh_tree__limitedMode > 0
     return result ? EBehResult.ER_SUCCESS : EBehResult.ER_FAILED
-
-
-[beh_node(name="getUnitFireType")]
-class GetUnitFireType : BehNodeAdapter
-  outParam : int = -1
-
-  def override loadFromBlk(data : DataBlock) : void
-    outParam = owner.blackBoard |> get_or_create(datablock_getStr(data, "outParam", ""), int(GroundModelFireType.FT_FIRE_ANY))
-
-  def override update(dt : float) : EBehResult
-    var fireType = int(GroundModelFireType.FT_FIRE_ANY)
-    let agentEid = beh_tree_eid(owner)
-    query(agentEid) <| $ [es] (unit__ref : UnitRef)
-      var gm = unit__ref.unit |> as_gm()
-      if gm != null
-        fireType = int(gm.fireType)
-    owner.blackBoard |> set(outParam, fireType)
-    return EBehResult.ER_SUCCESS
-
 
 [beh_node(name="extinguish")]
 class Extinguish : BehNodeAdapter

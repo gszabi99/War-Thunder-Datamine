@@ -92,7 +92,7 @@ def bipod_debug_es(info : UpdateStageInfoRenderDebug;
 
     for i in iter_range(gun__mountPoints)
       let obj = get_ecs_object(gun__mountPoints[i])
-      var pttype = get_ecs_string(obj, "type")
+      let pttype = get_ecs_string(obj, "type")
       if pttype != null
         var offset = get_Point3(obj, "offset") ?? float3(0.0, 0.0, 0.0)
         var color = E3DCOLOR(0xFF00FFFF)

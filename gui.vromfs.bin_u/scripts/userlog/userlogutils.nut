@@ -60,14 +60,12 @@ let logNameByType = {
   [EULT_TICKETS_REMINDER]              = "ticket_reminder",
   [EULT_BUY_BATTLE]                    = "buy_battle",
   [EULT_CONVERT_EXPERIENCE]            = "convert_exp",
-  [EULT_SELL_BLUEPRINT]                = "sell_blueprint",
   [EULT_PUNLOCK_NEW_PROPOSAL]          = "battle_tasks_new_proposal",
   [EULT_PUNLOCK_EXPIRED]               = "battle_tasks_expired",
   [EULT_PUNLOCK_ACCEPT]                = "battle_tasks_accept",
   [EULT_PUNLOCK_CANCELED]              = "battle_tasks_cancel",
   [EULT_PUNLOCK_REROLL_PROPOSAL]       = "battle_tasks_reroll",
   [EULT_PUNLOCK_ACCEPT_MULTI]          = "battle_tasks_multi_accept",
-  [EULT_CONVERT_BLUEPRINTS]            = "convert_blueprint",
   [EULT_RENT_UNIT]                     = "rent_unit",
   [EULT_RENT_UNIT_EXPIRED]             = "rent_unit_expired",
   [EULT_BUYING_RESOURCE]               = "buy_resource",
@@ -117,6 +115,23 @@ function checkPopupUserLog(user_log_blk) {
 }
 
 let saveOnlineJob = @() save_online_single_job(223) 
+
+let isValidUserLogIndex = @(idx) idx >= 0 && idx < get_user_logs_count()
+
+function markUserlogPageSeen(logs) {
+  local needSave = false
+  foreach (logObj in logs ?? [])
+    if (logObj.enabled && isValidUserLogIndex(logObj.idx) && disable_user_log_entry(logObj.idx))
+      needSave = true
+  return needSave
+}
+
+function markUserlogItemSeen(logObj) {
+  if (logObj == null || !isValidUserLogIndex(logObj.idx))
+    return false
+  logObj.enabled = false
+  return disable_user_log_entry(logObj.idx)
+}
 
 function disableSeenUserlogs(idsList) {
   if (isEmpty(idsList))
@@ -417,6 +432,8 @@ function collectUserlogItemdefs() {
 return freeze({
   disableSeenUserlogs
   saveOnlineJob
+  markUserlogPageSeen
+  markUserlogItemSeen
   getTournamentRewardData
   getBattleRewardDetails
   getBattleRewardTable

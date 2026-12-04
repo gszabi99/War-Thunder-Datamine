@@ -1,9 +1,9 @@
 import "%scripts/g_listener_priority.nut" as g_listener_priority
 import "%sqStdLibs/helpers/u.nut" as u
+import "%scripts/time.nut" as time
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/langUtils/language.nut" import getCurLangInfo, getGameLocalizationInfo
-from "%scripts/wndLib/multiSelectMenu.nut" import MultiSelectMenu
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/wndLib/multiSelectMenu.nut" import openMultiSelectMenu
 from "%scripts/chat/chatHelper.nut" import checkChatConnected
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "string" import split_by_chars
@@ -115,6 +115,13 @@ function getChatThreadsTimeToRefresh() {
   return max(0, lastUpdatetTime + playerUpdateTimeoutMsec - get_time_msec())
 }
 
+function getChatThreadsRefreshTooltip() {
+  let timeLeft = getChatThreadsTimeToRefresh()
+  return timeLeft > 0
+    ? "".concat(loc("mainmenu/btnRefresh"), " (", time.secondsToString(0.001 * timeLeft, true, true), ")")
+    : loc("mainmenu/btnRefresh")
+}
+
 function canRefreshChatThreads() {
   return checkChatConnected()
          && getChatLatestThreadsUpdateState() != chatUpdateState.IN_PROGRESS
@@ -182,7 +189,7 @@ function openChatThreadsChooseLangsMenu(align = "top", alignObj = null) {
         selected = isInArray(lang, curLangs)
       })
 
-  loadHandler(MultiSelectMenu, {
+  openMultiSelectMenu({
     list = optionsList
     onFinalApplyCb = setSearchLangs
     align = align
@@ -223,7 +230,7 @@ return freeze({
   onChatThreadsListEnd
   getSearchLangsList
   onNewThreadInfoToList
-  getChatThreadsTimeToRefresh
+  getChatThreadsRefreshTooltip
   canRefreshChatThreads
   refreshChatThreads
   isChatThreadsListNewest

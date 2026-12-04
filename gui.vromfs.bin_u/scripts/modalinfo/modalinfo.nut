@@ -251,6 +251,21 @@ function destroy() {
   updateTimer()
 }
 
+function destroyForInitiator(initiator) {
+  let branch = []
+  foreach (data in watchedObjects)
+    if (data.initiatorObj?.isValid()
+        && (data.initiatorObj.isEqual(initiator)
+          || branch.findvalue(@(parent) parent.infoWnd?.isValid() && parent.infoWnd.isObjExist(data.initiatorObj)) != null))
+      branch.append(data)
+  foreach (data in branch.reverse()) {
+    let idx = watchedObjects.indexof(data)
+    if (idx != null)
+      destroyOneModalInfo(watchedObjects.remove(idx))
+  }
+  updateTimer()
+}
+
 function removeInvalidWatchedObjects() {
   watchedObjects.replace(watchedObjects.filter(function(modalData) {
     let { infoWnd, infoWndHolder, initiatorObj } = modalData
@@ -357,6 +372,12 @@ function addModalInfo(initiatorObj, tooltipNest, handler, tooltipType, id, param
   return watchedObj
 }
 
+function isCursorInModalInfo() {
+  let bounds = watchedObjects
+    .map(@(t) (t.infoWnd?.isValid() && t.infoWnd.isVisible()) ? t.infoWndBounds : null)
+  return isCursorInBounds(bounds, getCursorPos())
+}
+
 function closeModalInfo(isDelayed = false) {
   if (watchedObjects.len() == 0)
     return
@@ -384,7 +405,9 @@ isActionsListOpen.subscribe(@(_) destroy())
 return {
   openModalInfo
   closeModalInfo
+  isCursorInModalInfo
   destroyModalInfo = destroy
+  destroyModalInfoForInitiator = destroyForInitiator
   getModalInfoByUnitId = @(id) watchedObjects.findvalue(@(o) o.id == id)
   isUseGamePad
   getModalTooltipParent

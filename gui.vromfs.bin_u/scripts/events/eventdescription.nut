@@ -615,7 +615,7 @@ let EventDescription = class (BaseGuiHandlerWT) {
     if (misType == g_mission_type.UNKNOWN)
       return
 
-    gui_modal_help(false, HELP_CONTENT_SET.MISSION_WINDOW, misType)
+    gui_modal_help(HELP_CONTENT_SET.MISSION_WINDOW, misType)
   }
 
   function hideEventLeaderboard(showWaitBox = true) {

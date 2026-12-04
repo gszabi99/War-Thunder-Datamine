@@ -2,6 +2,8 @@ options gen2
 options indenting = 4
 options multiple_contexts
 options strict_smart_pointers = true
+options no_aliasing = false
+options no_global_variables = false
 
 module decs shared public
 
@@ -23,6 +25,7 @@ require daslib/contracts
 require math
 require strings
 require daslib/defer
+require daslib/cmp
 
 typedef ComponentHash = uint64  
 typedef TypeHash = uint64       
@@ -167,7 +170,7 @@ def public describe(info : CTypeInfo) {
 
 def public operator .(var cmp : ComponentMap; name : string) : ComponentValue& {
     
-    let idx = lower_bound(cmp, ComponentValue(name = name)) <| $(x, y) => x.name < y.name
+    let idx = lower_bound(cmp, ComponentValue(name = name)) <| cmp_by(_.name)
     if (!(idx < length(cmp) && cmp[idx].name == name)) {
         cmp |> push(ComponentValue(name = name), idx)
     }
@@ -176,8 +179,27 @@ def public operator .(var cmp : ComponentMap; name : string) : ComponentValue& {
     }
 }
 
-def public set(var cv : ComponentValue; val : auto) {
+def private release_moved(var value : auto(TT)) {
+    static_if (!typeinfo can_copy(value)) {
+        memzero(value)
+    }
+}
+
+def public set(var cv : ComponentValue; val : auto(TT) ==const) {
     
+    concept_assert(typeinfo can_copy(val),
+        "a component that can't be copied moves in; pass a mutable value")
+    set_value(cv, val)
+}
+
+def public set(var cv : ComponentValue; var val : auto(TT) ==const) {
+    
+    
+    set_value(cv, val)
+    release_moved(val)
+}
+
+def private set_value(var cv : ComponentValue; val : auto) {
     concept_assert(typeinfo sizeof(val) <= typeinfo sizeof(cv.data), "component type {typeinfo typename(val)} is too big for ComponentValue.data, which holds float4[4]")
     let cval = make_component(cv.name, val)
     assert(cv.info.hash == 0ul || cv.info.hash == cval.info.hash)
@@ -358,7 +380,7 @@ def public serialize(var arch : Archive; var src : Component) {
 def public register_decs_stage_call(name : string; pcall : PassFunction) {
     
     var dpass <- DecsPass(name = name)
-    let idx = lower_bound(decsPasses, dpass) <| $(x, y) => x.name < y.name
+    let idx = lower_bound(decsPasses, dpass) <| cmp_by(_.name)
     if (idx < length(decsPasses) && decsPasses[idx].name == name) {
         decsPasses[idx].calls |> push(pcall)
     } else {
@@ -371,7 +393,7 @@ def public decs_stage(name : string) {
     
     
     commit()
-    let idx = lower_bound(decsPasses, DecsPass(name = name)) <| $(x, y) => x.name < y.name
+    let idx = lower_bound(decsPasses, DecsPass(name = name)) <| cmp_by(_.name)
     if (idx < length(decsPasses) && decsPasses[idx].name == name) {
         for (cll in decsPasses[idx].calls) {
             invoke(cll)
@@ -555,6 +577,39 @@ def private create_entity(var arch : Archetype; eid : EntityId; cmp : ComponentM
     return eidx
 }
 
+
+def private owns_values(info : CTypeInfo) : bool {
+    return false if (info.eraser == null || info.mkTypeInfo == null)
+    let tinfo = invoke(info.mkTypeInfo)
+    return tinfo.firstType != null && !tinfo.firstType.canCopy
+}
+
+def private release_value(var comp : Component; index : int64) {
+    var one : array<uint8>
+    unsafe {
+        _builtin_make_temp_array(one, addr(comp.data[index * int64(comp.stride)]), comp.stride)
+    }
+    invoke(comp.info.eraser, one)
+}
+
+
+def private release_dropped(var arch : Archetype; index : int64; cmp : ComponentMap) {
+    for (c in arch.components) {
+        continue if (!owns_values(c.info))
+        let at = lower_bound(cmp, ComponentValue(name = c.name)) <| cmp_by(_.name)
+        var kept = at < length(cmp) && cmp[at].name == c.name
+        if (kept) {
+            unsafe {
+                let held = addr(c.data[index * int64(c.stride)])
+                kept = memcmp(held, addr(cmp[at].data), c.stride) == 0
+            }
+        }
+        if (!kept) {
+            release_value(c, index)
+        }
+    }
+}
+
 def private remove_entity(var arch : Archetype; di : int64) {
     
     arch.size --
@@ -594,7 +649,7 @@ def private req_hash(erq : EcsRequest) {
 
 def public has(arch : Archetype; name : string) {
     
-    return arch.components |> binary_search(Component(name = name)) <| $(x, y) => x.name < y.name
+    return arch.components |> binary_search(Component(name = name)) <| cmp_by(_.name)
 }
 
 def private can_process_request(var erq : EcsRequest; arch : Archetype) {
@@ -752,9 +807,6 @@ def public get(arch : Archetype; name : string; value : auto(TT)) {
         }
     }
     panic("decs: component array {name} not found")
-    unsafe {
-        return <- array<TT -const -& -#>()
-    }
 }
 
 [expect_dim(value), unsafe_outside_of_for]
@@ -844,6 +896,7 @@ def private update_entity_imm(eid : EntityId; blk : lambda<(eid : EntityId; var 
     }
     invoke(blk, eid, cmp)
     cmp |> set("eid", eid)
+    release_dropped(decsState.allArchetypes[arch_index], eidx, cmp)
     let new_ahash = cmp_archetype_hash(cmp)
     if (old_ahash == new_ahash) {
         for (c, comp in decsState.allArchetypes[arch_index].components, cmp) {
@@ -886,7 +939,14 @@ def private delete_entity_imm(eid : EntityId) {
         let di = decsState.entityLookup[eid.id].index
         decsState.entityLookup[eid.id].generation = 0
         decsState.entityFreeList |> push(eid)
-        remove_entity(decsState.allArchetypes[unsafe(decsState.archetypeLookup[lookup.archetype]) - 1], di)
+        let arch_index = unsafe(decsState.archetypeLookup[lookup.archetype]) - 1
+        var arch & = unsafe(decsState.allArchetypes[arch_index])
+        for (c in arch.components) {
+            if (owns_values(c.info)) {
+                release_value(c, di)
+            }
+        }
+        remove_entity(arch, di)
     }
 }
 
@@ -961,9 +1021,6 @@ def public create_entities(count : int; blk : block<(eid : EntityId; i : int; va
     delete cmp
 }
 
-
-
-[never_inline]
 def public create_entities_from_cmp(count : int; var cmp : ComponentMap;
                                     fill_blk : block<(var arch : Archetype; eidx : int; eid : EntityId; i : int) : void>) {
     
@@ -1184,12 +1241,26 @@ def private make_component(name : string; value : auto(TT)) {
     return cv
 }
 
-def public set(var cmp : ComponentMap; name : string; value : auto(TT)) {
+def public set(var cmp : ComponentMap; name : string; value : auto(TT) ==const) {
     
     
+    concept_assert(typeinfo can_copy(value),
+        "a component that can't be copied moves in; pass a mutable value")
+    set_named(cmp, name, value)
+}
+
+def public set(var cmp : ComponentMap; name : string; var value : auto(TT) ==const) {
+    
+    
+    
+    set_named(cmp, name, value)
+    release_moved(value)
+}
+
+def private set_named(var cmp : ComponentMap; name : string; value : auto(TT)) {
     concept_assert(typeinfo sizeof(value) <= typeinfo sizeof(cmp[0].data), "component type {typeinfo typename(value)} is too big for ComponentValue.data, which holds float4[4]")
     let cv = make_component(name, value)
-    let idx = lower_bound(cmp, ComponentValue(name = name)) <| $(x, y) => x.name < y.name
+    let idx = lower_bound(cmp, ComponentValue(name = name)) <| cmp_by(_.name)
     if (idx < length(cmp) && cmp[idx].name == name) {
         if (cmp[idx].info.hash != cv.info.hash) {
             panic("decs: set component {name} type mismatch, expecting {describe(cmp[idx].info)} vs vs {describe(cv.info)} MNH={cv.info.mangledName} hash={cv.info.hash} size={cv.info.size}")
@@ -1207,18 +1278,47 @@ def public find_component_index(arch : Archetype; name : string) : int {
         if (arch.components[i].name == name) return i
     }
     panic("decs: find_component_index - component '{name}' not found in archetype")
-    return -1
 }
 
-def public set_direct_at(var arch : Archetype; comp_idx : int; eidx : int; value : auto(TT)) {
+def public set_direct_at(var arch : Archetype; comp_idx : int; eidx : int;
+                         value : auto(TT) ==const) {
     
     
+    concept_assert(typeinfo can_copy(value),
+        "a component that can't be copied moves in; pass a mutable value")
+    write_direct_at(arch, comp_idx, eidx, value)
+}
+
+def public set_direct_at(var arch : Archetype; comp_idx : int; eidx : int;
+                         var value : auto(TT) ==const) {
+    
+    
+    
+    write_direct_at(arch, comp_idx, eidx, value)
+    release_moved(value)
+}
+
+def private write_direct_at(var arch : Archetype; comp_idx : int; eidx : int; value : auto(TT)) {
+    
+    let offset = eidx * arch.components[comp_idx].stride
     unsafe {
-        memcpy(addr(arch.components[comp_idx].data[eidx * arch.components[comp_idx].stride]), addr(value), typeinfo sizeof(value))
+        static_if (!typeinfo can_copy(value) && typeinfo can_delete(type<TT -const -& -#>)) {
+            var held = addr<TT -const -& -#?>(arch.components[comp_idx].data[offset])
+            delete * held
+        }
+        memcpy(addr(arch.components[comp_idx].data[offset]), addr(value), typeinfo sizeof(value))
     }
 }
 
-def public set_direct(var arch : Archetype; name : string; eidx : int; value : auto(TT)) {
+def public set_direct(var arch : Archetype; name : string; eidx : int; value : auto(TT) ==const) {
+    
+    
+    
+    set_direct_at(arch, find_component_index(arch, name), eidx, value)
+}
+
+def public set_direct(var arch : Archetype; name : string; eidx : int;
+                      var value : auto(TT) ==const) {
     
     
     
@@ -1227,12 +1327,12 @@ def public set_direct(var arch : Archetype; name : string; eidx : int; value : a
 
 def public has(cmp : ComponentMap; name : string) {
     
-    return binary_search(cmp, ComponentValue(name = name)) <| $(x, y) => x.name < y.name
+    return binary_search(cmp, ComponentValue(name = name)) <| cmp_by(_.name)
 }
 
 def public remove(var cmp : ComponentMap; name : string) {
     
-    let idx = lower_bound(cmp, ComponentValue(name = name)) <| $(x, y) => x.name < y.name
+    let idx = lower_bound(cmp, ComponentValue(name = name)) <| cmp_by(_.name)
     if (idx < length(cmp) && cmp[idx].name == name) {
         cmp |> erase(idx)
     }

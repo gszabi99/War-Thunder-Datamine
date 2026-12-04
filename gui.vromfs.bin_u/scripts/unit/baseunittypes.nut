@@ -193,7 +193,7 @@ return {
     visualSortOrder = VISUAL_SORT_ORDER.HUMAN
     fontIcon = loc("icon/unittype/human")
     testFlightIcon = "!#ui/gameuiskin#infantry_ico.svg"
-    testFlightName = "TestDrive"
+    testFlightName = "FieldTest"
     bailoutName = "btnBailoutHuman"
     bailoutQuestion = "questionBailoutHuman"
     isAvailable = @() hasFeature("HumanEventAccess")

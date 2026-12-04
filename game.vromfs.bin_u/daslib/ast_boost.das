@@ -102,6 +102,30 @@ def is_same_or_inherited(parent, child : Structure const?) {
     return false
 }
 
+class private VarRefs : AstVisitor {
+    name : string
+    @do_not_delete refs : array<ExprVar?>
+    def override preVisitExprVar(var expr : ExprVar?) : void {
+        if (empty(name) || expr.name == name) {
+            refs |> push(expr)
+        }
+    }
+}
+
+def find_var_refs(var expr : Expression?; name : string = "") : array<ExprVar?> {
+    
+    
+    var astVisitor = new VarRefs(name = name)
+    make_visitor(*astVisitor) $(adapter) {
+        visit(expr, adapter)
+    }
+    var refs <- astVisitor.refs
+    unsafe {
+        delete astVisitor
+    }
+    return <- refs
+}
+
 def is_class_method(cinfo : StructurePtr; finfo : TypeDeclPtr) {
     
     if (finfo.baseType != Type.tFunction
@@ -254,7 +278,16 @@ def setup_tag_annotation(name, tag : string; var classPtr) {
     
     var ann = make_function_annotation(name, classPtr)
     apply_tag_annotation(tag, ann)
-    this_module() |> add_function_annotation(ann)
+    compiling_module() |> add_function_annotation(ann)
+}
+
+def root_generic(fn : Function const?) : Function const? {
+    
+    var cur = fn
+    while (cur != null && cur.fromGeneric != null) {
+        cur = cur.fromGeneric
+    }
+    return cur
 }
 
 def peel_distinct(typ : TypeDeclPtr) : TypeDeclPtr const {
@@ -542,10 +575,9 @@ class TagFunctionMacro : SetupAnyAnnotation {
     }
 }
 
-def public panic_expr_as : void ? {
+def public panic_expr_as : void? {
     
     panic("invalid 'as' expression or null pointer dereference")
-    return null
 }
 
 def private makeAsOrSafeAs(expr; var enull : Expression?) {
@@ -699,7 +731,8 @@ def private walk_and_convert_array(data : uint8 const?; info : TypeDeclPtr; at :
         let stride = info.firstType.sizeOf
         var mkArr = new ExprMakeArray(at = at, makeType = clone_type(info.firstType))
         any_array_foreach(data, stride) $(value) {
-            emplace_new(mkArr.values) <| walk_and_convert(value, info.firstType, at)
+            let element = unsafe(reinterpret<uint8 const?>(value))
+            emplace_new(mkArr.values) <| walk_and_convert(element, info.firstType, at)
         }
         mkArr.makeType = make_fixed_array_type(total, mkArr.makeType)
         var mkToArrayMove = new ExprCall(at = at, name := "to_array_move")
@@ -766,7 +799,10 @@ def private walk_and_convert_variant(data : uint8 const?; info : TypeDeclPtr; at
         let vindex = *reinterpret<int?>(data)
         let offset = get_variant_field_offset(info, vindex)
         var mkVariant = new ExprMakeVariant(at = at, makeType = clone_type(info))
-        var elem = walk_and_convert(data + offset, info.argTypes[vindex], at)
+        var elem : Expression?
+        if (!is_bare_variant_case(info, string(info.argNames[vindex]))) {
+            elem = walk_and_convert(data + offset, info.argTypes[vindex], at)
+        }
         var mkS = new MakeFieldDecl(at = at, name := info.argNames[vindex], value = elem)
         if (!info.argTypes[vindex].canCopy) {
             mkS.flags = MakeFieldDeclFlags.moveSemantics
@@ -786,8 +822,10 @@ def private walk_and_convert_table(data : uint8 const?; info : TypeDeclPtr; at :
         let key_stride = info.firstType.sizeOf
         let value_stride = info.secondType.sizeOf
         any_table_foreach(data, key_stride, value_stride) $(pkey, pvalue) {
-            var key = walk_and_convert(pkey, info.firstType, at)
-            var value = walk_and_convert(pvalue, info.secondType, at)
+            let key_data = unsafe(reinterpret<uint8 const?>(pkey))
+            let value_data = unsafe(reinterpret<uint8 const?>(pvalue))
+            var key = walk_and_convert(key_data, info.firstType, at)
+            var value = walk_and_convert(value_data, info.secondType, at)
             var mkTup = new ExprMakeTuple(at = at, recordType = clone_type(tupT), isKeyValue = true)
             emplace(mkTup.values, key)
             emplace(mkTup.values, value)
@@ -845,7 +883,6 @@ def private walk_and_convert_basic(data : uint8 const?; info : TypeDeclPtr; at :
             return new ExprConstBitfield(at = at, value = *reinterpret<bitfield?>(data), bitfieldType = clone_type(info))
         } else {
             panic("unsupported {info.baseType}")
-            return null
         }
     }
 }
@@ -989,7 +1026,7 @@ def append_annotation(mod_name, ann_name : string) {
 
 def append_annotation(var func : FunctionPtr; mod_name, ann_name : string) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name)
     add_function_annotation(func, decl)
@@ -997,7 +1034,7 @@ def append_annotation(var func : FunctionPtr; mod_name, ann_name : string) {
 
 def append_annotation(var blk : ExprBlock?; mod_name, ann_name : string) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name)
     add_block_annotation(blk, decl)
@@ -1005,7 +1042,7 @@ def append_annotation(var blk : ExprBlock?; mod_name, ann_name : string) {
 
 def append_annotation(var st : Structure?; mod_name, ann_name : string) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name)
     add_structure_annotation(st, decl)
@@ -1013,7 +1050,7 @@ def append_annotation(var st : Structure?; mod_name, ann_name : string) {
 
 def append_annotation(var func : FunctionPtr; mod_name, ann_name : string; args : array< tuple<argname : string; argvalue : RttiValue> >) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name, args)
     add_function_annotation(func, decl)
@@ -1021,7 +1058,7 @@ def append_annotation(var func : FunctionPtr; mod_name, ann_name : string; args 
 
 def append_annotation(var blk : ExprBlock?; mod_name, ann_name : string; args : array< tuple<argname : string; argvalue : RttiValue> >) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name, args)
     add_block_annotation(blk, decl)
@@ -1029,7 +1066,7 @@ def append_annotation(var blk : ExprBlock?; mod_name, ann_name : string; args : 
 
 def append_annotation(var st : Structure?; mod_name, ann_name : string; args : array< tuple<argname : string; argvalue : RttiValue> >) {
     
-    var ann = find_annotation(mod_name, ann_name)
+    let ann = find_annotation(mod_name, ann_name)
     assert(ann != null)
     var decl = append_annotation(mod_name, ann_name, args)
     add_structure_annotation(st, decl)
@@ -1048,6 +1085,22 @@ def add_annotation_argument(var arguments : AnnotationArgumentList; argName : st
     let argIdx = arguments |> add_annotation_argument(argName)
     arguments[argIdx].basicType = Type.tInt
     arguments[argIdx].iValue = val
+    return argIdx
+}
+
+def add_annotation_argument(var arguments : AnnotationArgumentList; argName : string; val : int64) {
+    
+    let argIdx = arguments |> add_annotation_argument(argName)
+    arguments[argIdx].basicType = Type.tInt64
+    arguments[argIdx].lValue = val
+    return argIdx
+}
+
+def add_annotation_argument(var arguments : AnnotationArgumentList; argName : string; val : uint64) {
+    
+    let argIdx = arguments |> add_annotation_argument(argName)
+    arguments[argIdx].basicType = Type.tUInt64
+    arguments[argIdx].ulValue = val
     return argIdx
 }
 
@@ -1075,6 +1128,10 @@ def add_annotation_argument(var arguments : AnnotationArgumentList; ann : rtti::
         arguments[argIdx].bValue = ann.bValue
     } elif (ann.basicType == Type.tInt) {
         arguments[argIdx].iValue = ann.iValue
+    } elif (ann.basicType == Type.tInt64) {
+        arguments[argIdx].lValue = ann.lValue
+    } elif (ann.basicType == Type.tUInt64) {
+        arguments[argIdx].ulValue = ann.ulValue
     } elif (ann.basicType == Type.tFloat) {
         arguments[argIdx].fValue = ann.fValue
     } elif (ann.basicType == Type.tString) {
@@ -1227,6 +1284,13 @@ def public find_argument_index(typ : TypeDeclPtr; name : string) {
     return -1
 }
 
+def public is_bare_variant_case(typ : TypeDeclPtr; name : string) : bool {
+    
+    
+    let idx = find_argument_index(typ, name)
+    return idx != -1 && typ.argTypes[idx].baseType == Type.tVoid
+}
+
 def public isCMRESType(blockT : TypeDeclPtr) {
     
     return blockT != null && blockT.isRefType && !blockT.flags.ref
@@ -1268,7 +1332,7 @@ def private debug_expression_impl(var writer : StringBuilderWriter; expr : Expre
         writer |> write(" {describe(expr)})")
         return
     }
-    var ann = unsafe(reinterpret<BasicStructureAnnotation?>(get_expression_annotation(expr)))
+    let ann = unsafe(reinterpret<BasicStructureAnnotation?>(get_expression_annotation(expr)))
     if (ann == null) {
         writer |> write(")")
         return
@@ -1530,4 +1594,28 @@ def public collect_carrier_violation(var fn : Function?) : string {
         delete proof
     }
     return why
+}
+
+def public need_rtti(program : Program?) : bool {
+    
+    
+    
+    let forced = program._options |> find_arg("rtti") ?as tBool ?? program.policies.rtti
+    return true if (forced)
+    var need = false
+    program |> for_each_module_no_order() $(mod) {
+        mod |> for_each_function("") $(fn) {
+            if (is_used(program, fn) && (fn.moreFlags2.needRtti || fn.moreFlags.pinvoke)) {
+                need = true
+            }
+        }
+        mod |> for_each_global() $(pvar) {
+            return if (!is_used(program, pvar))
+            need ||= pvar.flags.global_shared
+            get_use_functions(pvar) $(fn) {
+                need ||= fn.moreFlags2.needRtti
+            }
+        }
+    }
+    return need
 }

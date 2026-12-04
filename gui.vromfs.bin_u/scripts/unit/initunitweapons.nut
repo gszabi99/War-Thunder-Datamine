@@ -36,7 +36,7 @@ function addReqParamsToWeaponry(weaponry, blk) {
     let reqData = []
     if (rp not in blk)
       continue
-    foreach (req in (blk % rp))
+    foreach (req in blk.getAllByName(rp))
       if (isString(req) && req.len())
         reqData.append(req)
     if (reqData.len() > 0)
@@ -68,8 +68,8 @@ function initCustomPresetParams(unit, weapon) {
   local massPerSecValue = defaultCommonPresetMassPerSec
   local hasPresetWeapons = false
   let brokenTiers = []
-  foreach (w in (weapon?.weaponsBlk ? weapon.weaponsBlk % "Weapon" : [])) {
-    let pWeapons = (weapons?.custom_presets ? weapons.custom_presets % "slot" : [])
+  foreach (w in (weapon?.weaponsBlk ? weapon.weaponsBlk.getAllByName("Weapon") : [])) {
+    let pWeapons = (weapons?.custom_presets ? weapons.custom_presets.getAllByName("slot") : [])
       .findvalue(@(v) v.index == w.slot)?[w.preset]
     hasPresetWeapons = hasPresetWeapons || (pWeapons?.paramCount() ?? 0) > 0
     if (!pWeapons) {
@@ -156,7 +156,7 @@ function initWeaponry(weaponry, blk, esUnitType) {
     weaponry.requiresModelReload <- true
 
   if (haveModificationAnimations && weaponry.name == "premExpMul" && weaponBlk != null)
-    weaponry.modificationAnimation <- (weaponBlk % "animationByUnit")
+    weaponry.modificationAnimation <- weaponBlk.getAllByName("animationByUnit")
       .findvalue(@(anim) anim.unitType == esUnitType)?.src
 
   foreach (p in weaponProperties) {
@@ -202,8 +202,8 @@ function getCustomSumWeapons(weaponBlk, weaponsBlk) {
   if (weaponBlk == null || weaponsBlk?.custom_presets == null)
     return res
 
-  let weapons = weaponBlk % "Weapon"
-  let slots = weaponsBlk.custom_presets % "slot"
+  let weapons = weaponBlk.getAllByName("Weapon")
+  let slots = weaponsBlk.custom_presets.getAllByName("slot")
   foreach (wBlk in weapons) {
     let blk = slots.findvalue(@(s) s.index == wBlk.slot)?[wBlk.preset]
     if (blk != null)

@@ -219,9 +219,9 @@ let BaseInvite = class {
     removeInvite(this)
   }
 
-  function showInviterMenu(position = null) {
+  function showInviterMenu(position = null, lifecycle = null) {
     let contact = this.inviterUid && getContact(this.inviterUid, this.inviterName)
-    showChatPlayerRClickMenu(this.inviterName, null, contact, position)
+    showChatPlayerRClickMenu(this.inviterName, null, contact, position, lifecycle)
   }
 
   function markSeen(silent = false) {

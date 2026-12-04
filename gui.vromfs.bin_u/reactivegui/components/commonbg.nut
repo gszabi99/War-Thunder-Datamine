@@ -6,6 +6,8 @@ from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import pictureName
 import "%appGlobals/style/cssColorToInt.nut" as cssColorToInt
 
+const PATTERN_TILE = 32
+
 
 let patternSizeMul = cssConst("dp")
 
@@ -38,7 +40,7 @@ function commonBg(p) {
   let image = p?.image
   let layers = []
   if (image == null)
-    layers.append({ size = flex(), rendObj = ROBJ_SOLID, color })
+    layers.append({ size = FLEX, rendObj = ROBJ_SOLID, color })
   else {
     let pic = Picture(pictureName(image))
     let [l, t, r, b] = offsets(p?.position)
@@ -46,22 +48,35 @@ function commonBg(p) {
     if (repeat == "expand") {
       let mul = isSvg(image) ? 1 : patternSizeMul
       layers.append({
-        size = flex(), rendObj = ROBJ_9RECT, image = pic, color
+        size = FLEX, rendObj = ROBJ_9RECT, image = pic, color
         texOffs = [t, r, b, l], screenOffs = [t * mul, r * mul, b * mul, l * mul]
       })
     }
     else if (repeat == "repeat")
       layers.append({
-        size = flex(), padding = [t, r, b, l], clipChildren = true
+        size = FLEX, padding = [t, r, b, l], clipChildren = true
         children = mkTiles(pic, color, p.tile * patternSizeMul, p.size)
       })
     else
-      layers.append({ size = flex(), padding = [t, r, b, l], children = {
-        size = flex(), rendObj = ROBJ_IMAGE, image = pic, color, keepAspect = repeat == "aspect-ratio" ? KEEP_ASPECT_FIT : null } })
+      layers.append({ size = FLEX, padding = [t, r, b, l], children = {
+        size = FLEX, rendObj = ROBJ_IMAGE, image = pic, color, keepAspect = repeat == "aspect-ratio" ? KEEP_ASPECT_FIT : null } })
   }
   if (p?.border)
-    layers.append({ size = flex(), rendObj = ROBJ_FRAME, color = toColor(p.borderColor), borderWidth = patternSizeMul })
+    layers.append({ size = FLEX, rendObj = ROBJ_FRAME, color = toColor(p.borderColor), borderWidth = patternSizeMul })
   return layers
 }
 
-return freeze({ commonBg, toColor })
+let mkPattern = @(image, size, ovr = {}) {
+  size
+  children = commonBg({ image, repeat = "repeat", position = "1,2", tile = PATTERN_TILE, size })
+}.__update(ovr)
+
+
+let buttonGlance = @(color, percent = 60) { size = [FLEX, ph(percent)],
+  children = commonBg({ image = "#ui/gameuiskin#button_glance", repeat = "expand", position = "1", bgcolor = color }) }
+
+
+let winkAnimations = freeze([{ prop = AnimProp.opacity, from = 1.0, to = 170 / 255.0, duration = 3.0,
+  easing = CosineFull, loop = true, play = true }])
+
+return freeze({ commonBg, mkPattern, toColor, buttonGlance, winkAnimations })

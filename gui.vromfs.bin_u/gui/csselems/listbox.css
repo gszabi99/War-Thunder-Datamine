@@ -53,10 +53,6 @@ shopFilter {
   height: @buttonHeight;
 }
 
-shopFilter[useParentHeight=yes] {
-  height: ph;
-}
-
 VerticalListBox > shopFilter {
   margin:1@listboxItemsInterval;
 }
@@ -115,10 +111,6 @@ HorizontalListBox.header > shopFilter {
 
 HorizontalListBox.options {
   height:0.7ph-6*@sf/@pf_outdated;
-}
-
-HorizontalListBox.choice3 {
-  background-color:@transparent;
 }
 
 HorizontalListBox.hflow {
@@ -328,11 +320,6 @@ HorizontalListBox[fullTransparent=yes] {
   background-color:#00000000;
 }
 
-.choice3 > shopFilter {
-  width:30*@scrn_tgt/100.0;
-  flow:vertical;
-}
-
 .options > shopFilter {
   width:29*@scrn_tgt/100.0;
   height:ph;
@@ -424,12 +411,6 @@ HorizontalListBox[profilePage=yes] > shopFilter {
   pos:50%pw-50%w, 0;
   position:relative;
   color:@transparent;
-}
-
-.choice3 > shopFilter > shopFilterText {
-  font:@fontMedium;
-  pos:50%pw-50%w, ph-h;
-  position:absolute;
 }
 
 .options > shopFilter > shopFilterText {
@@ -545,13 +526,6 @@ shopFilter > shopFilterImg[isLeftAligned=yes] {
 :hover shopFilterImg[isColoredImg=yes],
 [type=transparent] > shopFilter:hover > shopFilterImg {
   background-color:@imageHoverCountryColor;
-}
-
-.choice3 > shopFilter > shopFilterImg {
-  pos:50%pw-50%w, 1.0*@scrn_tgt/100.0;
-  width:164@sf/@pf;
-  height:86@sf/@pf;
-  background-svg-size:164@sf/@pf, 86@sf/@pf;
 }
 
 shopFilter[selected=yes] > shopFilterImg,
@@ -750,63 +724,6 @@ countryItem[selected=yes] > textareaNoTab {
 
 shopFilter.slotsHeader:disabled > img {
   background-color: @countryLockedColor;
-}
-
-wishedItem {
-  css-hier-invalidate:yes;
-  size:pw, 176@sf/@pf;
-  total-input-transparent:yes;
-  background-color:#191c23;
-  border-color:#54656d;
-  border-offset:1@sf/@pf;
-  border:no;
-}
-
-wishedItem:hover {
-  background-color:#191c23;
-  border:yes;
-}
-
-wishedItem[selected=yes] {
-  background-color:#3e494f;
-  border:yes;
-}
-
-additionalUnit {
-  css-hier-invalidate:yes;
-  width: 288@sf/@pf;
-  height:1.5@slotbarHeight;
-  total-input-transparent:yes;
-  background-color:@transparent;
-}
-
-additionalUnit:hover {
-  background-color:@listboxHoverOptionColor;
-}
-
-additionalUnit[chosen=yes] {
-  background-color:@listboxSelOptionColor;
-}
-
-additionalUnit[isLocked = yes] {
-  enabled: no;
-}
-
-additionalUnit[isLocked = yes] img {
-  background-color: @shopItemLocked;
-}
-
-hitItem:hover {
-  background-color: @listboxHoverOptionColor;
-}
-
-hitItem[selected=yes] {
-  background-color: @listboxSelOptionColor;
-  color: @white;
-}
-
-hitItem[selected=yes] > textarea {
-  color: @white;
 }
 
 premiumItem {

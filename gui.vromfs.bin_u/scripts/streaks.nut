@@ -1,7 +1,6 @@
 from "%scripts/langUtils/textFormat.nut" import decimalFormat
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById
 from "%scripts/unlocks/unlocksModule.nut" import getMultiStageLocId
-from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockIconConfig
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_HUD_VISIBLE_STREAKS
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
@@ -11,8 +10,11 @@ from "string" import format
 from "loading" import loading_play_voice
 from "replays" import is_replay_playing
 from "eventbus" import eventbus_subscribe
+from "dagor.time" import get_time_msec
+from "math" import max
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/battleMetaConsts.nut" import *
+from "%appGlobals/hud/topCenterState.nut" import streakView, isStreakSlotOpen
 
 const STREAK_LIFE_TIME = 5.0
 const STREAK_DELAY_TIME = 0.5
@@ -27,40 +29,28 @@ enum hudStreakState {
 local stateTimeLeft = 0
 let streakQueue = []
 local streakState = hudStreakState.EMPTY
-local scene = null
-
-function clearStreaks() {
-  stateTimeLeft = 0
-  streakState = hudStreakState.EMPTY
-  streakQueue.clear()
-}
-
-function getSceneObj() {
-  if (scene?.isValid())
-    return scene
-
-  let guiScene = get_gui_scene()
-  if (!guiScene)
-    return null
-  let obj = guiScene["hud_streaks"]
-  if (!checkObj(obj))
-    return null
-
-  scene = obj
-  return obj
-}
+local viewShownMsec = 0
 
 function getTimeMultiplier() {
   return streakQueue.len() > 0 ? STREAK_QUEUE_TIME_FACTOR : 1.0
 }
 
-function updateAnimTimer() {
-  let obj = getSceneObj()
-  if (!obj)
-    return
 
-  let animTime = 1000 * STREAK_LIFE_TIME / getTimeMultiplier()
-  obj.findObject("streak_content")["transp-time"] = animTime.tointeger().tostring()
+function speedUpStreakFade() {
+  if (streakState != hudStreakState.ACTIVE)
+    return
+  let view = streakView.get()
+  
+  let now = get_time_msec()
+  let shownSec = (now - viewShownMsec) / 1000.0
+  let shownPart = shownSec >= view.fadeSec ? 1.0 : shownSec / view.fadeSec
+  viewShownMsec = now
+  streakView.set({
+    ...view
+    id = view.id + 1
+    fadeFrom = view.fadeFrom * (1.0 - shownPart * shownPart * shownPart)
+    fadeSec = max(view.fadeSec - shownSec, 0.0) / getTimeMultiplier()
+  })
 }
 
 function isStreaksAvailable() {
@@ -80,66 +70,36 @@ function streakPlaySound(streakId) {
     loading_play_voice(unlockBlk.sound, true)
 }
 
-function updatePlaceObjHeight(newHeight) {
-  let obj = getSceneObj()
-  if (!obj || !newHeight)
-    return
-
-  let curHeight = to_integer_safe(obj?["height-end"], 1)
-  if (curHeight == newHeight)
-    return
-
-  obj["height-end"] = newHeight.tostring()
-}
-
 function showNextStreak() {
   if (!streakQueue.len())
     return false
 
-  let obj = getSceneObj()
-  if (!obj)
-    return false
-
-  let guiScene = obj.getScene()
-  guiScene.setUpdatesEnabled(false, false)
-
   let streak = streakQueue.remove(0)
-
-  let contentObj = obj.findObject("streak_content")
-  contentObj.show(true) 
-  obj.findObject("streak_header").setValue(streak.header)
-  obj.findObject("streak_score").setValue(streak.score)
-  let config = { iconStyle = $"streak_{streak.id}" }
-
-  let { iconStyle, image, ratio, iconParams, iconConfig } = getUnlockIconConfig(config)
-  LayersIcon.replaceIcon(obj.findObject("streak_icon"), iconStyle, image, ratio, null, iconParams, iconConfig)
-
-  contentObj._blink = "yes"
-  updateAnimTimer()
-
-  guiScene.setUpdatesEnabled(true, true)
-  updatePlaceObjHeight(contentObj.getSize()[1])
-
+  viewShownMsec = get_time_msec()
+  streakView.set({
+    id = 1
+    header = streak.header
+    score = streak.score
+    iconLayers = LayersIcon.getIconLayers($"streak_{streak.id}")
+    fadeFrom = 1.0
+    fadeSec = STREAK_LIFE_TIME / getTimeMultiplier()
+  })
   streakPlaySound(streak.id)
   return true
 }
 
-function updateSceneObj() {
-  let obj = getSceneObj()
-  if (!obj)
-    return
-
-  showObjById("streak_content", streakState == hudStreakState.ACTIVE, obj)
+function updateStreakView() {
+  if (streakState != hudStreakState.ACTIVE)
+    streakView.set(null)
+  isStreakSlotOpen.set(streakState == hudStreakState.ACTIVE
+    || (streakState == hudStreakState.DELAY_BETWEEN_STREAKS && streakQueue.len() > 0))
 }
 
-function updatePlaceObj() {
-  let obj = getSceneObj()
-  if (!obj)
-    return
-
-  let show = streakState == hudStreakState.ACTIVE
-    || (streakState == hudStreakState.DELAY_BETWEEN_STREAKS && streakQueue.len() > 0)
-  obj.animation = show ? "show" : "hide"
+function clearStreaks() {
+  stateTimeLeft = 0
+  streakState = hudStreakState.EMPTY
+  streakQueue.clear()
+  updateStreakView()
 }
 
 function checkNextState() {
@@ -160,11 +120,8 @@ function checkNextState() {
       streakState = hudStreakState.EMPTY
   }
 
-  if (wasState == streakState)
-    return
-
-  updateSceneObj()
-  updatePlaceObj()
+  if (wasState != streakState)
+    updateStreakView()
 }
 
 function addStreak(id, header, score) {
@@ -179,7 +136,7 @@ function addStreak(id, header, score) {
   checkNextState()
 
   if (streakQueue.len() == 1)
-    updateAnimTimer()
+    speedUpStreakFade()
 }
 
 function onUpdateStreaks(dt) {
@@ -231,6 +188,9 @@ function add_streak_message(data) {
 }
 
 eventbus_subscribe("add_streak_message", @(p) add_streak_message(p))
+
+
+clearStreaks()
 
 registerForNativeCall("get_loc_for_streak", getLocForStreak)
 

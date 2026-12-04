@@ -3,7 +3,6 @@ from "%rGui/hud/actionBarState.nut" import actionBarPos
 from "string" import format
 from "%sqstd/math.nut" import lerpClamped
 from "mission" import get_mission_time
-from "eventbus" import eventbus_send
 
 const reloadCircleSize = hdpxi(76)
 const reloadSignalSize = hdpxi(110)
@@ -11,7 +10,6 @@ const reloadSignalSize = hdpxi(110)
 let panelAnchorY = Computed(@() (actionBarPos.get()?[1] ?? sh(100)) - hdpx(11))
 
 let hudHintsAnchorPanelPos = mkWatched(persist, "hudHintsAnchorPanelPos", [0,0])
-hudHintsAnchorPanelPos.subscribe(@(v) eventbus_send("update_hud_hints_anchor_pos", {pos = v}))
 
 function trackPanelPos(_initial, elem) {
   let x = elem.getScreenPosX()
@@ -175,6 +173,7 @@ function mkProgressText(textColor, endTime) {
 }
 
 return {
+  hudHintsAnchorPanelPos
   mkActionBarPanel
   gunStatusColors
   mkStatusCircleImage

@@ -34,6 +34,7 @@ from "%scripts/dagui_natives.nut" import get_unlock_type
 from "%globalScripts/loc_helpers.nut" import getVendorLocId
 from "%scripts/dagui_library.nut" import *
 from "%scripts/seen/seenIds.nut" import SEEN
+from "%scripts/unlocks/specEventsState.nut" import isSpecEventsChapter
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -144,9 +145,9 @@ local AchievementsHandler = class (BaseGuiHandlerWT) {
 
     let mode = unlock?.mode
     if(mode != null) {
-      if((mode % "condition").findindex(@(v) v?.type == "battlepassSeason") != null)
+      if(mode.getAllByName("condition").findindex(@(v) v?.type == "battlepassSeason") != null)
         return false
-      if((mode % "hostCondition").findindex(@(v) v?.type == "battlepassSeason") != null)
+      if(mode.getAllByName("hostCondition").findindex(@(v) v?.type == "battlepassSeason") != null)
         return false
     }
     return true
@@ -172,6 +173,9 @@ local AchievementsHandler = class (BaseGuiHandlerWT) {
       }
       else if (newGroup != "")
         group = newGroup
+
+      if (isSpecEventsChapter(chapter, group))
+        continue
 
       this.achievementsCache.append({
         id = unlockBlk.id

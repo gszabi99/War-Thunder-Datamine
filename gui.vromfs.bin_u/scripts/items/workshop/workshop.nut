@@ -63,7 +63,7 @@ function initOnce() {
 
   
   if (wBlk?.additionalRecipes)
-    foreach (itemBlk in (wBlk.additionalRecipes % "item")) {
+    foreach (itemBlk in wBlk.additionalRecipes.getAllByName("item")) {
       let item = DataBlock()
       item.setFrom(itemBlk)
       let itemId = to_integer_safe(item.id)
@@ -71,7 +71,7 @@ function initOnce() {
         additionalRecipes[itemId] <- []
       additionalRecipes[itemId].append(item)
       foreach (paramName in ["fakeRecipe", "trueRecipe"])
-        inventoryClient.requestItemdefsByIds(itemBlk % paramName)
+        inventoryClient.requestItemdefsByIds(itemBlk.getAllByName(paramName))
     }
 
   let itemMarkingPresets = wBlk?.itemMarkingPresets

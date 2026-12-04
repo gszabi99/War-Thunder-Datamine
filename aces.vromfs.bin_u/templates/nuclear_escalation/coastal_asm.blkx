@@ -1,0 +1,136 @@
+{
+  "nuclear_escalation_coastal_battery": {
+    "_group": {
+      "_tags": "server",
+      "coastal_battery__name": "",
+      "coastal_battery__template": "",
+      "coastal_battery__state": 0,
+      "coastal_battery__nextTick": 0.0,
+      "coastal_battery__marchArea": -1,
+      "coastal_battery__marchStartTime": 0.0,
+      "coastal_battery__marchTimeout": 0.0,
+      "coastal_battery__deployedAt": -1.0,
+      "coastal_battery__marchSpeed": 20.0,
+      "coastal_battery__minMarchTimeout": 120.0,
+      "coastal_battery__arriveDist": 30.0,
+      "coastal_battery__aimTolerance": 15.0,
+      "coastal_battery__reserveMargin": 30.0,
+      "coastal_battery__firstAimedAt": -1.0,
+      "coastal_battery__holdTime": 4.0,
+      "coastal_battery__idleTime": 90.0,
+      "coastal_battery__holdUntil": 0.0,
+      "coastal_battery__idleSince": -1.0,
+      "coastal_battery__waitTime": 180.0,
+      "coastal_battery__spacing": [
+        50.0,
+        100.0
+      ],
+      "coastal_battery__respawnTime": 600.0,
+      "coastal_battery__respawnAt": -1.0,
+      "coastal_battery__launchers:list<eid>": {},
+      "coastal_battery__escorts:list<eid>": {},
+      "coastal_battery__moveAreas:list<p3>": {},
+      "coastal_battery__target:eid": {}
+    }
+  },
+  "nuclear_escalation_coastal_battery_member": {
+    "_group": {
+      "_tags": "server",
+      "coastal_battery_member__batteryTemplate": "nuclear_escalation_coastal_battery"
+    }
+  },
+  "nuclear_escalation_coastal_launcher": {
+    "_use": [
+      "nuclear_escalation_coastal_battery_member",
+      "unit_death_substract_team_tickets"
+    ],
+    "_group": {
+      "_tags": "server",
+      "coastal_launcher__battery": "",
+      "on_death_substract_team_tickets_num": 30,
+      "coastal_launcher__rearmTime": 120.0,
+      "coastal_launcher__maxDist": 110000.0,
+      "coastal_launcher__missileSpeed": 290.0,
+      "coastal_launcher__shotTimeout": 30.0,
+      "coastal_launcher__salvoLeft": 0,
+      "coastal_launcher__lastAmmo": 0,
+      "coastal_launcher__slotPos": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "coastal_launcher__marchStarted": false,
+      "coastal_launcher__lastShotAt": 0.0,
+      "coastal_launcher__firing": false,
+      "coastal_launcher__target:eid": {}
+    }
+  },
+  "nuclear_escalation_coastal_escort": {
+    "_use": [
+      "nuclear_escalation_coastal_battery_member",
+      "aimer_custom_setting",
+      "custom_gun_properties",
+      "disable_radar_on_start",
+      "unit_death_substract_team_tickets"
+    ],
+    "physical_tracks__dontCreateTracks": true,
+    "nuclear_escalation_spaa_radar_on__threatCheckTimer": 1.0,
+    "nuclear_escalation_spaa_radar_on__threatSearchRad": 12000.0,
+    "_group": {
+      "_tags": "server",
+      "coastal_escort__battery": "",
+      "on_death_substract_team_tickets_num": 20
+    }
+  },
+  "nuclear_escalation_coastal_target": {
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 4,
+      "coastal_target__reservedBy:list<eid>": {},
+      "coastal_target__reservedCount:list<i>": {},
+      "coastal_target__reservedUntil:list<r>": {}
+    }
+  },
+  "nuclear_escalation_coastal_target_frigate_1980": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 2
+    }
+  },
+  "nuclear_escalation_coastal_target_destroyer_1980": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 4
+    }
+  },
+  "nuclear_escalation_coastal_target_carrier_1980": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 8
+    }
+  },
+  "nuclear_escalation_coastal_target_frigate_2000": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 4
+    }
+  },
+  "nuclear_escalation_coastal_target_destroyer_2000": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 8
+    }
+  },
+  "nuclear_escalation_coastal_target_carrier_2000": {
+    "_use": "nuclear_escalation_coastal_target",
+    "_group": {
+      "_tags": "server",
+      "coastal_target__salvo": 16
+    }
+  }
+}

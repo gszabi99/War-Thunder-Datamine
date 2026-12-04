@@ -143,7 +143,7 @@ function getPartsForTanksForLoader(unit) {
   let uBlk = getFullUnitBlk(unit.name)
   let weaponsBlk = uBlk?.commonWeapons
   if (weaponsBlk != null) {
-    foreach (w in (weaponsBlk % "Weapon")) {
+    foreach (w in weaponsBlk.getAllByName("Weapon")) {
       if (w?.autoLoader)
         continue
       if (TRIGGER_GROUPS_TO_SKIP.contains(w?.triggerGroup))
@@ -164,7 +164,7 @@ function getPartsForTanksForLoader(unit) {
     eachBlock(stowageBlk, function(s) {
       if (triggersList.contains(s.weaponTrigger)) {
         foreach (blockName in const ["shells", "charges"]) {
-          foreach (block in (s % blockName)) {
+          foreach (block in s.getAllByName(blockName)) {
             eachBlock(block, function(_b, name) {
               if (isPartIsLoaderStowagePart(name))
                 res.append(name)
@@ -226,7 +226,7 @@ function getMemberPartsWithSameRole(unit, role) {
     let l = crewBlk.blockCount()
     for (local i = 0; i < l; i++) {
       let memberBlk = crewBlk.getBlock(i)
-      let roles = memberBlk % "role"
+      let roles = memberBlk.getAllByName("role")
       let dmPart = memberBlk?.dmPart
       if (dmPart != null && (needAddAllMembers || roles.contains(role)))
         res.append(dmPart)

@@ -63,9 +63,9 @@ class Component : FA18CockpitElementBase
       drawPointOfInterest(false)
       drawSelectedAirWeapon()
       drawSelectedGroundWeapon()
-      if tracking.screenPosValid
-        drawRadarAirTracking(toRelPos(tracking.screenPos), float2(0.0), 0.8)
-        drawAamReticle(toRelPos(tracking.screenPos), float2(0.0), 0.8)
+      if tracking.hmdScreenPosValid
+        drawRadarAirTracking(toRelPos(tracking.hmdScreenPos), float2(0.0), 0.8)
+        drawAamReticle(toRelPos(tracking.hmdScreenPos), float2(0.0), 0.8)
       drawRadarAirTrackingInfo()
       if aamGuidance.screenPosValid
         drawAamGuidance(aamGuidance.screenPos, float2(0.0))

@@ -27,10 +27,11 @@ require daslib/typemacro_boost
 
 
 
-[template_tuple(T)]
+
+[template_variant(T)]
 struct template Option {
-    _has_value : bool = false
-    @safe_when_uninitialized _value : T
+    none : void
+    @safe_when_uninitialized some : T
 }
 
 
@@ -38,14 +39,11 @@ struct template Option {
 
 def some(v : auto(TT)) {
     typedef OT = $Option<TT -const>
-    var o = default<OT>
-    o._has_value = true
-    static_if (typeinfo can_copy(o._value)) {
-        o._value = v
+    static_if (typeinfo can_copy(v)) {
+        return <- OT(some = v)
     } else {
-        o._value <- clone_to_move(v)
+        return <- OT(some <- clone_to_move(v))
     }
-    return <- o
 }
 
 
@@ -55,51 +53,45 @@ def some(v : auto(TT)) {
 
 
 def move_some(var v : auto(TT)) {
-    return <- (_has_value = true, _value <- v)
+    typedef OT = $Option<TT -const>
+    return <- OT(some <- v)
 }
 
 
 
 
 [template(t)]
-def none(t : auto(TT)) {
-    return default<$Option<TT -const> >
-}
+def none(t : auto(TT)) => default<$Option<TT -const> >
 
 
-def is_some(o : $Option<auto(TT)>) : bool {
-    return o._has_value
-}
+def is_some(o : $Option<auto(TT)>) : bool => o is some
 
 
-def is_none(o : $Option<auto(TT)>) : bool {
-    return !o._has_value
-}
+def is_none(o : $Option<auto(TT)>) : bool => o is none
 
 
 def map(o : $Option<auto(TT)>; f : block<(v : TT) : auto(UU)>) {
-    var r = default<$Option<UU -const> >
-    if (o._has_value) {
-        r._has_value = true
-        static_if (typeinfo can_copy(r._value)) {
-            r._value = invoke(f, o._value)
-        } else {
-            r._value <- invoke(f, o._value)
-        }
+    typedef UT = $Option<UU -const>
+    if (o is none) {
+        return <- default<UT>
     }
-    return <- r
+    static_if (typeinfo can_copy(type<UU>)) {
+        return <- UT(some = invoke(f, o as some))
+    } else {
+        return <- UT(some <- invoke(f, o as some))
+    }
 }
 
 
 def and_then(o : $Option<auto(TT)>; f : block<(v : TT) : $Option<auto(UU)> >) {
-    if (o._has_value) return invoke(f, o._value)
+    if (o is some) return invoke(f, o as some)
     return default<$Option<UU -const> >
 }
 
 
 def filter(o : $Option<auto(TT)>; p : block<(v : TT) : bool>) {
-    if (o._has_value && invoke(p, o._value)) {
-        static_if (typeinfo can_copy(o._value)) {
+    if (o is some && invoke(p, o as some)) {
+        static_if (typeinfo can_copy(o)) {
             return o
         } else {
             return <- clone_to_move(o)
@@ -110,8 +102,8 @@ def filter(o : $Option<auto(TT)>; p : block<(v : TT) : bool>) {
 
 
 def or_else(o : $Option<auto(TT)>; f : block<() : $Option<TT> >) {
-    if (o._has_value) {
-        static_if (typeinfo can_copy(o._value)) {
+    if (o is some) {
+        static_if (typeinfo can_copy(o)) {
             return o
         } else {
             return <- clone_to_move(o)
@@ -122,8 +114,8 @@ def or_else(o : $Option<auto(TT)>; f : block<() : $Option<TT> >) {
 
 
 def or_value(o : $Option<auto(TT)>; v : TT) {
-    if (o._has_value) {
-        static_if (typeinfo can_copy(o._value)) {
+    if (o is some) {
+        static_if (typeinfo can_copy(o)) {
             return o
         } else {
             return <- clone_to_move(o)
@@ -134,13 +126,13 @@ def or_value(o : $Option<auto(TT)>; v : TT) {
 
 
 def unwrap(o : $Option<auto(TT)>) : TT {
-    if (!o._has_value) {
+    if (o is none) {
         panic("unwrap called on none")
     }
-    static_if (typeinfo can_copy(o._value)) {
-        return o._value
+    static_if (typeinfo can_copy(o as some)) {
+        return o as some
     } else {
-        return <- clone_to_move(o._value)
+        return <- clone_to_move(o as some)
     }
 }
 
@@ -150,114 +142,110 @@ def unwrap(o : $Option<auto(TT)>) : TT {
 
 
 def move_unwrap(var o : $Option<auto(TT)>) : TT {
-    if (!o._has_value) {
+    if (o is none) {
         panic("move_unwrap called on none")
     }
-    o._has_value = false
-    return <- o._value
+    typedef OT = $Option<TT -const>
+    var value <- o as some
+    var empty : OT
+    swap(o, empty)
+    return <- value
 }
 
 
 def unwrap_or(o : $Option<auto(TT)>; d : TT) : TT {
-    static_if (typeinfo can_copy(o._value)) {
-        return o._has_value ? o._value : d
+    static_if (typeinfo can_copy(d)) {
+        return o is some ? o as some : d
     } else {
-        return <- clone_to_move(o._has_value ? o._value : d)
+        return <- clone_to_move(o is some ? o as some : d)
     }
 }
 
 
 def unwrap_or_else(o : $Option<auto(TT)>; f : block<() : TT>) : TT {
-    static_if (typeinfo can_copy(o._value)) {
-        return o._has_value ? o._value : invoke(f)
+    static_if (typeinfo can_copy(o)) {
+        return o is some ? o as some : invoke(f)
     } else {
-        return <- clone_to_move(o._has_value ? o._value : invoke(f))
+        return <- clone_to_move(o is some ? o as some : invoke(f))
     }
 }
 
 
 def unwrap_or_default(o : $Option<auto(TT)>) : TT {
-    static_if (typeinfo can_copy(o._value)) {
-        return o._has_value ? o._value : default<TT>
+    static_if (typeinfo can_copy(o)) {
+        return o is some ? o as some : default<TT>
     } else {
-        return <- clone_to_move(o._has_value ? o._value : default<TT>)
+        return <- clone_to_move(o is some ? o as some : default<TT>)
     }
 }
 
 
 
 def expect_value(o : $Option<auto(TT)>; msg : string) : TT {
-    if (!o._has_value) {
+    if (o is none) {
         panic(msg)
     }
-    static_if (typeinfo can_copy(o._value)) {
-        return o._value
+    static_if (typeinfo can_copy(o)) {
+        return o as some
     } else {
-        return <- clone_to_move(o._value)
+        return <- clone_to_move(o as some)
     }
 }
 
 
 def if_some(o : $Option<auto(TT)>; f : block<(v : TT) : void>) : void {
-    if (o._has_value) {
-        invoke(f, o._value)
+    if (o is some) {
+        invoke(f, o as some)
     }
 }
 
 
 def if_none(o : $Option<auto(TT)>; f : block<() : void>) : void {
-    if (!o._has_value) {
+    if (o is none) {
         invoke(f)
     }
 }
 
 
 def zip(a : $Option<auto(TT)>; b : $Option<auto(UU)>) {
-    var r = default<$Option<tuple<TT -const; UU -const> > >
-    if (a._has_value && b._has_value) {
-        r._has_value = true
-        static_if (typeinfo can_copy(a._value)) {
-            r._value._0 = a._value
-        } else {
-            r._value._0 := a._value
-        }
-        static_if (typeinfo can_copy(b._value)) {
-            r._value._1 = b._value
-        } else {
-            r._value._1 := b._value
-        }
+    typedef ZT = $Option<tuple<TT -const; UU -const> >
+    if (a is none || b is none) {
+        return <- default<ZT>
     }
-    return <- r
+    var pair : tuple<TT -const; UU -const>
+    static_if (typeinfo can_copy(a)) {
+        pair._0 = a as some
+    } else {
+        pair._0 := a as some
+    }
+    static_if (typeinfo can_copy(b)) {
+        pair._1 = b as some
+    } else {
+        pair._1 := b as some
+    }
+    return <- ZT(some <- pair)
 }
 
 
 def operator ??(o : $Option<auto(TT)>; d : TT) : TT {
-    static_if (typeinfo can_copy(o._value)) {
-        return o._has_value ? o._value : d
+    static_if (typeinfo can_copy(d)) {
+        return o is some ? o as some : d
     } else {
-        return <- clone_to_move(o._has_value ? o._value : d)
+        return <- clone_to_move(o is some ? o as some : d)
     }
 }
 
 
 def operator ==(a, b : $Option<auto(TT)> implicit) : bool {
-    if (a._has_value != b._has_value) return false
-    return !a._has_value || a._value == b._value
+    if ((a is some) != (b is some)) return false
+    return a is none || (a as some) == (b as some)
 }
 
 
-def operator ==(o : $Option<auto(TT)>; v : TT) : bool {
-    return o._has_value && o._value == v
-}
+def operator ==(o : $Option<auto(TT)>; v : TT) : bool => o is some && (o as some) == v
 
-def operator ==(v : auto(TT); o : $Option<TT>) : bool {
-    return o._has_value && o._value == v
-}
+def operator ==(v : auto(TT); o : $Option<TT>) : bool => o is some && (o as some) == v
 
-def operator !=(o : $Option<auto(TT)>; v : TT) : bool {
-    return !(o == v)
-}
+def operator !=(o : $Option<auto(TT)>; v : TT) : bool => !(o == v)
 
-def operator !=(v : auto(TT); o : $Option<TT>) : bool {
-    return !(o == v)
-}
+def operator !=(v : auto(TT); o : $Option<TT>) : bool => !(o == v)

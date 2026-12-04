@@ -432,7 +432,7 @@ local ESportTournament = class (BaseGuiHandlerWT) {
       return
 
     resetSlotbarOverrided()
-    this.checkedForward(base.goBack)
+    this.checkedForward(BaseGuiHandlerWT.goBack)
   }
 
   function goBack() {

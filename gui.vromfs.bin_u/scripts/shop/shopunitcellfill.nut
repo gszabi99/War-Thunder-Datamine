@@ -34,6 +34,7 @@ from "string" import format, split_by_chars
 from "math" import round
 from "chardResearch" import shopIsModificationEnabled
 from "blkGetters" import get_ranks_blk
+from "%scripts/nationBonuses/nationBonuses.nut" import getNationBonusBattlesText
 from "chard" import get_charserver_time_sec
 from "%scripts/dagui_natives.nut" import clan_get_exp, is_era_available, wp_shop_get_aircraft_xp_rate, rented_units_get_last_max_full_rent_time, wp_shop_get_aircraft_wp_rate
 from "%scripts/dagui_library.nut" import *
@@ -46,7 +47,6 @@ let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
 let sectorAngle1PID = dagui_propid_add_name_id("sector-angle-1")
 
 let setBool = @(obj, prop, val) obj[prop] = val ? "yes" : "no"
-let {expNewNationBonusDailyBattleCount = 1} = get_ranks_blk()
 
 addTooltipTypes({
   SHOP_CELL_NATION_BONUS = {
@@ -117,7 +117,7 @@ addTooltipTypes({
         }
 
         let battlesRemain = loc("shop/unit_nation_bonus_tooltip/battles_remain",
-          {battlesRemain = $"{params.battlesRemain}/{expNewNationBonusDailyBattleCount}"})
+          {battlesRemain = getNationBonusBattlesText(params.battlesRemain)})
 
         let { isRecentlyReleased } = params
         let recentlyReleasedDays = get_ranks_blk()?.recentlyReleasedUnitConsideredNewDays ?? 0
@@ -733,5 +733,4 @@ return freeze({
   updateCellTimedStatus = updateCellTimedStatus
   initCell = initCell
   getUnitRankText = getUnitRankText
-  expNewNationBonusDailyBattleCount
 })

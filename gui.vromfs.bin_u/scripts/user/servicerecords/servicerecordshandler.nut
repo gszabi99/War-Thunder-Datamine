@@ -8,7 +8,6 @@ from "%scripts/popups/popupFilterWidget.nut" import openPopupFilter
 from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings, loadLocalAccountSettings
 from "%scripts/myStats.nut" import getStats
 from "%scripts/user/serviceRecords/serviceRecordsFilter.nut" import getUnitsStatsFiltersView, applyUnitsStatsFilterChange, getUnitsStatsSelectedFilters
-from "%scripts/user/features.nut" import hasAllFeatures
 from "%scripts/leaderboard/leaderboardHelpers.nut" import getLbItemCell
 from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
@@ -32,14 +31,12 @@ function convertUnitNameToSearchName(unitLocName) {
   return reUnitLocNameSeparators.replace("", utf8ToLower(unitLocName))
 }
 
-function filterListFunc(item, nameFilter) {
+function filterListFunc(item, nameFilter, selectedFilters) {
   if (nameFilter != "") {
     let hasSubstring = (item.searchId.indexof(nameFilter) != null) || (item.searchName.indexof(nameFilter) != null)
     if (!hasSubstring)
       return false
   }
-
-  let selectedFilters = getUnitsStatsSelectedFilters()
 
   let country = selectedFilters.country
   if (country.len() > 0 && !country.contains(item.country))
@@ -54,6 +51,60 @@ function filterListFunc(item, nameFilter) {
     return false
   return true
 }
+
+function getUnitsStatsByMode(player, isOwnStats) {
+  let unitsData = isOwnStats ? getStats()?.userstat : player?.userstat
+  let res = {}
+  if (unitsData == null)
+    return res
+  foreach (mode in ["arcade", "historical", "simulation"]) {
+    if (mode not in unitsData)
+      continue
+    res[mode] <- unitsData[mode]["total"].map(function(item) {
+      let unit = getAircraftByName(item.name)
+      let unitLocName = unit ? getUnitName(unit, true) : ""
+      return item.__merge({
+        rank = unit?.rank ?? 0
+        country = item?.country ?? unit?.shopCountry ?? ""
+        locName = item?.locName ?? unitLocName
+        unitType = getEsUnitType(unit)
+        searchName = convertUnitNameToSearchName(unitLocName)
+        searchId = utf8ToLower(item.name)
+      })
+    })
+  }
+  return res
+}
+
+
+function getShownUnits(units, nameFilter, sortBy, isReverse) {
+  let sortReverse = isReverse == (sortBy != "locName")
+  let selectedFilters = getUnitsStatsSelectedFilters()
+  let res = units.filter(@(item) filterListFunc(item, nameFilter, selectedFilters))
+  res.sort(function(a, b) {
+    let order = b[sortBy] <=> a[sortBy]
+    if (order != 0)
+      return sortReverse ? -order : order
+    return a.locName <=> b.locName || a.name <=> b.name
+  })
+  return res
+}
+
+let getStatsColumns = @(isOwnStats) airStatsListConfig.filter(@(item) isOwnStats || !(item?.ownProfileOnly ?? false))
+let defaultStatsSortBy = airStatsListConfig[0].id
+
+let getStatColumnHeader = @(item) { id = item.id, image = "".concat("#ui/gameuiskin#", item?.icon ?? $"lb_{item.id}", ".svg"),
+  tooltip = loc(item?.text ?? $"multiplayer/{item.id}") }
+
+
+function getStatsModes(selectedMode) {
+  let items = g_difficulty.types.filter(@(diff) diff.isAvailable())
+    .map(@(diff) { id = diff.egdLowercaseName, text = diff.getLocName() })
+  return { items, selIdx = items.findindex(@(m) m.id == selectedMode) ?? 0 }
+}
+
+let loadSelectedRecordMode = @() loadLocalAccountSettings(SELECTED_RECORD_SAVE_ID) ?? ""
+let saveSelectedRecordMode = @(mode) saveLocalAccountSettings(SELECTED_RECORD_SAVE_ID, mode)
 
 local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
   wndType          = handlerType.CUSTOM
@@ -73,16 +124,15 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
   unitsCache = null
   unitsList = null
 
-  statsSortBy = ""
+  statsSortBy = defaultStatsSortBy
   statsSortReverse = false
   currentPage = 0
   unitsPerPage = 0
 
   function initScreen() {
-    this.unitsCache = {}
     this.unitsList = []
 
-    this.loadSelectedMode()
+    this.selectedMode = loadSelectedRecordMode()
     this.unitsStatsTableObj = this.scene.findObject("units_stats_table")
     this.modesListObj = this.scene.findObject("modes_list")
 
@@ -93,53 +143,15 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
       popupAlign = "bottom-center"
     })
 
-    this.createUnitsCache()
+    this.unitsCache = getUnitsStatsByMode(this.player, this.isOwnStats)
     this.initUnitsPerPage()
     this.unitNameFilter = ""
     this.initModesList()
   }
 
-  function createUnitsCache() {
-    let unitsData = this.isOwnStats ? getStats()?.userstat : this.player?.userstat
-    this.unitsCache.clear()
-    if (unitsData == null)
-      return
-    foreach(mode in ["arcade", "historical", "simulation"]) {
-      if (mode not in unitsData)
-        continue
-      this.unitsCache[mode] <- unitsData[mode]["total"].map(function(item) {
-        let unit = getAircraftByName(item.name)
-        let unitLocName = unit ? getUnitName(unit, true) : ""
-        return item.__merge({
-          rank = unit?.rank ?? 0
-          country = item?.country ?? unit?.shopCountry ?? ""
-          locName = item?.locName ?? unitLocName
-          unitType = getEsUnitType(unit)
-          searchName = convertUnitNameToSearchName(unitLocName)
-          searchId = utf8ToLower(item.name)
-        })
-      })
-    }
-  }
-
   function initModesList() {
-    local selDiff = null
-    local selIdx = -1
-    let view = { items = [] }
-    foreach (diff in g_difficulty.types) {
-      if (!diff.isAvailable())
-        continue
-      view.items.append({
-        id = diff.egdLowercaseName
-        text = diff.getLocName()
-      })
-      if (!selDiff || this.selectedMode == diff.egdLowercaseName) {
-        selDiff = diff
-        selIdx = view.items.len() - 1
-      }
-    }
-
-    let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
+    let { items, selIdx } = getStatsModes(this.selectedMode)
+    let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", { items })
     this.guiScene.replaceContentFromText(this.modesListObj, data, data.len(), this)
     this.modesListObj.setValue(selIdx)
   }
@@ -147,35 +159,15 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
   function onStatsModeChange(obj) {
     let value = obj.getValue()
     this.selectedMode = this.modesListObj.getChild(value).id
-    this.saveSelectedMode()
+    saveSelectedRecordMode(this.selectedMode)
 
     this.prepareUnitsListData()
     this.updateUnitsList()
   }
 
   function prepareUnitsListData() {
-    this.unitsList.clear()
-
-    let modeUnitsList = this.unitsCache?[this.selectedMode] ?? []
-    foreach (item in modeUnitsList) {
-      if (!filterListFunc(item, this.unitNameFilter))
-        continue
-
-      this.unitsList.append(item)
-    }
-
-    if (this.statsSortBy == "")
-      this.statsSortBy = "victories"
-
-    let sortBy = this.statsSortBy
-    let sortReverse = this.statsSortReverse == (sortBy != "locName")
-    this.unitsList.sort(function(a, b) {
-      let res = b[sortBy] <=> a[sortBy]
-      if (res != 0)
-        return sortReverse ? -res : res
-      return a.locName <=> b.locName || a.name <=> b.name
-    })
-
+    this.unitsList = getShownUnits(this.unitsCache?[this.selectedMode] ?? [], this.unitNameFilter, this.statsSortBy,
+      this.statsSortReverse)
     this.currentPage = 0
   }
 
@@ -200,19 +192,13 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
       { id = "locIcon", width = "0.05@scrn_tgt", cellType = "splitRight" }
       { id = "locName", width = nameWidth, text = "#options/unit", tdalign = "center", cellType = "splitLeft", callback = "onStatsCategory", active = this.statsSortBy == "locName" }
     ]
-    foreach (item in airStatsListConfig) {
-      if ("reqFeature" in item && !hasAllFeatures(item.reqFeature))
-        continue
-      if (this.isOwnStats || !("ownProfileOnly" in item) || !item.ownProfileOnly)
-        headerRow.append({
-          id = item.id
-          image = "".concat("#ui/gameuiskin#", item?.icon ?? $"lb_{item.id}", ".svg")
-          tooltip = loc(item?.text ?? $"multiplayer/{item.id}")
-          callback = "onStatsCategory"
-          active = this.statsSortBy == item.id
-          needText = false
-        })
-    }
+    let columns = getStatsColumns(this.isOwnStats)
+    foreach (item in columns)
+      headerRow.append(getStatColumnHeader(item).__update({
+        callback = "onStatsCategory"
+        active = this.statsSortBy == item.id
+        needText = false
+      }))
     data.append(buildTableRow("row_header", headerRow, null, "isLeaderBoardHeader:t='yes'"))
 
     let tooltips = {}
@@ -251,21 +237,16 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
           isDelayedTooltip = showConsoleButtons.get()
        }
       ]
-      foreach (item in airStatsListConfig) {
-        if ("reqFeature" in item && !hasAllFeatures(item.reqFeature))
-          continue
-
-        if (this.isOwnStats || !("ownProfileOnly" in item) || !item.ownProfileOnly) {
-          let cell = getLbItemCell(item.id, airData[item.id], item.type)
-          cell.active <- this.statsSortBy == item.id
-          cell.tdalign <- "center"
-          if ("tooltip" in cell) {
-            if (!(rowName in tooltips))
-              tooltips[rowName] <- {}
-            tooltips[rowName][item.id] <- cell.$rawdelete("tooltip")
-          }
-          rowData.append(cell)
+      foreach (item in columns) {
+        let cell = getLbItemCell(item.id, airData[item.id], item.type)
+        cell.active <- this.statsSortBy == item.id
+        cell.tdalign <- "center"
+        if ("tooltip" in cell) {
+          if (!(rowName in tooltips))
+            tooltips[rowName] <- {}
+          tooltips[rowName][item.id] <- cell.$rawdelete("tooltip")
         }
+        rowData.append(cell)
       }
       data.append(buildTableRow(rowName, rowData, idx % 2 == 0))
     }
@@ -339,18 +320,19 @@ local ServiceRecordsHandler = class (BaseGuiHandlerWT) {
     else if (this.parent != null)
       defer(function() { this?.goBack() }.bindenv(this.parent))
   }
-
-  function saveSelectedMode() {
-    saveLocalAccountSettings(SELECTED_RECORD_SAVE_ID, this.selectedMode)
-  }
-
-  function loadSelectedMode() {
-    this.selectedMode = loadLocalAccountSettings(SELECTED_RECORD_SAVE_ID) ?? ""
-  }
 }
 
 register_gui_handler("ServiceRecordsHandler", ServiceRecordsHandler)
 
 return freeze({
   openServiceRecordsPage = @(params = {}) handlersManager.loadHandler(ServiceRecordsHandler, params)
+  convertUnitNameToSearchName
+  getUnitsStatsByMode
+  getShownUnits
+  getStatsColumns
+  defaultStatsSortBy
+  getStatColumnHeader
+  getStatsModes
+  loadSelectedRecordMode
+  saveSelectedRecordMode
 })

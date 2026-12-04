@@ -1,13 +1,8 @@
 require ecs
-require ecs.common
 require PhysMat
 require DagorSystem
 require daslib/assert_once
-
-
-def sound_material_to_smid(name : string; sound_physmat__soundMaterials : StringList; def_smid : int) : int
-  let idx = find_index(sound_physmat__soundMaterials, name)
-  return idx >= 0 ? idx : def_smid
+require sound_utils.modules.sound_physmat_common
 
 
 [es(tag=sound, on_appear)]

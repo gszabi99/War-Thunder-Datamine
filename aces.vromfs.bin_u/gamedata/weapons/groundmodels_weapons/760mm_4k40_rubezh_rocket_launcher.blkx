@@ -1,0 +1,819 @@
+{
+  "rocketGun": true,
+  "preset_cost": 10,
+  "bullets": 1,
+  "shotFreq": 0.68,
+  "reloadTime": 60.0,
+  "bulletsCartridge": 2,
+  "isBulletBelt": false,
+  "fxGroundDust": "",
+  "fxGrassDust": "",
+  "fxSandDust": "",
+  "fxSnowDust": "",
+  "fxConcreteDust": "",
+  "fxWaterShockWave": "",
+  "shouldCollideWithRendinsts": true,
+  "sound_path": "tanks/weapon_tanks/atgm",
+  "sound_pathStudio": "ground/weapon/atgm",
+  "sound": "atgm_buk",
+  "sound_inside": "atgm_buk_interior",
+  "reload_sound_path": "tanks/effects_tanks",
+  "reload_sound_pathStudio": "ground/effects",
+  "reload_sound": "reload_rocket",
+  "bulletName": "760mm_4k40",
+  "mesh": "p_15_rocket",
+  "animChar": "p_15_rocket_char",
+  "reloadAnimParam": "rocket_action",
+  "shellAnimChar": "p_15_rocket_deployed_char",
+  "tags": {
+    "antiShipRocket": true
+  },
+  "rocket": {
+    "iconType": "missile_air_to_uni_middle",
+    "useStartSpeed": true,
+    "price": 3000.0,
+    "statType": "hydra",
+    "maxDeltaAngle": 0.02,
+    "thrustDeviation": 0.01,
+    "mesh": "p_15_rocket",
+    "shellAnimChar": "p_15_rocket_deployed_char",
+    "caliber": 0.76,
+    "length": 6.55,
+    "WdK": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "CxK": 0.85,
+    "brakeTime": [
+      1.4,
+      1.75
+    ],
+    "brakeCxK": 0.0,
+    "wingAreaMult": 5.75,
+    "finsAoaHor": 0.15,
+    "finsAoaVer": 0.15,
+    "distFromCmToStab": 0.75,
+    "mass": 2573.0,
+    "timeLife": 285.0,
+    "startSpeed": 10.0,
+    "endSpeed": 315.0,
+    "machMax": 0.9,
+    "maxDistance": 80000.0,
+    "minDistance": 5000.0,
+    "rangeMax": 80000.0,
+    "loadFactorMax": 2.5,
+    "guidanceType": "radar",
+    "guidanceSfx": "alarm_spin_scan",
+    "rollStabilization": true,
+    "rollStabilizationDelay": 0.5,
+    "explosiveType": "hexal",
+    "explosiveMass": 375.0,
+    "warheadMass": 513.0,
+    "damageCaliber": 0.36,
+    "normalizationPreset": "heat",
+    "ricochetPreset": "he",
+    "groundRicochetPreset": "he_ground",
+    "secondaryShattersPreset": "ap_rocket",
+    "stabilityThreshold": 0.05,
+    "stabilityCaliberToArmorThreshold": 5.0,
+    "stabilityReductionAfterRicochet": 0.5,
+    "stabilityReductionAfterPenetration": 0.15,
+    "bulletType": "rocket_tank",
+    "slopeEffectPreset": "ap",
+    "fresnel": [
+      0.23,
+      0.1,
+      2.0
+    ],
+    "explodeOnRendinst": true,
+    "useEffectiveArmorThicknessForShatter": true,
+    "penetrationBySpeed": true,
+    "nearHitPower": [
+      1.0,
+      50.0
+    ],
+    "shellCollision": true,
+    "fuseDelayDist": 3.5,
+    "explodeTreshold": 0.25,
+    "distanceFuse": false,
+    "explosionEffect": "explosion_midair_rocket_medium",
+    "groundCollisionEffect": "hit_206_290mm_dirt_he",
+    "ricochetEffect": "hit_161_205mm_metal_ap",
+    "waterCollisionEffect": "hit_206_290mm_water",
+    "waterRicochetEffect": "hit_161_205mm_water_ap",
+    "groundRicochetEffect": "hit_161_205mm_dirt_ap",
+    "explosionPatchRadius": 5.0,
+    "rendinstDamageRadius": 10.0,
+    "visualShattersWaterOffset": 1.2,
+    "visualShattersGroundOffset": 1.2,
+    "effectOffset": [
+      -2.15,
+      -0.15,
+      0.0
+    ],
+    "propulsion0": {
+      "impulse0": {
+        "time": 1.5,
+        "force": 476000.0,
+        "massEnd": 2233.0
+      },
+      "impulse1": {
+        "time": 0.0,
+        "force": 0.0,
+        "massEnd": 2090.0
+      },
+      "impulse2": {
+        "time": 10.0,
+        "force": 11772.0,
+        "massEnd": 2045.0
+      },
+      "impulse3": {
+        "time": 270.0,
+        "force": 5886.0,
+        "massEnd": 1252.0
+      }
+    },
+    "signature": {
+      "infraRed": {
+        "rocketEngineBand": 1
+      }
+    },
+    "guidance": {
+      "permanentlyActivated": true,
+      "uncageBeforeLaunch": true,
+      "lockDistance": 35000.0,
+      "launchAngleMax": [
+        180.0,
+        180.0
+      ],
+      "warmUpTime": 0.3,
+      "workTime": 100.0,
+      "indicateOnHud": false,
+      "inertialNavigation": true,
+      "lockAfterLaunch": true,
+      "inertialNavigationDriftSpeed": 0.0,
+      "designationError": 7.0,
+      "breakLockMaxTime": 285.0,
+      "radarSeeker": {
+        "band": 8,
+        "semiActive": false,
+        "groundVehiclesAsTarget": true,
+        "aircraftAsTarget": false,
+        "targetRadiusMin": 15.0,
+        "groundClutter": false,
+        "prolongationTimeMax": 1.0,
+        "designationSourceType": [
+          "radarSs",
+          "ins",
+          "camera"
+        ],
+        "sideLobesAttenuation": -80.0,
+        "multipathEffect": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "lockAngleMax": 15.0,
+        "angleMax": 45.0,
+        "rateMax": 20.0,
+        "angleGateRate": 30.0,
+        "transmitter": {
+          "power": 2000.0,
+          "antenna": {
+            "angleHalfSens": 5.0,
+            "sideLobesSensitivity": -60.0
+          }
+        },
+        "distGate": {
+          "filterAlpha": 0.8,
+          "filterBetta": 0.05
+        },
+        "receiver": {
+          "rcs": 2.0,
+          "range": 45000.0,
+          "rangeMax": 50000.0,
+          "antenna": {
+            "angleHalfSens": 5.0,
+            "sideLobesSensitivity": -60.0
+          }
+        },
+        "distance": {
+          "presents": true,
+          "minValue": 150.0,
+          "maxValue": 15000.0,
+          "width": 150.0,
+          "signalWidthMin": 75.0,
+          "refWidth": 750.0
+        }
+      },
+      "selfHomingAutopilot": {
+        "altitudeHoldEnabled": true,
+        "timeToHitToAltitude0": [
+          3.0,
+          2.0
+        ],
+        "timeToHitToAltitude1": [
+          10.0,
+          4.0
+        ],
+        "timeToHitToAltitude2": [
+          17.0,
+          25.0
+        ],
+        "timeToHitToAltitude3": [
+          90.0,
+          25.0
+        ],
+        "timeToHitToAltitude4": [
+          100.0,
+          200.0
+        ],
+        "timeToHitToAltitude5": [
+          130.0,
+          500.0
+        ],
+        "altitudeDiffToClimb": 0.2,
+        "altitudeRateRateToClimb": 0.225,
+        "climbDiffToAccelMult": 0.025,
+        "altitudeHoldAngleLimith": [
+          -20.0,
+          20.0
+        ],
+        "timeOut": 1.25,
+        "propNavMult": 10.0,
+        "baseIndSpeed": 1800.0,
+        "accelControlProp": 0.081802,
+        "accelControlIntg": 0.059328,
+        "accelControlDiff": 0.00666,
+        "accelControlIntgLim": 1.0
+      },
+      "table0": {
+        "altitude": 500.0,
+        "fighterMach": [
+          0.4,
+          0.8
+        ],
+        "targetMach": [
+          0.1,
+          0.1
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          5000.0,
+          5000.0,
+          5000.0,
+          5000.0
+        ],
+        "rangeMax": [
+          80000.0,
+          80000.0,
+          80000.0,
+          80000.0
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
+      }
+    },
+    "ballisticsTable": {
+      "velocity500m": [
+        500.0,
+        290.0
+      ]
+    },
+    "pressureDamage": {
+      "damageType": "pressure"
+    },
+    "stabilityRicochetModifier": {
+      "mod1": [
+        0.0,
+        0.5
+      ],
+      "mod2": [
+        20.0,
+        0.6
+      ],
+      "mod3": [
+        30.0,
+        1.0
+      ]
+    },
+    "damage": {
+      "offset": 1.0,
+      "kinetic": {
+        "damageType": "generic",
+        "demarrePenetrationK": 0.9,
+        "demarreSpeedPow": 1.43,
+        "demarreMassPow": 0.71,
+        "demarreCaliberPow": 1.07
+      }
+    },
+    "DamageParts": {
+      "body": {
+        "hp": 50.0,
+        "armorClass": "tank_structural_steel",
+        "armorThickness": 1.0
+      }
+    },
+    "DamageEffects": {
+      "part": {
+        "name": "body",
+        "onHit": [
+          {
+            "shellState": "inFlight",
+            "expl": 1.0
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "expl": 0.05,
+            "fire": 0.45,
+            "break": 0.5,
+            "damage": 3.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "expl": 0.5,
+            "fire": 0.3,
+            "break": 0.2,
+            "damage": 30.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": "explosion",
+            "expl": 0.45,
+            "fire": 0.45,
+            "break": 0.1,
+            "damage": 50.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": "cumulative",
+            "expl": 0.4,
+            "fire": 0.4,
+            "break": 0.1,
+            "damage": 100.0,
+            "fHitCritical": true
+          }
+        ],
+        "onKill": [
+          {
+            "shellState": "inFlight",
+            "destruction": 1.0
+          },
+          {
+            "shellState": "onUnit",
+            "expl": 0.05,
+            "fire": 0.05,
+            "break": 0.9,
+            "fHitCritical": true
+          }
+        ]
+      }
+    },
+    "explosionSmoke": {
+      "radius": 11.0,
+      "activateTime": 0.0,
+      "time": 3.0,
+      "blocksThermal": false
+    },
+    "collisions": {
+      "default": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "horLandMesh": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "soil": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "dirt": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "road": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "roadSoil": {
+        "fx": "hit_206_290mm_dirt_he",
+        "ricochetFx": "hit_161_205mm_dirt_ap",
+        "pierceFx": "hit_161_205mm_dirt_ap"
+      },
+      "bricks_red": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "steppe": {
+        "fx": "hit_206_290mm_sand_he",
+        "ricochetFx": "hit_161_205mm_sand_ap",
+        "pierceFx": "hit_161_205mm_sand_ap"
+      },
+      "sand": {
+        "fx": "hit_206_290mm_sand_he",
+        "ricochetFx": "hit_161_205mm_sand_ap",
+        "pierceFx": "hit_161_205mm_sand_ap"
+      },
+      "duneSand": {
+        "fx": "hit_206_290mm_sand_he",
+        "ricochetFx": "hit_161_205mm_sand_ap",
+        "pierceFx": "hit_161_205mm_sand_ap"
+      },
+      "roadSand": {
+        "fx": "hit_206_290mm_sand_he",
+        "ricochetFx": "hit_161_205mm_sand_ap",
+        "pierceFx": "hit_161_205mm_sand_ap"
+      },
+      "quickSand": {
+        "fx": "hit_206_290mm_sand_he",
+        "ricochetFx": "hit_161_205mm_sand_ap",
+        "pierceFx": "hit_161_205mm_sand_ap"
+      },
+      "snow": {
+        "fx": "hit_206_290mm_snow_he",
+        "ricochetFx": "hit_161_205mm_snow_ap",
+        "pierceFx": "hit_161_205mm_snow_ap"
+      },
+      "ice": {
+        "fx": "hit_206_290mm_snow_he",
+        "ricochetFx": "hit_161_205mm_snow_ap",
+        "pierceFx": "hit_161_205mm_snow_ap"
+      },
+      "roadSnow": {
+        "fx": "hit_206_290mm_snow_he",
+        "ricochetFx": "hit_161_205mm_snow_ap",
+        "pierceFx": "hit_161_205mm_snow_ap"
+      },
+      "snowLower": {
+        "fx": "hit_206_290mm_snow_he",
+        "ricochetFx": "hit_161_205mm_snow_ap",
+        "pierceFx": "hit_161_205mm_snow_ap"
+      },
+      "glass": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "wood": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "steel": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "transparentMetal": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "metal": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "ships": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "ship_metal": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "ship_armor": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "tank_structural_steel": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "aluminum_armor": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "tank_rubber_screens": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "buildings": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "verLandMesh": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "concrete": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "rocks": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "rocksSlippery": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "fabric": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "stone_snow": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "ceramic": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "glass_car": {
+        "fx": "armoured_glass",
+        "ricochetFx": "armoured_glass",
+        "pierceFx": "armoured_glass"
+      },
+      "paper": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "plastic": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "rubber": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "sandbag_biege": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "sandbag_grey": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "softSteelDoor": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "softWoodDoor": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "soil_brown": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "soil_sand": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "steel_thin": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "stone": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "stone_biege": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "stone_white": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "window_wood": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "wood_aim_transparent": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "wood_solid": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      },
+      "airfield": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "concrete_snow": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "football_ramp": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "rocksSlipperyHigh": {
+        "fx": "hit_206_290mm_stone_he",
+        "ricochetFx": "hit_161_205mm_stone_ap",
+        "pierceFx": "hit_161_205mm_stone_ap"
+      },
+      "glass_small": {
+        "fx": "hit_206_290mm_metal_he",
+        "ricochetFx": "hit_161_205mm_metal_ap",
+        "pierceFx": "hit_161_205mm_metal_ap"
+      },
+      "ship_wood": {
+        "fx": "hit_206_290mm_wood_he",
+        "ricochetFx": "hit_161_205mm_wood_ap",
+        "pierceFx": "hit_161_205mm_wood_ap"
+      }
+    },
+    "shatterCollisions": {
+      "groundCollisionEffect": "hit_8_11mm_dirt_ap",
+      "waterCollisionEffect": "hit_8_11mm_water",
+      "default": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "horLandMesh": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "soil": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "dirt": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "road": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "bricks_red": {
+        "fx": "hit_8_11mm_red_brick_ap"
+      },
+      "roadSoil": {
+        "fx": "hit_8_11mm_dirt_ap"
+      },
+      "steppe": {
+        "fx": "hit_8_11mm_sand_ap"
+      },
+      "sand": {
+        "fx": "hit_8_11mm_sand_ap"
+      },
+      "duneSand": {
+        "fx": "hit_8_11mm_sand_ap"
+      },
+      "roadSand": {
+        "fx": "hit_8_11mm_sand_ap"
+      },
+      "quickSand": {
+        "fx": "hit_8_11mm_sand_ap"
+      },
+      "snow": {
+        "fx": "hit_8_11mm_snow_ap"
+      },
+      "ice": {
+        "fx": "hit_8_11mm_snow_ap"
+      },
+      "roadSnow": {
+        "fx": "hit_8_11mm_snow_ap"
+      },
+      "snowLower": {
+        "fx": "hit_8_11mm_snow_ap"
+      },
+      "glass": {
+        "fx": "armoured_glass"
+      },
+      "wood": {
+        "fx": "hit_8_11mm_wood_ap"
+      },
+      "steel": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "metal": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "ships": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "ship_metal": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "ship_armor": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "tank_structural_steel": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "aluminum_armor": {
+        "fx": "hit_8_11mm_metal_ap"
+      },
+      "tank_rubber_screens": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "buildings": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "verLandMesh": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "concrete": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "rocks": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "rocksSlippery": {
+        "fx": "hit_8_11mm_stone_ap"
+      },
+      "fabric": {
+        "fx": "hit_8_11mm_fabric"
+      },
+      "stone_snow": {
+        "fx": "hit_8_11mm_snow_ap"
+      }
+    },
+    "tracerTrail": [
+      {
+        "fireEffect": "fires_exhaust_jet_mach_discs_big",
+        "smokeEffect": "smoke_rocket_tail_superlong_huge",
+        "smokeEffect2": "",
+        "hazeEffect": "haze_missile",
+        "endSmokeViscosity": 0.05,
+        "effectOffset": [
+          -3.04,
+          -0.52,
+          0.0
+        ],
+        "hasTracerTrail": true,
+        "inactiveAtStage2": true
+      },
+      {
+        "fireEffect": "fires_exhaust_jet_early_tiny",
+        "smokeEffect": "smoke_rocket_tail_short_small",
+        "smokeEffect2": "",
+        "hazeEffect": "haze_missile",
+        "endSmokeViscosity": 0.05,
+        "effectOffset": [
+          -3.39,
+          -0.01,
+          0.0
+        ],
+        "hasTracerTrail": true,
+        "inactiveAtStage1": true
+      }
+    ]
+  }
+}

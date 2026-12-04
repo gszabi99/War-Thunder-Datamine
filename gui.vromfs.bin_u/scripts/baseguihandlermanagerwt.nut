@@ -15,15 +15,16 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons, getIsConsoleM
 from "%scripts/sqDagui/framework/msgBox.nut" import is_active_msg_box_in_scene
 from "%scripts/contacts/contactsHandlerState.nut" import getContactsHandler
 from "%scripts/hangar/hangarModule.nut" import blurHangar
-from "%scripts/chat/mpChatState.nut" import getMpChatControlsAllowMask
 from "%scripts/waitScreen/waitScreen.nut" import getCurrentWaitScreen
 from "%scripts/chat/chatHandler.nut" import menuChatHandler
 from "%scripts/gamercard/gamercardHelpers.nut" import setLastGamercardSceneIfExist
+from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isPlayerDedicatedSpectator
 from "%appGlobals/style/cssTeamColors.nut" import calcTeamColors
 from "daguiScene" import register_css_block
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/login/loginState.nut" import hasFullLoginState, isAuthorized
+from "%appGlobals/wndLib/dargModalState.nut" import hasDargModalWindows
 from "controlsMask" import setAllowedControlsMaskDagui
 from "string" import format
 from "eventbus" import eventbus_send, eventbus_subscribe
@@ -33,6 +34,9 @@ from "mission" import get_mp_local_team
 from "reactiveGuiCommand" import setSceneActive, reloadDargUiScript
 from "guiMission" import get_team_colors
 from "gameplayBinding" import isInFlight
+from "%appGlobals/battle/battleRouteState.nut" import battleRoute, battleHolderId
+from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute
+from "%sqstd/underscore.nut" import isEqual
 from "%scripts/dagui_natives.nut" import switch_gui_scene, enable_dirpad_control_mouse, get_dagui_pre_include_css_str, is_steam_big_picture, ps4_is_circle_selected_as_enter_button, set_dagui_pre_include_css_str, set_gui_vr_params, set_hud_width_limit
 from "%scripts/dagui_library.nut" import *
 from "%scripts/options/fonts.nut" import getCurrentFontType
@@ -141,6 +145,29 @@ function getHandlerControlsAllowMask(handler) {
   return (controlsAllowMaskDefaults?[handler.wndType] ?? CtrlsInGui.CTRL_ALLOW_FULL)
 }
 
+let isPlainValue = @(v) v == null || ["integer", "float", "bool", "string"].contains(type(v))
+
+function calcBattleRoute(base, startParams) {
+  if (base == null)
+    return null
+  
+  let widgets = ("getWidgetsList" in base ? base.getWidgetsList() : []).filter(@(w) w?.transform == null)
+  let { eventbusName = null, handlerName = null, params = null } = startParams
+  let back = base?.backSceneParams
+  return {
+    route = widgets.findvalue(@(w) w?.screen != null)?.screen
+      ?? (widgets.findvalue(@(w) w?.widgetId == DargWidgets.BATTLE) != null ? "hud" : null)
+    start = eventbusName ?? handlerName
+    args = type(params) == "table" ? params.filter(isPlainValue) : {}
+    returnTo = back?.eventbusName ?? back?.handlerName
+  }
+}
+
+let traceBattleRoute = @(_) log("battleRoute:", battleRoute.get()?.route, "start", battleRoute.get()?.start,
+  "returnTo", battleRoute.get()?.returnTo, "holder", battleHolderId.get())
+battleRoute.subscribe(traceBattleRoute)
+battleHolderId.subscribe(traceBattleRoute)
+
 let reloadDarg = @() reloadDargUiScript(false)
 
 let writeDargLayout = @(font) updateExtWatched({
@@ -154,6 +181,7 @@ let hardPersistWatched = mkHardPersistWatched("baseGuiHandlerManagerWT")
 let curControlsAllowMask = hardPersistWatched("curControlsAllowMask", CtrlsInGui.CTRL_ALLOW_FULL)
 let isCurSceneBgBlurred = hardPersistWatched("isCurSceneBgBlurred", false)
 let hadActiveDargScreen = hardPersistWatched("hadActiveDargScreen", false)
+let setLastBaseHandlerStartParamsBase = handlersManager.setLastBaseHandlerStartParams
 
 handlersManager.__update({
   shouldResetFontsCache = false
@@ -164,6 +192,12 @@ handlersManager.__update({
       handler.fullReloadScene()
     else
       this.markfullReloadOnSwitchScene()
+  }
+
+  function releaseMainMenuUnlessResearchOpen() {
+    
+    if (!topMenuShopActive.get())
+      this.markfullReloadOnSwitchScene(false)
   }
 
   function beforeClearScene(_guiScene) {
@@ -211,7 +245,7 @@ handlersManager.__update({
   function onBaseHandlerLoadFailed(handler) {
     if (!hasFullLoginState.get()
         || handler.getclass() == get_gui_handler("MainMenu")
-        || handler.getclass() == get_gui_handler("FlightMenu")
+        || handler.getclass() == get_gui_handler("BattleBase")
        )
       eventbus_send("request_logout")
     else if (isInFlight())
@@ -227,6 +261,7 @@ handlersManager.__update({
     if (curHandler)
       setLastGamercardSceneIfExist(curHandler.scene)
   }
+  onEventSwitchedBaseHandler = @(_) broadcastEvent("CloseBattleDargModals")
 
   function animatedSwitchScene(startFunc) {
     switch_gui_scene(startFunc)
@@ -308,9 +343,6 @@ handlersManager.__update({
     if (menuChatMask != null)
       res = res & menuChatMask | (CtrlsInGui.CTRL_WINDOWS_ALL & (res | menuChatMask))
 
-    let mpChatMask = getMpChatControlsAllowMask()
-    res = res & mpChatMask | (CtrlsInGui.CTRL_WINDOWS_ALL & (res | mpChatMask))
-
     let contactsHandler = getContactsHandler()
     if (contactsHandler != null) {
       let mask = contactsHandler.getControlsAllowMask()
@@ -343,15 +375,17 @@ handlersManager.__update({
     let widgetsList = []
     local hasActiveDargScene = false
     local hasActiveDargScreen = false
-    foreach (group in this.handlers)
-      foreach (h in group)
+    
+    foreach (wndType in this.handlers.keys().sort())
+      foreach (h in this.handlers[wndType])
         if (this.isHandlerValid(h, true) && h.isSceneActive() && h?.getWidgetsList) {
           let wList = h.getWidgetsList()
           widgetsList.extend(wList)
-          if (wList.len() > 0 && h.isSceneActiveNoModals()) {
+          let hasDargModal = h?.hasDargModal ?? false
+          if ((hasDargModal || wList.len() > 0) && h.isSceneActiveNoModals()) {
             hasActiveDargScene = true
-            hasActiveDargScreen = hasActiveDargScreen
-              || wList.findvalue(@(w) w.widgetId == DargWidgets.SCREEN && w?.transform == null) != null
+            hasActiveDargScreen = hasActiveDargScreen || hasDargModal
+              || wList.findvalue(@(w) w?.transform == null && w?.screen != null) != null
           }
         }
 
@@ -404,14 +438,33 @@ handlersManager.__update({
       foreach (h in group)
         if (this.isHandlerValid(h, true) && h.isSceneActive()) {
           shouldFade = shouldFade || (h?.shouldFadeSceneInVr ?? false)
-          shouldCenterToCam = shouldCenterToCam || (h?.shouldOpenCenteredToCameraInVr ?? false)
+          shouldCenterToCam = shouldCenterToCam
+            || (h?.shouldOpenCenteredToCameraInVrFn() ?? h?.shouldOpenCenteredToCameraInVr ?? false)
         }
     }
     set_gui_vr_params(shouldCenterToCam, shouldFade)
   }
 
+  function updateBattleRoute() {
+    let inFlight = isInFlight()
+    let route = inFlight ? calcBattleRoute(this.getActiveBaseHandler(), this.getLastBaseHandlerStartParams()) : null
+    if (!isEqual(route, battleRoute.get()))
+      battleRoute.set(route)
+    let holder = !inFlight ? null
+      : this.handlers[handlerType.BASE].findvalue(@(h) handlersManager.isHandlerValid(h) && h?.holderId != null)
+    battleHolderId.set(holder?.holderId)
+  }
+
+  
+  function setLastBaseHandlerStartParams(startParams, guiScene = null, handlerLocId = null) {
+    setLastBaseHandlerStartParamsBase.call(this, startParams, guiScene,
+      handlerLocId ?? getBattleHolderRoute(startParams?.params.holderRoute)?.handlerLocId)
+    this.updateBattleRoute()
+  }
+
   function onActiveHandlersChanged() {
     this._updateControlsAllowMask()
+    this.updateBattleRoute()
     this.updateWidgets()
     this._updateSceneBgBlur()
     this._updateSceneVrParams()
@@ -499,6 +552,8 @@ get_cur_gui_scene()?.setUseGamepadCursorControl(true)
 handlersManager.init()
 
 
+hasDargModalWindows.subscribe(@(_) handlersManager.updateControlsAllowMask())
+
 eventbus_subscribe("onGuiFinishLoading", @(_) gui_finish_loading())
 eventbus_subscribe("gui_start_empty_screen", gui_start_empty_screen)
 
@@ -508,6 +563,8 @@ return {
   handlersManager
 
   loadHandler = @(handlerClass, params = {}) handlersManager.loadHandler(handlerClass, params)
+  
+  canOpenBattleDargModal = @() isInFlight() && !handlersManager.isAnyModalHandlerActive(@(h) "isDargModalOpen" in h)
   get_cur_base_gui_handler
   gui_finish_loading
 }

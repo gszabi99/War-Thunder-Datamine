@@ -68,7 +68,8 @@ function getContactTooltipBattleOrSquadStatusTxt(contact, squadStatus, presenceP
   return statusTxt
 }
 
-function fillContactTooltip(obj, contact, handler) {
+
+function getContactTooltipView(contact) {
   let customNick = getCustomNick(contact)
   local playerName = customNick == null
     ? contact.getName()
@@ -165,8 +166,11 @@ function fillContactTooltip(obj, contact, handler) {
       }
     }
   }
+  return view
+}
 
-  let blk = handyman.renderCached("%gui/playerTooltip.tpl", view)
+function fillContactTooltip(obj, contact, handler) {
+  let blk = handyman.renderCached("%gui/playerTooltip.tpl", getContactTooltipView(contact))
   let guiScene = obj.getScene()
   guiScene.replaceContentFromText(obj, blk, blk.len(), handler)
   obj.type="smallPadding"
@@ -179,5 +183,6 @@ function fillContactTooltip(obj, contact, handler) {
 
 return freeze({
   getContact
+  getContactTooltipView
   fillContactTooltip
 })

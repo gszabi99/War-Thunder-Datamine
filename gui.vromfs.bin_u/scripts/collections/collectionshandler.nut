@@ -12,11 +12,14 @@ from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings,
 from "%scripts/items/itemsManagerGetters.nut" import canGetDecoratorFromTrophy
 from "dagor.workcycle" import setTimeout, clearTimer
 from "%sqstd/string.nut" import utf8ToLower
+from "%sqstd/underscore.nut" import isEqual
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 const IS_ONLY_UNCOMPLETED_SAVE_ID = "collections/isOnlyUncompleted"
+
+let getPrizeIds = @(list) list.map(@(c) c.prize.id)
 
 local CollectionsHandler = class (BaseGuiHandlerWT) {
   wndType          = handlerType.CUSTOM
@@ -26,6 +29,7 @@ local CollectionsHandler = class (BaseGuiHandlerWT) {
   applyFilterTimer = null
   collectionNameFilter = ""
   collectionsList = null
+  shownPrizeIds = null
   collectionsNavigatorObj = null
   collectionsListObj = null
   decalsListObj = null
@@ -73,6 +77,7 @@ local CollectionsHandler = class (BaseGuiHandlerWT) {
     let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
     this.guiScene.replaceContentFromText(this.collectionsListObj, data, data.len(), this)
     this.collectionsListObj.setValue(0)
+    this.shownPrizeIds = getPrizeIds(this.collectionsList)
   }
 
   function onCollectionSelect(_obj = null) {
@@ -224,7 +229,8 @@ local CollectionsHandler = class (BaseGuiHandlerWT) {
     this.collectionsList = this.filterCollectionsList()
     this.updateContentVisibility()
     this.updateTotalCollected()
-    if (this.collectionsList.len() != this.collectionsListObj.childrenCount())
+    
+    if (!isEqual(this.shownPrizeIds, getPrizeIds(this.collectionsList)))
       this.fillCollectionsList()
   }
 

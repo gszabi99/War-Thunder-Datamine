@@ -42,7 +42,7 @@ function selectBattle(params) {
 
 function hoverArmy(params) {
   if (params?.armyName == "")
-    params.rawdelete("armyName")
+    params.$rawdelete("armyName")
   sendMapEvent("UpdateCursorByTimer", params)
 }
 
@@ -86,7 +86,7 @@ function sendAircraft(params) {
 
 function showAirfieldTooltip(params) {
   if (params?.airfieldIndex == null)
-    params.rawdelete("airfieldIndex")
+    params.$rawdelete("airfieldIndex")
   sendMapEvent("UpdateCursorByTimer", params)
 }
 

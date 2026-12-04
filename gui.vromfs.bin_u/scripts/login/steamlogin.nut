@@ -1,16 +1,13 @@
-import "%scripts/viewUtils/showTitleLogo.nut" as showTitleLogo
 from "dagor.workcycle" import defer
 import "%scripts/utils/exitGamePlatform.nut" as exitGamePlatform
 from "%scripts/login/loginState.nut" import set_disable_autorelogin_once
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/login/loginWnd.nut" import LoginWndHandler
-from "%scripts/loading/animBg.nut" import animBgLoad
-from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
+from "%scripts/login/platformLoginShell.nut" import getPlatformLoginWidgets, initPlatformLogin
 from "%appGlobals/clientState/localProfile.nut" import saveLocalSharedSettings, loadLocalSharedSettings
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY
 from "%scripts/eulaWnd.nut" import openEulaWnd
 from "%scripts/options/optionsBeforeLogin.nut" import is_autologin_enabled
-from "%scripts/viewUtils/projectAwards.nut" import setProjectAwards
 from "%appGlobals/login/loginState.nut" import isAuthorized
 from "auth_wt" import getLoginPass
 from "guiOptions" import setGuiOptionsMode
@@ -22,13 +19,10 @@ from "%appGlobals/login/loginConsts.nut" import USE_STEAM_LOGIN_AUTO_SETTING_ID
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 register_gui_handler("LoginWndHandlerSteam", class (LoginWndHandler) {
-  sceneBlkName = "%gui/loginBoxSimple.blk"
+  getWidgetsList = getPlatformLoginWidgets
 
   function initScreen() {
-    animBgLoad()
-    setVersionText(this.scene)
-    setProjectAwards(this)
-    showTitleLogo(this.scene, 128)
+    initPlatformLogin()
     setGuiOptionsMode(OPTIONS_MODE_GAMEPLAY)
 
     let lp = getLoginPass()
@@ -67,7 +61,7 @@ register_gui_handler("LoginWndHandlerSteam", class (LoginWndHandler) {
         saveLocalSharedSettings(USE_STEAM_LOGIN_AUTO_SETTING_ID, true)
       }
     }
-    base.proceedAuthorizationResult(result, no_dump_login)
+    LoginWndHandler.proceedAuthorizationResult.call(this, result, no_dump_login)
   }
 
   function onLoginErrorTryAgain() {

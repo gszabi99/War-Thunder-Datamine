@@ -49,7 +49,7 @@ local class PreloaderOptionsModal (BaseGuiHandlerWT) {
       })
     }
 
-    view.items.sortby(@(a) a.itemText)
+    view.items.sortby("itemText")
     let selectedIdx = view.items.findindex((@(a) a.id == this.selectedId).bindenv(this)) ?? 0
     let data = handyman.renderCached("%gui/missions/missionBoxItemsList.tpl", view)
     let itemsListObj = this.scene.findObject("items_list")

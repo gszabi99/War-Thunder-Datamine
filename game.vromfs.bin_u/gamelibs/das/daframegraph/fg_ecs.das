@@ -71,7 +71,7 @@ class FgEcsNodeAnnotation : AstFunctionAnnotation
     assume queryBlock = (queryCall.arguments[0] as ExprMakeBlock)._block as ExprBlock
     assume queryEsArguments = queryBlock.annotations[0].arguments
     
-    assert(queryEsArguments |> length() == 0)
+    verify(queryEsArguments |> length() == 0)
 
     for arg in args
       if [ "REQUIRE", "REQUIRE_NOT"] |> has_value("{arg.name}")

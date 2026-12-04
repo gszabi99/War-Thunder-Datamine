@@ -66,7 +66,7 @@ def private is_point_in_sector(pos : auto(TT);
 def is_vehicle_combat_inactive(unit : Unit const?)
   if unit == null
     return false
-  var gm = unit |> as_gm()
+  let gm = unit |> as_gm()
   if gm == null
     return false
   return gm.fireType == GroundModelFireType.FT_DONT_AIM || gm.fireType == GroundModelFireType.FT_DONT_FIRE

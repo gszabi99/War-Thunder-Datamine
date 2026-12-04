@@ -44,7 +44,7 @@ function mkFocusFrame(position = "8, 10, 8, 8") {
     bgcolor = cssColor("gamepadFocusFrameColor") })
   let target = { hideUntil = null }
   return {
-    size = flex()
+    size = FLEX
     children = layers
     opacity = 0.0
     behavior = Behaviors.RtPropUpdate
@@ -105,7 +105,7 @@ function mkAnimFrame(anim) {
 
 let focusFrameAnimLayer = @() {
   watch = animState
-  size = flex()
+  size = FLEX
   
   zOrder = Layers.Tooltip
   function onAttach(elem) {

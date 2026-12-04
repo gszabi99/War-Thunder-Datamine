@@ -152,7 +152,7 @@ let getLootScaleSize = @(capacityV) knownLootScaleSizes.contains(capacityV)
 
 let lootProgressBarComp = {
   children = [
-    {
+    @() {
       size = const [PROGRESS_BAR_WIDTH, PROGRESS_BAR_HEIGHT]
       padding = PROGRESS_BAR_BORDER_WIDTH
       rendObj = ROBJ_IMAGE
@@ -161,7 +161,7 @@ let lootProgressBarComp = {
       valign = ALIGN_CENTER
       children = lootItemProgressBars.map(@(bar) mkLootItemProgressBar(bar.countW, bar.color))
     }
-    {
+    @() {
       size = const [PROGRESS_BAR_WIDTH, PROGRESS_BAR_HEIGHT]
       rendObj = ROBJ_IMAGE
       image = Picture($"ui/gameuiskin#texture_fill.avif:{PROGRESS_BAR_WIDTH}:{PROGRESS_BAR_HEIGHT}:P")
@@ -360,7 +360,7 @@ let skullFuryIndicatorComp = @() {
   }.__update(bar)))
 }
 
-let mainHudComp = {
+let mainHudComp = @() {
   pos = const [0, hdpx(27)]
   size = const [SIZE_TO_CONTENT, HUD_MODAL_HEIGHT]
   minWidth = HUD_MODAL_MIN_WIDTH

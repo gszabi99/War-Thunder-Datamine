@@ -136,7 +136,7 @@ enums.enumsAddTypes(fontTypes,
 null,
 "id")
 
-fontTypes.types.sortby(@(a) a.sizeOrder)
+fontTypes.types.sortby("sizeOrder")
 
 function getAvailableFontBySaveId(saveId) {
   let res = enums.enumsGetCachedType("saveId", saveId, fontTypes.cache.bySaveId, fontTypes, null)

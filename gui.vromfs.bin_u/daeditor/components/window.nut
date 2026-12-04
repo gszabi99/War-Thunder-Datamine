@@ -14,7 +14,7 @@ let registeredWindows = {}
 
 let windowsManager = @() {
   watch = windowsOrder
-  size = flex()
+  size = FLEX
   children = {
     children = windowsOrder.get().map(@(v) registeredWindows?[v])
   }
@@ -52,7 +52,7 @@ function toggleWindow(window){
 
 function mkHeader(id, headerText, onClose) {
   return {
-    size = const [flex(), SIZE_TO_CONTENT]
+    size = FLEX_H
     rendObj = ROBJ_BOX
     flow = FLOW_HORIZONTAL
     fillColor = Color(0,10,20,210)
@@ -62,7 +62,7 @@ function mkHeader(id, headerText, onClose) {
 
     children = [
       {
-        size = const [flex(), SIZE_TO_CONTENT]
+        size = FLEX_H
         halign = ALIGN_LEFT
         valign = ALIGN_CENTER
         rendObj = ROBJ_TEXT
@@ -115,7 +115,7 @@ let mkWindow = kwarg(function(id, content=null, mkContent=null,
   let contentItem = @() {
     padding = fsh(0.5)
     children = content ?? mkContent()
-    size = flex()
+    size = FLEX
     key = id
     clipChildren = true
   }
@@ -141,7 +141,7 @@ let mkWindow = kwarg(function(id, content=null, mkContent=null,
 
   let window = {
     onAttach
-    size = flex()
+    size = FLEX
     key = id
     children = windowFrame
   }

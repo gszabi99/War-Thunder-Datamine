@@ -50,7 +50,7 @@ function exportImpl(params, resBlk, idx, startTime) {
     let item = list[i]
     let data = item != null ? itemProcessFunc(item) : null
     if (data != null)
-      resBlk[data.key] <- data.value
+      resBlk.addNewBlock(data.key).setFrom(data.value)
   }
 
   mkpath(resultFilePath)

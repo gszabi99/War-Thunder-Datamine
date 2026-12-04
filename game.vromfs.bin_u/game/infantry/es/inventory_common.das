@@ -420,12 +420,15 @@ def is_fast_pickup_item(to_whom, item_eid : EntityId)
   return is_item_useful(to_whom, item_eid) || has(item_eid, "fastPickup")
 
 
-def get_item_use_time(item : EntityId; is_downed : bool; is_self_targeting : bool)
+def get_item_use_time(item : EntityId; is_downed : bool; is_self_targeting : bool; is_high_tier : bool)
   var useTime = -1f
   var hasUseTime = false
   if is_self_targeting
-    query(item) <| $ [es] (item__useTime : float; item__downedTimeMultiplier : float = 1f)
-      useTime = item__useTime  * (is_downed ? item__downedTimeMultiplier : 1f)
+    query(item) <| $ [es] (item__useTime : float; item__downedTimeMultiplier : float = 1f; item__highTierUseTime : float = -1f)
+      if !is_downed && item__highTierUseTime > 0f && is_high_tier
+        useTime = item__highTierUseTime
+      else
+        useTime = item__useTime  * (is_downed ? item__downedTimeMultiplier : 1f)
       hasUseTime = true
   else
     query(item) <| $ [es] (item__useTimeToTarget : float; item__downedTimeMultiplier : float = 1f)

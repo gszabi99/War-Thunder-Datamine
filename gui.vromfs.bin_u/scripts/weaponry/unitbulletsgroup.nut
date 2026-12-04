@@ -29,6 +29,7 @@ class BulletGroup {
   maxToRespawn = 0
   constrainedTotalCount = 0
   isBulletForRandomUnit = false
+  isReadOnly = false
   maxCntPerPilon = 1
 
   option = null 
@@ -46,6 +47,7 @@ class BulletGroup {
     this.maxToRespawn = params?.maxToRespawn ?? this.maxToRespawn
     this.constrainedTotalCount = params?.constrainedTotalCount ?? this.constrainedTotalCount
     this.isBulletForRandomUnit = params?.isBulletForRandomUnit
+    this.isReadOnly = params?.isReadOnly ?? this.isReadOnly
     this.bullets = getOptionsBulletsList(this.unit, this.groupIndex, false, this.isForcedAvailable)
     local bulletIdx = null
     if (this.isBulletForRandomUnit) {
@@ -59,7 +61,8 @@ class BulletGroup {
     this.maxCntPerPilon = this.bullets?.maxCntPerPilon[this.selectedName] ?? 1
     let saveValue = this.bullets.saveValues?[this.bullets.value] ?? ""
 
-    if (!this.isBulletForRandomUnit && getSavedBullets(this.unit.name, this.groupIndex) != saveValue)
+    if (!this.isBulletForRandomUnit && !this.isReadOnly
+        && getSavedBullets(this.unit.name, this.groupIndex) != saveValue)
       setUnitLastBullets(this.unit, this.groupIndex, this.selectedName)
 
     let bulletOptionId = USEROPT_BULLET_COUNT0 + this.groupIndex

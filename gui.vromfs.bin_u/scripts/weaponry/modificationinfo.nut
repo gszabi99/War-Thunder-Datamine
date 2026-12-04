@@ -78,7 +78,7 @@ function isModPurchasedOrAvailableForFree(unitName, modName) {
 }
 
 function isWeaponModsPurchasedOrAvailableForFree(unitName, weapon) {
-  let reqModifications = weapon % "reqModification"
+  let reqModifications = weapon.getAllByName("reqModification")
   if (reqModifications.len() == 0)
     return true
 

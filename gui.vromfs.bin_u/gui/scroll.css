@@ -140,19 +140,6 @@ tdiv[scroll-align=left][scroll-padding=no] {
 tdiv.decalsList ScrollBar{
   step:1@customizationDecoratorBlockWidth;
 }
-.misObjectives > ScrollBar {
-  step:0.035@scrn_tgt;
-}
-
-slotsScrollDiv.tournamentDiv > ScrollBar {
-  step:@eSItemWidth + @eSItemMargin;
-}
-slotsScrollDiv.tournamentDiv > ScrollBar > ScrollButtonUp{
-  pos:-w, 50%ph-50%h;
-}
-slotsScrollDiv.tournamentDiv > ScrollBar > ScrollButtonDown {
-  pos:pw, 50%ph-50%h;
-}
 
 craftTreeScrollDiv > ScrollBar {
   step:1@itemHeight + 2@craftTreeBlockInterval;
@@ -191,10 +178,4 @@ mainMenuPromoScrollBar > ScrollBar ScrollSlider{
 
 mainMenuPromoScrollBar > ScrollBar ScrollSlider:hover{
   background-color:#FFFFFF;
-}
-
-specEventsScrollBox > ScrollBar {
-  position:absolute;
-  step:1@eventSlotWidth + @eSItemMargin;
-  height:0;
 }

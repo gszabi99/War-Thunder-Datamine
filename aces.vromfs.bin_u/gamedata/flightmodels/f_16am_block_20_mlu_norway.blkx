@@ -2718,10 +2718,10 @@
             0.5,
             0.4
           ],
-          "cameraFromShell": true,
           "page": [
             {
               "type": "target_tracking",
+              "cameraFromShell": true,
               "turretIdx": 0
             },
             {
@@ -3078,6 +3078,14 @@
       {
         "name": "f_16am_block_15_mlu_belgium_mk84_air",
         "blk": "gamedata/flightModels/weaponPresets/f_16am_block_15_mlu_belgium_mk84_air.blk"
+      },
+      {
+        "name": "f_16am_block_20_mlu_norway_bl755",
+        "blk": "gamedata/flightModels/weaponPresets/f_16am_block_20_mlu_norway_bl755.blk"
+      },
+      {
+        "name": "f_16am_block_20_mlu_norway_bl755_ltc_maws",
+        "blk": "gamedata/flightModels/weaponPresets/f_16am_block_20_mlu_norway_bl755_ltc_maws.blk"
       },
       {
         "name": "f_16am_block_15_mlu_belgium_cbu_87b",
@@ -3627,6 +3635,21 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster_group",
+            "name": "ter_bl755",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
+              "emitter": "ter_001",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_heavy_middle",
             "name": "us_mk84",
             "ShowNodes": {
@@ -4083,6 +4106,38 @@
               {
                 "trigger": "bombs",
                 "blk": "gamedata/weapons/containers/ter_us_cbu_87b_x2_left_wing.blk",
+                "emitter": "ter_001",
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_add_pod.blk",
+                "emitter": "emtr_flare4",
+                "bullets": 90,
+                "external": true,
+                "separate": false,
+                "reqModification": "PIDS_false_thermal_targets",
+                "bulletsCartridge": 1
+              }
+            ],
+            "sensors": {
+              "sensor": {
+                "blk": "gamedata/sensors/us_an_aar_47.blk"
+              }
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_maws_ltc_pod",
+            "name": "ter_bl755_left_pids",
+            "ShowNodes": {
+              "node": "pylon_terma_mlu_pids_p_l"
+            },
+            "Weapon": [
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
                 "emitter": "ter_001",
                 "external": true,
                 "separate": true,
@@ -4712,6 +4767,25 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": [
+                "pylon4",
+                "pylon4_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "bomb_2000lb_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_large_high_drag",
             "name": "us_mk84_air",
             "ShowNodes": {
@@ -5182,6 +5256,25 @@
             }
           },
           {
+            "iconType": "bombs_large_cluster",
+            "name": "bl755",
+            "ShowNodes": {
+              "node": [
+                "pylon5",
+                "pylon5_holder"
+              ]
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/bombguns/uk_600lb_bl755.blk",
+              "emitter": "bomb_2000lb_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "bombs_large_high_drag",
             "name": "us_mk84_air",
             "ShowNodes": {
@@ -5483,6 +5576,21 @@
             "Weapon": {
               "trigger": "bombs",
               "blk": "gamedata/weapons/containers/ter_us_500lb_mk_82.blk",
+              "emitter": "ter_004",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_group",
+            "name": "ter_bl755",
+            "ShowNodes": {
+              "node": "pylon6"
+            },
+            "Weapon": {
+              "trigger": "bombs",
+              "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
               "emitter": "ter_004",
               "external": true,
               "separate": true,
@@ -5946,6 +6054,38 @@
               {
                 "trigger": "bombs",
                 "blk": "gamedata/weapons/containers/ter_us_cbu_87b_x2_right_wing.blk",
+                "emitter": "ter_004",
+                "external": true,
+                "separate": true,
+                "machLimit": 1.01
+              },
+              {
+                "trigger": "countermeasures",
+                "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_add_pod.blk",
+                "emitter": "emtr_flare5",
+                "bullets": 90,
+                "external": true,
+                "separate": false,
+                "reqModification": "PIDS_false_thermal_targets",
+                "bulletsCartridge": 1
+              }
+            ],
+            "sensors": {
+              "sensor": {
+                "blk": "gamedata/sensors/us_an_aar_47.blk"
+              }
+            }
+          },
+          {
+            "iconType": "bombs_large_cluster_maws_ltc_pod",
+            "name": "ter_bl755_right_pids",
+            "ShowNodes": {
+              "node": "pylon_terma_mlu_pids_p_r"
+            },
+            "Weapon": [
+              {
+                "trigger": "bombs",
+                "blk": "gamedata/weapons/containers/ter_uk_bl755_x3.blk",
                 "emitter": "ter_004",
                 "external": true,
                 "separate": true,

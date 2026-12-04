@@ -20,7 +20,6 @@ local PopupFilterWindow = class (BaseGuiHandlerWT) {
   btnTitle             = null
   btnPosition          = null
   btnHeight            = null
-  visualStyle          = null
   closeAsPopup         = true
   isShowCountFilters   = true
   hasBtnIcon           = true
@@ -83,7 +82,6 @@ local PopupFilterWindow = class (BaseGuiHandlerWT) {
       btnName = this.btnName
       btnTitle = this.btnTitle
       btnWidth = this.btnWidth
-      visualStyle = this.visualStyle
       hasBtnIcon = this.hasBtnIcon
       buttonPos = ", ".join(this.btnPosition)
       on_click = "close"
@@ -105,10 +103,6 @@ local PopupFilterWindow = class (BaseGuiHandlerWT) {
 
     if (this.popupAlign == "top") {
       posX = 0
-      posY = - popupSize[1] - to_pixels("1@blockInterval")
-    }
-    else if (this.popupAlign == "top-center") {
-      posX = this.btnWidth / 2 - popupSize[0] / 2
       posY = - popupSize[1] - to_pixels("1@blockInterval")
     }
     else if (this.popupAlign == "top-right") {
@@ -216,7 +210,7 @@ local PopupFilterWindow = class (BaseGuiHandlerWT) {
   }
 
   function isValid() {
-    return base.isValid()
+    return BaseGuiHandlerWT.isValid.call(this)
       && (this.scene.findObject("filter_popup_nest")?.isValid() ?? false)
   }
 }

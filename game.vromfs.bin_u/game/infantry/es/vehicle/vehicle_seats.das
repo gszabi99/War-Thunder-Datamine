@@ -3,8 +3,11 @@ require ecs.safe
 require ecs.common
 require DagorSystem
 require AnimV20
+require net
+require %game.utils.net_utils
 require %appGame.infantry.es.vehicle.vehicle_seats_common
 require %appGame.infantry.es.vehicle.vehicle_events
+require %appGame.wt_events
 
 
 [es(on_appear)]
@@ -95,3 +98,33 @@ def on_lock_vehicle(evt : RequestLockVehicle;
   query(vehicle__lastEid) <| $ [es] (ownedByPlayer : EntityId; var vehicle__otherPlayersCanEnter : bool&)
     if possessedByPlr == ownedByPlayer
       vehicle__otherPlayersCanEnter = !evt.lock
+
+[es(tag=server, REQUIRE_NOT=deadEntity)]
+def on_lock_purchased_vehicle(evt : RequestLockPurchasedVehicle;
+                              eid : EntityId;
+                              vehicle__controlledByPlayer : EntityId)
+  if !is_valid_requested_vehicle_access_mode(evt.mode)
+    return
+  var purchased = false
+  var applied = false
+  var mode = evt.mode
+  query(eid) <| $ [es] (requested_vehicle__purchasedByPlayer : EntityId = INVALID_ENTITY_ID;
+                        var requested_vehicle__accessMode : int&)
+    purchased = requested_vehicle__purchasedByPlayer != INVALID_ENTITY_ID
+    if !purchased || vehicle__controlledByPlayer != requested_vehicle__purchasedByPlayer
+      return
+    if evt.cycle
+      if requested_vehicle__accessMode == int(RequestedVehicleAccessMode.Locked)
+        mode = int(RequestedVehicleAccessMode.OpenForSquad)
+      elif requested_vehicle__accessMode == int(RequestedVehicleAccessMode.OpenForSquad)
+        mode = int(RequestedVehicleAccessMode.Open)
+      else
+        mode = int(RequestedVehicleAccessMode.Locked)
+    requested_vehicle__accessMode = mode
+    applied = true
+  if !evt.cycle
+    send_net_event(eid, EventLockPurchasedVehicleResult(mode = mode, applied = applied, purchased = purchased), target_entity_conn(eid))
+
+[es(tag=gameClient, REQUIRE=(controlledHero, requested_vehicle__accessMode))]
+def cycle_purchased_vehicle_access_es(evt : CmdCyclePurchasedVehicleAccess; eid : EntityId)
+  send_net_event(eid, RequestLockPurchasedVehicle(cycle = true))

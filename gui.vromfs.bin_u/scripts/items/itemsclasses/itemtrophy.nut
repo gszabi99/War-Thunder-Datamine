@@ -10,7 +10,8 @@ from "%scripts/langUtils/localization.nut" import getLocIdsArray
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/items/itemsTypeClasses.nut" import registerItemClass
 from "%scripts/items/itemsManagerModule.nut" import findItemById
-from "%scripts/items/prizesView.nut" import getPrizeTypeIcon, getPrizeTypeName, getTrophyOpenCountTillPrize, getPrizesListText, getPrizesStacksView
+from "%scripts/items/prizesView.nut" import getPrizeTypeIcon, getPrizeTypeName, getTrophyOpenCountTillPrize, getPrizesListText,
+  getPrizesStacksViewData, getPrizesListMarkupByData
 from "%scripts/user/countryUtils.nut" import getPlayerCountryCode
 from "%scripts/onlineShop/url.nut" import openUrl
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
@@ -29,14 +30,14 @@ function fillContentRaw(contentRaw, blk) {
     blksArray.insert(0, blk.prizes)
 
   foreach (datablock in blksArray) {
-    let addContent = (datablock % "d").map(function(item) {
+    let addContent = datablock.getAllByName("d").map(function(item) {
       let prize = DataBlock()
       prize.setFrom(item)
       prize.availableIfAllPrizesReceived = true
       return prize
     })
 
-    let content = (datablock % "i").extend(addContent)
+    let content = datablock.getAllByName("i").extend(addContent)
     foreach (p in content) {
       let prize = DataBlock()
       prize.setFrom(p)
@@ -97,7 +98,7 @@ let Trophy = class (BaseItem) {
   blk = null
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     this.subtrophyShowAsPack = blk?.subtrophyShowAsPack
     this.showTypeInName = blk?.showTypeInName
     this.showRangePrize = blk?.showRangePrize ?? false
@@ -133,7 +134,7 @@ let Trophy = class (BaseItem) {
   hasLifetimeTimer = @() this.getRemainingLifetime() > 0
 
   function isEnabled() {
-    if (!base.isEnabled())
+    if (!BaseItem.isEnabled.call(this))
       return false
 
     if (!this.hasLifetime())
@@ -181,13 +182,11 @@ let Trophy = class (BaseItem) {
   }
 
   function getSeenId() {
+    let seenId = BaseItem.getSeenId.call(this)
     let t = this.getRemainingLifetime()
-    if (t == -1)
-      return base.getSeenId()
-
-    return t <= TIME_DAY_IN_SECONDS  ? $"{base.getSeenId()}_day"
-         : t <= TIME_WEEK_IN_SECONDS ? $"{base.getSeenId()}_week"
-         : base.getSeenId()
+    return t == -1 || t > TIME_WEEK_IN_SECONDS ? seenId
+         : t <= TIME_DAY_IN_SECONDS ? $"{seenId}_day"
+         : $"{seenId}_week"
   }
 
   function isPrizeUnitBought() {
@@ -220,7 +219,7 @@ let Trophy = class (BaseItem) {
   }
 
   function getViewData(params = {}) {
-    let res = base.getViewData(params)
+    let res = BaseItem.getViewData.call(this, params)
     res.remainingLifetime <- this.getRemainingLifetimeText()
     return res
   }
@@ -457,9 +456,8 @@ let Trophy = class (BaseItem) {
     return name
   }
 
-  function getDescription() {
-    return getPrizesListText(this.getContent(), this._getDescHeader)
-  }
+  getDescription = @() getPrizesListText(this.getContent(), this._getDescHeader)
+  getCardDescription = @(params) this.getLongDescriptionMarkup(params)
 
   function _getDescHeader(fixedAmount = 1) {
     let locId = (fixedAmount > 1) ? "trophy/chest_contents/many" : "trophy/chest_contents"
@@ -471,7 +469,7 @@ let Trophy = class (BaseItem) {
     return ""
   }
 
-  function getLongDescriptionMarkup(params = null) {
+  function getContentViewData(params = null) {
     params = params ?? {}
     params.showAsTrophyContent <- true
     params.receivedPrizes <- false
@@ -481,14 +479,16 @@ let Trophy = class (BaseItem) {
     let prizesList = this.getContent()
     let mainPrizes = prizesList.filter(@(prize) !prize?.availableIfAllPrizesReceived)
     let additionalPrizes = prizesList.filter(@(prize) !!prize?.availableIfAllPrizesReceived)
-    local additionalPrizesMarkup = ""
-    if (additionalPrizes.len() > 0) {
-      let getHeader = @(...) colorize("grayOptionColor", loc("items/ifYouHaveAllItemsAbove"))
-      additionalPrizesMarkup = getPrizesStacksView(additionalPrizes, getHeader)
-    }
-    let mainPrizesMarkup = getPrizesStacksView(mainPrizes, this._getDescHeader, params)
+    let getHeader = @(...) colorize("grayOptionColor", loc("items/ifYouHaveAllItemsAbove"))
+    let additional = additionalPrizes.len() == 0 ? null
+      : getPrizesStacksViewData(additionalPrizes, getHeader, { asText = params?.asText })
+    return { main = getPrizesStacksViewData(mainPrizes, this._getDescHeader, params), additional }
+  }
 
-    return  $"{mainPrizesMarkup}{additionalPrizesMarkup}"
+  function getLongDescriptionMarkup(params = null) {
+    let { main, additional } = this.getContentViewData(params)
+    return (params?.asText ? "\n" : "").join([getPrizesListMarkupByData(main),
+      additional == null ? null : getPrizesListMarkupByData(additional)], true)
   }
 
   function getShortDescription(colored = true) {
@@ -527,7 +527,7 @@ let Trophy = class (BaseItem) {
     if (!this.isInventoryItem && this.needOpenTrophyGroupOnBuy())
       return { btnName = loc("mainmenu/btnExpand") }
 
-    return base.getMainActionData(isShort, params)
+    return BaseItem.getMainActionData.call(this, isShort, params)
   }
 
   function doMainAction(cb, handler, params = null) {
@@ -541,7 +541,7 @@ let Trophy = class (BaseItem) {
       return
     }
 
-    return base.doMainAction(cb, handler, params)
+    return BaseItem.doMainAction.call(this, cb, handler, params)
   }
 
   function skipRoulette() {

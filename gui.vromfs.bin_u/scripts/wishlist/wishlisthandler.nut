@@ -4,30 +4,29 @@ import "%scripts/unit/takeUnitInSlotbar.nut" as takeUnitInSlotbar
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/money.nut" import Cost
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
-from "%scripts/sqDagui/daguiUtil.nut" import getObjValidIndex
 from "%scripts/wishlist/wishlistManager.nut" import requestRemoveFromWishlist
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/options/countryFlagsPreset.nut" import getCountryFlagForUnitTooltip
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountry, getUnitCost
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitShopInfo.nut" import canBuyUnit
-from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage
+from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage, getUnitItemStatusText, getUnitRarity
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRoleIcon, getFullUnitRoleText, getUnitClassColor
 from "%scripts/time.nut" import buildDateTimeStr
-from "%scripts/popups/popupFilterWidget.nut" import openPopupFilter
 from "%scripts/shop/shopSearchCore.nut" import isUnitLocNameMatchSearchStr
 from "%scripts/wishlist/wishlistFilter.nut" import getFiltersView, applyFilterChange, getSelectedFilters
-from "%scripts/airInfo.nut" import fillAirInfo
+from "%scripts/unit/unitInfoView.nut" import decodeUnitInfoParams, getUnitInfoView, getUnitInfoTimersView
+from "%scripts/unit/unitBitStatus.nut" import getBitStatus
+from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
+from "%scripts/unit/unitSupportPlane.nut" import hasSupportPlane, getUnitSupportPlaneData
 from "%scripts/unit/unitStatus.nut" import isUnitResearched, canBuyNotResearched
 from "%scripts/unit/unitEvents.nut" import isUnitOnlyFromEvent
 from "%scripts/wishlist/filterUtils.nut" import getUnitBuyTypes, isIntersects, isFullyIncluded, getUnitAvailabilityForBuyType
 from "%scripts/customization/contentPreview.nut" import canStartPreviewScene
 from "%scripts/items/itemsManagerModule.nut" import findItemById, getInventoryListByShopMask
 from "%scripts/onlineShop/onlineShopModel.nut" import showUnitGoods
-from "%scripts/viewUtils/objectTextUpdate.nut" import placePriceTextToButton
 from "%scripts/onlineShop/onlineShopState.nut" import searchEntitlementsByUnit
 from "%scripts/onlineShop/onlineBundles.nut" import getBundleId
 from "%scripts/onlineShop/url.nut" import openUrl
@@ -35,21 +34,23 @@ from "%sqstd/platform.nut" import is_console, is_gdk
 from "%appGlobals/clientState/platform.nut" import isXBoxPlayerName, isPS4PlayerName
 from "%scripts/user/playerCountry.nut" import switchProfileCountry
 from "%scripts/user/suggestionEmailRegistration.nut" import canEmailRegistration
-from "%scripts/discounts/discountUtils.nut" import showUnitDiscount
+from "%scripts/discounts/discountsState.nut" import getUnitDiscount
 from "%scripts/unit/unitActions.nut" import buyUnit
 from "%scripts/contacts/contacts.nut" import getContact
+from "%appGlobals/wishlist/wishlistScreenState.nut" import setWishlistField, resetWishlistScreen
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
+from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
 from "%sqStdLibs/helpers/u.nut" import isEqual
 from "string" import format
 from "chard" import getWishList, getMaxWishListSize
-from "dagor.workcycle" import setTimeout, clearTimer
+from "dagor.workcycle" import setTimeout, setInterval, clearTimer
 from "url" import get_url_for_purchase
 from "steam" import steam_is_running
 from "%scripts/dagui_library.nut" import *
 from "%scripts/items/itemsConsts.nut" import itemType
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-
-let unitButtonDiscount = ["btn_buy_discount_", "btn_shop_discount_"]
 
 let unitButtonTypes = {
   hasMarketPlaceButton = false
@@ -174,234 +175,131 @@ function filterUnitsListFunc(item, nameFilter, fuid) {
   return true
 }
 
-function createUnitViewData(unitData, idx, friendUid) {
+function getDiscountText(unit) {
+  let value = getUnitDiscount(unit)
+  return value <= 0 ? null : $"-{value}%"
+}
+
+
+let getBuyDiscountText = @(unit) unit.isSquadronVehicle() && !isUnitResearched(unit) ? null : getDiscountText(unit)
+
+
+function getButtonsView(unit, friendUid) {
+  let buttons = getUnitButtonType(unit, friendUid)
+  let { unitPrice, hasShopButton, hasBuyButton } = buttons
+  let costText = unitPrice.toStringWithParams({ needCheckBalance = true })
+  return buttons.__merge({
+    unitPrice = null
+    hasTrashBin = friendUid == null
+    shopDiscount = hasShopButton ? getDiscountText(unit) : null
+    buyDiscount = hasBuyButton ? getBuyDiscountText(unit) : null
+    rowPriceText = $"{loc("mainmenu/btnOrder")} ({costText})"
+    navPriceText = unitPrice.isZero() ? loc("mainmenu/btnOrder") : $"{loc("mainmenu/btnOrder")} ({costText})"
+  })
+}
+
+function createUnitViewData(unitData, friendUid) {
   let { unit, time, comment = "" } = unitData
   let air = getAircraftByName(unit)
   let fonticon = getUnitRoleIcon(air)
   let typeText = getFullUnitRoleText(air)
   let ediff = getCurrentGameModeEdiff()
-  let { hasMarketPlaceButton, hasUseCouponButton, hasShopButton, hasBuyButton, unitPrice,
-    hasGiftButton, hasConditionsButton } = getUnitButtonType(air, friendUid)
-
   return {
     unitName = unit
     unitFullName = getUnitName(unit, false)
     unitType = (typeText != "") ? colorize(getUnitClassColor(air), $"{fonticon} {typeText}") : ""
-    unitAgeHeader = $"{loc("shop/age")}{loc("ui/colon")}"
     unitAge = get_roman_numeral(air.rank)
-    unitRatingHeader = $"{loc("shop/battle_rating")}{loc("ui/colon")}"
     unitRating = format("%.1f", air.getBattleRating(ediff))
     countryImage = getCountryFlagForUnitTooltip(air.getOperatorCountry())
     unitImage = getUnitTooltipImage(air)
     comment
-    hasComment = comment.len() > 0
     time = $"{loc("clan/bannedDate")}{loc("ui/colon")} {buildDateTimeStr(time, true)}"
-    priceText = $"{loc("mainmenu/btnOrder")} ({unitPrice.toStringWithParams({ needCheckBalance = true })})"
-    hasUseCouponButton
-    hasMarketPlaceButton
-    hasShopButton
-    hasBuyButton
-    hasGiftButton
-    hasConditionsButton
-    hasTrashBin = friendUid == null
-    isFirst = idx == 0
-  }
+  }.__update(getButtonsView(air, friendUid))
 }
 
 class WishListWnd (BaseGuiHandlerWT) {
   wndType = handlerType.BASE
-  sceneBlkName = "%gui/wishlist/wishlist.blk"
+  sceneBlkName = "%gui/wishlist/wishlistDargShell.blk"
   shouldBlurSceneBgFn = needUseHangarDof
   unitName = null
   friendUid = null
   friendUnits = null
   itemsList = null
-  isEmptyList = false
-  itemsListObj = null
-  unitInfoObj = null
+  selectedUnit = null
+  unitTimers = null
 
   applyFilterTimer = null
   unitNameFilter = ""
   filteredUnits = null
 
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "wishlist" }]
+
   function initScreen() {
     this.backSceneParams = { eventbusName = "gui_start_mainmenu" }
-    this.itemsListObj = this.scene.findObject("items_list")
-    this.unitInfoObj = this.scene.findObject("item_info_nest")
-    this.guiScene.replaceContent(this.unitInfoObj,
-      "%gui/unitInfo/unitModalInfo.blk", this)
-    let isFriendWishList = this.friendUid != null
+    setInterval(1, (@() this.isValid() ? this.onTimer() : clearTimer(this)).bindenv(this), this)
+    resetWishlistScreen()
     cacheUnitCoupons()
-
-    openPopupFilter({
-      scene = this.scene.findObject("filter_nest")
-      onChangeFn = this.onFilterChange.bindenv(this)
-      filterTypesFn = @() getFiltersView(isFriendWishList)
-      popupAlign = "bottom-center"
-    })
-
-    let maxItemsCountObj = this.scene.findObject("max_items_count")
-    maxItemsCountObj.setValue($"/{getMaxWishListSize()}")
-
-    let wishlistTitle = this.scene.findObject("wishlist_title")
-    if(this.friendUid == null)
-      wishlistTitle.setValue(loc("mainmenu/wishlist"))
-    else {
-      let name = getContact(this.friendUid.tostring())?.getName() ?? ""
-      wishlistTitle.setValue(loc("mainmenu/friendWishlist", { name }))
-    }
-
+    setWishlistField("filterView", getFiltersView(this.friendUid != null))
+    setWishlistField("maxCountText", $"/{getMaxWishListSize()}")
+    setWishlistField("title", this.friendUid == null ? loc("mainmenu/wishlist")
+      : loc("mainmenu/friendWishlist", { name = getContact(this.friendUid.tostring())?.getName() ?? "" }))
     this.updateItemsList()
   }
-
-  function showRightPanelAndNavBar(show) {
-    this.scene.findObject("item_info_nest").show(show)
-    this.scene.findObject("item_actions_bar").show(show)
-    this.scene.findObject("item_info_separator").show(show)
-    this.scene.findObject("vehicle_filter").show(!this.isEmptyList)
-
-    let wishlistEmptyText = showObjById("wishlist_empty_text", !show, this.scene)
-
-    if(!show)
-      wishlistEmptyText.setValue(!this.isEmptyList ? loc("wishlist/filter/filterStrong")
-      : this.friendUid == null ? loc("wishlist/filter/emptyList")
-      : loc("wishlist/filter/noGifts"))
-   }
 
   function updateItemsList() {
     let fuid = this.friendUid
     this.itemsList = this.friendUid == null ? getWishList().units
       : (this.friendUnits ?? []).filter(@(v) isShowFriendWishlistUnit(v.unit, fuid))
 
-    this.isEmptyList = this.itemsList.len() == 0
-
-    let itemsCountNest= showObjById("items_count_nest", this.friendUid == null, this.scene)
-    if(this.friendUid == null)
-      itemsCountNest.findObject("items_count").setValue($"{loc("mainmenu/itemsList")}{loc("ui/colon")} {this.itemsList.len()}")
-
-    if(this.isEmptyList) {
-      this.showRightPanelAndNavBar(false)
-      this.guiScene.replaceContentFromText(this.itemsListObj, "", 0, this)
-      return
-    }
-
-    this.fillItemsList()
-
-    this.jumpToUnit()
+    setWishlistField("hasFilter", this.itemsList.len() > 0)
+    setWishlistField("countText", this.friendUid != null ? null
+      : $"{loc("mainmenu/itemsList")}{loc("ui/colon")} {this.itemsList.len()}")
+    this.refill(this.selectedUnit ?? this.unitName)
   }
 
-  function fillItemsList() {
+  function refill(unitName) {
     let nameFilter = this.unitNameFilter
     let fuid = this.friendUid
-    this.filteredUnits = this.itemsList
-      .filter(@(unitData) filterUnitsListFunc(unitData, nameFilter, fuid))
-
-    let units = this.filteredUnits
-      .map(@(unitData, idx) createUnitViewData(unitData, idx, fuid))
-
-    let data = handyman.renderCached("%gui/wishlist/wishedUnit.tpl", { units })
-    this.guiScene.replaceContentFromText(this.itemsListObj, data, data.len(), this)
-
-    this.showRightPanelAndNavBar(units.len() > 0)
-    this.updateUnitsDiscounts()
+    this.filteredUnits = this.itemsList.filter(@(unitData) filterUnitsListFunc(unitData, nameFilter, fuid))
+    setWishlistField("rows", this.filteredUnits.map(@(unitData) createUnitViewData(unitData, fuid)))
+    setWishlistField("emptyText", this.filteredUnits.len() > 0 ? null
+      : this.itemsList.len() > 0 ? loc("wishlist/filter/filterStrong")
+      : this.friendUid == null ? loc("wishlist/filter/emptyList")
+      : loc("wishlist/filter/noGifts"))
+    this.selectUnit(unitName)
   }
 
-  unitIdxInList = @(unitName) this.filteredUnits.findindex(@(v) v.unit == unitName)
-  isUnitInList = @(unitName) this.unitIdxInList(unitName) != null
+  isUnitInList = @(unitName) this.filteredUnits.findindex(@(v) v.unit == unitName) != null
 
-  function jumpToUnit() {
-    local index = 0
-    if(this.unitName != null && this.isUnitInList(this.unitName))
-      index = this.unitIdxInList(this.unitName)
-
-    this.itemsListObj.setValue(index)
-  }
-
-  function getCurItemObj() {
-    let value = getObjValidIndex(this.itemsListObj)
-    if (value < 0)
-      return null
-
-    return this.itemsListObj.getChild(value)
-  }
-
-  function updateButtons() {
-    let itemObj = this.getCurItemObj()
-    if(itemObj == null)
-      return
-    let unit = getAircraftByName(itemObj.id)
-    let { hasMarketPlaceButton, hasUseCouponButton, hasShopButton, hasBuyButton, unitPrice,
-      hasGiftButton, hasConditionsButton, hasGoToVechicleButton } = getUnitButtonType(unit, this.friendUid)
-
-    showObjById("btnBuy", hasBuyButton, this.scene)
-    showObjById("btnShop", hasShopButton, this.scene)
-    showObjById("btnMarketplace", hasMarketPlaceButton, this.scene)
-    showObjById("btnUseCoupon", hasUseCouponButton, this.scene)
-    showObjById("btnGift", hasGiftButton, this.scene)
-    showObjById("btnConditions", hasConditionsButton, this.scene)
-    showObjById("btnTrashBin", this.friendUid == null, this.scene)
-    showObjById("btnGoToVechicle", hasGoToVechicleButton, this.scene)
-    if (hasShopButton)
-      showUnitDiscount(this.scene.findObject("btn_shop_discount"), unit)
-
-    if(hasBuyButton) {
-      placePriceTextToButton(this.scene, "btnBuy", loc("mainmenu/btnOrder"), unitPrice)
-      if(unit.isSquadronVehicle() && !isUnitResearched(unit)) {
-        this.scene.findObject("buy_discount").show(false)
-        return
-      }
-      showUnitDiscount(this.scene.findObject("buy_discount"), unit)
-    }
+  function selectUnit(unitName) {
+    this.selectedUnit = unitName != null && this.isUnitInList(unitName) ? unitName : this.filteredUnits?[0].unit
+    setWishlistField("selected", this.selectedUnit)
+    this.updateUnitInfo()
   }
 
   function updateUnitInfo() {
-    let itemObj = this.getCurItemObj()
-    if(itemObj == null)
-      return
-    let unit = getAircraftByName(itemObj.id)
-    this.restoreUnitInfoSize()
-    fillAirInfo(unit, true, this.unitInfoObj, this, { parentWidth = true, needShopInfo = true, needShowExpiredMessage = true, inHangar = true })
-    this.updateUnitInfoSize()
-
-    this.updateButtons()
+    hideDargTooltip(this)
+    this.onTimer()
+    let unit = getAircraftByName(this.selectedUnit)
+    if (unit == null)
+      return setWishlistField("unitInfo", null)
+    let params = { needShopInfo = true, needShowExpiredMessage = true, inHangar = true }
+    let view = getUnitInfoView(unit, decodeUnitInfoParams(unit, params), getCurrentGameModeEdiff())
+    setWishlistField("unitInfo", view.__update({
+      shopStatus = getUnitItemStatusText(getBitStatus(unit, params), false)
+      unitRarity = getUnitRarity(unit)
+      prevUnitSlotView = view?.prevUnitSlot == null ? null : getUnitSlotView(getAircraftByName(view.prevUnitSlot))
+      supportPlane = hasSupportPlane(unit.name) ? getUnitSupportPlaneData(unit.name) : null
+    }))
   }
 
-  function restoreUnitInfoSize() {
-    let unitImgObj = this.unitInfoObj.findObject("aircraft-image-nest")
-    unitImgObj.height = "40%sh"
-    unitImgObj.width = "540/294h"
-    unitImgObj.show(true)
-
-    this.unitInfoObj.findObject("aircraft-type").show(true)
-    this.unitInfoObj.findObject("aircraft-country_and_level-tr").show(true)
-  }
-
-  function updateUnitInfoSize() {
-    this.guiScene.applyPendingChanges(false)
-    let contentObj = this.unitInfoObj.findObject("air_info_tooltip")
-    let unitImgObj = this.unitInfoObj.findObject("aircraft-image-nest")
-
-    let contentObjHeight = contentObj.getSize()[1]
-    let unitInfoObjHeight = this.unitInfoObj.getSize()[1]
-    if(contentObjHeight <= unitInfoObjHeight)
+  function onTimer() {
+    let unit = getAircraftByName(this.selectedUnit)
+    let timers = unit == null ? null : getUnitInfoTimersView(unit, true, true)
+    if (isEqual(timers, this.unitTimers))
       return
-
-    let unitImageHeightBeforeFit = unitImgObj.getSize()[1]
-    let deltaHeight = contentObjHeight - unitInfoObjHeight
-
-    let isVisibleUnitImg = unitImageHeightBeforeFit - deltaHeight >= 0.5 * unitImageHeightBeforeFit
-    if (isVisibleUnitImg)
-      unitImgObj.height = unitImageHeightBeforeFit - deltaHeight
-
-    unitImgObj.show(isVisibleUnitImg)
-
-    if(isVisibleUnitImg)
-      return
-
-    if(contentObjHeight - unitImageHeightBeforeFit > unitInfoObjHeight) {
-      this.unitInfoObj.findObject("aircraft-type").show(false)
-      this.unitInfoObj.findObject("aircraft-country_and_level-tr").show(false)
-    }
+    this.unitTimers = timers
+    setWishlistField("unitTimers", timers)
   }
 
   function onEventProfileUpdated(_p) {
@@ -415,36 +313,33 @@ class WishListWnd (BaseGuiHandlerWT) {
 
   function onFilterChange(objId, tName, value) {
     applyFilterChange(objId, tName, value)
-    this.fillItemsList()
-    this.itemsListObj.setValue(0)
+    setWishlistField("filterView", getFiltersView(this.friendUid != null))
+    this.refill(null)
   }
 
-  function applyNameFilter(obj) {
+  function applyNameFilter(text) {
     clearTimer(this.applyFilterTimer)
-    this.unitNameFilter = obj.getValue()
+    this.unitNameFilter = text
     if(this.unitNameFilter == "") {
-      this.fillItemsList()
+      this.refill(this.selectedUnit)
       return
     }
 
-    let applyCallback = Callback(@() this.fillItemsList(), this)
+    let applyCallback = Callback(@() this.refill(this.selectedUnit), this)
     this.applyFilterTimer = setTimeout(0.8, @() applyCallback())
   }
 
-  function onFilterCancel(filterObj) {
-    if (filterObj.getValue() != "")
-      filterObj.setValue("")
+  function onFilterCancel(text) {
+    if (text != "")
+      this.applyNameFilter("")
     else
       defer(function() { this?.goBack() }.bindenv(this))
   }
 
-  function getSelectedUnit(obj) {
-    let unitName = obj?.unit ?? this.getCurItemObj()?.id
-    return unitName != null ? getAircraftByName(unitName) : null
-  }
+  getSelectedUnit = @(unitName = null) getAircraftByName(unitName ?? this.selectedUnit)
 
-  function onUseCoupon(obj) {
-    let unit = this.getSelectedUnit(obj)
+  function onUseCoupon(unitName) {
+    let unit = this.getSelectedUnit(unitName)
     if(unit == null)
       return
 
@@ -457,8 +352,8 @@ class WishListWnd (BaseGuiHandlerWT) {
     }, this), null)
   }
 
-  function onMarketplaceFindUnit(obj) {
-    let unit = this.getSelectedUnit(obj)
+  function onMarketplaceFindUnit(unitName) {
+    let unit = this.getSelectedUnit(unitName)
     if(unit == null)
       return
     let item = findItemById(unit.marketplaceItemdefId)
@@ -467,21 +362,21 @@ class WishListWnd (BaseGuiHandlerWT) {
     item.openLink()
   }
 
-  function onShopBuy(obj) {
-    let unit = this.getSelectedUnit(obj)
+  function onShopBuy(unitName) {
+    let unit = this.getSelectedUnit(unitName)
     if(unit == null)
       return
     showUnitGoods(unit.name, "wish_list")
   }
 
-  function onBuy(obj) {
-    let unit = this.getSelectedUnit(obj)
+  function onBuy(unitName) {
+    let unit = this.getSelectedUnit(unitName)
     if(unit == null)
       return
     buyUnit(unit)
   }
 
-  function onGiftBuy(obj) {
+  function onGiftBuy(unitName) {
     if(steam_is_running()) {
       let url = $"<url={loc("url/steamBindingEmailInfoUrl")}>{loc("mainmenu/steamBindinEmail")}</url>"
       let msg = !canEmailRegistration() ? loc("mainmenu/noSteamGift") : "".concat(loc("mainmenu/noSteamGiftBindEmail"), url)
@@ -489,11 +384,11 @@ class WishListWnd (BaseGuiHandlerWT) {
       return
     }
 
-    let unitName = obj?.unit ?? this.getCurItemObj()?.id
-    if(unitName == null || this.friendUid == null)
+    let name = unitName ?? this.selectedUnit
+    if(name == null || this.friendUid == null)
       return
 
-    let searchResult = searchEntitlementsByUnit(unitName)
+    let searchResult = searchEntitlementsByUnit(name)
     foreach (goodsName in searchResult) {
       let bundleId = getBundleId(goodsName)
       if (bundleId != "") {
@@ -504,22 +399,22 @@ class WishListWnd (BaseGuiHandlerWT) {
     }
   }
 
-  function onItemRemove(obj) {
-    let unitName = obj?.unit ?? this.getCurItemObj()?.id
-    if(unitName == null)
+  function onItemRemove(unitName) {
+    let name = unitName ?? this.selectedUnit
+    if(name == null)
       return
 
     scene_msg_box("wishlist_item_remove", null, loc("mainmenu/remove_from_wishlist"),
     [
-      ["ok", @() requestRemoveFromWishlist(unitName)],
+      ["ok", @() requestRemoveFromWishlist(name)],
       ["cancel", @() null]
     ], null)
   }
 
-  function onItemPreview(_p) {
+  function onItemPreview() {
     if (!this.isValid())
       return
-    let unit = this.getSelectedUnit(null)
+    let unit = this.getSelectedUnit()
     if(unit == null)
       return
     if (canStartPreviewScene(true, true))
@@ -543,10 +438,10 @@ class WishListWnd (BaseGuiHandlerWT) {
     })
   }
 
-  function onShowUnit(_p) {
+  function onShowUnit() {
     if (!this.isValid())
       return
-    let unit = this.getSelectedUnit(null)
+    let unit = this.getSelectedUnit()
     if(unit == null)
       return
 
@@ -558,8 +453,8 @@ class WishListWnd (BaseGuiHandlerWT) {
     })
   }
 
-  function onShowConditions(_p) {
-    let unit = this.getSelectedUnit(null)
+  function onShowConditions() {
+    let unit = this.getSelectedUnit()
     if(unit == null)
       return
 
@@ -573,7 +468,7 @@ class WishListWnd (BaseGuiHandlerWT) {
         friendUnits = this.friendUnits
       }
       stateData = {
-        unitName = this.getCurItemObj()?.id
+        unitName = this.selectedUnit
       }
     }
     return data
@@ -581,54 +476,62 @@ class WishListWnd (BaseGuiHandlerWT) {
 
   function restoreHandler(stateData) {
     this.unitName = stateData.unitName
-    this.jumpToUnit()
+    this.selectUnit(this.unitName)
   }
 
   function onEventBeforeStartShowroom(_p) {
     handlersManager.requestHandlerRestore(this, get_gui_handler("MainMenu"))
   }
 
-  function updateUnitsDiscounts() {
-    foreach (unitData in this.filteredUnits) {
-      let unitName = unitData.unit
-      let unit = getAircraftByName(unitName)
-      if (unit == null)
-        continue
-      foreach (objPrefix in unitButtonDiscount) {
-        let obj = this.scene.findObject($"{objPrefix}{unitName}")
-        if (obj?.isValid())
-          showUnitDiscount(obj, unit)
-      }
-    }
-
-  }
-
   function onEventDiscountsDataUpdated(_) {
     if ((this.filteredUnits?.len() ?? 0) == 0)
       return
-    this.updateButtons()
-    this.updateUnitsDiscounts()
+    this.refill(this.selectedUnit)
   }
 
   function onEventUnitModsRecount(params) {
-    let itemObj = this.getCurItemObj()
-    if(itemObj == null)
-      return
-    if (itemObj.id == params.unit.name)
+    if (this.selectedUnit == params.unit.name)
       this.updateUnitInfo()
   }
 
-  function onEventSecondWeaponModsUpdated(params) {
-    let itemObj = this.getCurItemObj()
-    if(itemObj == null)
-      return
-    if (itemObj.id == params.unit.name)
-      this.updateUnitInfo()
+  onEventSecondWeaponModsUpdated = @(params) this.onEventUnitModsRecount(params)
+
+  function onDestroy() {
+    clearTimer(this.applyFilterTimer)
+    clearTimer(this)
+    hideDargTooltip(this)
+    BaseGuiHandlerWT.onDestroy.call(this)
   }
 }
 
+subscribeScreenActions("wishlist.action", WishListWnd, {
+  select = @(h, p) h.selectUnit(p.unitName)
+  filter = @(h, p) h.onFilterChange(p.id, p.typeName, p.value)
+  search = @(h, p) h.applyNameFilter(p.text)
+  searchCancel = @(h, p) h.onFilterCancel(p.text)
+  remove = @(h, p) h.onItemRemove(p?.unitName)
+  preview = @(h, _) h.onItemPreview()
+  goToUnit = @(h, _) h.onShowUnit()
+  shop = @(h, p) h.onShopBuy(p?.unitName)
+  buy = @(h, p) h.onBuy(p?.unitName)
+  marketplace = @(h, p) h.onMarketplaceFindUnit(p?.unitName)
+  coupon = @(h, p) h.onUseCoupon(p?.unitName)
+  gift = @(h, p) h.onGiftBuy(p?.unitName)
+  conditions = @(h, _) h.onShowConditions()
+  back = @(h, _) h.goBack()
+}.map(whenNoModals).__update({
+  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p?.rect)
+}))
+
 register_gui_handler("WishListWnd", WishListWnd)
 
+function openWishlist(params = {}) {
+  
+  if (!topMenuShopActive.get())
+    handlersManager.markfullReloadOnSwitchScene(false)
+  handlersManager.loadHandler(WishListWnd, params)
+}
+
 return freeze({
-  openWishlist = @(params = {}) handlersManager.loadHandler(WishListWnd, params)
+  openWishlist
 })

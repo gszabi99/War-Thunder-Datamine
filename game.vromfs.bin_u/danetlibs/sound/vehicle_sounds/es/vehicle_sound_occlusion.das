@@ -1,5 +1,6 @@
 require ecs
 require soundEvent
+require vehicle_sounds.modules.vehicle_sound_occlusion_common
 
 
 
@@ -10,12 +11,4 @@ def vehicle_sound_occlusion_update(evt : Event;
                                    isAlive : bool = true;
                                    vehicle_sound_occlusion__radius : float;
                                    var vehicle_sound_occlusion__blob : SoundOcclusionBlob&)
-
-  let shouldPlay = !is_watched_sound && isAlive
-  if shouldPlay
-    if is_valid_handle_value(vehicle_sound_occlusion__blob)
-      set_pos(vehicle_sound_occlusion__blob, transform[3] + transform[1] * vehicle_sound_occlusion__radius)
-    else
-      vehicle_sound_occlusion__blob |> create_blob(transform[3] + transform[1] * vehicle_sound_occlusion__radius, 0., vehicle_sound_occlusion__radius)
-  elif is_valid_handle_value(vehicle_sound_occlusion__blob)
-    vehicle_sound_occlusion__blob |> delete_blob()
+  update_vehicle_sound_occlusion_blob(transform, is_watched_sound, isAlive, vehicle_sound_occlusion__radius, vehicle_sound_occlusion__blob)

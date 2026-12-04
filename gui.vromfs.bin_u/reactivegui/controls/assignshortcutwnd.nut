@@ -6,6 +6,7 @@ from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%rGui/components/gamepadImgByKey.nut" import mkImageCompByDargKey
 from "eventbus" import eventbus_send
 import "%rGui/components/button.nut" as button
+import "%rGui/controls/controlsInputCapture.nut" as mkControlsInputCapture
 import "%rGui/control/gui_buttons.nut" as JB
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
@@ -22,33 +23,8 @@ let bottomBarH = px("@bottomBarHeight")
 let safeBorderW = px("@bw")
 let shortcutPlace = freeze({ place = "controlsCell" })
 
-
-const WHEEL_UP = 5
-const WHEEL_DOWN = 6
-
-
-let DEVICE_NAME_BY_DEVID = freeze({
-  [DEVID_KEYBOARD] = "keyboard",
-  [DEVID_MOUSE] = "mouse",
-  [DEVID_JOYSTICK] = "joystick",
-})
-
 let sendAction = @(action, p = {}) eventbus_send("assignShortcut.action", p.__merge({ action }))
-
-function sendInput(devId, btn, isDown) {
-  let device = DEVICE_NAME_BY_DEVID?[devId]
-  if (device != null)
-    sendAction("input", { device, btn, isDown })
-  return R_PROCESSED
-}
-
-function sendWheel(delta) {
-  if (delta == 0)
-    return
-  let btn = delta > 0 ? WHEEL_UP : WHEEL_DOWN
-  sendInput(DEVID_MOUSE, btn, true)
-  sendInput(DEVID_MOUSE, btn, false)
-}
+let capture = mkControlsInputCapture(@(device, btn, isDown) sendAction("input", { device, btn, isDown }))
 
 let mkText = @(text, color = cssColors.activeTextColor) { rendObj = ROBJ_TEXT, font = fontMedium, color, text }
 
@@ -85,14 +61,8 @@ let cancelHint = @() navBar.__merge({
 
 let inputStep = @() {
   watch = assignShortcut
-  size = flex()
+  size = FLEX
   cursor = null
-  behavior = [Behaviors.ProcessKeyInput, Behaviors.ProcessPointingInput, Behaviors.WheelScroll]
-  onKeyPress = @(evt) sendInput(evt.devId, evt.btnId, true)
-  onKeyRelease = @(evt) sendInput(evt.devId, evt.btnId, false)
-  onPointerPress = @(evt) sendInput(evt.devId, evt.btnId, true)
-  onPointerRelease = @(evt) sendInput(evt.devId, evt.btnId, false)
-  onWheelScroll = sendWheel
   children = [
     {
       hplace = ALIGN_CENTER
@@ -106,7 +76,7 @@ let inputStep = @() {
     }
     cancelHint
   ]
-}
+}.__update(capture)
 
 function radioItem(text, idx, isSelected) {
   let onClick = @() sendAction("activationType", { idx })
@@ -134,7 +104,7 @@ function activationStep() {
   let { shortcutName = "", combination = null, activationTypes = [], activationIdx = 0 } = assignShortcut.get()
   return {
     watch = assignShortcut
-    size = flex()
+    size = FLEX
     hotkeys = activationHotkeys
     children = [
       {
@@ -171,9 +141,9 @@ let dropKbFocus = @() set_kb_focus(null)
 
 let assignShortcutWnd = @() {
   watch = stepComp
-  size = flex()
+  size = FLEX
   children = stepComp.get() == null ? null : {
-    size = flex()
+    size = FLEX
     rendObj = ROBJ_SOLID
     color = cssColors.shadeBackgroundColor
     behavior = Behaviors.Button

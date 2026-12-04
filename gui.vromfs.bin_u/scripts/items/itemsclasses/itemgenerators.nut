@@ -90,7 +90,7 @@ let ItemGenerator = class {
       let itemBlk = workshop.getItemAdditionalRecipesById(this.id)?[0]
       if (itemBlk != null) {
         foreach (paramName in ["fakeRecipe", "trueRecipe"])
-          foreach (itemdefId in itemBlk % paramName) {
+          foreach (itemdefId in itemBlk.getAllByName(paramName)) {
             findItemById(itemdefId) 
             let gen = getItemGenerator(itemdefId)
             let additionalParsedRecipes = gen ? inventoryClient.parseRecipesString(gen.exchange) : []

@@ -3,16 +3,16 @@ import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponNameText
-from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton, setHelpTextOnLoading
+from "%scripts/viewUtils/objectTextUpdate.nut" import getHelpTextOnLoading
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/loading/loadingBriefState.nut" import loadingBrief, resetLoadingBrief, setLoadingBriefFields
 from "%scripts/chat/chatStates.nut" import hasMenuChat
 from "%scripts/loading/loadingTips.nut" import getTip
 from "%scripts/missions/missionsUtils.nut" import getMissionLocaltionAndConditionText, getLevelMapBackgroundColors
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/optionsExtNames.nut" import USEROPT_WEAPONS
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/options/countryFlagsPreset.nut" import getCountryFlagImg
 from "%scripts/unit/unitInfo.nut" import getUnitName, getCountryByAircraftName
-from "%scripts/mainmenu/guiStartMainmenu.nut" import gui_start_mainmenu
 from "%scripts/missions/missionsStates.nut" import get_mission_settings, currentCampaignMission
 from "%scripts/missions/missionsText.nut" import loc_current_mission_desc, locCurrentMissionName
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
@@ -21,8 +21,6 @@ from "%scripts/help/helpWnd.nut" import gui_modal_help
 from "%scripts/chat/chatUtils.nut" import getChatObject
 from "%sqStdLibs/helpers/u.nut" import find_in_array
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener, broadcastEvent
-from "blkGetters" import get_game_params_blk
-from "string" import format, split_by_chars
 from "dagor.random" import frnd
 from "guiOptions" import get_gui_option
 from "multiplayer" import is_mplayer_peer
@@ -42,6 +40,7 @@ let { g_mission_type } = require("%scripts/missions/missionType.nut")
 let { GUI } = require("%scripts/utils/configs.nut")
 
 const MIN_SLIDE_TIME = 2.0
+const SLIDE_HIDE_SEC = 1.0
 
 add_event_listener("FinishLoading", function(_p) {
   stop_gui_sound("slide_loop")
@@ -51,27 +50,26 @@ add_event_listener("FinishLoading", function(_p) {
 
 let LoadingBrief = class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/loading/loadingCamp.blk"
-  sceneNavBlkName = "%gui/loading/loadingNav.blk"
+  
+  needVoiceChat = false
 
   gm = 0
   gt = 0
+
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "loadingBrief",
+    transform = { pos = [0, 0], size = [to_pixels("sw"), to_pixels("sh")] } }]
 
   function initScreen() {
     this.gm = get_game_mode()
     this.gt = get_game_type_by_mode(this.gm)
 
     set_presence_to_player("loading")
-    setHelpTextOnLoading(this.scene.findObject("scene-help"))
-
-    let blk = get_game_params_blk()
-    if ("loading" in blk && "numTips" in blk.loading)
-      this.numTips = blk.loading.numTips
+    resetLoadingBrief({ helpText = getHelpTextOnLoading() })
 
     let cutObj = this.guiScene["cutscene_update"]
     if (checkObj(cutObj))
       cutObj.setUserData(this)
-
-    setDoubleTextToButton(this.scene, "btn_select", loc("hints/cutsc_skip"))
 
     let missionBlk = DataBlock()
     local country = ""
@@ -91,7 +89,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
         country = getCountryByAircraftName(missionBlk.getStr("player_class", ""))
       log($"0 player_class = {missionBlk.getStr("player_class", "")}; country = {country}")
       if (country != "" && !(get_game_type() & GT_VERSUS) && this.gm != GM_TRAINING)
-        this.guiScene["briefing-flag"]["background-image"] = getCountryFlagImg($"bgflag_{country}")
+        setLoadingBriefFields({ flagImage = getCountryFlagImg($"bgflag_{country}") })
 
       this.misObj_add = this.count_misObj_add(missionBlk)
     }
@@ -100,7 +98,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
     if (this.briefing) {
       let guiBlk = GUI.get()
       let exclBlock = guiBlk?.slides_exclude?["default"]
-      let excludeArray = exclBlock ? (exclBlock % "name") : []
+      let excludeArray = exclBlock ? exclBlock.getAllByName("name") : []
 
       local sceneInfo = ""
       let currentCampMission = currentCampaignMission.get()
@@ -137,7 +135,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
 
           local totalSlidesTime = 0.0
           let freeTimeSlides = []
-          foreach (slideBlock in partBlock % "slide") {
+          foreach (slideBlock in partBlock.getAllByName("slide")) {
             let image = slideBlock.getStr("picture", "")
             if (image != "") {
               if (find_in_array(excludeArray, image, -1) >= 0) {
@@ -196,22 +194,12 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
       broadcastEvent("ChatSwitchObjectIfVisible", { obj = getChatObject(this.scene) })
 
     if (this.gt & GT_VERSUS) {
-      let missionHelpPath = g_mission_type.getHelpPathForCurrentMission()
-      let controlHelpName = g_mission_type.getControlHelpName()
-      let haveHelp = hasFeature("ControlsHelp")
-        && (missionHelpPath != null || controlHelpName != null)
+      let helpId = g_mission_type.getHelpPageIdForCurrentMission() ?? g_mission_type.getControlHelpName()
+      let haveHelp = hasFeature("ControlsHelp") && helpId != null
 
-      let helpBtnObj = showObjById("btn_help", haveHelp, this.scene)
-      if (helpBtnObj && !showConsoleButtons.get())
-        helpBtnObj.setValue("".concat(loc("flightmenu/btnControlsHelp"), loc("ui/parentheses/space", { text = "F1" })))
+      setLoadingBriefFields({ hasHelpButton = haveHelp })
 
       if (haveHelp) {
-        let parts = missionHelpPath != null
-          ? split_by_chars(missionHelpPath, "/.")
-          : null
-        let helpId = parts != null
-          ? parts.len() >= 2 ? parts[parts.len() - 2] : ""
-          : controlHelpName
         let cfgPath = $"seen/help_mission_type/{helpId}"
         let isSeen = loadLocalByAccount(cfgPath, 0)
         if (!isSeen) {
@@ -225,7 +213,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
     if (level == "")
       return
     let { customMapBackColorInBriefing } = getLevelMapBackgroundColors(level)
-    this.customMapBackColorInBriefing = customMapBackColorInBriefing
+    setLoadingBriefFields({ mapBgColor = customMapBackColorInBriefing })
   }
 
   function count_misObj_add(blk) {
@@ -249,6 +237,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   }
 
   function onUpdate(_obj, dt) {
+    this.slideHideTimeLeft -= dt
     if (!this.finished)
       this.slidesUpdate(dt)
 
@@ -265,10 +254,8 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
       let showStart = !is_multiplayer() && this.gm != GM_TRAINING && !changeStartMission
       if ((this.applyReady && !showStart) || this.finished)
         this.finishLoading()
-      else {
-        showObjById("btn_select", this.applyReady && showStart, this.scene)
-        showObjById("loadanim", !this.applyReady, this.scene)
-      }
+      else
+        setLoadingBriefFields({ isSelectShown = this.applyReady && showStart, isLoadAnimShown = !this.applyReady })
     }
 
     if (this.finished && (!this.waitForMap)) {  
@@ -345,7 +332,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   }
 
   function onSlidesStart() {
-    this.setSceneTitle(getCurMpTitle())
+    setLoadingBriefFields({ title = getCurMpTitle() })
     if (this.partsList.len() > 0) {
       this.setSubtitles(this.partsList[0].subtitles)
       loading_play_music(this.music)
@@ -361,7 +348,10 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   }
 
   function hideSlide() {
-    this.guiScene["slide-place"].animShow = "hide"
+    if (this.isSlideShown) {
+      this.slideHideTimeLeft = SLIDE_HIDE_SEC
+      this.isSlideShown = false
+    }
     if (!this.hideSoundPlayed) {
       this.guiScene.playSound("slide_in")
       this.hideSoundPlayed = true
@@ -369,45 +359,25 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   }
 
   function showSlide() {
-    this.showProjectorGlow(true)
-    this.showProjectorSmallGlow(false)
-    let place = this.guiScene["slide-place"]
-    place.animShow = "show"
     this.guiScene.playSound("slide_out")
     this.hideSoundPlayed = false
-    if (this.nextSlideImg) {
-      this.guiScene["slide-img"]["background-image"] = $"ui/slides/{this.nextSlideImg}?P1"
-      place.rotation = (2.0 * frnd() - 1.0).tostring()
-      place.padding = format("%fsh, %fsh, 0, 0", 0.1 * (frnd() - 0.5), 0.05 * (frnd() - 0.5))
-      this.nextSlideImg = null
-    }
+    this.isSlideShown = true
+    setLoadingBriefFields({ hasProjectorGlow = true, hasSmallGlow = false,
+      slideImage = this.nextSlideImg, slideRotation = 2.0 * frnd() - 1.0 })
+    this.nextSlideImg = null
   }
 
-  function showProjectorGlow(show) {
-    if (this.guiScene["briefingglow"])
-      this.guiScene["briefingglow"].show(show)
-  }
-  function showProjectorSmallGlow(show) {
-    if (this.guiScene["briefingsmallglow"])
-      this.guiScene["briefingsmallglow"].show(show)
-  }
+  isSlideReady = @() !this.isSlideShown && this.slideHideTimeLeft <= 0
 
-  function isSlideReady() {
-    return (this.guiScene["slide-place"]["_pos-timer"] == "0")
-  }
+  setSceneInfo = @(text) text == "" ? setLoadingBriefFields({ isInfoShown = false })
+    : setLoadingBriefFields({ info = text, isInfoShown = true })
 
-  function setSceneInfo(text) {
-    this.safeSetValue("scene-info", text)
-  }
-
-  function setSubtitles(text) {
-    this.safeSetValue("scene-subtitles", text)
-  }
+  setSubtitles = @(text) text == "" ? setLoadingBriefFields({ isSubtitlesShown = false })
+    : setLoadingBriefFields({ subtitles = text, isSubtitlesShown = true })
 
   function showMap() {
     if (this.isSlideReady()) {
-      this.showProjectorGlow(false)
-      this.showProjectorSmallGlow(true)
+      setLoadingBriefFields({ hasProjectorGlow = false, hasSmallGlow = true })
       this.checkNewSubtitles()
       this.waitForMap = false
       if (this.briefing) {
@@ -426,25 +396,13 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
 
         misObj = "".concat(colorize("userlogColoredText", locCurrentMissionName(false)),
           "\n\n", clearBorderSymbolsMultiline(misObj))
-        this.setMissionObjective(misObj)
+        setLoadingBriefFields({ objectives = misObj })
       }
 
-      if (this.guiScene["map-background"])
-        this.guiScene["map-background"].show(true)
-      if (this.guiScene["darkscreen"])
-        this.guiScene["darkscreen"].animShow = "show"
       this.setSceneInfo("")
-
-      let obj = this.guiScene?["tactical-map"]
-      if (obj) {
-        if (obj?.animShow != "show")
-          this.guiScene.playSound("show_map")
-        obj.animShow = "show"
-        obj.show(true)
-
-        let mapBgObj = this.scene.findObject("tactical-map-bg")
-        mapBgObj.bgcolor = this.customMapBackColorInBriefing
-      }
+      if (!loadingBrief.get().isMapShown)
+        this.guiScene.playSound("show_map")
+      setLoadingBriefFields({ isMapShown = true })
     }
     else {
       this.hideSlide()
@@ -452,22 +410,8 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
     }
   }
 
-  function setMissionObjective(text) {
-    this.safeSetValue("mission-objectives", text)
-  }
-
-  function safeSetValue(objName, value) {
-    let show = (value != null) && (value != "")
-    let obj = this.guiScene[objName]
-    if (obj) {
-      if (show)
-        obj.setValue(value)
-      obj.animShow = (show) ? "show" : "hide"
-    }
-  }
-
   function onHelp(_obj = null) {
-    gui_modal_help(false, HELP_CONTENT_SET.LOADING)
+    gui_modal_help(HELP_CONTENT_SET.LOADING)
   }
 
   function onApply(_obj) {
@@ -482,19 +426,14 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
     briefing_finish()
   }
 
-  function onTestBack(_obj) {
-    this.goForward(gui_start_mainmenu)
-  }
-
-  testTimer = 0
-
   nextSlideImg = null
   nextSubtitles = null
   waitForMap = false
   briefing = null
   partsList = null
   misObj_add = ""
-  customMapBackColorInBriefing = ""
+  slideHideTimeLeft = 0.0
+  isSlideShown = false
 
   slidesStarted = false
   finished = false
@@ -503,15 +442,18 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   slideIdx = -1
   music = ""
 
-  numTips = 24
   tipShowTime = 10
   _tipTime = 1
   tipShow = false
-  tipId = -1
 
   hideSoundPlayed = false
   applyReady = true
 }
 register_gui_handler("LoadingBrief", LoadingBrief)
+
+subscribeScreenActions("loadingBrief.action", LoadingBrief, {
+  help = @(h, _) h.onHelp()
+  apply = @(h, _) h.onApply(null)
+}.map(whenNoModals))
 
 return freeze({ LoadingBrief })

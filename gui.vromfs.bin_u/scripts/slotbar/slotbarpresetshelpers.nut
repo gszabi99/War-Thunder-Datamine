@@ -41,7 +41,7 @@ function reorderUnitsInPreset(preset) {
   let unitsOrder = preset.crews.map(@(c) preset.crewInSlots.indexof(c))
   preset.orderedUnits <- preset.units
     .map(@(unit, index) { unit, order = unitsOrder[index] })
-    .sortby(@(u1) u1.order)
+    .sortby("order")
     .map(@(unit) unit.unit)
 }
 

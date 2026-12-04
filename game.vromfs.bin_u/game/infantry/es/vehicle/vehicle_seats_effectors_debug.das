@@ -4,6 +4,7 @@ require DagorSystem
 require GeomNodeTree
 require DagorConsole
 require Unit
+require net
 require %appGame.infantry.es.vehicle.vehicle_events
 
 
@@ -102,6 +103,32 @@ def vehicle_seats_effectors_debug(evt : Event;
             set(effector_obj, "node_id", nodeIndex)
             set(effector_obj, "tm", ik_ffector__relativeTm)
             set(*obj, field.key, effector_obj)
+
+[console_cmd(name="vehicle.lockPurchased", hint="Set access to the purchased vehicle you drive: 0 open, 1 locked, 2 open for squad")]
+def vehicle_lock_purchased(mode : int)
+  if mode < 0 || mode > 2
+    console_print("Usage: vehicle.lockPurchased <0|1|2>")
+    return
+  let accessMode = (mode == 0 ? RequestedVehicleAccessMode.Open :
+                    mode == 1 ? RequestedVehicleAccessMode.Locked : RequestedVehicleAccessMode.OpenForSquad)
+  let found = find_query() <| $ [es(REQUIRE=controlledHero)] (eid : EntityId; vehicle__controlledByDriver : EntityId)
+    if vehicle__controlledByDriver == INVALID_ENTITY_ID
+      return false
+    send_net_event(eid, RequestLockPurchasedVehicle(mode = int(accessMode)))
+    return true
+  if !found
+    console_print("vehicle.lockPurchased: take the driver seat first")
+
+[es(tag=gameClient, REQUIRE=vehicle__controlledByDriver)]
+def vehicle_lock_purchased_result_es(evt : EventLockPurchasedVehicleResult)
+  if !evt.purchased
+    console_print("This vehicle was not purchased through the supply laptop")
+  elif !evt.applied
+    console_print("Only the buyer can change access to this vehicle")
+  elif evt.mode == int(RequestedVehicleAccessMode.OpenForSquad)
+    console_print("Vehicle open for squad")
+  else
+    console_print(evt.mode == int(RequestedVehicleAccessMode.Locked) ? "Vehicle locked" : "Vehicle unlocked")
 
 [console_cmd(name="vehicle.heroPlaceSeat")]
 def vehicle_place_seat(seat_id : int)

@@ -1,4 +1,4 @@
-import "%scripts/global/updateExtWatched.nut" as updateExtWatched
+from "%appGlobals/options/consoleModeState.nut" import showConsoleButtons
 from "%sqstd/platform.nut" import is_android, isSony, isXbox
 from "%appGlobals/clientState/platform.nut" import isPlatformShieldTv
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_ENABLE_CONSOLE_MODE
@@ -7,11 +7,8 @@ from "%globalScripts/systemConfig.nut" import getSystemConfigOption, setSystemCo
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "controls" import hasXInputDevice
 from "%scripts/dagui_natives.nut" import is_steam_big_picture, set_dagui_mouse_last_time_used
-from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/sqDagui/framework/baseGuiHandlerManager.nut")
-
-let showConsoleButtons = mkHardPersistWatched("options.consoleMode")("showConsoleButtons", false)
 
 function getIsConsoleModeForceEnabled() {
   return isSony
@@ -38,7 +35,6 @@ function switchShowConsoleButtons(showCB) {
     return false
 
   showConsoleButtons.set(showCB)
-  updateExtWatched({ showConsoleButtons = showCB })
   set_dagui_mouse_last_time_used(!showCB)
 
   if (!isProfileReceived.get())

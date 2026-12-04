@@ -11,4 +11,5 @@ function getDasScriptByPath(scriptPath) {
 
 return freeze({
   getDasScriptByPath
+  getCachedDasScriptByPath = @(scriptPath) loadedDasScripts?[scriptPath]
 })

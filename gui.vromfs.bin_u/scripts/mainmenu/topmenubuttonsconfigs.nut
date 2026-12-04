@@ -3,7 +3,7 @@ import "%scripts/encyclopedia.nut" as encyclopedia
 import "%scripts/wndLib/qrWindow.nut" as openQrWindow
 import "%scripts/utils/exitGamePlatform.nut" as exitGamePlatform
 from "%scripts/help/helpInfoHandlerModal.nut" import HelpInfoHandlerModal
-from "%scripts/clans/clansModalHandler.nut" import ClansModalHandler
+from "%scripts/clans/clansModalHandler.nut" import openHangarClansWindow
 from "%scripts/onlineShop/entitlementsShopData.nut" import canUseIngameShop, getShopItemsTable, needEntStoreDiscountIcon
 from "%scripts/onlineShop/entitlementsShop.nut" import getEntStoreLocId, getEntStoreIcon, isEntStoreTopMenuItemHidden, getEntStoreUnseenIcon, openEntStoreTopMenuFunc
 from "%sqstd/platform.nut" import is_gdk, isSony, isPC, consoleRevision, platformId
@@ -27,7 +27,6 @@ from "%scripts/debugTools/dbgShop.nut" import setShopDevMode, getShopDevMode, Sh
 from "%scripts/sqDagui/framework/msgBox.nut" import add_msg_box
 from "%scripts/eulaWnd.nut" import openEulaWnd
 from "%scripts/clientState/clientStates.nut" import isInMenu
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/myStats.nut" import isMeNewbie
 from "%scripts/items/startItemsShop.nut" import gui_start_itemsShop, gui_start_inventory, gui_start_items_list
 from "%scripts/missions/startMissionsList.nut" import guiStartSkirmish, checkAndCreateGamemodeWnd, guiStartCampaign, guiStartBenchmark, guiStartTutorial
@@ -167,7 +166,7 @@ let list = {
   }
   CLANS = {
     text = @() "#mainmenu/btnClans"
-    onClickFunc = @(...) loadHandler(ClansModalHandler)
+    onClickFunc = @(...) openHangarClansWindow()
   }
   REPLAY = {
     text = @() "#mainmenu/btnReplays"
@@ -379,6 +378,7 @@ let list = {
     onClickFunc = @(_obj, _handler) openSpecEventsWnd()
     isHidden = @(...) !hasFeature("HasSpecialEventWindow") || !isInMenu.get()
     image = @() "#ui/gameuiskin#event_hub_icon.svg"
+    unseenIcon = @() SEEN.SPEC_EVENTS
   }
 
 

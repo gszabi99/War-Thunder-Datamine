@@ -109,7 +109,7 @@ local psnV2ShopPurchasableItem = class {
     this.description = blk?.description ?? ""
     this.releaseDate = v_releaseDate 
 
-    let imagesArray = blk?.media.images != null ? (blk.media.images % "array") : []
+    let imagesArray = blk?.media.images != null ? blk.media.images.getAllByName("array") : []
     let imageIndex = imagesArray.findindex(@(t) t.type == IMAGE_TYPE)
 
     let psnShopBlk = GUI.get()?.ps4_ingame_shop

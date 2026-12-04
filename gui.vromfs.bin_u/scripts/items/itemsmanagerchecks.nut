@@ -17,6 +17,7 @@ from "blkGetters" import get_price_blk
 from "%scripts/dagui_natives.nut" import get_item_data_by_uid, get_items_blk, get_items_cache, get_cyber_cafe_level
 from "app" import is_dev_version
 from "%scripts/dagui_library.nut" import *
+from "%appGlobals/login/loginState.nut" import hasFullLoginState
 
 let inventoryClient = require("%scripts/inventory/inventoryClient.nut")
 let { PRICE } = require("%scripts/utils/configs.nut")
@@ -78,7 +79,7 @@ function fillFakeItemsList() {
 }
 
 function checkItemDefsUpdate() {
-  if (!reqUpdateItemDefsList)
+  if (!hasFullLoginState.get() || !reqUpdateItemDefsList)
     return false
   reqUpdateItemDefsList = false
 
@@ -111,7 +112,7 @@ function checkItemDefsUpdate() {
 }
 
 function checkShopItemsUpdate() {
-  if (!reqUpdateList)
+  if (!hasFullLoginState.get() || !reqUpdateList)
     return false
 
   reqUpdateList = false
@@ -183,7 +184,7 @@ function checkUpdateList() {
 }
 
 function checkInventoryUpdate() {
-  if (!needInventoryUpdate)
+  if (!hasFullLoginState.get() || !needInventoryUpdate)
     return
   needInventoryUpdate = false
 

@@ -61,7 +61,7 @@ let Warbond = class {
 
     this.expiredTime = listBlk?.expiredTime ?? -1
     this.canEarnTime = listBlk?.endTime ?? -1
-    this.levelsArray = listBlk?.levels ? (listBlk.levels % "level") : []
+    this.levelsArray = listBlk?.levels ? listBlk.levels.getAllByName("level") : []
   }
 
   function getFullId() {

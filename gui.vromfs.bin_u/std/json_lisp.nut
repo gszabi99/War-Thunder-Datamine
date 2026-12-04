@@ -23,7 +23,7 @@ class Env {
     get = function(sym) {
         local e = this;
         while (e != null) {
-            if (e.symbols.rawin(sym))
+            if (sym in e.symbols)
               return e.symbols[sym];
             e = e.parent;
         }

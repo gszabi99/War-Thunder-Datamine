@@ -3,7 +3,122 @@ from "blkGetters" import get_game_settings_blk
 from "%scripts/dagui_natives.nut" import get_player_complaint_counts
 from "%scripts/dagui_library.nut" import *
 
-const complaintCategories = ["FOUL", "ABUSE", "HATE", "TEAMKILL", "BOT", "BOT2", "NICK_HATESPEECH", "SPAM", "OTHER"]
+const BAN_REASON_LOC_PREFIX = "charServer/ban/reason"
+
+const REPORT_CTX_BATTLE = "battle"
+const REPORT_CTX_CHAT = "chat"
+const REPORT_CTX_PROFILE = "profile"
+const REPORT_CTX_SQUADRON = "squadron"
+const REPORT_CTX_BAN = "ban"
+
+let defaultReportCategoryCfg = {
+  id = ""
+  categoryLnk = ""
+  locId = ""
+  contexts = [REPORT_CTX_BATTLE, REPORT_CTX_BAN]
+  isCommentRequired = true
+  reportedContent = ""
+}
+
+let reportCategoriesCfg = [
+  {
+    id = "FOUL"
+    categoryLnk = "FOUL"
+    locId = $"{BAN_REASON_LOC_PREFIX}/FOUL"
+    contexts = []
+  }
+  {
+    id = "ABUSE"
+    categoryLnk = "ABUSE"
+    locId = $"{BAN_REASON_LOC_PREFIX}/ABUSE"
+    contexts = [REPORT_CTX_BATTLE, REPORT_CTX_CHAT, REPORT_CTX_BAN]
+    isCommentRequired = false
+    reportedContent = "chat"
+  }
+  {
+    id = "HATE"
+    categoryLnk = "HATE"
+    locId = $"{BAN_REASON_LOC_PREFIX}/HATE"
+    contexts = [REPORT_CTX_BATTLE, REPORT_CTX_CHAT, REPORT_CTX_BAN]
+    isCommentRequired = false
+    reportedContent = "chat"
+  }
+  {
+    id = "TEAMKILL"
+    categoryLnk = "TEAMKILL"
+    locId = $"{BAN_REASON_LOC_PREFIX}/TEAMKILL"
+  }
+  {
+    id = "PASSIVE"
+    categoryLnk = "PASSIVE"
+    locId = $"{BAN_REASON_LOC_PREFIX}/PASSIVE"
+  }
+  {
+    id = "BOT"
+    categoryLnk = "BOT"
+    locId = $"{BAN_REASON_LOC_PREFIX}/BOT"
+  }
+  {
+    id = "NICK_HATESPEECH"
+    categoryLnk = "NICK_HATESPEECH"
+    locId = $"{BAN_REASON_LOC_PREFIX}/NICK_HATESPEECH"
+    contexts = [REPORT_CTX_BATTLE, REPORT_CTX_CHAT, REPORT_CTX_PROFILE, REPORT_CTX_BAN]
+    isCommentRequired = false
+  }
+  {
+    id = "SPAM"
+    categoryLnk = "SPAM"
+    locId = $"{BAN_REASON_LOC_PREFIX}/SPAM"
+    contexts = [REPORT_CTX_BATTLE, REPORT_CTX_CHAT, REPORT_CTX_BAN]
+    isCommentRequired = false
+    reportedContent = "chat"
+  }
+  {
+    id = "SQUADRON_NAME"
+    categoryLnk = "SQUADRON"
+    locId = $"{BAN_REASON_LOC_PREFIX}/SQUADRON_NAME"
+    contexts = [REPORT_CTX_SQUADRON]
+    isCommentRequired = false
+    reportedContent = "clanName"
+  }
+  {
+    id = "SQUADRON_DESC"
+    categoryLnk = "SQUADRON"
+    locId = $"{BAN_REASON_LOC_PREFIX}/SQUADRON_DESC"
+    contexts = [REPORT_CTX_SQUADRON]
+    isCommentRequired = false
+    reportedContent = "clanDesc"
+  }
+  {
+    id = "OTHER"
+    categoryLnk = "OTHER"
+    locId = $"{BAN_REASON_LOC_PREFIX}/OTHER"
+  }
+].map(@(cfg) defaultReportCategoryCfg.__merge(cfg))
+
+function getCharSideCategoryIds() {
+  let res = []
+  foreach (c in reportCategoriesCfg)
+    if (!res.contains(c.categoryLnk))
+      res.append(c.categoryLnk)
+  return res
+}
+
+let charSideCategoryIds = getCharSideCategoryIds()
+
+let getReportCategory = @(id) reportCategoriesCfg.findvalue(@(c) c.id == id)
+let getCategoryLnk = @(id) getReportCategory(id)?.categoryLnk ?? "OTHER"
+
+function mkCategoryList(context) {
+  let categories = reportCategoriesCfg.filter(@(c) c.contexts.contains(context))
+  return {
+    items = categories.map(@(c) $"#{c.locId}")
+    values = categories.map(@(c) c.id)
+  }
+}
+
+let getBanWndCategories = @() mkCategoryList(REPORT_CTX_BAN)
+let getComplaintWndCategories = @(context) mkCategoryList(context)
 
 let tribunal = {
   maxComplaintCount = 10
@@ -58,11 +173,11 @@ let tribunal = {
     let reasonsList = []
     local complaintsCount = 0
     foreach (reason, count in complaintsToMe) {
-      if (!count || !complaintCategories.contains(reason))
+      if (!count || !charSideCategoryIds.contains(reason))
         continue
 
       complaintsCount += count
-      let reasonText = loc($"charServer/ban/reason/{reason}")
+      let reasonText = loc($"{BAN_REASON_LOC_PREFIX}/{reason}")
       if (reason == "OTHER")
         reasonsList.append(reasonText)
       else
@@ -83,6 +198,13 @@ let tribunal = {
 }
 
 return {
-  complaintCategories
+  REPORT_CTX_BATTLE
+  REPORT_CTX_CHAT
+  REPORT_CTX_PROFILE
+  REPORT_CTX_SQUADRON
+  getReportCategory
+  getCategoryLnk
+  getBanWndCategories
+  getComplaintWndCategories
   tribunal
 }

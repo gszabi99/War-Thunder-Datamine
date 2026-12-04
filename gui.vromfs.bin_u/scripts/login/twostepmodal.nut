@@ -1,14 +1,16 @@
 import "%scripts/time.nut" as time
 import "%scripts/utils/exitGamePlatform.nut" as exitGamePlatform
 import "statsd" as statsd
-from "%scripts/viewUtils/daguiFonts.nut" import getStringWidthPx
 from "%scripts/login/loginState.nut" import set_disable_autorelogin_once
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import select_editbox, getObjValue
-from "%scripts/sqDagui/timer/timer.nut" import Timer
 from "%scripts/login/loginManager.nut" import addLoginState
+from "%scripts/onlineShop/url.nut" import openUrl
+from "%appGlobals/login/twoStepState.nut" import twoStepScreen, setTwoStepField, resetTwoStepScreen
+from "%appGlobals/login/loginScreenState.nut" import focusLoginItem
+from "dagor.workcycle" import setInterval, clearTimer
+from "eventbus" import eventbus_subscribe
 from "%scripts/utils/errorMsgBox.nut" import showErrorMessageBox
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
 from "chard" import get_charserver_time_sec
@@ -20,58 +22,54 @@ from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 local authDataByTypes = {
-  mail = { text = "#mainmenu/2step/confirmMail", img = "#ui/images/two_step_email" }
-  ga = { text = "#mainmenu/2step/confirmGA", img = "#ui/images/two_step_phone_ga" }
+  mail = { getText = @() loc("mainmenu/2step/confirmMail"), img = "ui/images/two_step_email" }
+  ga = { getText = @() loc("mainmenu/2step/confirmGA"), img = "ui/images/two_step_phone_ga" }
   gp = {
     getText = @() loc("mainmenu/2step/confirmPass", { passName = getCurCircuitOverride("passName", "Gaijin Pass") })
-    img = "#ui/images/two_step_phone_gp"
+    img = "ui/images/two_step_phone_gp"
   }
-  unknown = { text = "#mainmenu/2step/confirmUnknown", img = "" }
+  unknown = { getText = @() loc("mainmenu/2step/confirmUnknown"), img = "" }
 }
+
+const CUR_TIME_UPDATE_SEC = 1.0
+
+let updateCurTime = @() setTwoStepField("curTime", time.buildTimeStr(get_charserver_time_sec(), true))
+
 
 let twoStepModal = class (BaseGuiHandler) {
   wndType              = handlerType.MODAL
-  sceneTplName         = "%gui/login/twoStepModal.tpl"
+  sceneBlkName         = "%gui/empty.blk"
   getLoginFormValue    = null
   continueLogin        = null
-  curTimeTimer         = null
 
-  function getSceneTplView() {
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "twoStep" }]
+
+  function initScreen() {
     let isExt2StepAllowed = isExternalApp2StepAllowed()
     let data = !isExt2StepAllowed && isHasEmail2StepTypeSync() ? authDataByTypes.mail
       : isExt2StepAllowed && isHasWTAssistant2StepTypeSync() ? authDataByTypes.ga
       : isExt2StepAllowed && isHasGaijinPass2StepTypeSync() ? authDataByTypes.gp
       : authDataByTypes.unknown
 
-    return {
-      verStatusText = data?.getText() ?? data.text
-      authTypeImg = data.img
-      backgroundImg = "#ui/images/two_step_form_bg"
-      isShowRestoreLink = isExt2StepAllowed
-      isRememberDevice = this.getLoginFormValue("loginbox_code_remember_this_device", false)
-      timerWidth = getStringWidthPx("99:99:99", "fontNormal", this.guiScene)
-      signInTroublesURL = getCurCircuitOverride("signInTroublesURL", "#url/2step/signInTroubles")
-      restoreProfileURL = "".concat(getCurCircuitOverride("restoreProfileURL", loc("url/2step/restoreProfile")), "?from=warthunder")
-    }
+    resetTwoStepScreen()
+    setTwoStepField("statusText", data.getText())
+    setTwoStepField("authImage", data.img)
+    setTwoStepField("hasRestoreLink", isExt2StepAllowed)
+    setTwoStepField("isRememberDevice", this.getLoginFormValue("loginbox_code_remember_this_device", false))
+    updateCurTime()
+    setInterval(CUR_TIME_UPDATE_SEC, updateCurTime)
   }
 
-  function initScreen() {
-    this.reinitCurTimeTimer()
-    select_editbox(this.getObj("loginbox_code"))
+  function onDestroy() {
+    clearTimer(updateCurTime)
+    focusLoginItem("loginbox_password") 
   }
 
-  function reinitCurTimeTimer() {
-    this.curTimeTimer = null
-    let timerObj = this.scene.findObject("currTimeText")
-    if (!checkObj(timerObj))
-      return
+  onTroublesLink = @() openUrl(getCurCircuitOverride("signInTroublesURL", loc("url/2step/signInTroubles")))
+  onRestoreLink = @() openUrl(
+    "".concat(getCurCircuitOverride("restoreProfileURL", loc("url/2step/restoreProfile")), "?from=warthunder"))
 
-    let timerCb = @() timerObj.setValue(time.buildTimeStr(get_charserver_time_sec(), true))
-    this.curTimeTimer = Timer(timerObj, 1, timerCb, this, true)
-    timerCb()
-  }
-
-  function onSubmit(_obj) {
+  function onSubmit() {
     if (!this.isValid())
       return
     set_disable_autorelogin_once(false)
@@ -81,8 +79,8 @@ let twoStepModal = class (BaseGuiHandler) {
     let result = checkLoginPass(
       this.getLoginFormValue("loginbox_username", ""),
       this.getLoginFormValue("loginbox_password", ""), "",
-      getObjValue(this.scene, "loginbox_code", ""),
-      getObjValue(this.scene, "loginbox_code_remember_this_device", false),
+      twoStepScreen.get().code,
+      twoStepScreen.get().isRememberDevice,
       true)
     
     
@@ -91,28 +89,13 @@ let twoStepModal = class (BaseGuiHandler) {
     this.proceedAuth(result)
   }
 
-  function showErrorMsg() {
-    let txtObj = this.scene.findObject("verStatus")
-    if (!checkObj(txtObj))
-      return
-
-    let errorText = "".concat(loc("mainmenu/2step/wrongCode"), loc("ui/colon"))
-    let errorTimerCb = @() txtObj.setValue(colorize("badTextColor", "".concat(errorText,
-        time.buildTimeStr(get_charserver_time_sec(), true))))
-    Timer(txtObj, 1, errorTimerCb, this, true)
-    errorTimerCb()
-
-    
-    this.reinitCurTimeTimer()
-  }
-
   function proceedAuth(result) {
     if (YU2_OK == result) {
       this.continueLogin(this.getLoginFormValue("loginbox_username", ""))
     }
 
     else if ( result == YU2_2STEP_AUTH || result == YU2_WRONG_2STEP_CODE) {
-      this.showErrorMsg()
+      setTwoStepField("isWrongCode", true)
      }
 
     else {
@@ -125,6 +108,8 @@ let twoStepModal = class (BaseGuiHandler) {
   }
 }
 register_gui_handler("twoStepModal", twoStepModal)
+
+eventbus_subscribe("twoStep.action", @(p) handlersManager.findHandlerClassInScene(twoStepModal)?[p.action]?())
 
 return freeze({
   open = @(p) handlersManager.loadHandler(twoStepModal, p)

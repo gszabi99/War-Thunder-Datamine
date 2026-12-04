@@ -23,8 +23,6 @@ def public await_next_frame() {
 def public await(var a : iterator<variant<res : auto(T); wait : bool>>) : T {
     
     panic("await( ) should not be called directly, add [async] annotation to the function in that you want to use it")
-    var res : T
-    return <- res
 }
 
 [tag_function_macro(tag="await_tag")]
@@ -41,7 +39,6 @@ class AwaitMacro : AstFunctionAnnotation {
 def public await(var a : iterator<bool>) : bool {
     
     panic("await() should not be called directly, add [async] annotation to the function in that you want to use it")
-    return false
 }
 
 [tag_function_macro(tag="await_coroutine_tag")]
@@ -227,17 +224,14 @@ class CollectAndReplaceIteratorFields : AstVisitor {
         return <- res
     }
 
-    def override visitExprCopy(var expr : ExprCopy?) : ExpressionPtr {
-        return <- move_clone_copy(expr, voidRoutine, retType, AssignOp.copy)
-    }
+    def override visitExprCopy(var expr : ExprCopy?) : ExpressionPtr =>
+        <- move_clone_copy(expr, voidRoutine, retType, AssignOp.copy)
 
-    def override visitExprMove(var expr : ExprMove?) : ExpressionPtr {
-        return <- move_clone_copy(expr, voidRoutine, retType, AssignOp.move)
-    }
+    def override visitExprMove(var expr : ExprMove?) : ExpressionPtr =>
+        <- move_clone_copy(expr, voidRoutine, retType, AssignOp.move)
 
-    def override visitExprClone(var expr : ExprClone?) : ExpressionPtr {
-        return <- move_clone_copy(expr, voidRoutine, retType, AssignOp.clone)
-    }
+    def override visitExprClone(var expr : ExprClone?) : ExpressionPtr =>
+        <- move_clone_copy(expr, voidRoutine, retType, AssignOp.clone)
 
     def override visitExprCall(var expr : ExprCall?) : ExpressionPtr {
         if (expr.name == "await_next_frame") {
@@ -269,7 +263,7 @@ class CollectAndReplaceIteratorFields : AstVisitor {
                             return <- expr
                         }
 
-                        var subCall = call.arguments[0] as ExprCall
+                        let subCall = call.arguments[0] as ExprCall
                         var fn = compiling_module() |> find_unique_function("{subCall.name}")
                         if (fn == null) {
                             macro_error(compiling_program(), expr.at, "expecting await(<async fn>), but function {subCall.name} is not found,\ndefine variable type explicitly: let res : <type> = await <| {subCall.name}()\nor make sure the function is defined before the coroutine")
@@ -372,8 +366,7 @@ def public async_timeout(var a : iterator<auto>; max_frames : int) : bool {
 def public async_race(var a : iterator<auto>; var b : iterator<auto>) : int {
     
     
-    var ta : bool
-    var tb : bool
+    var ta, tb : bool
     while (true) {
         if (!next(a, ta) || empty(a)) return 0
         if (!next(b, tb) || empty(b)) return 1

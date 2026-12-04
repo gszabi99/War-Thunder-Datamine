@@ -37,7 +37,7 @@ let mkRailsRing = @(weaponState, innerCircleImg, ringImages) function() {
       mkCircle(innerSize, palette.spent, innerCircleImg)
       {
         key = {}
-        size = flex()
+        size = FLEX
         rendObj = ROBJ_PROGRESS_CIRCULAR
         image = ringImages[count - 1]
         fgColor = palette.ready

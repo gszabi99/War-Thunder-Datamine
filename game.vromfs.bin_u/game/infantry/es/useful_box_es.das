@@ -6,6 +6,7 @@ require %appGame.wt_events
 require %appGame.infantry.es.team_common
 require PropsManager
 require ecs.common
+require MPlayer
 
 
 [es(tag=server, on_appear, REQUIRE_NOT=discardedItem)]
@@ -20,7 +21,8 @@ def useful_box_use_request_es(evt : CmdUse;
                               useful_box__cooldown : float;
                               useful_box__nextUseAtTimes : FloatList;
                               useful_box__requesters : EidList;
-                              useful_box__anyTeam : Tag const?)
+                              useful_box__anyTeam : Tag const?;
+                              paid_box__price : int = -1)
   let requester = evt.requesterEid
   if !requester || useful_box__useCount <= 0
     return
@@ -34,11 +36,20 @@ def useful_box_use_request_es(evt : CmdUse;
 
   let ownedByTeam = team
   var isValidTeam = false
-  query(requester) <| $ [es] (team : int)
+  var canPay = true
+  query(requester) <| $ [es] (team : int; possessedByPlr : EntityId = INVALID_ENTITY_ID)
     isValidTeam = useful_box__anyTeam != null || is_teams_friendly(team, ownedByTeam)
+    if paid_box__price > 0
+      static_if typeinfo(builtin_function_exists @@ < (arg0 : MPlayer&; arg1 : int) : bool > can_spend_player_spawn_score)
+        let player = player_get_by_eid(possessedByPlr)
+        canPay = player != null && can_spend_player_spawn_score(*player, paid_box__price)
 
   if !isValidTeam
     send_net_event(requester, CmdHeroLogEvent(event = "enemy_crate", text = "resupply/enemy_crate"))
+    return
+
+  if !canPay
+    send_net_event(requester, CmdHeroLogEvent(event = "not_enough_score", text = "supply/not_enough_score"))
     return
 
   sendEvent(eid, CmdUseUsefulBox(requesterEid = requester))
@@ -51,10 +62,16 @@ def useful_box_use_finish_es(evt : CmdUseUsefulBox;
                              var useful_box__requesters : EidList&;
                              var useful_box__requiredUseCount : int&;
                              var useful_box__useCount : int&;
-                             var useful_box__successUse : bool&)
+                             var useful_box__successUse : bool&;
+                             paid_box__price : int = -1)
   if !useful_box__successUse
     return
   let requester = evt.requesterEid
+  if paid_box__price > 0
+    query(requester) <| $ [es] (possessedByPlr : EntityId)
+      var player = player_get_by_eid(possessedByPlr)
+      if player != null
+        spend_player_spawn_score(*player, paid_box__price)
   useful_box__useCount -= useful_box__requiredUseCount
   useful_box__requiredUseCount = 0
   useful_box__successUse = false

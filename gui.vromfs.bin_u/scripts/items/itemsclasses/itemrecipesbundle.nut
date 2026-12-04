@@ -14,14 +14,14 @@ let RecipesBundle = class (Chest) {
   typeIcon = "#ui/gameuiskin#item_type_blueprints.svg"
 
   constructor(itemDefDesc, itemDesc = null, slotData = null) {
-    base.constructor(itemDefDesc, itemDesc, slotData)
+    Chest.constructor.call(this, itemDefDesc, itemDesc, slotData)
     if (this.forceShowRewardReceiving)
       this.typeIcon = "#ui/gameuiskin#item_type_trophies.svg"
   }
 
   isDisassemble         = @() this.itemDef?.tags.isDisassemble == true
   updateNameLoc         = @(locName) this.isDisassemble() ? loc("item/disassemble_header", { name = locName })
-    : base.updateNameLoc(locName)
+    : Chest.updateNameLoc.call(this, locName)
 
   canConsume            = @() false
   shouldShowAmount      = @(_count) false
@@ -40,7 +40,7 @@ let RecipesBundle = class (Chest) {
 
   function getDescRecipeListHeader(showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes = false, timeText = "") {
     if (!this.isDisassemble())
-      return base.getDescRecipeListHeader(showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes, timeText)
+      return Chest.getDescRecipeListHeader.call(this, showAmount, totalAmount, isMultipleExtraItems, hasFakeRecipes, timeText)
 
     let locId = totalAmount == 1 ? "item/disassemble_recipes/single" : "item/disassemble_recipes"
     return loc(locId,
@@ -61,9 +61,9 @@ let RecipesBundle = class (Chest) {
     return null
   }
 
-  getAssembleHeader     = @() this.isDisassemble() ? this.getName() : base.getAssembleHeader()
+  getAssembleHeader     = @() this.isDisassemble() ? this.getName() : Chest.getAssembleHeader.call(this)
   getAssembleText       = @() this.isDisassemble() ? loc(this.getLocIdsList().disassemble) : loc(this.getLocIdsList().assemble)
-  getAssembleButtonText = @() this.isDisassemble() ? loc(this.getLocIdsList().disassemble) : base.getAssembleButtonText()
+  getAssembleButtonText = @() this.isDisassemble() ? loc(this.getLocIdsList().disassemble) : Chest.getAssembleButtonText.call(this)
   getConfirmMessageData = @(recipe, quantity) !this.isDisassemble() ? ItemExternal.getConfirmMessageData.call(this, recipe, quantity)
     : this.getEmptyConfirmMessageData().__update({
         text = loc(this.getLocIdsList().msgBoxConfirm)
@@ -72,9 +72,9 @@ let RecipesBundle = class (Chest) {
 
   doMainAction          = @(cb, _handler, params = null) this.assemble(cb, params)
 
-  getRewardListLocId = @() this.isDisassemble() ? "mainmenu/itemsList" : base.getRewardListLocId()
+  getRewardListLocId = @() this.isDisassemble() ? "mainmenu/itemsList" : Chest.getRewardListLocId.call(this)
 
-  getLocIdsListImpl = @() base.getLocIdsListImpl().__update({
+  getLocIdsListImpl = @() Chest.getLocIdsListImpl.call(this).__update({
     msgBoxCantUse = this.isDisassemble()
       ? "msgBox/disassembleItem/cant"
       : "msgBox/assembleItem/cant"

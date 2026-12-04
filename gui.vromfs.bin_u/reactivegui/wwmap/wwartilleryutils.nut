@@ -16,7 +16,7 @@ function getCooldownAfterMoveMillisec(params) {
 function updateReadyStatus(armyData, value) {
   if (armyData.name in artilleryTimers) {
     clearTimer(artilleryTimers[armyData.name])
-    artilleryTimers.rawdelete(armyData.name)
+    artilleryTimers.$rawdelete(armyData.name)
   }
 
   if (artilleryReadyState.get()?[armyData.name] == value)

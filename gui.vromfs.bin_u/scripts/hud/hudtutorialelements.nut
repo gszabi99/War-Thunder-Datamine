@@ -1,262 +1,85 @@
-import "%scripts/g_listener_priority.nut" as g_listener_priority
-import "%sqStdLibs/helpers/u.nut" as u
-import "DataBlock" as DataBlock
-from "%scripts/sqDagui/timer/timer.nut" import Timer
-from "%scripts/hud/hudElementsAabb.nut" import getHudElementAabb
-from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler
 from "eventbus" import eventbus_subscribe
+from "dagor.workcycle" import resetTimeout, clearTimer, deferOnce
+from "dagor.time" import get_time_msec
 from "%sqstd/datablock.nut" import getBlkValueByPath, blkOptFromPath
-from "guiMission" import get_current_mission_desc
+from "%sqStdLibs/helpers/u.nut" import isEqual
 from "gameplayBinding" import isInFlight
-from "%scripts/dagui_natives.nut" import get_file_modify_time_sec
-from "%scripts/dagui_library.nut" import *
+from "%scripts/hud/hudElementsAabb.nut" import getHudElementAabb
+from "%appGlobals/hud/hitCameraState.nut" import hitCameraBox
+from "%appGlobals/hud/hudState.nut" import mpScoreBox
+from "%appGlobals/hud/actionBarViewState.nut" import actionBarBoxes
+from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
+from "%appGlobals/hud/hudTutorialElementsState.nut" import TutorialAnchor, tutorialElementsFile, tutorialElementsShown,
+  tutorialElementsAnchors
 
-let SecondsUpdater = require("%scripts/sqDagui/timer/secondsUpdater.nut")
-let HudTutorialObject = require("%scripts/hud/hudTutorialObject.nut")
-
-let visibleHTObjects = persist("visibleHTObjects", @() {}) 
-
-
-let visibleHTState = mkHardPersist("hud.hudTutorialElements")("visibleHTState", {}) 
-let debugHudTutorState = { isDebugMode = false, debugBlkName = null, debugLastModified = -1 }
-
-let g_hud_tutorial_elements = {
-  active = false
-  nest  = null
-  scene = null
-  timersNest = null
-  timers = {}
-  visibleHTObjects
-  needUpdateAabb = false
-}
-
-g_hud_tutorial_elements.init <- function init(v_nest) {
-  let blkPath = this.getCurBlkName()
-  this.active = !!blkPath
-
-  if (!checkObj(v_nest))
+function updateTutorialAnchors() {
+  if (tutorialElementsFile.get() == null)
     return
-  this.nest  = v_nest
-
-  this.initNestObjects()
-  if (!checkObj(this.scene))
-    return
-
-  this.scene.show(this.active)
-  if (!this.active)
-    return
-
-  if (u.isEmpty(blkOptFromPath(blkPath))) {
-    let msg = $"Hud_tutorial_elements: blk file is empty. (blkPath = {blkPath})"
-    log(msg)
-    assert(false, msg)
-    return
+  let anchors = {}
+  foreach (name in TutorialAnchor) {
+    let box = getHudElementAabb(name)
+    if ((box?.size[0] ?? 0) > 0)
+      anchors[name] <- { pos = box.pos, size = box.size }
   }
-
-  log($"Hud_tutorial_elements: loaded {blkPath}")
-
-  let guiScene = this.scene.getScene()
-  guiScene.replaceContent(this.scene, blkPath, this)
-
-  for (local i = 0; i < this.scene.childrenCount(); i++) {
-    let childObj = this.scene.getChild(i)
-    if (debugHudTutorState.isDebugMode && childObj?.id)
-      this.updateVisibleObject(childObj.id, childObj.isVisible(), -1)
-    else
-      childObj.show(false)
-  }
-
-  foreach (id, showUpTo in visibleHTState)
-    if (id not in this.visibleHTObjects) {
-      let htObj = HudTutorialObject(id, this.scene)
-      if (!htObj.isValid())
-        continue
-      htObj.showUpTo = showUpTo
-      this.visibleHTObjects[id] <- htObj
-    }
-
-  guiScene.performDelayed(this, function() { this.refreshObjects() })
-
-  if (debugHudTutorState.isDebugMode)
-    this.addDebugTimer()
+  if (!isEqual(anchors, tutorialElementsAnchors.get()))
+    tutorialElementsAnchors.set(anchors)
 }
 
-g_hud_tutorial_elements.initNestObjects <- function initNestObjects() {
-  this.scene = this.nest.findObject("tutorial_elements_nest")
-  this.timersNest = this.nest.findObject("hud_message_timers")
+function hideExpiredElements() {
+  let now = get_time_msec()
+  let shown = tutorialElementsShown.get()
+  let left = shown.filter(@(showUpTo) showUpTo < 0 || showUpTo > now)
+  if (left.len() != shown.len())
+    tutorialElementsShown.set(left)
+  let next = left.reduce(@(res, showUpTo) (showUpTo < 0 || (res != null && res <= showUpTo)) ? res : showUpTo, null)
+  if (next == null)
+    clearTimer(hideExpiredElements)
+  else
+    resetTimeout(0.001 * (next - now), hideExpiredElements)
 }
 
-g_hud_tutorial_elements.getCurBlkName <- function getCurBlkName() {
-  if (debugHudTutorState.isDebugMode)
-    return debugHudTutorState.debugBlkName
-
-  return this.getBlkNameByCurMission()
-}
-
-g_hud_tutorial_elements.getBlkNameByCurMission <- function getBlkNameByCurMission() {
-  let misBlk = DataBlock()
-  get_current_mission_desc(misBlk)
-
+function initTutorialElements(misBlk) {
   let fullMisBlk = misBlk?.mis_file ? blkOptFromPath(misBlk.mis_file) : null
-  let res = fullMisBlk  && getBlkValueByPath(fullMisBlk, "mission_settings/mission/tutorialObjectsFile")
-  return u.isString(res) ? res : null
+  let file = fullMisBlk && getBlkValueByPath(fullMisBlk, "mission_settings/mission/tutorialObjectsFile")
+  tutorialElementsFile.set(type(file) == "string" ? file : null)
+  hideExpiredElements()
 }
 
-g_hud_tutorial_elements.reinit <- function reinit() {
-  if (!this.active || !checkObj(this.nest))
-    return
+tutorialElementsFile.subscribe(@(_) updateTutorialAnchors())
 
-  this.initNestObjects()
-  if (!(this.scene?.isValid() ?? false))
-    return
-  this.refreshObjects()
-}
 
-g_hud_tutorial_elements.updateVisibleObject <- function updateVisibleObject(id, show, timeSec = -1) {
-  local htObj = this.visibleHTObjects?[id]
+eventbus_subscribe("hudElementShow", function(data) {
+  let { element = null, show = false, time = 0 } = data
+  if (element == null || tutorialElementsFile.get() == null)
+    return
   if (!show) {
-    if (htObj) {
-      htObj.show(false)
-      this.visibleHTObjects.$rawdelete(id)
-    }
-    visibleHTState.$rawdelete(id)
-    return null
-  }
-
-  if (!htObj || !htObj.isValid()) {
-    htObj = HudTutorialObject(id, this.scene)
-    if (!htObj.isValid())
-      return null
-
-    this.visibleHTObjects[id] <- htObj
-  }
-
-  if (timeSec >= 0)
-    htObj.setTime(timeSec)
-  visibleHTState[id] <- htObj.showUpTo
-  return htObj
-}
-
-g_hud_tutorial_elements.updateObjTimer <- function updateObjTimer(objId, htObj) {
-  let curTimer = this.timers?[objId]
-  if (!htObj || !htObj.hasTimer() || !htObj.isVisibleByTime()) {
-    if (curTimer) {
-      curTimer.destroy()
-      this.timers.$rawdelete(objId)
-    }
+    if (element in tutorialElementsShown.get())
+      tutorialElementsShown.mutate(@(v) v.$rawdelete(element))
     return
   }
+  updateTutorialAnchors()
+  tutorialElementsShown.mutate(@(v) v[element] <- time > 0 ? get_time_msec() + 1000 * time : -1)
+  hideExpiredElements()
+})
 
-  let timeLeft = htObj.getTimeLeft()
-  if (curTimer && curTimer.isValid()) {
-    curTimer.setDelay(timeLeft)
-    return
-  }
+foreach (event in ["HudIndicatorChangedSize", "HudTypeSwitched"])
+  add_event_listener(event, @(_) updateTutorialAnchors())
 
-  if (!checkObj(this.timersNest))
-    return
 
-  this.timers[objId] <- Timer(this.timersNest, timeLeft, function () {
-    this.updateVisibleObject(objId, false)
-    this.timers?.$rawdelete(objId)
-  }, this)
-}
+let updateAnchorsLater = @(_) deferOnce(updateTutorialAnchors)
+foreach (event in ["update_hud_map_aabb_state", "update_helicopter_hud_aabb_state", "update_damage_panel_state"])
+  eventbus_subscribe(event, updateAnchorsLater)
 
-g_hud_tutorial_elements.onElementToggle <- function onElementToggle(data) {
-  if (!this.active || !checkObj(this.scene))
-    return
-
-  let objId   = data?.element
-  let show  = (data?.show ?? false)
-  let timeSec = (data?.time ?? 0)
-
-  let htObj = this.updateVisibleObject(objId, show, timeSec)
-  this.updateObjTimer(objId, htObj)
-}
-
-g_hud_tutorial_elements.getAABB <- function getAABB(name) {
-  return getHudElementAabb(name)
-}
-
-g_hud_tutorial_elements.refreshObjects <- function refreshObjects() {
-  let invalidObjects = []
-  foreach (id, htObj in this.visibleHTObjects) {
-    let isVisible = htObj.isVisibleByTime()
-    if (isVisible)
-      if (!htObj.isValid())
-        htObj.refreshObj(id, this.scene)
-      else if (this.needUpdateAabb)
-        htObj.updateAabb()
-
-    if (!isVisible || !htObj.isValid())
-      invalidObjects.append(id)
-  }
-
-  foreach (id in invalidObjects) {
-    let htObj = this.visibleHTObjects[id]
-    this.visibleHTObjects.$rawdelete(id)
-    visibleHTState.$rawdelete(id)
-    this.updateObjTimer(id, htObj)
-  }
-
-  this.needUpdateAabb = false
-}
-
-g_hud_tutorial_elements.onEventHudIndicatorChangedSize <- function onEventHudIndicatorChangedSize(_params) {
-  this.needUpdateAabb = true
-}
-
-g_hud_tutorial_elements.onEventLoadingStateChange <- function onEventLoadingStateChange(_params) {
+foreach (box in [hitCameraBox, mpScoreBox, actionBarBoxes])
+  box.subscribe(@(_) updateTutorialAnchors())
+add_event_listener("LoadingStateChange", function(_) {
   if (isInFlight())
     return
+  tutorialElementsShown.set({})
+  tutorialElementsFile.set(null)
+})
 
-  
-  this.visibleHTObjects.clear()
-  visibleHTState.clear()
-  this.timers.clear()
-  debugHudTutorState.isDebugMode = false
+return {
+  initTutorialElements
+  updateTutorialAnchors
 }
-
-g_hud_tutorial_elements.addDebugTimer <- function addDebugTimer() {
-  SecondsUpdater(this.scene,
-                   function(...) {
-                     return g_hud_tutorial_elements.onDbgUpdate()
-                   },
-                   false)
-}
-
-g_hud_tutorial_elements.onDbgUpdate <- function onDbgUpdate() {
-  if (!debugHudTutorState.isDebugMode)
-    return true
-  let modified = get_file_modify_time_sec(debugHudTutorState.debugBlkName)
-  if (modified < 0)
-    return
-
-  if (debugHudTutorState.debugLastModified < 0) {
-    debugHudTutorState.debugLastModified = modified
-    return
-  }
-
-  if (debugHudTutorState.debugLastModified == modified)
-    return
-
-  debugHudTutorState.debugLastModified = modified
-  this.init(this.nest)
-}
-
- 
-g_hud_tutorial_elements.debug <- function debug(blkName = "") {
-  if (blkName == "")
-    blkName = this.getBlkNameByCurMission()
-
-  debugHudTutorState.isDebugMode = u.isString(blkName) && blkName.len()
-  debugHudTutorState.debugBlkName = blkName
-  debugHudTutorState.debugLastModified = -1
-  this.init(this.nest)
-  return debugHudTutorState.debugBlkName
-}
-
-subscribe_handler(g_hud_tutorial_elements, g_listener_priority.DEFAULT_HANDLER)
-eventbus_subscribe("hudElementShow", @(data) g_hud_tutorial_elements.onElementToggle(data))
-
-return { g_hud_tutorial_elements }

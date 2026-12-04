@@ -70,16 +70,10 @@ function placePriceTextToButton(nestObj, btnId, localizedText, arg1 = 0, arg2 = 
   setDoubleTextToButton(nestObj, btnId, priceText, priceTextColored, textBlock)
 }
 
-function setHelpTextOnLoading(nestObj = null) {
-  if (!checkObj(nestObj))
-    return
+let getHelpTextOnLoading = @() isGamepadInputActive.get() ? "" : loc("loading/help_tip01")
 
-  let text = isGamepadInputActive.get() ? "" : loc("loading/help_tip01")
-  nestObj.setValue(text)
-}
-
-function setVersionText(scene = null) {
-  let verObj = scene ? scene.findObject("version_text") : get_cur_gui_scene()["version_text"]
+function setVersionText(scene) {
+  let verObj = scene.findObject("version_text")
   if (checkObj(verObj))
     verObj.setValue(format(loc("mainmenu/version"), get_game_version_str()))
 }
@@ -111,7 +105,7 @@ return freeze({
   setDoubleTextToButton = setDoubleTextToButton
   setColoredDoubleTextToButton = setColoredDoubleTextToButton
   placePriceTextToButton = placePriceTextToButton
-  setHelpTextOnLoading = setHelpTextOnLoading
+  getHelpTextOnLoading
   setVersionText = setVersionText
   formatLocalizationArrayToDescription
   warningIfGold

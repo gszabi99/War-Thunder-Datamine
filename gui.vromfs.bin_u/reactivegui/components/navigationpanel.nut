@@ -1,6 +1,7 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import mkText
@@ -17,6 +18,34 @@ let itemH = cssConst("baseTrHeight")
 let blockInterval = cssConst("blockInterval")
 let itemMarginLeft = px("3*@sf/@pf_outdated")
 let headerText = loc("mainmenu/navigation")
+let btnH = cssConst("buttonHeight")
+let arrowSize = cssConst("cIco")
+
+
+function arrowButton(key, rotate, onPress) {
+  let sf = Watched(0)
+  let arrow = Picture($"ui/gameuiskin#spinnerListBox_arrow_up.svg:{arrowSize}:{arrowSize}:K")
+  let transform = { rotate }
+  return @() {
+    watch = sf
+    key
+    size = btnH
+    rendObj = ROBJ_SOLID
+    color = (sf.get() & S_ACTIVE) != 0 ? cssColors.menuButtonColorPushed
+      : (sf.get() & S_HOVER) != 0 ? cssColors.menuButtonColorHover
+      : 0
+    behavior = Behaviors.Button
+    onElemState = @(s) sf.set(s)
+    
+    onDetach = @() sf.set(0)
+    function onClick() {
+      soundWt?.playSound("click")
+      onPress()
+    }
+    children = { size = arrowSize, hplace = ALIGN_CENTER, vplace = ALIGN_CENTER, rendObj = ROBJ_IMAGE, image = arrow,
+      color = (sf.get() & S_HOVER) != 0 ? 0xFFFFFFFF : cssColors.gray, transform }
+  }
+}
 
 function navItem(item, idx, state, onSelect) {
   let sf = Watched(0)
@@ -26,7 +55,7 @@ function navItem(item, idx, state, onSelect) {
     let isHover = (sf.get() & S_HOVER) != 0
     return {
       watch = [state, sf]
-      size = [flex(), itemH]
+      size = [FLEX, itemH]
       margin = [0, 0, 0, itemMarginLeft]
       rendObj = ROBJ_SOLID
       color = isSelected ? cssColors.listboxSelOptionColor
@@ -54,7 +83,8 @@ function navigationPanel(p, state, onSelect = null) {
   let offsetX = px(p?.headerOffsetX ?? "0.015@sf")
   let offsetY = px(p?.headerOffsetY ?? "0.015@sf")
   let items = p?.items ?? []
-  if (items.len() < 2)
+  let { isCollapsed = null } = p
+  if (items.len() < 2 && isCollapsed == null)
     return null
   let innerW = panelW - 2 * blockInterval - dpPx
   let headerW = innerW - 2 * offsetX
@@ -69,24 +99,31 @@ function navigationPanel(p, state, onSelect = null) {
     let selectedY = state.get() * itemH
     scrollOffsY.set(clamp(scrollOffsY.get(), selectedY + itemH - viewH.get(), selectedY))
   }
-  return {
-    size = [panelW, flex()]
+  let headerTitle = {
+    size = FLEX
+    halign = ALIGN_CENTER
+    valign = ALIGN_CENTER
+    children = mkText(headerText, headerFont, cssColors.activeTextColor)
+  }
+  let panel = {
+    size = [panelW, FLEX]
     flow = FLOW_HORIZONTAL
     children = [
       {
-        size = [innerW, flex()]
+        size = [innerW, FLEX]
         flow = FLOW_VERTICAL
         children = [
           {
             size = [headerW, headerH]
             margin = [offsetY, offsetX]
-            halign = ALIGN_CENTER
+            flow = FLOW_HORIZONTAL
             valign = ALIGN_CENTER
-            children = mkText(headerText, headerFont, cssColors.activeTextColor)
+            children = [headerTitle,
+              isCollapsed == null ? null : arrowButton("navCollapseButton", 270, @() isCollapsed.set(true))]
           }
           {
             key = viewKey
-            size = flex()
+            size = FLEX
             behavior = Behaviors.RecalcHandler
             function onAttach() {
               scrollToSelected(state.get())
@@ -102,10 +139,10 @@ function navigationPanel(p, state, onSelect = null) {
             }
             children = @() {
               watch = viewH
-              size = flex()
+              size = FLEX
               children = viewH.get() <= 0
                 ? {
-                    size = flex()
+                    size = FLEX
                     flow = FLOW_VERTICAL
                     clipChildren = true
                     children = navItems
@@ -129,13 +166,19 @@ function navigationPanel(p, state, onSelect = null) {
         ]
       }
       {
-        size = [dpPx, flex()]
+        size = [dpPx, FLEX]
         margin = [0, blockInterval]
         rendObj = ROBJ_SOLID
         color = cssColors.separatorBlockColor
       }
     ]
   }
+  if (isCollapsed == null)
+    return panel
+  let expandButton = { size = [arrowSize + 2 * offsetX, FLEX], children = { pos = [offsetX, offsetY],
+    children = arrowButton("navExpandButton", 90, @() isCollapsed.set(false)) } }
+  return @() { watch = isCollapsed, size = FLEX_V,
+    children = isCollapsed.get() ? expandButton : panel }
 }
 
 return navigationPanel

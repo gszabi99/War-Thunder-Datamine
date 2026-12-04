@@ -83,8 +83,6 @@ return freeze({
   ListType = rel.ListType
   ChangeType = rel.ChangeType
 
-  subscribe_to_changes = rel.subscribe_to_changes
-  unsubscribe_from_changes = rel.unsubscribe_from_changes
   cleanup_relationships = rel.cleanup
 
   update_friends_list

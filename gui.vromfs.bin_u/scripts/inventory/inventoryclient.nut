@@ -25,7 +25,7 @@ from "%globalScripts/charActionConsts.nut" import *
 from "%globalScripts/clientState/initialState.nut" import disableNetwork
 from "modules" import on_module_unload
 from "%scripts/inventory/inventoryItemdefs.nut" import addItemdefs
-from "dagor.workcycle" import defer
+from "dagor.workcycle" import defer, resetTimeout, clearTimer
 
 let contentSignKeys = require("%scripts/inventory/inventoryContentSign.nut")
 
@@ -105,6 +105,8 @@ function notifyPricesChanged() {
 prices.subscribe(@(_) notifyPricesChanged())
 
 const REQUEST_TIMEOUT_MSEC = 15000
+const ITEMDEFS_RETRY_MIN_SEC = 5
+const ITEMDEFS_RETRY_MAX_SEC = 300
 
 let validateResponseData = {
   item_json = {
@@ -218,9 +220,9 @@ function _validate(data, name) {
   }
 
   if (itemsBroken.len() || keysMissing.len() || keysWrongType.len()) {
-    itemsBroken = ";".join(itemsBroken, true) 
-    keysMissing = ";".join(keysMissing.keys(), true) 
-    keysWrongType = ";".join(keysWrongType.topairs().map(@(i) $"{i[0]}={i[1]}")) 
+    itemsBroken = ";".join(itemsBroken, true)
+    keysMissing = ";".join(keysMissing.keys(), true)
+    keysWrongType = ";".join(keysWrongType.topairs().map(@(i) $"{i[0]}={i[1]}"))
     script_net_assert_once("inventory client bad response", $"InventoryClient: Response has errors: {name}")
   }
 
@@ -239,6 +241,8 @@ class InventoryClient {
   lastItemdefsRequestTime = -1
   itemdefidsRequested = {} 
   pendingItemDefRequest = null
+  itemdefsRetrySec = 0
+  shouldRetryRefreshAll = false
 
   firstProfileLoadComplete = false
   needRefreshItems = false
@@ -471,15 +475,48 @@ class InventoryClient {
         let itemdef_json = this.getResultData(result, "itemdef_json");
         if (!itemdef_json || steamLanguage != getCurrentSteamLanguage()) {
           requestData.fireCb()
+          if (itemdef_json) {
+            foreach (itemdefid in itemdefidsRequest)
+              this.itemdefidsRequested.$rawdelete(itemdefid)
+            this.updatePendingItemDefRequest(null, requestData.shouldRefreshAll)
+          }
+          else
+            this.retryItemdefsLater(requestData.shouldRefreshAll)
           this.requestItemDefsImpl()
           return
         }
 
+        this.itemdefsRetrySec = 0
+        if (requestData.shouldRefreshAll)
+          this.cancelItemdefsRetry()
         let hasItemDefChanges = this.addItemDefs(itemdef_json) || requestData.shouldRefreshAll
         this.notifyInventoryUpdate(true, hasItemDefChanges)
         requestData.fireCb()
         this.requestItemDefsImpl()
       })
+  }
+
+  function retryItemdefsLater(shouldRefreshAll) {
+    if (!isProfileReceived.get())
+      return
+    this.itemdefsRetrySec = clamp(2 * this.itemdefsRetrySec, ITEMDEFS_RETRY_MIN_SEC, ITEMDEFS_RETRY_MAX_SEC)
+    this.shouldRetryRefreshAll = this.shouldRetryRefreshAll || shouldRefreshAll
+    resetTimeout(this.itemdefsRetrySec, this.retryFailedItemdefs.bindenv(this), "inventoryItemdefsRetry")
+  }
+
+  
+  function retryFailedItemdefs() {
+    foreach (itemdefid, _ in this.itemsForRequest)
+      this.itemdefidsRequested.$rawdelete(itemdefid)
+    let shouldRefreshAll = this.shouldRetryRefreshAll
+    this.shouldRetryRefreshAll = false
+    this.requestItemDefs(null, shouldRefreshAll)
+  }
+
+  function cancelItemdefsRetry() {
+    clearTimer("inventoryItemdefsRetry")
+    this.itemdefsRetrySec = 0
+    this.shouldRetryRefreshAll = false
   }
 
   function removeItem(itemid) {
@@ -742,6 +779,8 @@ class InventoryClient {
     priceEagles.set({})
     priceWarPoint.set({})
     this.items.clear()
+    this.cancelItemdefsRetry()
+    this.itemdefidsRequested.clear()
   }
 
   function cancelDelayedExchange(itemUid, cb = null, errocCb = null) {

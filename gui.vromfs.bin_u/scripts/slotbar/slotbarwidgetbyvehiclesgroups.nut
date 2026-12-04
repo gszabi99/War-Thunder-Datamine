@@ -19,7 +19,7 @@ local handlerClass = class (SlotbarWidget) {
   emptyText = "#mainmenu/changeUnitsGroup"
 
   function validateParams() {
-    base.validateParams()
+    SlotbarWidget.validateParams.call(this)
     this.validatePresetsParams()
   }
 

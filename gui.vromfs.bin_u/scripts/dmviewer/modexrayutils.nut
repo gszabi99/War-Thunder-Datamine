@@ -148,7 +148,7 @@ function findEnabledModEffectsBlks(commonData, effectId = null) {
         modificationsBlk = get_modifications_blk()
       effectsBlk = modificationsBlk?.modifications?[modName]?.effects
     }
-    if (effectsBlk == null || (effectId != null && (effectsBlk % effectId).len() == 0))
+    if (effectsBlk == null || (effectId != null && effectsBlk.getAllByName(effectId).len() == 0))
       continue
     if (!isDebugBatchExportProcess && !shopIsModificationEnabled(unitName, modName))
       continue
@@ -322,7 +322,7 @@ let getMul_shipTurretAuxSpeedPitch = @(commonData)
 let getMul_shipTurretAaSpeedPitch = @(commonData)
   getModEffectMul(commonData, "new_aa_caliber_turrets", "aaSpeedPitchK") * getShipTurretBoostVert(commonData)
 
-let toStr_speed = @(v) measureType.SPEED.getMeasureUnitsText(v)
+let toStr_speed = @(v) measureType.SPEED.getMeasureUnitsText(v, true, true)
 let toStr_horsePowers = @(v) measureType.HORSEPOWERS.getMeasureUnitsText(v)
 let toStr_thrustKgf = @(v) measureType.THRUST_KGF.getMeasureUnitsText(v)
 let toStr_distance = @(v) measureType.DISTANCE.getMeasureUnitsText(v)

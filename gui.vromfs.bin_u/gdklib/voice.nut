@@ -6,8 +6,16 @@ let logX = require("%sqstd/log.nut")().with_prefix("[XBOX_VOICE] ")
 let voiceChatMembers = persist("voiceChatMembers", @() {})
 
 
-function _add_voice_chat_member(uid, is_friend) {
-  voiceChatMembers[uid] <- { is_friend = is_friend, is_muted = false }
+function _add_voice_chat_member(uid, xuid, is_friend) {
+  voiceChatMembers[uid] <- { xuid, is_friend, is_muted = false }
+}
+
+
+function _add_engine_player(uid, xuid, is_friend) {
+  if (xuid != 0 && xuid != null)
+    voice.add_xbox_player(uid, xuid.tointeger(), is_friend)
+  else
+    voice.add_external_player(uid, is_friend)
 }
 
 
@@ -42,11 +50,16 @@ function subscribe_to_state_update(callback) {
 function add_voice_chat_member(uid, xuid, is_friend) {
   logX($"Add voice chat member. Uid: {uid}, XUID: {xuid}, isFriend: {is_friend}")
   let uidstr = uid.tostring()
-  _add_voice_chat_member(uidstr, is_friend)
-  if (xuid != 0 && xuid != null)
-    voice.add_xbox_player(uidstr, xuid.tointeger(), is_friend)
-  else
-    voice.add_external_player(uidstr, is_friend)
+  _add_voice_chat_member(uidstr, xuid, is_friend)
+  _add_engine_player(uidstr, xuid, is_friend)
+}
+
+
+
+function restore_voice_chat_members() {
+  logX($"Restore voice chat members: {voiceChatMembers.len()}")
+  foreach (uid, member in voiceChatMembers)
+    _add_engine_player(uid, member?.xuid, member.is_friend)
 }
 
 
@@ -84,6 +97,7 @@ return freeze({
 
   add_voice_chat_member
   remove_voice_chat_member
+  restore_voice_chat_members
   update_voice_chat_member_friendship
   is_voice_chat_member_muted
 

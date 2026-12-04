@@ -21,6 +21,7 @@ require %appGame.infantry.es.team_common
 require %appGame.infantry.es.armor_common
 require %appGame.infantry.es.hitpoints_common
 require %appGame.infantry.es.hit_result_common
+require %appGame.infantry.es.entity_damage_common
 require %game.utils.net_utils
 require %game.dm.dm_events
 require %game.player_events
@@ -35,11 +36,6 @@ require DaWeaponProps
 require %appGame.wt_events
 
 let TRADE_KILL_GRACE_SEC = 0.3
-
-let HIT_VERIFY_MIN_TIME_DELTA_SEC = -0.01
-let HIT_VERIFY_MAX_TIME_DELTA_SEC = 1.0
-let HIT_VERIFY_DISTANCE_ABS_TOL_M = 1.0
-let HIT_VERIFY_SHOT_ORIGIN_MAX_DIST_M = 6.0
 
 struct ApplyDamageData
   victim : EntityId
@@ -88,21 +84,6 @@ struct EntityShatterHitData
   collNodeId : int
   penetration : float
   weaponEcsTemplateName : string
-
-[event(unicast, routing=ROUTING_CLIENT_TO_SERVER)]
-struct EventNotifyServerOnHitEntity
-  offender : EntityId
-  gunEid : EntityId
-  projPropsId : uint
-  pos : float3
-  dir : float3
-  collNodeId : int
-  vel : float3
-  distance : float
-  piercingShift : float
-  startPos : float3
-  startVel : float3
-  atTime : float
 
 
 def damage_debug_msg(s : string)
@@ -440,46 +421,11 @@ def on_entity_collision_damage(evt : EventUnitToUnitCollision;
       apply_damage(eid, OffenderData(), evt.toUnit, evt.lPos, PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_COLLISION, 0)
 
 
-def report_hit_verify_suspicion(reason : string; offender : EntityId; victim : EntityId; detail : string)
-  logwarn("[hit-verify] {reason} offender={offender} victim={victim} {detail}")
-
-
-def verify_client_hit(evt : EventNotifyServerOnHitEntity; victim : EntityId)
-  let offender = evt.offender
-  if offender == INVALID_ENTITY_ID
-    report_hit_verify_suspicion("BadOffender", offender, victim, "")
-    return
-  if get_bool(offender, "beh_tree__enabled") ?? false
-    return
-  if (get_Eid(offender, "possessedByPlr") ?? INVALID_ENTITY_ID) == INVALID_ENTITY_ID
-    report_hit_verify_suspicion("OffenderNotPlayer", offender, victim, "")
-    return
-
-  let hitTimeDelta = get_sync_time() - evt.atTime
-  if hitTimeDelta < HIT_VERIFY_MIN_TIME_DELTA_SEC
-    report_hit_verify_suspicion("HitFromFuture", offender, victim, "delta={hitTimeDelta}")
-  elif hitTimeDelta > HIT_VERIFY_MAX_TIME_DELTA_SEC
-    report_hit_verify_suspicion("OutdatedHit", offender, victim, "delta={hitTimeDelta}")
-
-  let geomDist = length(evt.startPos - evt.pos)
-  if evt.distance < geomDist - HIT_VERIFY_DISTANCE_ABS_TOL_M
-    report_hit_verify_suspicion("BadDistance", offender, victim, "claimed={evt.distance} geom={geomDist}")
-
-  query(offender) <| $ [es] (transform : float3x4;
-                             human_net_phys__velocity = float3(0., 0., 0.))
-    let shotTimeDelta = abs(get_sync_time() - evt.atTime)
-    let offMaxDist = max(shotTimeDelta * length(human_net_phys__velocity), HIT_VERIFY_SHOT_ORIGIN_MAX_DIST_M)
-    let originDist = length(evt.startPos - transform[3])
-    if originDist > offMaxDist
-      report_hit_verify_suspicion("BadShotPos", offender, victim, "dist={originDist} max={offMaxDist}")
-
-
 [es(tag=server)]
 def on_entity_hit_notify(evt : EventNotifyServerOnHitEntity;
                          eid : EntityId;
                          isAlive : bool)
   if isAlive
-    verify_client_hit(evt, eid)
     let hitData = EntityHitData(victim = eid,
                                 offender = evt.offender,
                                 gunEid = evt.gunEid,
@@ -664,7 +610,7 @@ def calc_changes_after_armor(props_id : PropsId;
                              binary_damage_mult : float = -1.0)
   var res : ChangesAfterArmor
   let residualPenetration = penetration - armor
-  res.piercingShiftAfterArmor = armor < FLT_EPSILON ? piercing_shift : calc_penetration_shift(props_id, kinetic_projectile_params, residualPenetration, projectile_dist, 1.0, piercing_shift)
+  res.piercingShiftAfterArmor = armor < FLT_EPSILON ? piercing_shift : calc_penetration_shift(kinetic_projectile_params, residualPenetration, projectile_dist, 1.0, piercing_shift)
   if binary_damage_mult >= 0.0 && armor > 0.0
     
     res.binaryApplied = true
@@ -870,17 +816,16 @@ def calc_piercing_through_entity(damage : float;
                                  distance : float;
                                  piercing_shift : float;
                                  penetration_mult : float;
-                                 proj_props_id : PropsId;
                                  hitpoints__fleshArmor : float;
                                  kinetic_proj_params : KineticProjectileParams&;
                                  var new_piercing_shift : float&)
   new_piercing_shift = FLT_MAX
   if hitpoints__fleshArmor <= 0.0 || damage <= 0.0
     return false
-  let armorPenetrationPower = penetration_mult * calc_armor_penetration(proj_props_id, kinetic_proj_params, distance + piercing_shift)
+  let armorPenetrationPower = penetration_mult * calc_armor_penetration(kinetic_proj_params, distance + piercing_shift)
   if armorPenetrationPower > hitpoints__fleshArmor
     let residualPenetration = armorPenetrationPower - hitpoints__fleshArmor
-    new_piercing_shift = calc_penetration_shift(proj_props_id, kinetic_proj_params, residualPenetration, distance, 1.0, piercing_shift)
+    new_piercing_shift = calc_penetration_shift(kinetic_proj_params, residualPenetration, distance, 1.0, piercing_shift)
     return true
   return false
 
@@ -973,7 +918,7 @@ def calc_entity_hit_damage(hit_data : EntityHitData;
     let projectileSpeed = length(vel)
     calculate_projectile_kinetic_params(kinetic_proj_params, projPropsId, startPos, startVel)
     let penetrationMult = get_float(gunEid, "gun__armorPowerMult") ?? 1.f
-    let penetration = penetrationMult * calc_armor_penetration(projPropsId, kinetic_proj_params, distance + piercingShift)
+    let penetration = penetrationMult * calc_armor_penetration(kinetic_proj_params, distance + piercingShift)
     
     let waterArmor = 0.0
     let kineticDamageMult = get_float(gunEid, "gun__kineticDamageMult") ?? 1.f
@@ -1027,7 +972,7 @@ def calc_entity_hit_damage(hit_data : EntityHitData;
 
     
     let canPierceHPEntity = can_offender_pierce_hp_entity(offenderEid, gunEid)
-    if canPierceHPEntity && calc_piercing_through_entity(damageToHp, distance, piercingShiftAfterArmor, penetrationMult, projPropsId, hitpoints__fleshArmor, kinetic_proj_params, new_piercing_shift)
+    if canPierceHPEntity && calc_piercing_through_entity(damageToHp, distance, piercingShiftAfterArmor, penetrationMult, hitpoints__fleshArmor, kinetic_proj_params, new_piercing_shift)
       impactResult = ImpactResult.PENETRATE
     if outputDebug && canPierceHPEntity
       damage_debug_msg("---PIERCE THROUGH---")

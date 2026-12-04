@@ -60,7 +60,7 @@ local class FirstGpuBenchmarkWnd(BaseGuiHandlerWT) {
 
   function goBack() {
     closeGraphicsAutodetect()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 }
 

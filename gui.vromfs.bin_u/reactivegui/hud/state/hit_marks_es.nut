@@ -76,6 +76,12 @@ let getVictimImmunityTimerQuery = ecs.SqQuery("getVictimImmunityTimerQuery", {
   ]
 })
 
+let getVictimTransformQuery = ecs.SqQuery("getVictimTransformQuery", {
+  comps_ro=[
+    ["transform", ecs.TYPE_MATRIX]
+  ]
+})
+
 function onHit(victimEid, _offender, extHitPos, damageType, hitRes) {
   counter++
   let time = get_time_msec()
@@ -89,8 +95,7 @@ function onHit(victimEid, _offender, extHitPos, damageType, hitRes) {
     hitPos = [extHitPos.x, extHitPos.y, extHitPos.z]
   local killPos = null
   if (isKillHit || isDownedHit || independentKill) {
-    killPos = ecs.obsolete_dbg_get_comp_val(victimEid, "transform", null)
-    killPos = killPos!=null ? killPos.getcol(3) : hitPos
+    killPos = getVictimTransformQuery.perform(victimEid, @(_eid, comp) comp.transform.getcol(3)) ?? hitPos
     hitPos = [extHitPos.x, extHitPos.y, extHitPos.z]
     killPos = [killPos.x, killPos.y+0.6, killPos.z]
   }
@@ -142,23 +147,6 @@ function onHitWithArmor(victimEid, hitRes, isVitalPart, isCritical, isArmorEffec
   addHitMark(hitMark)
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function onEntityHit(evt, eid, _comp) {
   let victimEid = evt.victim
   let offender = eid
@@ -199,8 +187,8 @@ function onEntityDied(evt, _eid, _comp) {
 
   if (offender != watchedHeroEid.get() || victim == offender || victimTeam == 0)
     return
-  let tm = ecs.obsolete_dbg_get_comp_val(victim, "transform", null)
-  onHit(victim, offender, tm.getcol(3), DM_DIED, HitResult.HIT_RES_KILLED)
+  let pos = getVictimTransformQuery.perform(victim, @(_eid, comp) comp.transform.getcol(3))
+  onHit(victim, offender, pos, DM_DIED, HitResult.HIT_RES_KILLED)
 }
 
 

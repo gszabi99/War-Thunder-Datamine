@@ -16,9 +16,10 @@ from "%scripts/dagui_library.nut" import *
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 local dbgStartCheck = 0
+local deferredScreenOpens = 0
 
 function gui_start_mainmenu(params = {}) {
-  let { allowMainmenuActions = true } = params
+  let { allowMainmenuActions = true, skipReturnChecks = false } = params
   if (dbgStartCheck++) {
     let msg = $"Error: recursive start mainmenu call. loginState = {getStateDebugStr()}"
     log(msg)
@@ -37,10 +38,26 @@ function gui_start_mainmenu(params = {}) {
   showObjById("gamercard_center", !topMenuShopActive.get())
 
   if (allowMainmenuActions)
-    onMainMenuReturnActions.get()?.onMainMenuReturn(handler, false)
+    onMainMenuReturnActions.get()?.onMainMenuReturn(handler, false, skipReturnChecks)
 
   dbgStartCheck--
   return handler
+}
+
+let guiStartMainmenuWithoutChecks = @() gui_start_mainmenu({ skipReturnChecks = true })
+
+function openAfterMainMenuReturn(open) {
+  let menu = gui_start_mainmenu()
+  if (menu?.isSceneActiveNoModals())
+    open()
+  else
+    menu?.doWhenActive(function() {
+      deferredScreenOpens++
+      defer(function() {
+        deferredScreenOpens--
+        open()
+      })
+    })
 }
 
 function gui_start_mainmenu_reload(params = {}) {
@@ -66,5 +83,8 @@ eventbus_subscribe("guiStartMainmenuDelayed", @(_) guiStartMainmenuDelayed())
 
 return freeze({
   gui_start_mainmenu
+  guiStartMainmenuWithoutChecks
   gui_start_mainmenu_reload
+  openAfterMainMenuReturn
+  hasDeferredMainMenuScreen = @() deferredScreenOpens > 0
 })

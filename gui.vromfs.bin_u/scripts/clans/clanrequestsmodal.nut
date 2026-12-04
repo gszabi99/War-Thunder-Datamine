@@ -6,7 +6,7 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
 from "%scripts/viewUtils/paginator.nut" import generatePaginator
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/clans/clanActions.nut" import approvePlayerRequest, rejectPlayerRequest
 from "%scripts/clans/clanInfo.nut" import getMyClanRights
 from "%scripts/clans/clanState.nut" import myClanInfo

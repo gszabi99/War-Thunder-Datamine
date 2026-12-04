@@ -38,7 +38,7 @@ function listItem(text, action, is_current, _params={}) {
 
 function closeButton(action) {
   return {
-    size = flex()
+    size = FLEX
     behavior = Behaviors.Button
     onClick = action
     rendObj = ROBJ_FRAME
@@ -77,7 +77,7 @@ function boxCtor(params=null) {
   }
 
   return {
-    size = flex()
+    size = FLEX
     flow = FLOW_HORIZONTAL
     valign = ALIGN_CENTER
     children = [
@@ -97,7 +97,7 @@ return {
   popupBgColor = Color(20, 30, 36)
   popupBdColor = Color(90,90,90)
   popupBorderWidth = hdpx(1)
-  itemGap = {rendObj=ROBJ_FRAME size=[flex(),hdpx(1)] color=Color(90,90,90)}
+  itemGap = {rendObj=ROBJ_FRAME size=[FLEX,hdpx(1)] color=Color(90,90,90)}
 
   rootBaseStyle = {}
   boxCtor

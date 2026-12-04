@@ -18,7 +18,7 @@ from "%scripts/sqDagui/daguiUtil.nut" import findChildIndex, move_mouse_on_child
 from "%scripts/unit/unitActions.nut" import buy, research, buyUnit
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuHandler, topMenuShopActive, unitToShowInShop
 from "%scripts/viewUtils/objectTextUpdate.nut" import placePriceTextToButton
-from "%scripts/shop/shopUnitCellFill.nut" import getStatusTbl, getTimedStatusTbl, updateCellStatus, updateCellTimedStatus, initCell, getUnitRankText, expNewNationBonusDailyBattleCount
+from "%scripts/shop/shopUnitCellFill.nut" import getStatusTbl, getTimedStatusTbl, updateCellStatus, updateCellTimedStatus, initCell, getUnitRankText
 from "%scripts/shop/shopLines.nut" import ShopLines
 from "%scripts/utils/delayedTooltip.nut" import hideWaitIcon
 from "%appGlobals/clientState/touchScreen.nut" import isSmallScreen
@@ -43,7 +43,8 @@ from "%scripts/time.nut" import buildTimeStr, getUtcMidnight
 from "%scripts/shop/shopCountriesList.nut" import getShopVisibleCountries
 from "%scripts/shop/shopCountryInfo.nut" import get_units_count_at_rank
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
-from "%scripts/nationBonuses/nationBonuses.nut" import setNationBonusMarkState, getNationBonusMarkState
+from "%scripts/nationBonuses/nationBonuses.nut" import setNationBonusMarkState, getNationBonusMarkState, getNationBonusDailyBattleCount,
+  getNationBonusBattlesText
 from "%scripts/guiBox.nut" import getBlockFromObjData, createHighlight
 from "%scripts/queue/queueState.nut" import isAnyQueuesActive
 from "%scripts/convertExp/convertExp.nut" import openConvertExpModalWnd
@@ -270,7 +271,7 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
   }
 
   function isSceneActive() {
-    return base.isSceneActive()
+    return BaseGuiHandlerWT.isSceneActive.call(this)
            && (this.wndType != handlerType.CUSTOM || topMenuShopActive.get())
   }
 
@@ -886,7 +887,7 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
             countriesBonusText = "0"
           tooltipText = loc("shop/top_units_bonus_on", {time = updateTime, countries = countriesBonusText})
         } else {
-          let battlesCount = expNewNationBonusDailyBattleCount
+          let battlesCount = getNationBonusDailyBattleCount()
           tooltipText = loc("shop/top_units_bonus_off", {battlesCount})
         }
         let tooltipPlace = topBonusLabel.getParent()
@@ -1148,7 +1149,7 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
     if (this.isPageHasNationBonus && unitInResearchStatus) {
       data.hasNationBonus = true
       let battlesRemain = this.cachedTopUnitsInfo?[this.curCountry].battlesRemain[lastUnitType.esUnitType] ?? 0
-      data.battlesRemain <- $"{battlesRemain}/{expNewNationBonusDailyBattleCount}"
+      data.battlesRemain <- getNationBonusBattlesText(battlesRemain)
       let isNationBonusOver = battlesRemain == 0
       data.isNationBonusOver <- isNationBonusOver ? "yes" : "no"
 
@@ -1968,7 +1969,7 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
 
   function onSceneActivate(show) {
     this.scene.enable(show)
-    base.onSceneActivate(show)
+    BaseGuiHandlerWT.onSceneActivate.call(this, show)
     if (!show)
       this.destroyGroupChoose()
   }
@@ -2237,7 +2238,7 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
     this.save(false)
   }
   function afterSave() {
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function onUnitMainFunc(obj) {
@@ -2708,16 +2709,16 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
     local armyData = this.getRanksCollapsedDataForArmy(country, army)
     if (armyData == null) {
       if (this.cachedRankCollapsedState?[country] == null)
-        this.cachedRankCollapsedState[country] <- DataBlock()
+        this.cachedRankCollapsedState.addNewBlock(country)
       let countryData = this.cachedRankCollapsedState[country]
 
       if (countryData?[army] == null)
-        countryData[army] <- DataBlock()
+        countryData.addNewBlock(army)
       armyData = countryData[army]
     }
 
     if (armyData?[rank] == null)
-      armyData[rank] <- isCollapsed
+      armyData.addParam(rank, isCollapsed)
     else
       armyData[rank] = isCollapsed
   }

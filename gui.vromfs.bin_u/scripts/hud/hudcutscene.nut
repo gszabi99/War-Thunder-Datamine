@@ -1,7 +1,8 @@
-from "%scripts/hud/baseUnitHud.nut" import BaseUnitHud
+from "%scripts/hud/unitHudController.nut" import UnitHudController
 
-let HudCutscene = class (BaseUnitHud) {
-  sceneBlkName = "%gui/hud/hudCutscene.blk"
+let HudCutscene = class (UnitHudController) {
+  layoutType = "cutscene"
+  hintAnchors = ["hintNest"]
 }
 
 return freeze({

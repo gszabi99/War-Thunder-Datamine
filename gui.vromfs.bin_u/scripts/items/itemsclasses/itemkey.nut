@@ -13,7 +13,7 @@ let Key = class (ItemExternal) {
   static descReceipesListHeaderPrefix = "key/requires/"
 
   function getLongDescriptionMarkup(params = null) {
-    return base.getLongDescriptionMarkup()
+    return ItemExternal.getLongDescriptionMarkup.call(this)
       + getRequirementsMarkup(this.getRelatedRecipes(), this, params)
   }
 

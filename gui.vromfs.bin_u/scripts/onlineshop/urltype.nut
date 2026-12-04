@@ -108,7 +108,7 @@ enumsAddTypes(g_url_type, {
   }
 }, null, "typeName")
 
-g_url_type.types.sortby(@(a) a.sortOrder)
+g_url_type.types.sortby("sortOrder")
 
 g_url_type.getByUrl <- function getByUrl(url) {
   foreach (urlType in this.types)

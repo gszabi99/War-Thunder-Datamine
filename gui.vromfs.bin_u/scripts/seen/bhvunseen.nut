@@ -127,12 +127,24 @@ let BhvUnseen = class {
 
 replace_script_gui_behaviour("bhvUnseen", BhvUnseen)
 
+let unseenBhv = BhvUnseen()
+
+
+function getUnseenInfo(value) {
+  let config = unseenBhv.buildConfig(value).filter(@(s) s != null)
+  return {
+    hasUnseen = config.findvalue(@(s) s.seen.hasUnseenItems(s.entitiesList)) != null
+    listIds = config.map(@(s) s.seen.id)
+  }
+}
+
 let makeConfig = @(listId, entity = null) { listId, entity }
 let makeConfigStr = @(listId, entity = null)
   entity ? save_to_json(makeConfig(listId, entity)) : listId
 let makeConfigStrByList = @(unseenList) save_to_json(unseenList)
 
 return freeze({
+  getUnseenInfo
   makeConfig
   makeConfigStr
   makeConfigStrByList

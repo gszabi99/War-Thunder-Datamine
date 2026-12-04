@@ -1,4 +1,5 @@
 require ecs
+require app
 require DagorMath
 require DngHuman
 require WTPhysActor
@@ -119,7 +120,10 @@ def init_human_weapon_len_es(evt : Event;
 def human_weap_update_backoff_gun_dynamic_offset(evt : ParallelUpdateFrameDelayed;
                                                  human_weap__currentGunEid : EntityId;
                                                  human_weap__gunMaxBackoff : float;
-                                                 human_net_phys : HumanActor)
+                                                 human_net_phys : HumanActor;
+                                                 phys__tickRate : int = 1)
+  if phys__tickRate == 0 && is_dedicated()
+    return
   assume currentState = human_net_phys.phys.currentState
 
   query(human_weap__currentGunEid) <| $ [es] (gun_dynamic_position__maxOffset : float3;

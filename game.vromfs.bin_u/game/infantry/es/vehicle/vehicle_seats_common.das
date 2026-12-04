@@ -14,8 +14,10 @@ require AnimV20
 require CollRes
 require GeomNodeTree
 require Unit
+require MPlayer
 
 require %appGame.infantry.es.vehicle.vehicle_events
+require %appGame.wt_events
 require %game.utils.net_utils
 require HumanPhys
 require %appGame.infantry.es.team_common
@@ -266,6 +268,86 @@ def find_free_passenger_seat_no(soldier_eid : EntityId; vehicle_seats__seatEids 
       break
   return res
 
+def has_free_passenger_seat(vehicle_seats__seatEids : EidList) : bool
+  for seatEid in vehicle_seats__seatEids
+    if is_free_passenger_seat(seatEid)
+      return true
+  return false
+
+def private can_use_vehicle_by_team(player_team, restrict_to_team : int)
+  return restrict_to_team == TEAM_UNASSIGNED || is_teams_friendly(player_team, restrict_to_team)
+
+def private get_player_squad_id(player_eid : EntityId)
+  let player = player_get_by_eid(player_eid)
+  return player == null ? INVALID_SQUAD_ID : player.squadId
+
+def private has_requested_vehicle_access(vehicle_eid, soldier_eid : EntityId; check_team_restriction, allow_squad_access : bool)
+  var accessMode = int(RequestedVehicleAccessMode.Open)
+  var buyer = INVALID_ENTITY_ID
+  var purchaseTeam = TEAM_UNASSIGNED
+  var restrictToTeam = TEAM_UNASSIGNED
+  query(vehicle_eid) <| $ [es] (requested_vehicle__accessMode : int = int(RequestedVehicleAccessMode.Open);
+                                requested_vehicle__purchasedByPlayer : EntityId = INVALID_ENTITY_ID;
+                                requested_vehicle__purchaseTeam : int = TEAM_UNASSIGNED;
+                                vehicle_seats__restrictToTeam : int = TEAM_UNASSIGNED)
+    accessMode = requested_vehicle__accessMode
+    buyer = requested_vehicle__purchasedByPlayer
+    purchaseTeam = requested_vehicle__purchaseTeam
+    restrictToTeam = check_team_restriction ? vehicle_seats__restrictToTeam : TEAM_UNASSIGNED
+  let isOpen = accessMode == int(RequestedVehicleAccessMode.Open)
+  if isOpen && restrictToTeam == TEAM_UNASSIGNED
+    return true
+
+  var player = INVALID_ENTITY_ID
+  var soldierTeam = TEAM_UNASSIGNED
+  query(soldier_eid) <| $ [es] (possessedByPlr : EntityId = INVALID_ENTITY_ID; team : int = TEAM_UNASSIGNED)
+    player = possessedByPlr
+    soldierTeam = team
+  if !can_use_vehicle_by_team(soldierTeam, restrictToTeam)
+    return false
+  if isOpen || (buyer != INVALID_ENTITY_ID && player == buyer)
+    return true
+
+  let neutralTeam = int(MultiplayerTeam.MP_TEAM_NEUTRAL)
+  if (allow_squad_access && accessMode == int(RequestedVehicleAccessMode.OpenForSquad) &&
+      purchaseTeam != neutralTeam && is_teams_friendly(soldierTeam, purchaseTeam))
+    let buyerSquad = get_player_squad_id(buyer)
+    return buyerSquad != INVALID_SQUAD_ID && get_player_squad_id(player) == buyerSquad
+
+  return (purchaseTeam != TEAM_UNASSIGNED && purchaseTeam != neutralTeam &&
+          soldierTeam != TEAM_UNASSIGNED && soldierTeam != neutralTeam && soldierTeam != purchaseTeam)
+
+def can_enter_requested_vehicle(vehicle_eid, soldier_eid : EntityId; seat_eids : EidList; allow_squad_access : bool = true)
+  return has_requested_vehicle_access(vehicle_eid, soldier_eid, false, allow_squad_access) || find_seat_with_owner(soldier_eid, seat_eids) >= 0
+
+def can_take_vehicle_driver_seat(vehicle_eid, soldier_eid : EntityId)
+  return has_requested_vehicle_access(vehicle_eid, soldier_eid, true, true)
+
+def notify_vehicle_access_denied(soldier_eid : EntityId)
+  send_net_event(soldier_eid, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "vehicle/lockUse"))
+
+def try_spawn_into_free_seat(soldier_eid : EntityId; vehicle_eid : EntityId; var spawn_tm : float3x4&; from_vehicle_spawn_point : bool = false) : int
+  var seatNo = -1
+  query(vehicle_eid) <| $ [es] (unit__ref : UnitRef;
+                                vehicle_seats__seatEids : EidList)
+    let unit = unit__ref.unit
+    if !unit.isAlive || unit.isDelayed
+      return
+    if !from_vehicle_spawn_point && !can_enter_requested_vehicle(vehicle_eid, soldier_eid, vehicle_seats__seatEids, [allow_squad_access = false])
+      return
+    seatNo = find_free_passenger_seat_no(soldier_eid, vehicle_seats__seatEids)
+    if seatNo < 0
+      return
+    spawn_tm = unit.unitTm
+    enter_vehicle_now(soldier_eid, vehicle_eid, seatNo, from_vehicle_spawn_point)
+  return seatNo
+
+def is_spawn_point_vehicle_or_occupant(unit_eid : EntityId) : bool
+  if has(unit_eid, "vehicle_spawn_point")
+    return true
+  let vehicleEid = get_Eid(unit_eid, "human_anim__vehicleSelected") ?? INVALID_ENTITY_ID
+  return vehicleEid != INVALID_ENTITY_ID && has(vehicleEid, "vehicle_spawn_point")
+
 def find_nearest_free_seat(player : EntityId;
                            requester_pos : float3;
                            look_dir : float3;
@@ -308,7 +390,7 @@ def find_nearest_free_seat(player : EntityId;
     return vehicle_seats__seatEids[highestSeatNo]
   return INVALID_ENTITY_ID
 
-def enter_vehicle_now(requester : EntityId; vehicle : EntityId; requestSeatNo : int)
+def enter_vehicle_now(requester : EntityId; vehicle : EntityId; requestSeatNo : int; from_vehicle_spawn_point : bool = false)
   if !is_server()
     return
   query(vehicle) <| $ [es] (vehicle_seats__seatEids : EidList)
@@ -316,7 +398,7 @@ def enter_vehicle_now(requester : EntityId; vehicle : EntityId; requestSeatNo : 
     let curOwner = get_Eid(seatEid, "seat__ownerEid") ?? INVALID_ENTITY_ID
     if !(get_bool(curOwner, "isAlive") ?? true)
       kick_from_vehicle(curOwner, vehicle, vehicle_seats__seatEids)
-    sendEvent(vehicle, CmdAcquireVehicleSeat(requester = requester, seat_no = requestSeatNo))
+    sendEvent(vehicle, CmdAcquireVehicleSeat(requester = requester, seat_no = requestSeatNo, from_vehicle_spawn_point = from_vehicle_spawn_point))
 
 def enter_vehicle(requester : EntityId; player_eid : EntityId; vehicle : EntityId; vehicle_seats__seatEids : EidList; enter_time : float; requestSeatEid : EntityId; var outRequestSeatEid : EntityId?)
   var requestSeatNo = find_preferred_free_seat(player_eid, vehicle_seats__seatEids, requestSeatEid)
@@ -489,7 +571,7 @@ def get_vehicle_owner(vehicle_eid : EntityId)
 
 
 def can_use_vehicle(player_team : int; restrict_to_team : int; player_group : int64; vehicle_group : int64; vehicle_eid : EntityId; soldier_eid : EntityId)
-  return ((restrict_to_team == TEAM_UNASSIGNED || is_teams_friendly(player_team, restrict_to_team)) &&
+  return (can_use_vehicle_by_team(player_team, restrict_to_team) &&
     (vehicle_group == int64(INVALID_SQUAD_ID) || player_group == vehicle_group)) && !is_vehicle_locked_for_entity(soldier_eid, vehicle_eid)
 
 def is_vehicle_locked_for_entity(soldier_eid : EntityId; vehicle_eid : EntityId)
@@ -530,7 +612,7 @@ def swap_seats(seat1, seat2 : EntityId)
         set(wasSeat2OwnerEid, "", seatComponent1, true)
 
 def change_seat(human_eid : EntityId; newSeatNo : int; vehicle_seats__seatEids : EidList)
-  if !human_eid || newSeatNo < 0
+  if !human_eid || newSeatNo < 0 || newSeatNo >= length(vehicle_seats__seatEids)
     return
 
   var curvel = float3()
@@ -542,15 +624,25 @@ def change_seat(human_eid : EntityId; newSeatNo : int; vehicle_seats__seatEids :
   let canChangeRoomNow = maxvel < 0.0 || length_sq(curvel) < maxvel * maxvel
 
   for seatEid in vehicle_seats__seatEids
-    let oldSeatOwnerEid = get_Eid(seatEid, "seat__ownerEid") ?? INVALID_ENTITY_ID
-    let oldRoomSpace = get_int(seatEid, "seat__roomSpace") ?? -1
+    var oldSeatOwnerEid = INVALID_ENTITY_ID
+    var oldRoomSpace = -1
+    query(seatEid) <| $ [es] (seat__ownerEid : EntityId; seat__roomSpace : int = -1)
+      oldSeatOwnerEid = seat__ownerEid
+      oldRoomSpace = seat__roomSpace
     if oldSeatOwnerEid == human_eid
       let newSeatEid = vehicle_seats__seatEids[newSeatNo]
-      let newRoomSpace = get_int(newSeatEid, "seat__roomSpace") ?? -1
-      let newSeatOwnerEid = get_Eid(newSeatEid, "seat__ownerEid") ?? INVALID_ENTITY_ID
-      let newSeatOwnerIsPlayer = get_bool(newSeatEid, "seat__isPlayer") ?? false
-      
-      if (canChangeRoomNow || newRoomSpace == oldRoomSpace || newRoomSpace < 0 || oldRoomSpace < 0) && (!newSeatOwnerEid || !newSeatOwnerIsPlayer || has(newSeatOwnerEid, "deadEntity"))
+      var canSwap = false
+      query(newSeatEid) <| $ [es] (seat__roomSpace : int = -1; seat__ownerEid, seat__vehicleEid : EntityId;
+                                   seat__isPlayer : bool = false; seatOwnsEntityControl : bool = false)
+        let canChangeRoom = canChangeRoomNow || seat__roomSpace == oldRoomSpace || seat__roomSpace < 0 || oldRoomSpace < 0
+        let canTakeSeat = !seat__ownerEid || !seat__isPlayer || has(seat__ownerEid, "deadEntity")
+        if !canChangeRoom || !canTakeSeat
+          return
+        if seatOwnsEntityControl && (!seat__vehicleEid || !can_take_vehicle_driver_seat(seat__vehicleEid, human_eid))
+          notify_vehicle_access_denied(human_eid)
+          return
+        canSwap = true
+      if canSwap
         swap_seats(seatEid, newSeatEid)
       return
 

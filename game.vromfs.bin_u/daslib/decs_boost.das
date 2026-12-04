@@ -55,8 +55,7 @@ class DecsTemplate : AstStructureAnnotation {
         }
         let ppref = decs_prefix(args)
         let prefix = (ppref is yes) ? (ppref as yes) : "{st.name}_"
-        var blkApply : array<ExpressionPtr>
-        var blkErase : array<ExpressionPtr>
+        var blkApply, blkErase : array<ExpressionPtr>
         for (fld in st.fields) {
             blkApply |> push(qmacro(decs::set(cmp, $v("{prefix}{fld.name}"), src.$f(fld.name))))
             blkErase |> push(qmacro(decs::remove(cmp, $v("{prefix}{fld.name}"))))
@@ -73,8 +72,7 @@ class DecsTemplate : AstStructureAnnotation {
         if (!(compiling_module() |> add_function(fnErase))) {
             panic("failed to add remove_decs_template, can't add function {fnErase.name}")
         }
-        var blkArchSetup : array<ExpressionPtr>
-        var blkArchWrite : array<ExpressionPtr>
+        var blkArchSetup, blkArchWrite : array<ExpressionPtr>
         blkArchSetup |> push(qmacro(cache |> push(decs::find_component_index(arch, "eid"))))
         blkArchWrite |> push(qmacro(decs::set_direct_at(arch, cache[0], eidx, eid)))
         for (fld_idx, fld in iter_range(st.fields), st.fields) {
@@ -82,7 +80,10 @@ class DecsTemplate : AstStructureAnnotation {
             blkArchSetup |> push(qmacro(cache |> push(decs::find_component_index(arch, $v("{prefix}{fld.name}")))))
             blkArchWrite |> push(qmacro(decs::set_direct_at(arch, cache[$v(ci)], eidx, src.$f(fld.name))))
         }
-        var fnArch = qmacro_function("apply_decs_template_arch") $(var arch : Archetype; eidx : int; eid : EntityId; src : $t(st); var cache : array<int>) : void {
+        var fnArch = qmacro_function("apply_decs_template_arch") $(var arch : Archetype;
+                                                                   eidx : int; eid : EntityId;
+                                                                   var src : $t(st);
+                                                                   var cache : array<int>) : void {
             pass
         }
         var blkA = unsafe(reinterpret<ExprBlock?>(fnArch.body))
@@ -475,7 +476,7 @@ class DecsEcsMacro : AstFunctionAnnotation {
         func.flags.privateFunction = true
         blk.list |> push(qmacro($c("_::{func.name}")()))
         var fblk = new ExprBlock(at = func.body.at)
-        var cqq = make_call(func.at, "query")
+        var cqq = make_call(func.body.at, "query")
         var cquery = cqq as ExprCallMacro
         var qblk = new ExprBlock(at = func.body.at)
         qblk.blockFlags.isClosure = true
@@ -524,7 +525,7 @@ class DecsEcsMacro : AstFunctionAnnotation {
             )
         }
         func.arguments |> clear
-        cquery.arguments |> emplace_new <| new ExprMakeBlock(_block <- qblk, at = func.at)
+        cquery.arguments |> emplace_new <| new ExprMakeBlock(_block <- qblk, at = func.body.at)
         fblk.list |> emplace(cqq)
         func.body = fblk
         return true

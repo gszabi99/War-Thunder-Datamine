@@ -1,20 +1,17 @@
-import "%scripts/viewUtils/showTitleLogo.nut" as showTitleLogo
 from "dagor.workcycle" import defer
 import "statsd" as statsd
 from "%scripts/login/loginState.nut" import get_disable_autorelogin_once
 from "%scripts/sqDagui/framework/baseGuiHandler.nut" import BaseGuiHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/loading/animBg.nut" import animBgLoad
-from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
+from "%scripts/login/platformLoginShell.nut" import PLATFORM_LOGIN_SHELL_BLK, getPlatformLoginWidgets, initPlatformLogin,
+  showPlatformEulaHint
+from "%appGlobals/login/platformLoginState.nut" import setPlatformLoginField
 from "%sqstd/platform.nut" import platformId
-from "%scripts/controls/mousePointerVisibility.nut" import forceHideCursor
+from "%appGlobals/controls/mousePointerVisibility.nut" import forceHideCursor
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY
 from "%appGlobals/clientState/localProfile.nut" import loadLocalSharedSettings
-from "%scripts/eulaWnd.nut" import LOCAL_AGREED_EULA_VERSION_SAVE_ID, openEulaWnd
+from "%scripts/eulaWnd.nut" import LOCAL_AGREED_EULA_VERSION_SAVE_ID
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/viewUtils/projectAwards.nut" import setProjectAwards
-from "%sqStdLibs/helpers/daguiString.nut" import stripTags
 from "sony" import requestPackageUpdateStatus
 from "guiOptions" import setGuiOptionsMode
 from "eventbus" import eventbus_subscribe
@@ -35,7 +32,8 @@ const PACKAGE_UPDATE_STATUS_EVENT = "sonyPackageUpdateStatus"
 let onPackageUpdateStatus = mkNativeResultReceiver(PACKAGE_UPDATE_STATUS_EVENT)
 
 let LoginWndHandlerPs4 = class (BaseGuiHandler) {
-  sceneBlkName = "%gui/loginBoxSimple.blk"
+  sceneBlkName = PLATFORM_LOGIN_SHELL_BLK
+  getWidgetsList = getPlatformLoginWidgets
   isLoggingIn = false
   isPendingPackageCheck = false
   isAutologin = false
@@ -44,40 +42,13 @@ let LoginWndHandlerPs4 = class (BaseGuiHandler) {
     defer(function () {
       forceHideCursor.set(true)
     })
-    animBgLoad()
-    setVersionText(this.scene)
-    setProjectAwards(this)
-    showTitleLogo(this.scene, 128)
+    initPlatformLogin()
     setGuiOptionsMode(OPTIONS_MODE_GAMEPLAY)
 
     let haveAgreedEulaVersion = loadLocalSharedSettings(LOCAL_AGREED_EULA_VERSION_SAVE_ID, 0) > 0
     this.isAutologin = !get_disable_autorelogin_once() && haveAgreedEulaVersion
 
-    let tipHint = stripTags(loc("ON_GAME_ENTER_YOU_APPLY_EULA", { sendShortcuts = "{{INPUT_BUTTON GAMEPAD_START}}"}))
-    let hintBlk = "".concat("loadingHint{pos:t='50%(pw-w), 0.5ph-0.5h' position:t='absolute' width:t='2/3sw' behaviour:t='bhvHint' value:t='", tipHint, "'}")
-
-    let data = handyman.renderCached("%gui/commonParts/buttonsList.tpl", {buttons = [{
-      id = "authorization_button"
-      text = "#HUD_PRESS_A_CNT"
-      shortcut = "A"
-      funcName = "onOk"
-      delayed = true
-      visualStyle = "noBgr"
-      mousePointerCenteringBelowText = true
-      actionParamsMarkup = "bigBoldFont:t='yes'; shadeStyle:t='shadowed'"
-      isHidden = this.isAutologin
-    },{
-      id = "show_eula_button"
-      shortcut = "start"
-      funcName = "onEulaButton"
-      delayed = true
-      visualStyle = "noBgr"
-      mousePointerCenteringBelowText = true
-      actionParamsMarkup = $"bigBoldFont:t='yes'; shadeStyle:t='shadowed'; {hintBlk}"
-      showOnSelect = "no"
-    }]})
-
-    this.guiScene.prependWithBlk(this.scene.findObject("authorization_button_place"), data, this)
+    showPlatformEulaHint()
     this.updateButtons(false)
 
     defer(function() {
@@ -89,15 +60,9 @@ let LoginWndHandlerPs4 = class (BaseGuiHandler) {
   }
 
   function updateButtons(isUpdateAvailable = false) {
-    showObjById("authorization_button", !this.isAutologin, this.scene)
-    let text = "\n".join([isUpdateAvailable ? colorize("warningTextColor", loc("ps4/updateAvailable")) : null,
-      loc("ps4/reqInstantConnection")
-    ], true)
-    this.scene.findObject("user_notify_text").setValue(text)
-  }
-
-  function onEulaButton() {
-    openEulaWnd()
+    setPlatformLoginField("hasAuthButton", !this.isAutologin)
+    setPlatformLoginField("warningText", isUpdateAvailable ? loc("ps4/updateAvailable") : "")
+    setPlatformLoginField("notifyText", loc("ps4/reqInstantConnection"))
   }
 
   function abortLogin(isUpdateAvailable) {

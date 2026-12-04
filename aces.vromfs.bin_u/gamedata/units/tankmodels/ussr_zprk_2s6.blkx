@@ -856,6 +856,17 @@
         "armorThickness": 10.0,
         "hp": 20.0
       }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
+      }
     }
   },
   "tags": {
@@ -1915,6 +1926,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "remotelyGuidedWeaponsMax": 1,
     "Weapon": [
       {
@@ -1982,17 +1994,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -2284,17 +2297,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -2555,17 +2569,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -2824,17 +2839,18 @@
           "verDriveDm": [
             "drive_turret_v_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_v_01_dm",
-            "drive_turret_v_02_dm"
+            "auxiliary_power_unit_dm"
           ],
           "horDriveDm": [
             "drive_turret_h_dm",
             "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
             "fire_control_system_dm",
             "fire_control_system_01_dm",
-            "drive_turret_h_01_dm"
+            "auxiliary_power_unit_dm"
           ],
           "shootingDmPart": [
             "fire_control_system_dm",
@@ -3089,9 +3105,26 @@
           "head": "bone_turret",
           "gun": "bone_gun_02",
           "gunnerDm": "gunner_dm",
-          "verDriveDm": "fire_control_system_dm",
-          "horDriveDm": "fire_control_system_dm",
-          "shootingDmPart": "fire_control_system_dm",
+          "verDriveDm": [
+            "drive_turret_v_dm",
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
+            "fire_control_system_dm",
+            "fire_control_system_01_dm",
+            "auxiliary_power_unit_dm"
+          ],
+          "horDriveDm": [
+            "drive_turret_h_dm",
+            "turret_hydraulics_dm",
+            "turret_hydraulics_01_dm",
+            "fire_control_system_dm",
+            "fire_control_system_01_dm",
+            "auxiliary_power_unit_dm"
+          ],
+          "shootingDmPart": [
+            "fire_control_system_dm",
+            "fire_control_system_01_dm"
+          ],
           "rotatedTurret": "bone_turret"
         },
         "limits": {
@@ -3332,10 +3365,8 @@
     ],
     "animatedBones": {
       "node": [
-        "antenna_target_location",
-        "antenna_target_location_mount",
-        "antenna_target_location_01",
-        "antenna_target_location_mount_01",
+        "bone_roll_05",
+        "bone_roll_04",
         "antenna_target_tagging",
         "antenna_target_tagging_mount"
       ]
@@ -3357,7 +3388,8 @@
         "dmPart": [
           "antenna_target_location_dm",
           "antenna_target_location_01_dm",
-          "electronic_equipment_dm"
+          "electronic_equipment_dm",
+          "auxiliary_power_unit_dm"
         ],
         "radarParkingAzimuth": 180.0,
         "ai": false
@@ -3370,7 +3402,8 @@
         "dmPart": [
           "antenna_target_location_dm",
           "antenna_target_location_01_dm",
-          "electronic_equipment_dm"
+          "electronic_equipment_dm",
+          "auxiliary_power_unit_dm"
         ],
         "radarParkingAzimuth": 180.0,
         "human": false
@@ -3380,7 +3413,8 @@
         "turretIndex": 0,
         "dmPart": [
           "antenna_target_tagging_dm",
-          "electronic_equipment_dm"
+          "electronic_equipment_dm",
+          "auxiliary_power_unit_dm"
         ],
         "radarParkingAzimuth": 180.0,
         "powerButtonIdx": -1
@@ -3536,6 +3570,18 @@
         "to": "wheel"
       }
     }
+  },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": true,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_turbine_start",
+    "sfxRun": "apu_turbine",
+    "sfxStop": "apu_turbine_stop"
   },
   "ammo": {
     "combustionTime": 10.0,
@@ -4489,17 +4535,18 @@
                 "verDriveDm": [
                   "drive_turret_v_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_v_01_dm",
-                  "drive_turret_v_02_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_h_01_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "shootingDmPart": [
                   "fire_control_system_dm",
@@ -4791,17 +4838,18 @@
                 "verDriveDm": [
                   "drive_turret_v_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_v_01_dm",
-                  "drive_turret_v_02_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_h_01_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "shootingDmPart": [
                   "fire_control_system_dm",
@@ -5062,17 +5110,18 @@
                 "verDriveDm": [
                   "drive_turret_v_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_v_01_dm",
-                  "drive_turret_v_02_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_h_01_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "shootingDmPart": [
                   "fire_control_system_dm",
@@ -5331,17 +5380,18 @@
                 "verDriveDm": [
                   "drive_turret_v_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_v_01_dm",
-                  "drive_turret_v_02_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_h_01_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "shootingDmPart": [
                   "fire_control_system_dm",
@@ -5597,17 +5647,18 @@
                 "verDriveDm": [
                   "drive_turret_v_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_v_01_dm",
-                  "drive_turret_v_02_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "horDriveDm": [
                   "drive_turret_h_dm",
                   "turret_hydraulics_dm",
+                  "turret_hydraulics_01_dm",
                   "fire_control_system_dm",
                   "fire_control_system_01_dm",
-                  "drive_turret_h_01_dm"
+                  "auxiliary_power_unit_dm"
                 ],
                 "shootingDmPart": [
                   "fire_control_system_dm",
@@ -5852,10 +5903,8 @@
           ],
           "animatedBones": {
             "node": [
-              "antenna_target_location",
-              "antenna_target_location_mount",
-              "antenna_target_location_01",
-              "antenna_target_location_mount_01",
+              "bone_roll_05",
+              "bone_roll_04",
               "antenna_target_tagging",
               "antenna_target_tagging_mount"
             ]

@@ -5,6 +5,7 @@ require DagorRandom
 require math.base
 require Mission
 require %appGame.infantry.es.team_common
+require %appGame.infantry.es.capzones_common
 
 
 [es(tag=server, REQUIRE=infantry_spawn__capzoneEid)]
@@ -26,13 +27,10 @@ def infantry_spawn_track_positions_client(evt : Event;
 def infantry_spawn_proxy_update_es(info : ParallelUpdateFrameDelayed;
                                    infantry_spawn__capzoneEid : EntityId;
                                    var capzone__hasEnemyInside : bool&;
-                                   var infantry_spawn__owningTeam : int&;
-                                   var infantry_spawn__hasEnoughSuppliesForSpawn : bool&)
+                                   var infantry_spawn__owningTeam : int&)
   query(infantry_spawn__capzoneEid) <| $ [es] (capzone__capTeam : int;
                                                capzone__owningTeam : int;
-                                               teamPresence : Object;
-                                               supply_node__points : int const?;
-                                               supply_node__spawnCost : int = 0)
+                                               teamPresence : Object)
     let ownerCount = team_presence_count(teamPresence, capzone__capTeam)
     var totalCount = 0
     for presence in teamPresence
@@ -44,9 +42,6 @@ def infantry_spawn_proxy_update_es(info : ParallelUpdateFrameDelayed;
       capzone__hasEnemyInside = hasEnemy
     if infantry_spawn__owningTeam != capzone__owningTeam
       infantry_spawn__owningTeam = capzone__owningTeam
-    let hasEnoughSupplies = supply_node__points == null || *supply_node__points >= supply_node__spawnCost
-    if infantry_spawn__hasEnoughSuppliesForSpawn != hasEnoughSupplies
-      infantry_spawn__hasEnoughSuppliesForSpawn = hasEnoughSupplies
 
 
 [es(tag=server, REQUIRE=human)]
@@ -56,12 +51,11 @@ def squadmates_spawn_calculation_and_verify_zone(evt : EventCalcAndVerifySpawnTm
                                                  var dynamic_respawn__spawnOnUnitEid : EntityId?)
   let proxyEid = evt.spawnOnEid
 
-  if !has(proxyEid, "infantry_spawn_zone_proxy")
+  if !has(proxyEid, "infantry_spawn_zone_proxy") || has(proxyEid, "vehicle_spawn_proxy")
     return
 
   evt.verified = false
   query(proxyEid) <| $ [es] (infantry_spawn__owningTeam : int;
-                             infantry_spawn__capzoneEid : EntityId;
                              capzone__hasEnemyInside : bool;
                              dynamic_respawn__prevPositions : Point3List)
     if infantry_spawn__owningTeam != team || capzone__hasEnemyInside
@@ -80,14 +74,6 @@ def squadmates_spawn_calculation_and_verify_zone(evt : EventCalcAndVerifySpawnTm
           break
     if !evt.verified
       print("[SPSQUAD] spawn unit {eid} on zone {proxyEid} REJECTED: requestPos=({evt.requestPos}) does not match any known position")
-    if evt.verified
-      query(infantry_spawn__capzoneEid) <| $ [es] (var supply_node__points : int&;
-                                                   supply_node__spawnCost : int)
-        if supply_node__points < supply_node__spawnCost
-          evt.verified = false
-          print("[SPSQUAD] spawn unit {eid} on zone {proxyEid} REJECTED: supplies {supply_node__points} < {supply_node__spawnCost}")
-        else
-          supply_node__points -= supply_node__spawnCost
   if dynamic_respawn__spawnOnUnitEid != null
     *dynamic_respawn__spawnOnUnitEid = evt.verified ? proxyEid : INVALID_ENTITY_ID
 
@@ -107,6 +93,21 @@ def verify_spawn_on_supply_node_es(evt : EventVerifySpawnOnSupplyNode;
     supply_node__points -= cost
 
 
+[es(tag=server)]
+def verify_spawn_on_strongpoint_es(evt : EventVerifySpawnOnSupplyNode;
+                                   capture_zone__zoneId : int;
+                                   capzone_strongpoint__settlementZoneId : int;
+                                   supply_node__nearestSettlementEids : EidList)
+  if capture_zone__zoneId != evt.zoneId
+    return
+  let payerEid = find_strongpoint_payer(capzone_strongpoint__settlementZoneId, supply_node__nearestSettlementEids, evt.cost)
+  if payerEid == INVALID_ENTITY_ID
+    evt.verified = false
+  elif evt.spend
+    query(payerEid) <| $ [es] (supply_node__spawnCost : int; var supply_node__points : int&)
+      supply_node__points -= evt.cost >= 0 ? evt.cost : supply_node__spawnCost
+
+
 def private gather_enemy_points(bot_team : int; var points : array<float3>)
   query() <| $ [es(REQUIRE_NOT=(plantSiteAiZone, capzoneSector))] (capzone__owningTeam : int; active : bool; transform : float3x4)
     if active && capzone__owningTeam != bot_team && capzone__owningTeam != TEAM_UNASSIGNED
@@ -120,10 +121,10 @@ def private gather_enemy_points(bot_team : int; var points : array<float3>)
 [es(tag=server)]
 def select_bot_spawn_zone_es(evt : EventSelectBotSpawnZone)
   var candidates : array<EntityId>
-  query() <| $ [es(REQUIRE=infantry_spawn_zone_proxy)] (eid : EntityId;
-                                                        infantry_spawn__owningTeam : int;
-                                                        capzone__hasEnemyInside : bool;
-                                                        dynamic_respawn__prevPositions : Point3List)
+  query() <| $ [es(REQUIRE=infantry_spawn_zone_proxy, REQUIRE_NOT=vehicle_spawn_proxy)] (eid : EntityId;
+                                                                                         infantry_spawn__owningTeam : int;
+                                                                                         capzone__hasEnemyInside : bool;
+                                                                                         dynamic_respawn__prevPositions : Point3List)
     if infantry_spawn__owningTeam == evt.team && !capzone__hasEnemyInside && !empty(dynamic_respawn__prevPositions)
       push(candidates, eid)
   let numZones = length(candidates)

@@ -528,7 +528,7 @@ let IngameConsoleStore = class (BaseGuiHandlerWT) {
 
   function goBack() {
     this.markCurrentPageSeen()
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
   }
 
   function afterModalDestroy() {

@@ -167,7 +167,7 @@ def supply_transport_update_es(info : UpdateStageInfoAct;
   var state = int(SupplyTransportState.IDLE)
   var hint = int(SupplyTransportHint.NONE)
   let unit = unit__ref.unit
-  var player = player_get_by_eid(vehicle__controlledByPlayer)
+  let player = player_get_by_eid(vehicle__controlledByPlayer)
   if player != null
     if supply_transport__team != int(player.team)
       supply_transport__returnRewardPending = false

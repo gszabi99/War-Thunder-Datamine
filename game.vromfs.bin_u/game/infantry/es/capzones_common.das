@@ -31,3 +31,20 @@ def strongpoint_owner(strongpoint_eid : EntityId) : int
     if active
       owner = capzone__owningTeam
   return owner
+
+
+def find_strongpoint_payer(settlement_zone_id : int; neighbor_eids : EidList; spawn_cost : int) : EntityId
+  var payer = INVALID_ENTITY_ID
+  var payerPoints = -1
+  for settlementEid in neighbor_eids
+    var canOwnSettlementPay = false
+    query(settlementEid) <| $ [es] (capture_zone__zoneId : int; supply_node__points : int; supply_node__spawnCost : int)
+      if supply_node__points < (spawn_cost >= 0 ? spawn_cost : supply_node__spawnCost)
+        return
+      canOwnSettlementPay = capture_zone__zoneId == settlement_zone_id
+      if supply_node__points > payerPoints
+        payer = settlementEid
+        payerPoints = supply_node__points
+    if canOwnSettlementPay
+      return settlementEid
+  return payer

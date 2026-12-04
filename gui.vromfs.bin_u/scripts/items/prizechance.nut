@@ -94,8 +94,8 @@ function getTrophyChancesData(id, params) {
 
   let blk = DataBlock()
   calcTrophiesDropChance(blk, [id])
+  blk.addParam("prevOpencount", params.prevOpencount)
   trophyPrizeChanceCache[id] <- blk
-  trophyPrizeChanceCache[id].prevOpencount <- params.prevOpencount
 
   return trophyPrizeChanceCache[id][id]
 }

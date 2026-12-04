@@ -11,7 +11,7 @@ let WeaponWarningHandler = class (SkipableMsgBox) {
   showCheckBoxBullets = true
 
   function initScreen() {
-    base.initScreen()
+    SkipableMsgBox.initScreen.call(this)
 
     let bltCheckBoxObj = this.scene.findObject("slots-autoweapon")
     if (!checkObj(bltCheckBoxObj))

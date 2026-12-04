@@ -98,7 +98,7 @@ let Wager = class (BaseItem) {
   isGoldWager = false
 
   constructor(blk, invBlk = null, slotData = null) {
-    base.constructor(blk, invBlk, slotData)
+    BaseItem.constructor.call(this, blk, invBlk, slotData)
     if (this.isActive()) {
       this.numWins = (invBlk?.numWins ?? 0)
       this.numBattles = (invBlk?.numBattles ?? 0)
@@ -143,7 +143,7 @@ let Wager = class (BaseItem) {
     if (blk?.winParams == null)
       return null
     local bestIndex = -1
-    foreach (reward in blk.winParams % "reward") {
+    foreach (reward in blk.winParams.getAllByName("reward")) {
       foreach (index, rewardDataType in this.rewardDataTypes) {
         if (rewardDataType.name in reward)
           bestIndex = max(bestIndex, index)
@@ -169,13 +169,13 @@ let Wager = class (BaseItem) {
     let res = []
     if (blk == null)
       return res
-    foreach (reward in blk % "reward") {
+    foreach (reward in blk.getAllByName("reward")) {
       let rewData = this.createRewardData(reward)
       
       if (!rewData.isEmpty)
         res.append(rewData)
     }
-    res.sortby(@(rd1) rd1.winCount)
+    res.sortby("winCount")
     return res
   }
 
@@ -309,7 +309,7 @@ let Wager = class (BaseItem) {
   }
 
   function getItemTypeDescription(loc_params = {}) {
-    return base.getItemTypeDescription(
+    return BaseItem.getItemTypeDescription.call(this,
       loc_params.__merge({ maxWins = this.maxWins, maxFails = this.maxFails }))
   }
 
@@ -443,7 +443,7 @@ let Wager = class (BaseItem) {
   }
 
   function getMainActionData(isShort = false, params = {}) {
-    let res = base.getMainActionData(isShort, params)
+    let res = BaseItem.getMainActionData.call(this, isShort, params)
     if (res)
       return res
     if (this.isInventoryItem && this.amount && !this.isActive() && this.curWager >= 0)
@@ -457,7 +457,7 @@ let Wager = class (BaseItem) {
   getWagerCost = @(value) this.isGoldWager ? Cost(0, value) : Cost(value)
 
   function doMainAction(cb, handler, params = null) {
-    let baseResult = base.doMainAction(cb, handler, params)
+    let baseResult = BaseItem.doMainAction.call(this, cb, handler, params)
     if (baseResult || !this.isInventoryItem)
       return true
 

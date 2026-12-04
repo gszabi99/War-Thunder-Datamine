@@ -14,7 +14,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "dagor.fs" import file_exists
-from "unitCalculcation" import calculate_tank_bullet_parameters
+from "unitCalculcation" import calculate_tank_bullet_parameters, calculate_tank_bullet_parameters_for_weapon
 from "%sqstd/math.nut" import floor, round_by_value, roundToDigits, round, pow
 from "math" import cos, PI
 from "%sqstd/datablock.nut" import copyParamsToTable
@@ -108,7 +108,7 @@ function initBulletIcons(blk = null) {
   let bf = blk?.bullets_features_icons
   if (bf)
     foreach (item in bulletsFeaturesImg)
-      item.values = bf % item.id
+      item.values = bf.getAllByName(item.id)
 }
 
 function getBulletImage(bulletsSet, bulletIndex, needFullPath = true) {
@@ -123,71 +123,86 @@ function getBulletImage(bulletsSet, bulletIndex, needFullPath = true) {
   return needFullPath ? $"#ui/gameuiskin#{textureId}" : textureId
 }
 
+const BULLETS_ICON_WIDTH = 100.0
+
+
+function getBulletsLayout(bulletsSet) {
+  let length = bulletsSet.bullets.len()
+  let isBelt = bulletsSet?.isBulletBelt ?? true
+
+  local ratio = 1.0
+  local count = 1
+  if (isBelt) {
+    ratio = bulletAspectRatio?[getBulletImage(bulletsSet, 0, false)]
+      ?? bulletAspectRatio?["default"]
+      ?? DEFAULT_BULLET_IMG_ASPECT_RATIO
+    local maxAmountInView = (bulletsSet?.weaponType == WEAPON_TYPE.COUNTERMEASURES)
+      ? 1 : min(MAX_BULLETS_ON_ICON, (1.0 / ratio).tointeger())
+    if (bulletsSet.cartridge)
+      maxAmountInView = min(bulletsSet.cartridge, maxAmountInView)
+    count = length * max(1, floor(maxAmountInView / length)).tointeger()
+  }
+
+  let itemWidth = BULLETS_ICON_WIDTH * ratio
+  let space = BULLETS_ICON_WIDTH - itemWidth * count
+  let separator = (space > 0)
+    ? (space / (count + 1))
+    : (count == 1 ? space : (space / (count - 1)))
+  let start = (space > 0) ? separator : 0.0
+  return array(count).map(@(_, i) {
+    image = getBulletImage(bulletsSet, i % length)
+    posx = start + (itemWidth + separator) * i
+    width = itemWidth
+  })
+}
+
+function getBulletsFeatureImages(bulletsSet) {
+  let bIconParam = bulletsSet?.bIconParam
+  if (bIconParam?.errorData) {
+    logerr($"Not found default bullets icons param for unit {bIconParam.errorData.unit} && {bulletsSet.weaponBlkName}")
+    return []
+  }
+  if (!bIconParam)
+    return []
+  let res = []
+  foreach (item in getBulletsFeaturesImg()) {
+    let idx = bIconParam?[item.id] ?? -1
+    if (idx in item.values)
+      res.append(item.values[idx])
+  }
+  return res
+}
+
 function getBulletsIconView(bulletsSet, tooltipId = null, tooltipDelayed = false) {
   let view = {}
   if (!bulletsSet || !("bullets" in bulletsSet))
     return view
 
   initBulletIcons()
-  view.bullets <- function() {
-      let res = []
+  view.bullets <- @() getBulletsLayout(bulletsSet).map(@(b) {
+    image           = b.image
+    posx            = $"{b.posx}%pw"
+    sizex           = $"{b.width}%pw"
+    sizey           = $"{BULLETS_ICON_WIDTH}%pw"
+    useTooltip      = tooltipId != null
+    tooltipId       = tooltipId
+    tooltipDelayed  = tooltipId != null && tooltipDelayed
+  })
 
-      let length = bulletsSet.bullets.len()
-      let isBelt = bulletsSet?.isBulletBelt ?? true
-
-      local ratio = 1.0
-      local count = 1
-      if (isBelt) {
-        ratio = bulletAspectRatio?[getBulletImage(bulletsSet, 0, false)]
-          ?? bulletAspectRatio?["default"]
-          ?? DEFAULT_BULLET_IMG_ASPECT_RATIO
-        local maxAmountInView = (bulletsSet?.weaponType == WEAPON_TYPE.COUNTERMEASURES)
-          ? 1 : min(MAX_BULLETS_ON_ICON, (1.0 / ratio).tointeger())
-        if (bulletsSet.cartridge)
-          maxAmountInView = min(bulletsSet.cartridge, maxAmountInView)
-        count = length * max(1, floor(maxAmountInView / length))
-      }
-
-      const totalWidth = 100.0
-      let itemWidth = totalWidth * ratio
-      const itemHeight = totalWidth
-      let space = totalWidth - itemWidth * count
-      let separator = (space > 0)
-        ? (space / (count + 1))
-        : (count == 1 ? space : (space / (count - 1)))
-      let start = (space > 0) ? separator : 0.0
-
-      for (local i = 0; i < count; i++) {
-        let item = {
-          image           = getBulletImage(bulletsSet, i % length)
-          posx            = $"{start + (itemWidth + separator) * i}%pw"
-          sizex           = $"{itemWidth}%pw"
-          sizey           = $"{itemHeight}%pw"
-          useTooltip      = tooltipId != null
-          tooltipId       = tooltipId
-          tooltipDelayed  = tooltipId != null && tooltipDelayed
-        }
-        res.append(item)
-      }
-
-      return res
-    }
-
-  let bIconParam = bulletsSet?.bIconParam
-  if (bIconParam && !bIconParam?.errorData) {
-    let addIco = []
-    foreach (item in getBulletsFeaturesImg()) {
-      let idx = bIconParam?[item.id] ?? -1
-      if (idx in item.values)
-        addIco.append({ img = item.values[idx] })
-    }
-    if (addIco.len())
-      view.addIco <- addIco
-  }
-  if (bIconParam && bIconParam?.errorData)
-    logerr($"Not found default bullets icons param for unit {bIconParam.errorData.unit} && {bulletsSet.weaponBlkName}")
-
+  let addIco = getBulletsFeatureImages(bulletsSet).map(@(img) { img })
+  if (addIco.len())
+    view.addIco <- addIco
   return view
+}
+
+
+function getBulletsIconLayers(bulletsSet) {
+  if (!bulletsSet || !("bullets" in bulletsSet))
+    return []
+  initBulletIcons()
+  return getBulletsFeatureImages(bulletsSet).map(@(image) { image, w = 1.0, h = 1.0, x = 0.0, y = 0.0 })
+    .extend(getBulletsLayout(bulletsSet).map(@(b)
+      { image = b.image, w = b.width / BULLETS_ICON_WIDTH, h = 1.0, x = b.posx / BULLETS_ICON_WIDTH, y = null, keepAspect = true }))
 }
 
 function getBulletsIconData(bulletsSet) {
@@ -294,14 +309,19 @@ function addArmorPiercingToDescForBullets(bulletsData, descTbl, bullet = null) {
     ? getTooltipType("PENETRATION_GRAPH").getTooltipId(bullet)
     : null
 
+  
+  let customDescData = {
+    baseText = stripTags(loc("bullet_properties/armorPiercing_short"))
+    armorPiercingIconId
+    distanceText = !isKineticDmg ? "" : stripTags($"| {baseDistance}{loc("measureUnits/meters_alt")}")
+  }
   let bulletBaseArmorPiercing = {
     value = " ".concat(maxPenetration, loc("measureUnits/mm"))
+    customDescData
     customDesc = bulletArmorPiercingMainParamDesc.subst({
-      baseText = stripTags(loc("bullet_properties/armorPiercing_short"))
-      armorPiercingIconId
-      distanceTextObj = !isKineticDmg ? ""
-        : bulletArmorPiercingMainParamDistanceText.subst({
-            distanceText = stripTags($"| {baseDistance}{loc("measureUnits/meters_alt")}") })
+      ...customDescData
+      distanceTextObj = customDescData.distanceText == "" ? ""
+        : bulletArmorPiercingMainParamDistanceText.subst(customDescData)
     })
   }
   if (descTbl?.bulletMainParams && descTbl.bulletMainParams.len() > 1)
@@ -868,7 +888,7 @@ function addBulletAnimationsToDesc(descTbl, bulletAnimations) {
 
 
 function addBulletsParamToDesc(descTbl, unit, item, params = {}) {
-  let { isBulletCard } = params
+  let { isBulletCard, useDargBulletActions = false, graphBullet = null } = params
   if (!unit.unitType.canUseSeveralBulletsForGun && !hasFeature("BulletParamsForAirs"))
     return
 
@@ -881,6 +901,9 @@ function addBulletsParamToDesc(descTbl, unit, item, params = {}) {
     return
 
   addBulletAnimationsToDesc(descTbl, bulletsSet?.bulletAnimations)
+  let mkIconView = useDargBulletActions
+    ? @(set) { bulletLayers = getBulletsIconLayers(set) }
+    : @(set) { visual = getBulletsIconData(set) }
   let bIconParam = bulletsSet?.bIconParam
   if (bIconParam && !bIconParam?.errorData) {
     descTbl.bulletActions <- []
@@ -893,23 +916,26 @@ function addBulletsParamToDesc(descTbl, unit, item, params = {}) {
       setClone.bIconParam = { [p] = value }
       descTbl.bulletActions.append({
         text = loc($"bulletAction/{p}")
-        visual = getBulletsIconData(setClone)
+        ...mkIconView(setClone)
       })
     }
   }
   else
-    descTbl.bulletActions <- [{ visual = getBulletsIconData(bulletsSet) }]
+    descTbl.bulletActions <- [mkIconView(bulletsSet)]
 
   if (bulletsSet.weaponType == WEAPON_TYPE.COUNTERMEASURES)
     return
 
   let searchName = getBulletsSearchName(unit, modName)
   let useDefaultBullet = searchName != modName
-  let bullet_parameters = calculate_tank_bullet_parameters(bulletsSet?.supportUnitName ?? unit.name,
-    useDefaultBullet && "weaponBlkName" in bulletsSet ?
-      bulletsSet.weaponBlkName :
-      getModificationBulletsEffect(searchName),
-    useDefaultBullet, false)
+  let unitName = bulletsSet?.supportUnitName ?? unit.name
+  let mountedRows = graphBullet?.weaponBlkName != null && graphBullet?.bulletName != null
+    ? calculate_tank_bullet_parameters_for_weapon(unitName, graphBullet.weaponBlkName, graphBullet.bulletName)
+    : null
+  let hasMountedRound = (mountedRows?.len() ?? 0) > 0
+  let bullet_parameters = hasMountedRound ? mountedRows : calculate_tank_bullet_parameters(unitName,
+      useDefaultBullet && "weaponBlkName" in bulletsSet ? bulletsSet.weaponBlkName : getModificationBulletsEffect(searchName),
+      useDefaultBullet, false)
 
   let bulletsData = buildBulletsData(bullet_parameters, bulletsSet)
 
@@ -919,7 +945,7 @@ function addBulletsParamToDesc(descTbl, unit, item, params = {}) {
       let armorPiercing = { [0] = value.x, [30] = value.y, [60] = value.z}
       res.append({ armorPiercingDist = value.w, armorPiercing })
     }
-    res.sortby(@(v1) v1.armorPiercingDist)
+    res.sortby("armorPiercingDist")
     bulletsData.armorPiercingDist.clear()
     bulletsData.armorPiercing.clear()
     res.each(function(v) {
@@ -937,10 +963,11 @@ function addBulletsParamToDesc(descTbl, unit, item, params = {}) {
   addAdditionalBulletsInfoToDesc(bulletsData, descTbl, unit,
     params.__merge({ name = bulletsSet?.bulletNames[0] ?? modName }))
   if (isBulletCard) {
-    let bullet = "weaponBlkName" in bulletsSet
-      ? { weaponBlkName = bulletsSet.weaponBlkName, bulletName = bulletsSet?.bulletNames[0] ?? modName,
-          bulletNameTxt = getModItemName(unit, item, false), esUnitType = unit.esUnitType }
-      : null
+    let mountedRound = hasMountedRound ? graphBullet : null
+    let weaponBlkName = mountedRound?.weaponBlkName ?? bulletsSet?.weaponBlkName
+    let bullet = weaponBlkName == null ? null : {
+      weaponBlkName, bulletName = mountedRound?.bulletName ?? bulletsSet?.bulletNames[0] ?? modName,
+      bulletNameTxt = getModItemName(unit, item, false), esUnitType = unit.esUnitType }
     addArmorPiercingToDescForBullets(bulletsData, descTbl, bullet)
   }
   else
@@ -980,7 +1007,7 @@ function checkBulletParamsBeforeRender(descTbl) {
   })
 }
 
-function getSingleBulletParamToDesc(unit, locName, bulletName, bulletsSet, bulletParams, modName = "") {
+function getSingleBulletParamToDesc(unit, locName, bulletName, bulletsSet, bulletParams, modName = "", graphBullet = null) {
   let descTbl = { name = colorize("activeTextColor", locName), desc = "", bulletActions = [] }
   if (isUnitMrankLockAvailable(unit)) {
     local bulletMod = getModificationByName(unit, modName)
@@ -1001,10 +1028,9 @@ function getSingleBulletParamToDesc(unit, locName, bulletName, bulletsSet, bulle
   let bulletsData = buildBulletsData([bulletParams], bulletsSet)
   addAdditionalBulletsInfoToDesc(bulletsData, descTbl, unit,
     { isBulletCard = true, name = bulletName })
-  let bullet = "weaponBlkName" in bulletsSet
-    ? { weaponBlkName = bulletsSet.weaponBlkName, bulletName, bulletNameTxt = locName,
-      esUnitType = unit.esUnitType }
-    : null
+  let weaponBlkName = graphBullet?.weaponBlkName ?? bulletsSet?.weaponBlkName
+  let bullet = weaponBlkName == null ? null : {
+    weaponBlkName, bulletName = graphBullet?.bulletName ?? bulletName, bulletNameTxt = locName, esUnitType = unit.esUnitType }
   addArmorPiercingToDescForBullets(bulletsData, descTbl, bullet)
   checkBulletParamsBeforeRender(descTbl)
   return descTbl
@@ -1016,6 +1042,7 @@ return freeze({
   buildBulletsData
   addArmorPiercingToDesc
   getBulletsIconView
+  getBulletsIconLayers
   getSingleBulletParamToDesc
   checkBulletParamsBeforeRender
   addArmorPiercingToDescForBullets

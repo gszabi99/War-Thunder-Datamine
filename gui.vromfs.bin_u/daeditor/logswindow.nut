@@ -72,7 +72,7 @@ function selectedLogExpanded() {
   return {
     rendObj = ROBJ_SOLID
     color = logExpandedColor
-    size = const [flex(), hdpx(160)]
+    size = const [FLEX, hdpx(160)]
     watch = [logList, selectedLogIndex]
     children = makeVertScroll({
       margin = hdpx(10)
@@ -88,7 +88,7 @@ function logsRoot() {
   return {
     flow = FLOW_VERTICAL
     gap = fsh(0.5)
-    size = flex()
+    size = FLEX
     children = [
       {
         size = FLEX_H

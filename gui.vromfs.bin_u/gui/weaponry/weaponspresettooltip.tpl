@@ -120,9 +120,6 @@ tdiv {
               border-color:t='@modBorderColor'
               border:t='yes'
               margin-right:t='2@weaponIconPadding'
-              <<#isDisabled>>
-              iconStatus:t='disabled'
-              <</isDisabled>>
 
               img{
                 size:t='pw,pw'
@@ -136,12 +133,7 @@ tdiv {
               text:t='<<weaponNameStr>>'
               smallFont:t='yes'
               valign:t='center'
-              <<#isDisabled>>
-              overlayTextColor:t='faded'
-              <</isDisabled>>
-              <<^isDisabled>>
               overlayTextColor:t='minor'
-              <</isDisabled>>
             }
           }
           <</presetParamsWithImg>>

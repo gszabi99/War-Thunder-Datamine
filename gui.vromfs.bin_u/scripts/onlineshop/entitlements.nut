@@ -99,7 +99,7 @@ function getEntitlementConfig(name) {
 
   foreach (param in ["entitlementGift", "aircraftGift", "unlockGift", "decalGift", "attachableGift", "skinGift", "showEntAsGift"]) {
     if (param in pblk[name])
-      res[param] <- pblk[name] % param
+      res[param] <- pblk[name].getAllByName(param)
   }
 
   if (res?.showEntAsGift != null) {
@@ -235,7 +235,7 @@ function getEntitlementBundles() {
     let ib = eblk.getBlock(i)
     let name = ib.getBlockName()
     if (ib?.bundle)
-        bundles[name] <- ib.bundle % "item"
+        bundles[name] <- ib.bundle.getAllByName("item")
   }
   return bundles
 }

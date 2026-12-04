@@ -1,11 +1,12 @@
 from "%scripts/actionsList.nut" import ActionsList
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
+from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
 from "%scripts/slotbar/slotbarOverride.nut" import isSlotbarOverrided, getSlotbarOverrideMods
 from "%scripts/sqDagui/daguiUtil.nut" import toPixels
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/unit/unitInfo.nut" import getUnitName
-from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco, getUnitTooltipImage
+from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco, getUnitTooltipImage, getUnitItemStatusText, getUnitRarity
+from "%scripts/unit/unitBitStatus.nut" import getBitStatus
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRole, getUnitRoleIconAndTypeCaption
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/airInfo.nut" import fillAirInfo
@@ -14,6 +15,13 @@ from "math" import floor
 from "%scripts/dagui_library.nut" import *
 from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
 from "%scripts/options/fonts.nut" import getCurrentFontType
+from "eventbus" import eventbus_send, eventbus_subscribe
+from "%scripts/unit/unitInfoView.nut" import decodeUnitInfoParams, getUnitInfoView, getUnitInfoTimersView
+from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
+from "%scripts/unit/unitSupportPlane.nut" import hasSupportPlane, getUnitSupportPlaneData
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
+from "%scripts/unit/unitInfoTooltips.nut" import getUnitStatTooltipIds
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 
@@ -48,7 +56,7 @@ addTooltipTypes({
       return this.fillTooltipContent(obj, handler, id, params)
     }
     fillTooltipContent = function(obj, handler, id, params) {
-      let contentObj = obj.findObject(getAirInfoTooltipId(id))
+      let contentObj = obj.findObject(getAirInfoTooltipId(id)) ?? obj.findObject("air_info_tooltip")
       if (!(contentObj?.isValid() ?? false))
         return false
 
@@ -187,4 +195,43 @@ addTooltipTypes({
       return true
     }
   }
+})
+
+
+function getUnitCardView(unit, params) {
+  let overrideMods = isSlotbarOverrided() ? getSlotbarOverrideMods()?[unit.shopCountry][unit.name] : null
+  let decoded = decodeUnitInfoParams(unit, params.__merge({ needShowDebugInfo = true, overrideMods }))
+  let handler = handlersManager.getActiveBaseHandler()
+  let ediff = handler?.getCurrentEdiff != null ? handler.getCurrentEdiff() : getCurrentGameModeEdiff()
+  let view = getUnitInfoView(unit, decoded, ediff)
+  let shopStatus = getUnitItemStatusText(getBitStatus(unit, params), false)
+  view.__update({
+    countryIcon = null
+    shopStatus
+    unitRarity = getUnitRarity(unit)
+    prevUnitSlotView = view?.prevUnitSlot == null ? null : getUnitSlotView(getAircraftByName(view.prevUnitSlot))
+    supportPlane = hasSupportPlane(unit.name) ? getUnitSupportPlaneData(unit.name) : null
+    statTooltipIds = getUnitStatTooltipIds(unit, params?.respawnUnitHold ?? false)
+  })
+  let timers = view?.timers == null ? null
+    : getUnitInfoTimersView(unit, view.timers.needShopInfo, false, view.timers.showObtainInfo)
+  return { unitName = unit.name, view, timers, side = params?.modalPreferredSide ?? getTooltipType("UNIT").modalPreferredSide }
+}
+
+addTooltipCardView("UNIT", function(id, params, _onUpdate) {
+  let unit = getAircraftByName(id)
+  return unit == null ? null : getUnitCardView(unit, params)
+})
+
+
+let refillUnitCard = @(p) eventbus_send("tooltipCard.refillUnit", p?.unit.name)
+addListenersWithoutEnv({ UnitModsRecount = refillUnitCard, SecondWeaponModsUpdated = refillUnitCard })
+
+
+eventbus_subscribe("tooltipCard.timers", function(p) {
+  let { key, tooltipId, unitName, viewTimers } = p
+  let unit = getAircraftByName(unitName)
+  if (unit != null)
+    eventbus_send("tooltipCard.timersView", { key, tooltipId,
+      timers = getUnitInfoTimersView(unit, viewTimers.needShopInfo, false, viewTimers.showObtainInfo) })
 })

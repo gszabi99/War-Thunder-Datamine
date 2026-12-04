@@ -16,10 +16,10 @@ from "%scripts/userstat/userstat.nut" import refreshUserstatCustomLeaderboardSta
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/leaderboard/leaderboardCategoryType.nut" import getLbCategoryTypeByField, getLbCategoryTypeById
 from "%scripts/viewUtils/paginator.nut" import generatePaginator, hidePaginator
-from "%scripts/user/userCard/userCardView.nut" import gui_modal_userCard
+from "%scripts/viewUtils/hangarDof.nut" import needUseHangarDof
+from "%scripts/user/userCard/openUserCard.nut" import gui_modal_userCard
 from "%scripts/clans/clanRequests.nut" import requestMembership
 from "%scripts/wndLib/rightClickMenu.nut" import openRightClickMenu
 from "%scripts/events/eventInfo.nut" import getEventLeaderboardModes, getLeagueNameByLevel
@@ -33,8 +33,10 @@ from "%globalScripts/battleMetaConsts.nut" import *
 from "%scripts/clans/clanState.nut" import is_in_clan
 from "%scripts/options/optionsCtors.nut" import create_option_list
 from "%globalScripts/loc_helpers.nut" import locByVendor
+from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
 
 let { g_difficulty } = require("%scripts/difficulty.nut")
+let { handlersManager, loadHandler } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { eventsTableConfig, leaderboardsList, leaderboardModes } = require("%scripts/leaderboard/leaderboardCategoryType.nut")
 let { leaderboardModel } = require("%scripts/leaderboard/leaderboardHelpers.nut")
 
@@ -128,12 +130,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
   function goToPage(obj) {
     this.pos = obj.to_page.tointeger() * this.rowsInPage
     this.fetchLbData(true)
-  }
-
-  function noLbDataError() {
-    this.guiScene.replaceContentFromText(this.scene.findObject("lb_players_table"), "", 0, this)
-    log("Error: Empty leaderboard block without endOfList")
-    this.msgBox("not_available", loc("multiplayer/lbError"), [["ok", function() { this.goBack() } ]], "ok")
   }
 
   function getSelectedRowData() {
@@ -683,8 +679,20 @@ let EventsLeaderboardWindow = class (LeaderboardWindow) {
 }
 register_gui_handler("EventsLeaderboardWindow", EventsLeaderboardWindow)
 
+let HangarLeaderboardWindow = class (LeaderboardWindow) {
+  wndType = handlerType.BASE
+  handlerLocId = "mainmenu/btnLeaderboards"
+  shouldBlurSceneBgFn = needUseHangarDof
+}
+register_gui_handler("HangarLeaderboardWindow", HangarLeaderboardWindow)
+
+function openLeaderboardWindow() {
+  handlersManager.releaseMainMenuUnlessResearchOpen()
+  loadHandler(HangarLeaderboardWindow, { backSceneParams = backToMainMenuWithoutChecks() })
+}
+
 return freeze({
   LeaderboardWindow
-  openLeaderboardWindow = @() loadHandler(LeaderboardWindow)
+  openLeaderboardWindow
   gui_modal_event_leaderboards
 })

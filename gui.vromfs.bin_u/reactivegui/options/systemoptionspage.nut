@@ -55,7 +55,7 @@ function unitTab(tab, idx, tabId, sendAction) {
         }
         changedTabIdsW.get()?[tabId] ? changedMarker : null
         !isSelected && !isHover ? null : {
-          size = [flex(), 2 * dpPx]
+          size = [FLEX, 2 * dpPx]
           vplace = ALIGN_BOTTOM
           rendObj = ROBJ_SOLID
           color = isSelected ? cssColors.headerOptionSelectedColor : cssColors.headerOptionHoverColor

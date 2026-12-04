@@ -1,0 +1,343 @@
+{
+  "hideNodes": {
+    "node": [
+      "holder_01",
+      "holder_02",
+      "holder_03",
+      "holder_04",
+      "depth_charge_01",
+      "depth_charge_02",
+      "depth_charge_03",
+      "depth_charge_04",
+      "depth_charge_05",
+      "depth_charge_06",
+      "depth_charge_07",
+      "depth_charge_08",
+      "depth_charge_09",
+      "depth_charge_10",
+      "depth_charge_11",
+      "depth_charge_12",
+      "depth_charge_13",
+      "depth_charge_14",
+      "depth_charge_15",
+      "depth_charge_16",
+      "depth_charge_17",
+      "depth_charge_18",
+      "depth_charge_19",
+      "depth_charge_20",
+      "depth_charge_21",
+      "depth_charge_22",
+      "depth_charge_23",
+      "depth_charge_24",
+      "depth_charge_25",
+      "depth_charge_26",
+      "depth_charge_27",
+      "depth_charge_28",
+      "depth_charge_29",
+      "depth_charge_30",
+      "depth_charge_31",
+      "depth_charge_32",
+      "depth_charge_33",
+      "depth_charge_34",
+      "depth_charge_35",
+      "depth_charge_36",
+      "depth_charge_37",
+      "depth_charge_38",
+      "depth_charge_39",
+      "depth_charge_40",
+      "depth_charge_41",
+      "depth_charge_42",
+      "depth_charge_43",
+      "depth_charge_44",
+      "depth_charge_45",
+      "depth_charge_46",
+      "depth_charge_47",
+      "depth_charge_48",
+      "depth_charge_49",
+      "depth_charge_50",
+      "depth_charge_51",
+      "depth_charge_52",
+      "depth_charge_53",
+      "depth_charge_54",
+      "depth_charge_55",
+      "depth_charge_56",
+      "depth_charge_57",
+      "depth_charge_58",
+      "depth_charge_59",
+      "depth_charge_60",
+      "depth_charge_61",
+      "depth_charge_62",
+      "depth_charge_63",
+      "depth_charge_64",
+      "depth_charge_65",
+      "depth_charge_66",
+      "depth_charge_67",
+      "depth_charge_68",
+      "depth_charge_69",
+      "depth_charge_70",
+      "depth_charge_71",
+      "depth_charge_72",
+      "depth_charge_73",
+      "depth_charge_74",
+      "depth_charge_75",
+      "depth_charge_76"
+    ]
+  },
+  "Weapon": [
+    {
+      "trigger": "gunner5",
+      "triggerGroup": "rockets",
+      "blk": "gamedata/weapons/navalModels_weapons/320mm_mk108_weapon_alfa_rocket_launcher.blk",
+      "weaponType": "rockets",
+      "emitter": "bone_rocket_01",
+      "flash": "emtr_gun_flame_08",
+      "useEmitter": true,
+      "barrelDP": "auxiliary_caliber_gun_01_dm",
+      "breechDP": "auxiliary_caliber_gun_01_dm",
+      "useGunnerTargetingQuality": false,
+      "defaultYaw": 0.0,
+      "defaultPitch": 0.0,
+      "speedYaw": 25.0,
+      "speedPitch": 25.0,
+      "fireConeAngle": 1.0,
+      "bullets": 22,
+      "allowableDelta": 1.0,
+      "ChainfireTime": 60.0,
+      "DelayAfterShoot": 0.0,
+      "AttackMaxRadius": 20000.0,
+      "randomAngle": 0.0,
+      "accuracyAir": 0.85,
+      "accuracyGnd": 0.7,
+      "errMeasureVel": 4.0,
+      "errTargettingOn100kmph": 0.09,
+      "errMeasureVelFast": 3.0,
+      "errMeasureVelFwdShift": 0.5,
+      "errMeasureVelDir": 1.0,
+      "errTargetting": 0.1,
+      "turret": {
+        "head": "auxiliary_caliber_turret_01",
+        "gun": "auxiliary_caliber_gun_01",
+        "gunnerDm": "auxiliary_caliber_turret_01_dm"
+      },
+      "limits": {
+        "yaw": [
+          -180.0,
+          180.0
+        ],
+        "pitch": [
+          0.0,
+          85.0
+        ]
+      },
+      "limitsTable": {
+        "lim1": [
+          -180.0,
+          -160.0,
+          45.0,
+          85.0
+        ],
+        "lim2": [
+          -160.0,
+          -144.0,
+          40.0,
+          85.0
+        ],
+        "lim3": [
+          -144.0,
+          -130.0,
+          35.0,
+          85.0
+        ],
+        "lim4": [
+          -130.0,
+          -16.0,
+          0.0,
+          85.0
+        ],
+        "lim5": [
+          -16.0,
+          16.0,
+          10.0,
+          85.0
+        ],
+        "lim6": [
+          16.0,
+          130.0,
+          0.0,
+          85.0
+        ],
+        "lim7": [
+          130.0,
+          144.0,
+          35.0,
+          85.0
+        ],
+        "lim8": [
+          144.0,
+          162.0,
+          40.0,
+          85.0
+        ],
+        "lim9": [
+          162.0,
+          180.0,
+          45.0,
+          85.0
+        ]
+      },
+      "gunStabilizer": {
+        "hasVerticalGunFreeMode": true,
+        "hasHorizontal": true,
+        "horizontalOmegaMult": 1.0,
+        "horizontalSpeedLimitKPH": 125.0,
+        "hasVertical": true,
+        "verticalOmegaMult": 1.0,
+        "verticalSpeedLimitKPH": 125.0,
+        "errorKPHToDegrees": {
+          "row": [
+            [
+              5.0,
+              0.01
+            ],
+            [
+              70.0,
+              0.05
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "trigger": "gunner6",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_533mm_21in_mark16_mod1_torpedo.blk",
+      "emitter": "bone_torpedo_01",
+      "bullets": 8,
+      "useEmitter": true,
+      "emitterGenRange": [
+        1,
+        4
+      ],
+      "emitterGenFmt": "bone_torpedo_%02d",
+      "ammoDpGenFmt": "torpedo_%02d_dm",
+      "barrelDP": "tt_01_dm",
+      "brokenBarrelAllowShoot": false,
+      "startFx": "start_torpedo",
+      "startFxOffset": [
+        4.0,
+        0.0,
+        0.0
+      ],
+      "startSpeed": 20.0,
+      "useStartSpeed": true,
+      "allowableDelta": 40.0,
+      "enableCourseCorrection": false,
+      "turret": {
+        "head": "tt_head_01",
+        "gun": "tt_01",
+        "gunnerDm": "tt_01_dm"
+      },
+      "limits": {
+        "yaw": [
+          -115.0,
+          115.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      },
+      "limitsDeadzone": {
+        "yaw": [
+          -60.0,
+          60.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner7",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_483mm_19in_mk32_torpedo.blk",
+      "emitter": "bone_torpedo_06",
+      "bullets": 4,
+      "useEmitter": true,
+      "launchAnimVar": "anim_launch_torpedo_01",
+      "animLaunchTime": 1.3,
+      "launchTime": 0.16,
+      "barrelDP": "tt_03_dm",
+      "breechDP": "torpedo_06_dm",
+      "brokenBarrelAllowShoot": false,
+      "startSpeed": 7.0,
+      "startDir": [
+        0.0,
+        -1.0,
+        15.0
+      ],
+      "useStartSpeed": true,
+      "enableCourseCorrection": true,
+      "allowableDelta": 180.0,
+      "hideIfBroken": false,
+      "allowIndependentRestockByDifficulty": true,
+      "turret": {
+        "head": "tt_head_03",
+        "gun": "tt_03"
+      },
+      "limits": {
+        "yaw": [
+          0.0,
+          0.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "gunner8",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_483mm_19in_mk32_torpedo.blk",
+      "emitter": "bone_torpedo_05",
+      "bullets": 4,
+      "useEmitter": true,
+      "launchAnimVar": "anim_launch_torpedo_02",
+      "animLaunchTime": 1.3,
+      "launchTime": 0.16,
+      "barrelDP": "tt_02_dm",
+      "breechDP": "torpedo_05_dm",
+      "brokenBarrelAllowShoot": false,
+      "startSpeed": 7.0,
+      "startDir": [
+        0.0,
+        -1.0,
+        -15.0
+      ],
+      "useStartSpeed": true,
+      "enableCourseCorrection": true,
+      "allowableDelta": 180.0,
+      "hideIfBroken": false,
+      "allowIndependentRestockByDifficulty": true,
+      "turret": {
+        "head": "tt_head_02",
+        "gun": "tt_02"
+      },
+      "limits": {
+        "yaw": [
+          0.0,
+          0.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ]
+}

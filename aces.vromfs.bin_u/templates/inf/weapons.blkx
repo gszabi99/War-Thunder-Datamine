@@ -111,7 +111,8 @@
       4.0,
       2.0
     ],
-    "gunmod__nightvisionTex_res": "",
+    "gunmod__lensReflectionLitAlpha": 0.05,
+    "gunmod__lensReflectionGain": 3.0,
     "late_transparent_render:tag": {},
     "gunScope:tag": {}
   },
@@ -159,6 +160,7 @@
     "_use": "scope_gunmod",
     "gun_scope_hitmark__NodeName": "collimator_glass",
     "gunmod__bipodScopeOffset": 0.035,
+    "collimatorMoaUseLensOrientation:tag": {},
     "isCameraAlwaysOnScope:tag": {}
   },
   "scope_hitmark_position": {
@@ -521,7 +523,7 @@
     "gun__zeroingAngle": -1.0,
     "gun__adsSpeedMult": 0.5,
     "gun__inertialMass": 3.8,
-    "weapon__aimPointRelativePos": 0.4,
+    "weapon__aimPointRelativePos": 0.75,
     "gun_shell_ejection__templateName": "7_62x54_ejected_shell",
     "weapon__holsterTime": 0.5,
     "weapon__equipTime": 1.1,
@@ -655,7 +657,7 @@
     "gun__zeroingDistance": 40.0,
     "gun__recoilSpinMult": 0.0,
     "gun__adsSpeedMult": 0.8,
-    "weapon__aimPointRelativePos": 0.3,
+    "weapon__aimPointRelativePos": 0.65,
     "gun_shell_ejection__templateName": "12_gauge_ejected_shell",
     "gun__recoilControlMult": 0.5,
     "weapon__holsterTime": 0.5,
@@ -694,7 +696,7 @@
     "gun__zeroingAngle": -1.0,
     "gun__adsSpeedMult": 0.7,
     "gun__inertialMass": 4.5,
-    "weapon__aimPointRelativePos": 0.3,
+    "weapon__aimPointRelativePos": 0.65,
     "gun__crouchRecoilMult": 0.8,
     "gun__crawlRecoilMult": 0.7,
     "gun_shell_ejection__templateName": "7_62x39_ejected_shell"
@@ -741,7 +743,7 @@
     "gun__recoilControlMult": 0.25,
     "gun__crouchRecoilMult": 0.8,
     "gun__crawlRecoilMult": 0.7,
-    "weapon__aimPointRelativePos": 0.3,
+    "weapon__aimPointRelativePos": 0.65,
     "gun_shell_ejection__templateName": "5_56x45_ejected_shell",
     "weapon__holsterTime": 0.5,
     "weapon__equipTime": 0.9,
@@ -834,7 +836,7 @@
     "gun__adsSpeedMult": 0.25,
     "gun__inertialMass": 12.0,
     "gun__crawlRecoilMult": 0.2,
-    "weapon__aimPointRelativePos": 0.2,
+    "weapon__aimPointRelativePos": 0.45,
     "gun_shell_ejection__templateName": "12_7x108_ejected_shell",
     "specialAIWeaponType": 3,
     "gun__canPierceHPEntity:tag": {}
@@ -868,7 +870,7 @@
     "gun__inertialMass": 12.0,
     "rumble__isHighBand": false,
     "rumble__maxShellImpulse": 200.0,
-    "weapon__aimPointRelativePos": 0.5,
+    "weapon__aimPointRelativePos": 1.0,
     "weapon__holsterTime": 0.9,
     "weapon__equipTime": 1.8,
     "specialAIWeaponType": 1,
@@ -1333,6 +1335,44 @@
         "shell:object": {
           "blk": "gamedata/weapons/human_weapons/bullets/7.62x51_m62_fmj_t.blk"
         }
+      }
+    }
+  },
+  "ammo_set_762_54_r_machine_gun": {
+    "_use": "ammo_set",
+    "gun_shell_ejection__templateName": "7_62x54_ejected_shell",
+    "gun__ammoSetsInfo:shared:array": {
+      "default:array": {
+        "shell:object": [
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_lps_sc.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_lps_sc.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_lps_sc.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_t_30_fmj_t.blk"
+          }
+        ]
+      },
+      "ap:array": {
+        "shell:object": [
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_b30_ap.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_b30_ap.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_b30_ap.blk"
+          },
+          {
+            "blk": "gamedata/weapons/human_weapons/bullets/7.62x54_r_t_30_fmj_t.blk"
+          }
+        ]
       }
     }
   },
@@ -3184,10 +3224,10 @@
   "mosin_m91": {
     "_use": [
       "main_weap_slots",
-      "reload_single_bullet",
+      "reload_not_empty_single_bullet",
       "ironsights_open_rifle"
     ],
-    "reload__singleReloadMaxAmmo": 5,
+    "reload__singleReloadMaxAmmo": 4,
     "single_reload__prepareTime": 0.95,
     "single_reload__loopTime": 0.7,
     "single_reload__postTime": 0.95,
@@ -3225,7 +3265,7 @@
     "gun_deviation__shotTau": 0.1,
     "gun_deviation__extraDeviationTau": 0.15,
     "gun_deviation__maxDeviation": 15.0,
-    "gun__reloadTime": 5.4,
+    "gun__reloadTime": 3.6,
     "item__id:i": {
       "value": 0,
       "_hide": true
@@ -3252,8 +3292,7 @@
       "rifle_ww2_preset",
       "mosin_m91",
       "sniper_rifle_muzzle_preset",
-      "rifle_gun_aim_sound",
-      "reload_single_bullet"
+      "rifle_gun_aim_sound"
     ],
     "gun_shell_ejection__timeMult": 0.35,
     "gun__recoilAmount": 0.092,
@@ -6441,10 +6480,10 @@
     "gun__shotFreq": 5.333,
     "gun__boltFreq": 7.0,
     "gun_spread__maxDeltaAngle": 0.033,
-    "gun__reloadTime": 3.6,
-    "gun__altReloadTime": 3.4,
-    "gun__quickReloadTime": 2.4,
-    "gun__inspectTime": 2.7,
+    "gun__reloadTime": 2.9,
+    "gun__altReloadTime": 2.5,
+    "gun__quickReloadTime": 2.0,
+    "gun__inspectTime": 2.4,
     "hangar_weapon__pivotOffset": [
       0.0,
       -0.07,
@@ -6522,6 +6561,7 @@
     "gun__recoilDirAmount": 0.76,
     "gun__recoilDir": 0.0,
     "gun__visualRecoilMult": 8.0,
+    "gun__visualRecoilAdsMult": 0.4,
     "gun__recoilRiseMult": 0.3,
     "weapon__aimNodeOffset": 0.3,
     "meleeSoundType": "mgun",
@@ -9681,10 +9721,13 @@
       "grenade_base",
       "m67_grenade_shell",
       "grenade_thrower_tilt",
-      "frag_grenade_disorientated_effects"
+      "frag_grenade_disorientated_effects",
+      "grenade_with_lever"
     ],
     "item__name": "items/m67_grenade",
     "grenade__selectedWeaponVar": "m_67",
+    "grenade_lever__templateName": "m67_grenade_lever",
+    "grenade_lever__nodeName": "m67_grenade_lever_mesh",
     "shell__explosionTimer": 3.6,
     "animchar__actOnDemand:tag": {}
   },
@@ -9746,10 +9789,13 @@
       "grenade_base",
       "f1_grenade_shell",
       "grenade_thrower_tilt",
-      "frag_grenade_disorientated_effects"
+      "frag_grenade_disorientated_effects",
+      "grenade_with_lever"
     ],
     "item__name": "items/f1_grenade",
     "grenade__selectedWeaponVar": "f1_grenade",
+    "grenade_lever__templateName": "f1_grenade_lever",
+    "grenade_lever__nodeName": "f_1_lever_mesh",
     "shell__explosionTimer": 3.6,
     "animchar__actOnDemand:tag": {}
   },
@@ -9865,10 +9911,13 @@
       "projectile_with_shell",
       "grenade_base",
       "rdg1_shell",
-      "grenade_thrower_tilt"
+      "grenade_thrower_tilt",
+      "grenade_with_lever"
     ],
     "item__name": "items/rdg_smoke_grenade",
     "grenade__selectedWeaponVar": "rdg_m",
+    "grenade_lever__templateName": "rdg1_smoke_grenade_lever",
+    "grenade_lever__nodeName": "rdg_m_lever_mesh",
     "shell__explosionTimer": 5.0,
     "animchar__actOnDemand:tag": {}
   },
@@ -13393,10 +13442,13 @@
       "projectile_with_shell",
       "grenade_base",
       "m18_shell",
-      "grenade_thrower_tilt"
+      "grenade_thrower_tilt",
+      "grenade_with_lever"
     ],
     "item__name": "items/m18_smoke_grenade",
     "grenade__selectedWeaponVar": "m_18_violet",
+    "grenade_lever__templateName": "m18_smoke_grenade_lever",
+    "grenade_lever__nodeName": "m18_violet_lever_mesh",
     "shell__explosionTimer": 5.0,
     "animchar__actOnDemand:tag": {}
   },
@@ -14071,7 +14123,7 @@
       "assault_rifle_deviation_preset",
       "ammo_set_556"
     ],
-    "animchar__res": "m_16_char",
+    "animchar__res": "m16_char",
     "gun__blk": "gamedata/weapons/human_weapons/m16.blk",
     "item__template": "m16_gun_item",
     "item__proto": "gamedata/weapons/human_weapons/m16.blk",
@@ -14882,6 +14934,170 @@
           ]
         }
       ]
+    }
+  },
+  "pkm": {
+    "_use": [
+      "main_weap_slots",
+      "ironsights_open_assault_rifle",
+      "lmg_deviation_preset",
+      "gun_sound_mods",
+      "ammo_set_762_54_r_machine_gun"
+    ],
+    "animchar__res": "pkm_char",
+    "gun__blk": "gamedata/weapons/human_weapons/pkm.blk",
+    "item__template": "pkm_gun_item",
+    "item__proto": "gamedata/weapons/human_weapons/pkm.blk",
+    "item__locDetails": "RoF: 650; 7.62x54mm;",
+    "item__weapTemplate": "pkm_gun",
+    "item__name": "items/pkm",
+    "item__weapType": "machinegun",
+    "item__weight": 7.5,
+    "gun__inertialMass": 8.2,
+    "gun__locName": "PKM",
+    "gun__statName": "assault_rifle",
+    "gun__sightsDistance": 0.3,
+    "gun__shotFreq": 10.8333,
+    "gun_spread__maxDeltaAngle": 0.025,
+    "gun__reloadTime": 7.6,
+    "gun__altReloadTime": 6.43,
+    "gun__quickReloadTime": 6.1,
+    "gun__inspectTime": 2.43,
+    "gun__projectileVelocityMult": 0.9649123,
+    "item__id:i": {
+      "value": 0,
+      "_hide": true
+    },
+    "gun__ammoHolders:array": {
+      "ammoHolders": "pkm_magazine"
+    },
+    "gun__shells:array": {
+      "shells": "gamedata/weapons/human_weapons/bullets/7.62x54_r_lps_sc.blk"
+    },
+    "gun__firingModes:array": {
+      "mode:object": {
+        "modeType": "automatic"
+      }
+    },
+    "gun__firingModeNames:array": {
+      "mode": "full_auto"
+    },
+    "unit_slot_override:object": {
+      "item__iconScale": 1.7,
+      "item__iconOffset": [
+        -0.025,
+        -0.25
+      ]
+    }
+  },
+  "pkm_gun": {
+    "_use": [
+      "equipable_gun",
+      "mg_ww2_preset",
+      "pkm",
+      "assault_rifle_rapid_muzzle_break_2_preset",
+      "pkm_gun_tilt",
+      "visual_magazine_fullness",
+      "gun_switch_firing_mode_sound",
+      "mgun_gun_aim_sound"
+    ],
+    "gun_anim_var__tpsGunOffsetAlong": -0.027,
+    "gun_anim_var__tpsGunOffsetAcross": 0.04,
+    "gun_anim_var__tpsGunOffsetUp": -0.15,
+    "gun_anim_var__fpsGunOffsetAlong": -0.03,
+    "gun_anim_var__fpsGunOffsetAcross": 0.07,
+    "gun_anim_var__fpsGunOffsetUp": -0.03,
+    "gun__bipodCamOffset": [
+      0.01,
+      0.04,
+      0.05
+    ],
+    "gun__length": 0.4,
+    "gun__recoilAmount": 0.027,
+    "gun__recoilDirAmount": 0.63,
+    "gun__recoilDir": 0.45,
+    "gun__visualRecoilMult": 6.0,
+    "gun__recoilRiseMult": 0.3,
+    "meleeSoundType": "mgun",
+    "gun__rotInertia": [
+      0.1,
+      1.5,
+      1.5
+    ],
+    "weapon__aimNodeOffset": 0.2,
+    "anim_irq__eventNames:object": {
+      "newMagazineShown:object": {
+        "irqName": "ammo_refresh",
+        "irqId": -1
+      }
+    },
+    "anim_irq_to_event_converter": {},
+    "_group": {
+      "_tags": "sound",
+      "gun_sound__forceOneshot": true
+    },
+    "gun_sound__shotPath:shared:object": {
+      "_tags": "sound",
+      "options:array": {
+        "suppressor:object": {
+          "suppressor": true,
+          "path": "/weapon/mgun/pkp_pecheneg/suppressed"
+        },
+        "default:object": {
+          "path": "/weapon/mgun/pkp_pecheneg"
+        }
+      }
+    },
+    "sound_irqs:shared:object": {
+      "_tags": "sound",
+      "foley_start:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_foley_start"
+      },
+      "mag_out:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_mag_out"
+      },
+      "mag_in:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_mag_in"
+      },
+      "mag_shutter_out:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_mag_shutter_out"
+      },
+      "mag_shutter_in:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_mag_shutter_in"
+      },
+      "shutter_in:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_shutter_in"
+      },
+      "shutter_out:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_shutter_out"
+      },
+      "foley_end:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_foley_end"
+      },
+      "belt_in:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_belt_in"
+      },
+      "belt_rattle:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_belt_rattle"
+      },
+      "ammo_drop:object": {
+        "watched": "player/weapon/_common/ammo_box_drop",
+        "type": "matUnderFeet"
+      }
+    },
+    "gun__mountPoints:shared:array": {
+      "point:object": {
+        "type": "bipod",
+        "recoil": 0.65,
+        "offset": [
+          0.53,
+          0.05,
+          0.0
+        ],
+        "forceOffset": true,
+        "angle": 29.0,
+        "length": 0.33
+      }
     }
   }
 }

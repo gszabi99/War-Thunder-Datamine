@@ -118,7 +118,7 @@ let clanRewardsModal = class (BaseGuiHandlerWT) {
   }
 
   function goBack() {
-    base.goBack()
+    BaseGuiHandlerWT.goBack.call(this)
     if (! this.canEditBestRewards || u.isEqual(this.bestIds, this.checkupIds))
       return
 

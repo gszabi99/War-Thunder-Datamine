@@ -8,26 +8,33 @@ from "%scripts/utils_sa.nut" import is_multiplayer
 from "app" import pauseGame
 from "gameplayBinding" import inFlightMenu
 from "%scripts/clientState/clientStates.nut" import isInBattleState
-from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
+from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler, is_gui_handler_instance
+from "%appGlobals/battle/battleRouteState.nut" import battleHolderRoute
+from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute
 
 let { handlersManager } = require("%scripts/sqDagui/framework/baseGuiHandlerManager.nut")
 
 local lastLoadedMissionName = null
 
 function gui_start_hud(_ = null) {
-  handlersManager.loadHandler(get_gui_handler("Hud"))
+  let holder = handlersManager.getActiveBaseHandler()
+  if (getBattleHolderRoute(battleHolderRoute.get())?.reuseOnNativeHudStart
+      && is_gui_handler_instance(holder, "BattleBase"))
+    holder.setRoute("hud")
+  else
+    handlersManager.loadHandler(get_gui_handler("BattleBase"))
   lastLoadedMissionName = get_current_mission_name()
 }
 
 function isHudLoadedForCurrentMission() {
   return lastLoadedMissionName != null && lastLoadedMissionName == get_current_mission_name()
-    && isHandlerInScene(get_gui_handler("Hud"))
+    && isHandlerInScene(get_gui_handler("BattleBase"))
 }
 
 isInBattleState.subscribe(@(inBattle) lastLoadedMissionName = inBattle ? lastLoadedMissionName : null)
 
 function gui_start_spectator(_) {
-  handlersManager.loadHandler(get_gui_handler("Hud"), { spectatorMode = true })
+  handlersManager.loadHandler(get_gui_handler("BattleBase"), { spectatorMode = true })
 }
 
 function quitMission() {
