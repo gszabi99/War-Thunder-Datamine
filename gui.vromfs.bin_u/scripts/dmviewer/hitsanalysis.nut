@@ -6,7 +6,7 @@ from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%appGlobals/dmViewer/hitsAnalysisScreenState.nut" import setHitsAnalysisField
 from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
 from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
-from "%scripts/unit/unitInfo.nut" import image_for_air, getUnitName, getUnitCountry, getUnitCountryIcon
+from "%scripts/unit/unitInfo.nut" import getUnitIcon, getUnitName, getUnitCountry, getUnitCountryIcon
 from "%scripts/time.nut" import secondsToTimeSimpleString
 from "%scripts/slotbar/playerCurUnit.nut" import setShowUnit, getShowedUnit
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
@@ -194,7 +194,7 @@ let HitsAnalysis = class (BaseGuiHandlerWT) {
       flag = getUnitCountryIcon(unit, true)
       country = loc(getUnitCountry(unit))
       rank = hasFullUnitInfo ? $"{get_roman_numeral(unit.rank)} {loc("shop/age")}" : ""
-      icon = hasFullUnitInfo ? image_for_air(unit) : ""
+      icon = hasFullUnitInfo ? getUnitIcon(unit, []) : ""
       name = hasFullUnitInfo ? $"[{unit.getBattleRating(this.ediff)}] {getUnitName(unitId, true)}" : loc($"{unitId}_1")
       tooltipId = hasFullUnitInfo ? getTooltipType("UNIT").getTooltipId(unit.name, { showLocalState = false }) : ""
     })

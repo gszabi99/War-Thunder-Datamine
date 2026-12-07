@@ -204,9 +204,18 @@ def updateState(eid : EntityId;
                         human_anim__comboStateFullBodyRun : int;
                         human_anim__comboStateFullBodyCrouch : int;
                         human_anim__comboStateDead : int;
+                        var human_anim__fullBodyAllowed : bool&;
                         human_net_phys : HumanActor;
                         human_anim__segphysHumanFlags : int = 0;
                         human_weap__currentGunEid : EntityId = INVALID_ENTITY_ID)
+    let useTacticalPhone = has(human_weap__currentGunEid, "tactical_phone")
+    let isThrowingGrenade = (get_float(human_weap__currentGunEid, "grenade_thrower__throwProgress") ?? 0.0) > 0.0
+    human_anim__fullBodyAllowed = (!is_fpv && !useTacticalPhone && !isThrowingGrenade &&
+                                   state_upper_body != HumanStateUpperBody.E_CHANGE &&
+                                   state_upper_body != HumanStateUpperBody.E_RELOAD &&
+                                   state_upper_body != HumanStateUpperBody.E_THROW &&
+                                   state_upper_body != HumanStateUpperBody.E_FAST_THROW &&
+                                   state_upper_body != HumanStateUpperBody.E_HEAL)
 
     if (state_flags & uint(HumanAnimStateFlags.Dead)) != 0u
       res.upper = human_anim__comboStateDead
@@ -246,29 +255,17 @@ def updateState(eid : EntityId;
     var upperStateIdx = -1
     var lowerStateIdx = -1
     var comboStateIdx = -1
-    let useTacticalPhone = has(human_weap__currentGunEid, "tactical_phone")
-    let isThrowingGrenade = (get_float(human_weap__currentGunEid, "grenade_thrower__throwProgress") ?? 0.0) > 0.0
 
     if state_pos == HumanStatePos.E_STAND
       if state_move == HumanStateMove.E_STILL
         lowerStateIdx = human_anim__lowerStateStand
       elif state_move == HumanStateMove.E_MOVE
         lowerStateIdx = human_anim__lowerStateWalk
-        if (!is_fpv && !useTacticalPhone && !isThrowingGrenade &&
-            state_upper_body != HumanStateUpperBody.E_CHANGE &&
-            state_upper_body != HumanStateUpperBody.E_RELOAD &&
-            state_upper_body != HumanStateUpperBody.E_THROW &&
-            state_upper_body != HumanStateUpperBody.E_FAST_THROW &&
-            state_upper_body != HumanStateUpperBody.E_HEAL)
+        if human_anim__fullBodyAllowed
           comboStateIdx = human_anim__comboStateFullBodyWalk
       elif state_move == HumanStateMove.E_RUN
         lowerStateIdx = human_anim__lowerStateRun
-        if (!is_fpv && !useTacticalPhone && !isThrowingGrenade &&
-            state_upper_body != HumanStateUpperBody.E_CHANGE &&
-            state_upper_body != HumanStateUpperBody.E_RELOAD &&
-            state_upper_body != HumanStateUpperBody.E_THROW &&
-            state_upper_body != HumanStateUpperBody.E_FAST_THROW &&
-            state_upper_body != HumanStateUpperBody.E_HEAL)
+        if human_anim__fullBodyAllowed
           comboStateIdx = human_anim__comboStateFullBodyRun
       elif state_move == HumanStateMove.E_ROTATE_LEFT
         lowerStateIdx = human_anim__lowerStateRotateLeft
@@ -277,12 +274,7 @@ def updateState(eid : EntityId;
 
     elif state_pos == HumanStatePos.E_CROUCH
       let useFullBodyAnims = find_query() <| $ [es(REQUIRE=full_body_anim_test_tag)] () => true
-      if (!is_fpv && !useTacticalPhone && !isThrowingGrenade && useFullBodyAnims &&
-          state_upper_body != HumanStateUpperBody.E_CHANGE &&
-          state_upper_body != HumanStateUpperBody.E_RELOAD &&
-          state_upper_body != HumanStateUpperBody.E_THROW &&
-          state_upper_body != HumanStateUpperBody.E_FAST_THROW &&
-          state_upper_body != HumanStateUpperBody.E_HEAL)
+      if human_anim__fullBodyAllowed && useFullBodyAnims
         comboStateIdx = human_anim__comboStateFullBodyCrouch
       elif state_move == HumanStateMove.E_STILL
         lowerStateIdx = human_anim__lowerStateStand
@@ -497,7 +489,7 @@ def calc_shoot_pitch(actor : HumanActor;
       human_gun_get_shoot_tm(*gun, phys, at_time, shootTm)
       shootDir = shootTm[0]
       interpGun = DagorMath::quat(shootTm)
-    elif get_human_gun_eid(eid) |> get_bool("gun__melee") ?? false
+    elif gun == null || (get_human_gun_eid(eid) |> get_bool("gun__melee") ?? false)
       shootDir = phys.producedCT.wishLookDir
 
   let y = dot(tm[1], shootDir)

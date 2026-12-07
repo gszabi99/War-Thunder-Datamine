@@ -20,7 +20,7 @@ from "%scripts/worldWar/inOperation/wwOperations.nut" import getAllOperationUnit
 from "%scripts/worldWar/inOperation/wwOperationStates.nut" import getOppositeSide, getOperationTimeSec
 from "%scripts/worldWar/worldWarState.nut" import registerWwBattleClass
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
-from "math" import abs, floor
+from "math" import abs, floor, Int64
 from "dagor.math" import Point2
 from "%sqstd/string.nut" import cutPrefix
 from "guiMission" import get_meta_mission_info_by_name
@@ -76,6 +76,8 @@ function checkAvailableUnits(availableUnitsArrays, controlUnits, availableUnitsA
 }
 
 
+let elapsedSecondsSince = @(nowSec, millis) (Int64(nowSec) - millis / time.TIME_SECOND_IN_MSEC).tostring().tointeger()
+
 let WwBattle = class {
   id = ""
   status = 0
@@ -88,8 +90,8 @@ let WwBattle = class {
   missionName = ""
   localizeConfig = null
   missionInfo = null
-  battleActivateMillisec = 0
-  battleStartMillisec = 0
+  battleActivateMillisec = Int64(0)
+  battleStartMillisec = Int64(0)
   ordinalNumber = 0
   sessionId = ""
   totalPlayersNumber = 0
@@ -100,8 +102,8 @@ let WwBattle = class {
   queueInfo = null
   unitTypeMask = 0
 
-  creationTimeMillisec = 0
-  operationTimeOnCreationMillisec = 0
+  creationTimeMillisec = Int64(0)
+  operationTimeOnCreationMillisec = Int64(0)
   unitsGroups = null
 
   constructor(blk = DataBlock(), params = null) {
@@ -110,16 +112,16 @@ let WwBattle = class {
     this.pos = blk?.pos ? Point2(blk.pos.x, blk.pos.y) : Point2()
     this.maxPlayersPerArmy = blk?.maxPlayersPerArmy ?? 0
     this.minPlayersPerArmy = blk?.minTeamSize ?? 0
-    this.battleActivateMillisec = (blk?.activationTime ?? 0).tointeger()
-    this.battleStartMillisec = (blk?.battleStartTimestamp ?? 0).tointeger()
+    this.battleActivateMillisec = blk.getInt64("activationTime", 0)
+    this.battleStartMillisec = blk.getInt64("battleStartTimestamp", 0)
     this.ordinalNumber = blk?.ordinalNumber ?? 0
     this.opponentsType = blk?.opponentsType ?? -1
     this.updateAppliedOnHost = blk?.updateAppliedOnHost ?? -1
     this.missionName = blk?.desc.missionName ?? ""
     this.sessionId = blk?.desc.sessionId ?? ""
     this.missionInfo = get_meta_mission_info_by_name(this.missionName)
-    this.creationTimeMillisec = blk?.creationTime ?? 0
-    this.operationTimeOnCreationMillisec = blk?.operationTimeOnCreation ?? 0
+    this.creationTimeMillisec = blk.getInt64("creationTime", 0)
+    this.operationTimeOnCreationMillisec = blk.getInt64("operationTimeOnCreation", 0)
     this.unitsGroups = wwOperationUnitsGroups.getUnitsGroups()
 
     this.createLocalizeConfig(blk?.desc)
@@ -626,21 +628,20 @@ let WwBattle = class {
     if (this.getMyAssignCountry())
       return 0
 
-    if (this.battleActivateMillisec <= 0)
+    if (this.battleActivateMillisec.cmp(0) <= 0)
       return 0
 
     let waitTimeSec = getWwSetting("joinBattleDelayTimeSec", 0)
-    let passedSec = get_charserver_time_sec() -
-      time.millisecondsToSecondsInt(this.battleActivateMillisec)
+    let passedSec = elapsedSecondsSince(get_charserver_time_sec(), this.battleActivateMillisec)
 
     return waitTimeSec - passedSec
   }
 
   function getBattleDurationTime() {
-    if (!this.battleStartMillisec)
+    if (this.battleStartMillisec.isEqual(0))
       return 0
 
-    return get_charserver_time_sec() - time.millisecondsToSecondsInt(this.battleStartMillisec)
+    return elapsedSecondsSince(get_charserver_time_sec(), this.battleStartMillisec)
   }
 
   function getTotalPlayersInfo(side) {
@@ -839,9 +840,9 @@ let WwBattle = class {
   }
 
   function getTimeStartAutoBattle() {
-    let hasOperationTimeOnCreation = this.operationTimeOnCreationMillisec > 0
+    let hasOperationTimeOnCreation = this.operationTimeOnCreationMillisec.cmp(0) > 0
     let creationTime = hasOperationTimeOnCreation ? this.operationTimeOnCreationMillisec : this.creationTimeMillisec
-    if (creationTime <= 0)
+    if (creationTime.cmp(0) <= 0)
       return 0
 
     let maxBattleWaitTimeSec = time.minutesToSeconds(
@@ -850,8 +851,7 @@ let WwBattle = class {
       return 0
 
     return (maxBattleWaitTimeSec / (hasOperationTimeOnCreation ? wwGetSpeedupFactor() : 1)).tointeger()
-      - ((hasOperationTimeOnCreation ? getOperationTimeSec() : get_charserver_time_sec())
-        - time.millisecondsToSecondsInt(creationTime))
+      - elapsedSecondsSince(hasOperationTimeOnCreation ? getOperationTimeSec() : get_charserver_time_sec(), creationTime)
   }
 
   function isBattleByUnitsGroup() {

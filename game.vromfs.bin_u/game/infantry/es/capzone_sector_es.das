@@ -132,14 +132,55 @@ def private add_vehicle_presence(zone_id : int;
     if capturer__sectorEid != null
       *capturer__sectorEid = sectorEid
 
-def private reward_sector_capture(sector_eid : EntityId; sector_team : int)
+def private add_capture_parts(sector_eid : EntityId; sector_team : int; capturers : int; advance : float)
+  var userIds : array<uint64>
   query() <| $ [es] (unit__ref : UnitRef; capturer__sectorEid : EntityId; team : int)
     let unit = unit__ref.unit
     if capturer__sectorEid != sector_eid || team != sector_team || unit == null
       return
     let player = unit.myPlayer
     if player != null && !player.isBot
-      award_sector_capture(*unit)
+      push(userIds, player.userId)
+  let part = advance / float(capturers)
+  query(sector_eid) <| $ [es] (var capzone_sector__captureUserIds : UInt64List&;
+                               var capzone_sector__captureTeams : IntList&;
+                               var capzone_sector__captureParts : FloatList&;
+                               var capzone_sector__captureTotals : FloatList&)
+    capzone_sector__captureTotals[sector_team] += advance
+    for userId in userIds
+      let idx = find_index(capzone_sector__captureUserIds, userId)
+      if idx < 0
+        push(capzone_sector__captureUserIds, userId)
+        push(capzone_sector__captureTeams, sector_team)
+        push(capzone_sector__captureParts, part)
+      elif capzone_sector__captureTeams[idx] == sector_team
+        capzone_sector__captureParts[idx] += part
+      else
+        capzone_sector__captureTeams[idx] = sector_team
+        capzone_sector__captureParts[idx] = part
+
+def private clear_capture_parts(sector_eid : EntityId)
+  query(sector_eid) <| $ [es] (var capzone_sector__captureUserIds : UInt64List&;
+                               var capzone_sector__captureTeams : IntList&;
+                               var capzone_sector__captureParts : FloatList&;
+                               var capzone_sector__captureTotals : FloatList&)
+    clear(capzone_sector__captureUserIds)
+    clear(capzone_sector__captureTeams)
+    clear(capzone_sector__captureParts)
+    for i in range(length(capzone_sector__captureTotals))
+      capzone_sector__captureTotals[i] = 0.0
+
+def private reward_sector_capture(sector_eid : EntityId; sector_team : int)
+  query(sector_eid) <| $ [es] (capzone_sector__captureUserIds : UInt64List;
+                               capzone_sector__captureTeams : IntList;
+                               capzone_sector__captureParts : FloatList;
+                               capzone_sector__captureTotals : FloatList)
+    let total = capzone_sector__captureTotals[sector_team]
+    for userId, team, part in capzone_sector__captureUserIds, capzone_sector__captureTeams, capzone_sector__captureParts
+      let player = player_get_by_user_id(userId)
+      if player != null && team == sector_team
+        award_sector_capture(*player, safediv(part, total))
+  clear_capture_parts(sector_eid)
 
 [es(tag=server, no_order, REQUIRE=sectoredCapzone)]
 def sectored_capzone_update_es(info : UpdateStageInfoAct;
@@ -232,6 +273,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
       capTeam = leader
       let dir = leader == 1 ? -1.0 : 1.0
       progress = clamp(progress + dir * sqrt(float(abs(wdiff))) * rate, -1.0, 1.0)
+      add_capture_parts(sectorEid, leader, leader == 1 ? n1 : n2, abs(progress - progresses[i]))
       if owner != TEAM_UNASSIGNED && owner != leader
         owner = TEAM_UNASSIGNED
       if owner == TEAM_UNASSIGNED && abs(progress) >= 1.0
@@ -241,6 +283,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
       progress -= sign(progress) * min(rate, abs(progress))
       if progress == 0.0
         capTeam = TEAM_UNASSIGNED
+        clear_capture_parts(sectorEid)
     if owner == owners[i] && capTeam == capTeams[i] && progress == progresses[i]
       continue
     query(sectorEid) <| $ [es] (var capzone_sector__owningTeam : int&;

@@ -12,7 +12,7 @@ from "%scripts/unit/unitClassType.nut" import unitClassType, getUnitClassTypeByE
 from "%scripts/difficulty.nut" import g_difficulty
 from "%appGlobals/ranks_common_shared.nut" import EDifficulties, isUnitSpecial
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountry, getUnitCountryIcon, getUnitReqExp, getUnitExp,
-  getUnitRealCost, getUnitCost, image_for_air, getUnitTypeTextByUnit, getBattleTypeByUnit
+  getUnitRealCost, getUnitCost, getUnitIcon, getUnitTypeTextByUnit, getBattleTypeByUnit
 from "%scripts/unit/unitShopInfo.nut" import isUnitGift
 from "%scripts/dagui_library.nut" import *
 if (DBGLEVEL <= 0)
@@ -134,7 +134,7 @@ let unitGetters = [
   ["getUnitExp", @(u) getUnitExp(u)],
   ["getUnitRealCost", @(u) getUnitRealCost(u)],
   ["getUnitCost", @(u) getUnitCost(u)],
-  ["image_for_air", @(u) image_for_air(u)],
+  ["getUnitIcon", @(u) getUnitIcon(u)],
   ["getUnitTypeTextByUnit", @(u) getUnitTypeTextByUnit(u)],
   ["getBattleTypeByUnit", @(u) getBattleTypeByUnit(u)],
   ["isUnitSpecial", @(u) isUnitSpecial(u)],

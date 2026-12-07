@@ -18,7 +18,7 @@ from "%scripts/unlocks/unlocksModule.nut" import getUnlockType, isUnlockOpened
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
 from "%scripts/customization/decoratorViewType.nut" import getViewTypeByResourceType, getViewTypeByUnlockedItemType
 from "%scripts/shop/giftSpares.nut" import getGiftSparesCost
-from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountryIcon, image_for_air, getUnitTypeText
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountryIcon, getUnitIcon, getUnitTypeText
 from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitShopInfo.nut" import isUnitBought
@@ -51,6 +51,7 @@ let { MODIFICATION, SPARE } = require("%scripts/weaponry/weaponryTooltips.nut")
 let { TrophyMultiAward } = require("%scripts/items/trophyMultiAward.nut")
 let { decoratorTypes } = require("%scripts/customization/decoratorBaseType.nut")
 let { unlockAddProgressView } = require("%scripts/items/prizesUtils.nut")
+
 
 
 
@@ -963,7 +964,7 @@ function getPrizeTypeIcon(prize, unitImage = false) {
   if (isPrizeMultiAward(prize))
     return TrophyMultiAward(prize).getTypeIcon()
   if (prize?.unit)
-    return unitImage ? image_for_air(prize.unit) : getUnitClassIco(prize.unit)
+    return unitImage ? getUnitIcon(prize.unit) : getUnitClassIco(prize.unit)
   if (prize?.rentedUnit)
     return "#ui/gameuiskin#item_type_rent.svg"
   if (prize?.item) {
@@ -1278,7 +1279,7 @@ function getPrizesViewArrayByWeightCategory(prizes, category, title, params) {
   return getPrizesViewArrayByCategory(prizes, { title }.__update(getPrizeChanceConfig(category)), params)
 }
 
-function getPrizesStacksViewByWeight(content, fixedAmountHeaderFunc, params) {
+function getPrizesStacksViewDataByWeight(content, fixedAmountHeaderFunc, params) {
   let { shopDesc = false, stackLevel = prizesStack.DETAILED, categoryWeight, showOnlyCategoriesOfPrizes = false } = params
   let view = clone params
   local stacksList = stackContent(content, stackLevel, shopDesc)
@@ -1400,10 +1401,10 @@ function getPrizesStacksViewByWeight(content, fixedAmountHeaderFunc, params) {
   }))
 
   view.list <- prizeListView
-  return renderPrizesList(view)
+  return view
 }
 
-function getPrizesStacksViewByCategory(content, fixedAmountHeaderFunc, params) {
+function getPrizesStacksViewDataByCategory(content, fixedAmountHeaderFunc, params) {
   let { shopDesc = false, stackLevel = prizesStack.DETAILED, categoryByItems, showOnlyCategoriesOfPrizes = false } = params
   let view = clone params
   let fixedAmount = fixedAmountHeaderFunc ? getContentFixedAmount(content) : 1
@@ -1460,7 +1461,7 @@ function getPrizesStacksViewByCategory(content, fixedAmountHeaderFunc, params) {
   }))
 
   view.list <- prizeListView
-  return renderPrizesList(view)
+  return view
 }
 
 function getPrizesListText(content, fixedAmountHeaderFunc = null, hasHeaderWithoutContent = true) {
@@ -1660,7 +1661,7 @@ function getPrizesListViewData(content, params = null, hasHeaderWithoutContent =
 
 function getPrizesListView(content, params = null, hasHeaderWithoutContent = true) {
   let viewData = getPrizesListViewData(content, params, hasHeaderWithoutContent)
-  return renderPrizesList(viewData)
+  return viewData == "" ? "" : renderPrizesList(viewData)
 }
 
 function getPrizesStacksViewData(content, fixedAmountHeaderFunc = null, params = {}) {
@@ -1803,8 +1804,8 @@ return freeze({
   getPrizeTypeIcon
   getPrizeTypeName
   getTrophyOpenCountTillPrize
-  getPrizesStacksViewByWeight
-  getPrizesStacksViewByCategory
+  getPrizesStacksViewDataByWeight
+  getPrizesStacksViewDataByCategory
   getPrizesListText
   getPrizesListView
   getPrizesStacksView

@@ -3,6 +3,7 @@ from "%scripts/user/usersInfoManager.nut" import requestUsersInfo
 from "%sqStdLibs/helpers/u.nut" import isInteger
 from "matching.errors" import INVALID_ROOM_ID
 from "%sqstd/globalState.nut" import hardPersistWatched
+from "%sqstd/uint64Id.nut" import normalizeLegacyUint64Id
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%globalScripts/playerStateConsts.nut" import *
@@ -62,6 +63,7 @@ let SessionLobbyState = mkHardPersist("matchingRooms.sessionLobbyState")("Sessio
 
   isReadyInSetStateRoom = null 
 })
+SessionLobbyState.roomId = normalizeLegacyUint64Id(SessionLobbyState.roomId)
 
 SessionLobbyState.isReadyInSetStateRoom = null
 SessionLobbyState.isLeavingLobbySession = false

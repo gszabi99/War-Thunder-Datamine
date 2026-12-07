@@ -4,7 +4,7 @@ from "%scripts/events/eventsManager.nut" import events
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/daguiUtil.nut" import removeTextareaTags, toPixels
 from "%scripts/money.nut" import Cost
-from "%scripts/unit/unitInfo.nut" import getUnitName, bit_unit_status, getUnitReqExp, getUnitExp, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, bit_unit_status, getUnitReqExp, getUnitExp, getUnitIcon
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitShopInfo.nut" import canBuyUnit, isUnitGift, isUnitBought
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
@@ -1004,7 +1004,7 @@ function getCommonSlotData(unit, params) {
     hasContextCursor = hasActions
     shopItemType = getUnitRole(unit)
     unitClassIcon = getUnitRoleIcon(unit)
-    shopAirImg = image_for_air(unit)
+    shopAirImg = getUnitIcon(unit, [])
     airResearchProgressBlk
     airResearchProgressView
   }

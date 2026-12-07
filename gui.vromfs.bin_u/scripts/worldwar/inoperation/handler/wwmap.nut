@@ -882,10 +882,10 @@ let WwMap = class (BaseGuiHandlerWT) {
     let sidesBlk = blk?.sides
     if (sidesBlk == null)
       return
-    let loseSide = sidesBlk[SIDE_2.tostring()].afkLoseTimeMsec
-      < sidesBlk[SIDE_1.tostring()].afkLoseTimeMsec
-        ? SIDE_2 : SIDE_1
-    let newLoseTime = sidesBlk[loseSide.tostring()].afkLoseTimeMsec
+    let side1Time = sidesBlk[SIDE_1.tostring()].getInt("afkLoseTimeMsec", 0)
+    let side2Time = sidesBlk[SIDE_2.tostring()].getInt("afkLoseTimeMsec", 0)
+    let loseSide = side2Time < side1Time ? SIDE_2 : SIDE_1
+    let newLoseTime = min(side1Time, side2Time)
     this.afkData.isNeedAFKTimer = this.afkData.loseSide != loseSide || this.afkData.afkLoseTimeMsec != newLoseTime
     this.afkData.loseSide = loseSide
     this.afkData.afkLoseTimeMsec = newLoseTime

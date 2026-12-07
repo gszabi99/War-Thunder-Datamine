@@ -29,6 +29,34 @@ def grenade_start_cooking_es(evt : CmdStartCookingGrenade;
   shell__explTime = evt.atTime + shell__explosionTimer
 
 
+def private send_grenade_cooked(eid : EntityId; owner : EntityId; expl_time : float; rethrower : EntityId)
+  if expl_time <= 0. || (rethrower != INVALID_ENTITY_ID && rethrower != owner)
+    return
+  query(owner) <| $ [es] (human_weap__grenadeThrower : EntityId)
+    query(human_weap__grenadeThrower) <| $ [es] (var grenade_thrower__lastCookExplTime : float&)
+      if abs(grenade_thrower__lastCookExplTime - expl_time) > 0.1
+        sendEventImmediate(eid, EventOnGrenadeCooked())
+      grenade_thrower__lastCookExplTime = expl_time
+
+[es(tag=gameClient, track=shell__explTime, REQUIRE_NOT=proj__physObj)]
+def grenade_cooked_on_client_es(evt : Event;
+                                eid : EntityId;
+                                shell__owner : EntityId;
+                                shell__explTime : float;
+                                shell__rethrower : EntityId = INVALID_ENTITY_ID)
+  send_grenade_cooked(eid, shell__owner, shell__explTime, shell__rethrower)
+
+[es(tag=gameClient, on_appear, REQUIRE_NOT=clientSide)]
+def grenade_cooked_on_appear_on_client_es(evt : Event;
+                                          eid : EntityId;
+                                          shell__owner : EntityId;
+                                          shell__explTime : float;
+                                          shell__gunEid : EntityId;
+                                          shell__rethrower : EntityId = INVALID_ENTITY_ID)
+  if has(shell__gunEid, "grenade_thrower")
+    send_grenade_cooked(eid, shell__owner, shell__explTime, shell__rethrower)
+
+
 [es(tag=server, REQUIRE=human_weap__grenadeThrower, before=grenade_thrower_launch_shell_on_server)]
 def grenade_thrower_cook_on_client_throw(evt : CmdThrowGrenadeFromClient)
   query(evt.gunEid) <| $ [es] (grenade_thrower__projectileEntity : EntityId;

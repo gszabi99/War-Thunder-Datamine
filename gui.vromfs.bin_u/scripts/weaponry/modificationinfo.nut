@@ -11,6 +11,8 @@ from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/shopItemConsts.nut" import *
 
+const EWS_PRIMARY = 0
+
 let isReqModificationsUnlocked = @(unit, mod) mod?.reqModification.findvalue(
   @(req) !shopIsModificationPurchased(unit.name, req)) == null
 
@@ -242,6 +244,41 @@ function calcHumanModEffects(unit, mod, templateParamKey) {
   return effects
 }
 
+function getHumanIconAttachments(unit, overrideMods = null) {
+  if (!unit?.isHuman() || overrideMods?.len() == 0)
+    return []
+
+  let res = []
+  foreach (modName, modData in getModificationsWithTemplates(unit)) {
+    let effects = modData.effects
+    let tplName = effects?.ecsGunModTemplate ?? ""
+    if (tplName == "" || (effects?.weapInfoIndex ?? EWS_PRIMARY) != EWS_PRIMARY)
+      continue
+    let isEnabled = overrideMods != null ? overrideMods.contains(modName)
+      : shopIsModificationEnabled(unit.name, modName)
+    if (!isEnabled)
+      continue
+
+    let slot = getTemplateCompValue(tplName, "gunAttachable__gunSlotName", "")
+    let animchar = getTemplateCompValue(tplName, "animchar__res", "")
+    if (slot == "" || animchar == "")
+      continue
+
+    res.append({ animchar, slot, active = true })
+
+    let addTemplates = getTemplateCompValue(tplName, "gun_attachable_mod__additionalModTemplates", [])
+    let addSlots     = getTemplateCompValue(tplName, "gun_attachable_mod__additionalModSlotNames", [])
+    foreach (idx, addTpl in addTemplates) {
+      if (idx >= addSlots.len())
+        break
+      let addAnimchar = getTemplateCompValue(addTpl, "animchar__res", "")
+      if (addSlots[idx] != "" && addAnimchar != "")
+        res.append({ animchar = addAnimchar, slot = addSlots[idx], active = true })
+    }
+  }
+  return res
+}
+
 
 return freeze({
   canBuyMod
@@ -263,4 +300,5 @@ return freeze({
   updateRelationModificationList
   getModificationsByModClass
   calcHumanModEffects
+  getHumanIconAttachments
 })

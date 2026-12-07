@@ -4,7 +4,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/unit/unitInfoTexts.nut" import getUnitRarity
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRole, getUnitRoleIcon
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
-from "%scripts/unit/unitInfo.nut" import image_for_air, getUnitName
+from "%scripts/unit/unitInfo.nut" import getUnitIcon, getUnitName
 from "%scripts/viewUtils/paginator.nut" import generatePaginator
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/shop/shopUnitCellFill.nut" import getUnitRankText
@@ -164,7 +164,7 @@ local handlerClass = class (vehiclesModal.handlerClass) {
   function getUnitFixedParams(unit) {
     return {
       unitName            = unit.name
-      unitImage           = image_for_air(unit)
+      unitImage           = getUnitIcon(unit, [])
       nameText            = getUnitName(unit)
       unitRarity          = getUnitRarity(unit)
       unitClassIcon       = getUnitRoleIcon(unit)

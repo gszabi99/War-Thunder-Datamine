@@ -52,9 +52,17 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   applyAtClose = false
   isInRandomizeOptionsProcess = false
   needSlotbar = true
+  unitId = null
+
+  getBuilderUnit = @() this.unitId == null ? showedUnit.get() : getAircraftByName(this.unitId)
+
+  function getSlotbarActions() {
+    return GenericOptionsModal.getSlotbarActions.bindenv(this)().filter(@(action) action != "testflight")
+  }
 
   function initScreen() {
     GenericOptions.initScreen.bindenv(this)()
+    this.optionsConfig = { builderUnitId = this.unitId }
 
     this.guiScene.setUpdatesEnabled(false, false)
     let options =
@@ -73,7 +81,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
       [USEROPT_LIMITED_AMMO, "spinner"],
     ]
 
-    let container = create_options_container("builder_options", options, true, 0.5, true)
+    let container = create_options_container("builder_options", options, true, 0.5, true, this.optionsConfig)
     let optListObj = this.scene.findObject("optionslist")
     this.guiScene.replaceContentFromText(optListObj, container.tbl, container.tbl.len(), this)
     this.optionsContainers.append(container.descr)
@@ -104,7 +112,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
     let textObj = this.scene.findObject("no_options_textarea")
     optListObj.show(showOptions)
     textObj.setValue(showOptions ? ""
-      : loc(showedUnit.get() != null ? "msg/builderOnlyForAircrafts" : "events/empty_crew"))
+      : loc(this.getBuilderUnit() != null ? "msg/builderOnlyForAircrafts" : "events/empty_crew"))
 
     if (!showOptions)
       return
@@ -113,7 +121,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   }
 
   function isBuilderAvailable() {
-    return isUnitAvailableForGM(showedUnit.get(), GM_BUILDER)
+    return isUnitAvailableForGM(this.getBuilderUnit(), GM_BUILDER)
   }
 
   function updateButtons() {
@@ -132,7 +140,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
       return
 
     if (!this.isBuilderAvailable())
-      return this.msgBox("not_available", loc(showedUnit.get() != null ? "msg/builderOnlyForAircrafts" : "events/empty_crew"),
+      return this.msgBox("not_available", loc(this.getBuilderUnit() != null ? "msg/builderOnlyForAircrafts" : "events/empty_crew"),
         [["ok"]], "ok")
 
     if (isInArray(this.getSceneOptValue(USEROPT_DIFFICULTY), ["hardcore", "custom"]))
@@ -143,7 +151,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   }
 
   function getSceneOptRes(optName) {
-    let option = get_option(optName)
+    let option = get_option(optName, this.optionsConfig)
     let obj = this.scene.findObject(option.id)
     local value = obj ? obj.getValue() : -1
     if (!(value in option.items))
@@ -158,7 +166,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
 
     let settings = DataBlock();
     local playerSide = 1
-    foreach (tag in (showedUnit.get()?.tags ?? []))
+    foreach (tag in (this.getBuilderUnit()?.tags ?? []))
       if (tag == "axis") {
         playerSide = 2
         break
@@ -168,13 +176,14 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   }
 
   function generate_builder_list(wait) {
-    if (showedUnit.get() == null)
+    let unit = this.getBuilderUnit()
+    if (unit == null)
       return
 
-    unitNameForWeapons.set(showedUnit.get().name)
+    unitNameForWeapons.set(unit.name)
 
     let settings = DataBlock();
-    settings.setStr("player_class", showedUnit.get().name)
+    settings.setStr("player_class", unit.name)
     settings.setStr("player_weapons", get_gui_option(USEROPT_WEAPONS) ?? "")
     settings.setStr("player_skin", this.getSceneOptValue(USEROPT_SKIN) ?? "")
     settings.setStr("wishSector", this.getSceneOptValue(USEROPT_DYN_ZONE))
@@ -201,7 +210,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   }
 
   function update_dynamic_map() {
-    let descr = get_option(USEROPT_DYN_MAP)
+    let descr = get_option(USEROPT_DYN_MAP, this.optionsConfig)
     let dObj = this.scene.findObject(descr.id)
     if (!dObj?.isValid())
       return
@@ -261,7 +270,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
   }
 
   function getRandomizableOpt(optName) {
-    let desc = get_option(optName)
+    let desc = get_option(optName, this.optionsConfig)
     let obj = this.scene.findObject(desc.id)
 
     if (desc.values.len() == 0) {
@@ -279,7 +288,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
         LIMITED_FUEL = this.scene.findObject(get_option(USEROPT_LIMITED_FUEL)?.id ?? "").getValue(),
         LIMITED_AMMO = this.scene.findObject(get_option(USEROPT_LIMITED_AMMO)?.id ?? "").getValue()
       })
-      let currentUnit = showedUnit.get()?.name
+      let currentUnit = this.getBuilderUnit()?.name
       let slotbarUnit = getCurSlotbarUnit()?.name
       let optId = desc.id
       let values = toString(desc.values)
@@ -386,7 +395,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
 
     
 
-    loadHandler(MissionBuilderTuner)
+    loadHandler(MissionBuilderTuner, { playerUnitId = this.getBuilderUnit().name })
   }
 
   function onLayoutChange(_obj = null) {
@@ -441,7 +450,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
       g_difficulty.getDifficultyByDiffCode(getCdBaseDifficulty()) :
       g_difficulty.getDifficultyByName(diffValue)
     if (difficulty.diffCode != -1) {
-      let battleType = getBattleTypeByUnit(showedUnit.get())
+      let battleType = getBattleTypeByUnit(this.getBuilderUnit())
       return difficulty.getEdiff(battleType)
     }
     return getCurrentGameModeEdiff()
@@ -449,7 +458,7 @@ register_gui_handler("MissionBuilder", class (GenericOptionsModal) {
 
   function getHandlerRestoreData() {
     return {
-      openData = { needSlotbar = this.needSlotbar }
+      openData = { needSlotbar = this.needSlotbar, unitId = this.unitId }
     }
   }
 

@@ -49,7 +49,6 @@ from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/items/trophyReward.nut" import getTrophyRewardType, isRewardItem
 from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage
-from "%sqStdLibs/helpers/toString.nut" import intToHexString
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
 from "%sqstd/platform.nut" import isPC
 from "math" import abs, round
@@ -552,9 +551,9 @@ function getUserlogViewData(logObj, isUgcAllowed) {
       res.descParts.append({ kind = "lbStats", items })
     }
 
-    let roomId = logObj?.roomId ?? 0
-    if (roomId > 0)
-      descBottom = "".concat(descBottom, "\n\n", loc("options/session"), colon, intToHexString(roomId))
+    let roomIdHex = logObj?.roomIdHex
+    if (roomIdHex != null)
+      descBottom = "".concat(descBottom, "\n\n", loc("options/session"), colon, roomIdHex)
 
     if (!isMissionExtrLog) {
       res.tooltip = (logObj.type == EULT_SESSION_RESULT) ? loc("debriefing/total") : loc("userlog/interimResults");

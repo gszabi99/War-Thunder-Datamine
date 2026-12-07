@@ -25,6 +25,7 @@ import "%rGui/planeRwrs/rwrL150Su35.nut" as rwrL150Su35
 import "%rGui/planeRwrs/rwrDass.nut" as rwrDass
 import "%rGui/planeRwrs/rwrL150Ka52.nut" as rwrL150Ka52
 import "%rGui/planeRwrs/rwrF35Mfd.nut" as rwrF35Mfd
+import "%rGui/planeRwrs/rwrJ35Mfd.nut" as rwrJ35Mfd
 from "%rGui/tws.nut" import tws
 from "%rGui/planeRwrs/rwrAr830Extra.nut" import rwrAr830Extra, jas39ERwrScreen
 from "%rGui/globals/ui_library.nut" import *
@@ -141,7 +142,8 @@ let rwrs = {
   ["L-150 Su-35"] = rwrL150Su35,
   ["DASS"] = rwrDass,
   ["L-150 Ka-52"] = rwrL150Ka52,
-  ["AN/ASQ-239 MFD"] = rwrF35Mfd
+  ["AN/ASQ-239 MFD"] = rwrF35Mfd,
+  ["KJ-8602 MFD"] = rwrJ35Mfd
 }
 
 let planeRwr = @(posWatched, sizeWatched, colorWatched, scaleDef, backHide, scale, fontSizeMult) function() {

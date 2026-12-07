@@ -16,6 +16,27 @@ const eventsFilters = [
 ]
 
 let eventsCfg = {
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
    ["2026_12_tank/tasks"] = {
     eventLocId = "unlocks/chapter/2026_12_tank"
     bgImage = "!https://static-ggc.gaijin.net/event_promo/cn_t_34_85_tpo_50_promo.avif"

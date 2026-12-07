@@ -162,7 +162,8 @@ function saveProfileAppearance(params, cbSuccess = null, cbError = null) {
   }, DataBlock())
 
   let taskId = char_send_blk("cln_save_pilot_appearance", requestBlk)
-  addTask(taskId, {}, successCb, cbError)
+  if (!addTask(taskId, {}, successCb, cbError))
+    cbError?()
 }
 
 function invalidateCache(_) {

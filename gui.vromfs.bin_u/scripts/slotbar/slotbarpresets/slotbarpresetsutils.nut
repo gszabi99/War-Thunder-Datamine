@@ -117,11 +117,22 @@ function getAbbreviationModeName(gm) {
   return doesLocTextExist(defAbbreviateLocId) ? loc(defAbbreviateLocId) : ""
 }
 
+function placePresetsWndOverButton(scene, box) {
+  let { pos, size } = box
+  let btnCloseObj = scene.findObject("btnClose")
+  btnCloseObj["pos"] = $"{pos[0]}, {pos[1]}"
+  btnCloseObj["size"] = $"{size[0]}, {size[1]}"
+  let wndFrameObj = scene.findObject("wndFrame")
+  let interval = to_pixels("2@blockInterval")
+  wndFrameObj["pos"] = $"{pos[0]}, {pos[1] - wndFrameObj.getSize()[1] - interval}"
+}
+
 addListenersWithoutEnv({
   LoginComplete = @(_p) settings = null
 })
 
 return freeze({
+  placePresetsWndOverButton
   getPresetsSettings
   setPresetsSetting
   getCountryPresetsBRs

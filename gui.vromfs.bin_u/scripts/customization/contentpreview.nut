@@ -5,6 +5,7 @@ from "%scripts/squads/squadManager.nut" import g_squad_manager
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/missionBuilder/testFlightState.nut" import withResearchTreeState
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit, getPlayerCurUnit
 from "%scripts/collections/collections.nut" import isCollectionPrize, hasAvailableCollections
 from "%scripts/customization/decoratorGetters.nut" import getDecorator, getDecoratorByResource
@@ -59,9 +60,13 @@ function gui_start_decals(params = null) {
   if (!prepareStartDecals(params))
     return
 
-  params = params ?? {}
-  params.backSceneParams <- { eventbusName = "gui_start_mainmenu" }
-  loadHandler(get_gui_handler("DecalMenuHandler"), params)
+  loadHandler(get_gui_handler("DecalMenuHandler"), {
+    ...params
+    backSceneParams = withResearchTreeState({
+      eventbusName = "gui_start_mainmenu"
+      params = { researchTreeState = params?.researchTreeState }
+    })
+  })
 }
 
 function guiStartInfantryCamouflage(params = null) {

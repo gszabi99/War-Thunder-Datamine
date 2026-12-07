@@ -4,6 +4,7 @@ require %appGame.infantry.es.action_common
 require app
 require %appGame.wt_events
 require %appGame.infantry.es.team_common
+require %appGame.infantry.es.confrontation_common
 require PropsManager
 require ecs.common
 require MPlayer
@@ -87,6 +88,27 @@ def useful_box_use_finish_es(evt : CmdUseUsefulBox;
     useful_box__nextUseAtTimes |> push(curTime + useful_box__cooldown)
   send_net_event(evt.requesterEid, CmdUsefulBoxCompleteUse())
   sendEvent(eid, EventOnUsefulBoxSuccessfulUse(requester = evt.requesterEid))
+
+[es(tag=server, REQUIRE=medBox)]
+def resupply_box_use_reward_es(evt : EventOnUsefulBoxSuccessfulUse;
+                               buildByPlayer : EntityId;
+                               team aka box_team : int)
+  if buildByPlayer == INVALID_ENTITY_ID || !is_confrontation_mode()
+    return
+  query(evt.requester) <| $ [es] (possessedByPlr : EntityId; team : int)
+    if possessedByPlr == INVALID_ENTITY_ID || possessedByPlr == buildByPlayer || !is_teams_friendly(team, box_team)
+      return
+    let owner = player_get_by_eid(buildByPlayer)
+    if owner != null
+      award_resupply_box_use(*owner)
+
+[es(tag=server)]
+def resupply_box_placement_reward_es(evt : CmdFinishPlacePlaceableItem; possessedByPlr : EntityId)
+  if possessedByPlr == INVALID_ENTITY_ID || !has(evt.itemEid, "medBox") || !is_confrontation_mode()
+    return
+  let player = player_get_by_eid(possessedByPlr)
+  if player != null
+    award_resupply_box_placement(*player)
 
 [es(tag=gameClient, track=useful_box__useCount)]
 def destroy_markers_for_empty_box(evt : Event; useful_box__useCount : int; var minimap__visibleForAll : bool&)

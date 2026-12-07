@@ -11,8 +11,8 @@ require %game.unit.unit_events
 require %appGame.wt_events
 require %appGame.infantry.es.vehicle.vehicle_events
 
-let requestedVehicleSubTemplates = "+unit_init_params+requested_vehicle"
-let supplyTransportSubTemplates = "+unit_init_params+requested_vehicle+supply_transport"
+let requestedVehicleSubTemplates = "+unit_init_params+requested_vehicle+passengers_delivery_reward"
+let supplyTransportSubTemplates = "+unit_init_params+requested_vehicle+passengers_delivery_reward+supply_transport"
 let spawnPointSubTemplate = "+vehicle_spawn_point"
 
 def private find_transport_spawn_pos(area_name : string; free_radius : float; var spawn_tm : float3x4&) : bool
@@ -120,3 +120,49 @@ def requested_vehicle_cleanup_es(info : UpdateStageInfoAct;
   if requested_vehicle__destroyAtTime < 0. || get_sync_time() < requested_vehicle__destroyAtTime
     return
   destroyEntity(eid)
+
+def private award_driver(driver_player_eid, passenger_eid : EntityId; steps : int)
+  let driver = player_get_by_eid(driver_player_eid)
+  if driver == null
+    return
+  query(passenger_eid) <| $ [es] (isAlive : bool; possessedByPlr : EntityId; team : int)
+    if isAlive && possessedByPlr != INVALID_ENTITY_ID && possessedByPlr != driver_player_eid && team == int(driver.team)
+      award_passengers_delivery(*driver, steps)
+
+[es(tag=server, on_event=EventOnSeatOwnersChanged)]
+def passengers_delivery_track_es(evt : Event;
+                                 transform : float3x4;
+                                 vehicle_seats__seatEids : EidList;
+                                 passengers_delivery__stepDistance : float;
+                                 var passengers_delivery__driverPlayerEid : EntityId&;
+                                 var passengers_delivery__passengerEids : EidList&;
+                                 var passengers_delivery__entryPositions : Point3List&)
+  var seated : array<EntityId>
+  for seatEid in vehicle_seats__seatEids
+    query(seatEid) <| $ [es] (seat__ownerEid : EntityId;
+                              seat__playerEid : EntityId;
+                              seat__isPlayer : bool;
+                              seat__isOwnerAlive : bool;
+                              seatOwnsEntityControl : bool)
+      if seat__ownerEid == INVALID_ENTITY_ID || !seat__isPlayer || !seat__isOwnerAlive
+        return
+      if seatOwnsEntityControl
+        passengers_delivery__driverPlayerEid = seat__playerEid
+      else
+        seated |> push(seat__ownerEid)
+  let pos = transform[3]
+  var i = length(passengers_delivery__passengerEids)
+  while i > 0
+    i -= 1
+    let passengerEid = passengers_delivery__passengerEids[i]
+    if find_index(seated, passengerEid) >= 0
+      continue
+    let steps = int(length(pos.xz - passengers_delivery__entryPositions[i].xz) / passengers_delivery__stepDistance)
+    if steps > 0
+      award_driver(passengers_delivery__driverPlayerEid, passengerEid, steps)
+    passengers_delivery__passengerEids |> erase(i)
+    passengers_delivery__entryPositions |> erase(i)
+  for passengerEid in seated
+    if find_index(passengers_delivery__passengerEids, passengerEid) < 0
+      passengers_delivery__passengerEids |> push(passengerEid)
+      passengers_delivery__entryPositions |> push(pos)

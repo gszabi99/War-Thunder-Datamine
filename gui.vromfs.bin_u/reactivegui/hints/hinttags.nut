@@ -4,6 +4,7 @@ from "%rGui/hints/shortcuts.nut" import getShortcut
 from "fonts" import getFontName
 from "%rGui/components/text.nut" import pictureName
 from "%rGui/globals/ui_library.nut" import *
+from "%sqstd/path.nut" import fileName
 
 let hintTags = {
   function shortcut(config, override, addChild) {
@@ -54,11 +55,12 @@ let hintTags = {
   function image(slice, override) {
     let { imageSize = fsh(4), smallImageSize = fsh(3) } = override
     let size = slice?.sizeStyle == "small" ? smallImageSize : imageSize
+    let imgPath = pictureName(slice.image)
     return {
       size
       rendObj = ROBJ_IMAGE
       keepAspect = true
-      image = Picture($"{pictureName(slice.image)}:{size}:{size}:P")
+      image = Picture(fileName(imgPath).contains(".") ? $"{imgPath}:{size}:{size}:P" : imgPath)
       color = slice?.color == null ? null : cssColorToInt(slice.color)
     }
   }

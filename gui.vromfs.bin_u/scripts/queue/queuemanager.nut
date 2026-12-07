@@ -275,7 +275,7 @@ function joinFriendsQueue(inGameEx, eventId) {
     clusters = clustersModule.getCurrentClusters()
     queueSelfActivated = true
     team = inGameEx.team.tointeger()
-    roomId = inGameEx.roomId.tointeger()
+    roomId = inGameEx.roomId
     gameQueueId = inGameEx.gameQueueId
   })
 }

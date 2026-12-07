@@ -53488,10 +53488,7 @@
     "maxAmmo": 642,
     "maxFlightTimeMinutes": 85,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 2,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 1258,
@@ -76427,16 +76424,16 @@
     "train3Cost_exp": 1400000,
     "repairTimeHrsArcade": 216.18,
     "repairTimeHrsHistorical": 378.36,
-    "repairTimeHrsSimulation": 798.28,
+    "repairTimeHrsSimulation": 798.45,
     "repairTimeHrsNoCrewArcade": 768.36,
     "repairTimeHrsNoCrewHistorical": 1092.72,
-    "repairTimeHrsNoCrewSimulation": 1932.56,
-    "repairCostArcade": 3992,
-    "repairCostHistorical": 9027,
-    "repairCostSimulation": 12436,
-    "repairCostPerMinArcade": 1302,
-    "repairCostPerMinHistorical": 1315,
-    "repairCostPerMinSimulation": 1006,
+    "repairTimeHrsNoCrewSimulation": 1932.9,
+    "repairCostArcade": 4020,
+    "repairCostHistorical": 9091,
+    "repairCostSimulation": 12525,
+    "repairCostPerMinArcade": 1312,
+    "repairCostPerMinHistorical": 1324,
+    "repairCostPerMinSimulation": 1013,
     "repairCostFullUpgradedArcade": 5687,
     "repairCostFullUpgradedHistorical": 12859,
     "repairCostFullUpgradedSimulation": 17716,
@@ -77320,7 +77317,8 @@
       "rocketguns_il_python_5": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
-        "weaponmask": 128
+        "weaponmask": 128,
+        "reqModification": "il_python_5"
       },
       "containers_us_f_15_aim_120_adapter_x2_aim_120c": {
         "isWeaponForCustomSlot": true,
@@ -79914,7 +79912,7 @@
       "cd_98": {
         "prevModification": "f_4c_g_suit",
         "tier": 3,
-        "repairCostCoef": 0.056,
+        "repairCostCoef": 0.055,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
@@ -79923,16 +79921,29 @@
       "hp_105_jet": {
         "prevModification": "cd_98",
         "tier": 4,
-        "repairCostCoef": 0.083,
+        "repairCostCoef": 0.082,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
         "openCostGold": 690
       },
-      "f_4c_CdMin_Fuse": {
+      "countermeasures_launcher_chaff_large": {
+        "reqModification": "countermeasures_belt_pack",
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "ammoCount": 1
+      },
+      "countermeasures_launcher_chaff": {
+        "reqModification": "countermeasures_belt_pack",
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "ammoCount": 1
+      },
+      "countermeasures_belt_pack": {
         "tier": 1,
         "modClass": "lth",
-        "repairCostCoef": 0.007,
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
@@ -79961,54 +79972,6 @@
         "tier": 4,
         "modClass": "lth",
         "repairCostCoef": 0.075,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 690
-      },
-      "countermeasures_launcher_chaff_large": {
-        "reqModification": "countermeasures_belt_pack",
-        "tier": 0,
-        "value": 0,
-        "costGold": 0,
-        "ammoCount": 1
-      },
-      "countermeasures_launcher_chaff": {
-        "reqModification": "countermeasures_belt_pack",
-        "tier": 0,
-        "value": 0,
-        "costGold": 0,
-        "ammoCount": 1
-      },
-      "countermeasures_belt_pack": {
-        "tier": 1,
-        "modClass": "armor",
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 430
-      },
-      "asm": {
-        "prevModification": "countermeasures_belt_pack",
-        "tier": 2,
-        "reqExp": 9900,
-        "value": 15000,
-        "costGold": 0,
-        "openCostGold": 490
-      },
-      "us_agm_84h": {
-        "prevModification": "asm",
-        "tier": 3,
-        "reqExp": 11000,
-        "value": 17000,
-        "costGold": 0,
-        "openCostGold": 540,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "f_15ia_agm_84_slam"
-      },
-      "us_arm": {
-        "prevModification": "us_agm_84h",
-        "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
@@ -80069,7 +80032,7 @@
         "tutorialMission": "aircraft_atgm_ir_tft",
         "tutorialMissionWeapon": "f_15ia_agm_65d"
       },
-      "us_agm_130": {
+      "us_agm_84h": {
         "prevModification": "us_agm_65",
         "tier": 4,
         "reqExp": 14000,
@@ -80077,7 +80040,42 @@
         "costGold": 0,
         "openCostGold": 690,
         "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "f_15ia_agm_84_slam"
+      },
+      "asm": {
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430
+      },
+      "us_gbu_15v1": {
+        "prevModification": "asm",
+        "tier": 2,
+        "reqExp": 9900,
+        "value": 15000,
+        "costGold": 0,
+        "openCostGold": 490,
+        "tutorialMission": "aircraft_guided_bombs_ir_tft",
+        "tutorialMissionWeapon": "f_15ia_gbu_15v2"
+      },
+      "us_agm_130": {
+        "prevModification": "us_gbu_15v1",
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_atgm_ir_tft",
         "tutorialMissionWeapon": "f_15ia_agm_130"
+      },
+      "us_arm": {
+        "prevModification": "us_agm_130",
+        "tier": 4,
+        "reqExp": 14000,
+        "value": 22000,
+        "costGold": 0,
+        "openCostGold": 690
       },
       "us_aim_9m": {
         "tier": 1,
@@ -80145,15 +80143,16 @@
         "tutorialMission": "aircraft_atgm_laser_container_tft",
         "tutorialMissionWeapon": "f_15ia_apkws_m151"
       },
-      "us_agm154_jsow": {
+      "il_python_5": {
+        "reqModification": "us_aim_120d",
         "prevModification": "us_apkws",
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
         "openCostGold": 690,
-        "tutorialMission": "aircraft_guided_bombs_gnss_tft",
-        "tutorialMissionWeapon": "f_15ia_agm_154a1"
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "f_15ia_python_5"
       },
       "us_jdam": {
         "tier": 1,
@@ -80174,18 +80173,18 @@
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "f_15ia_gbu_54"
       },
-      "us_gbu_15v1": {
+      "us_agm154_jsow": {
         "prevModification": "us_ljdam",
         "tier": 3,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
         "openCostGold": 540,
-        "tutorialMission": "aircraft_guided_bombs_ir_tft",
-        "tutorialMissionWeapon": "f_15ia_gbu_15v2"
+        "tutorialMission": "aircraft_guided_bombs_gnss_tft",
+        "tutorialMissionWeapon": "f_15ia_agm_154a1"
       },
       "il_spice": {
-        "prevModification": "us_gbu_15v1",
+        "prevModification": "us_agm154_jsow",
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -116612,10 +116611,7 @@
     "maxAmmo": 514,
     "maxFlightTimeMinutes": 75,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 2,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 746,
@@ -537524,7 +537520,7 @@
     "battleTimeArcade": 11.21,
     "battleTimeHistorical": 9.29,
     "battleTimeSimulation": 6.58,
-    "rank": 8,
+    "rank": 7,
     "economicRankArcade": 31,
     "economicRankHistorical": 30,
     "economicRankSimulation": 30,
@@ -537544,6 +537540,7 @@
     "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
+    "event": "winter_2027",
     "weaponmask": 1770,
     "economicRank": 27,
     "purchaseTrophyGift": "purchase_gift_trophy_spare_20",
@@ -537592,17 +537589,6 @@
           "containers_p_62_2_r_r_60mk_x2": 1
         }
       },
-      "su_22m4_iriaf_rocket_s3k": {
-        "image": "!#ui/gameuiskin#rocket.avif",
-        "weaponDamage": 9936,
-        "totalBombRocketMass": 658,
-        "hasCountermeasures": true,
-        "mass_per_sec": 11.36,
-        "weaponmask": 34,
-        "sum_weapons": {
-          "containers_apu_14u_s3k": 4
-        }
-      },
       "su_22m4_iriaf_rocket_ub32": {
         "image": "!#ui/gameuiskin#rocket.avif",
         "weaponDamage": 9096,
@@ -537611,7 +537597,7 @@
         "mass_per_sec": 11.36,
         "weaponmask": 34,
         "sum_weapons": {
-          "containers_ub_32a_24_su_s5k": 6
+          "containers_ub_32a_24_ir_kosar": 6
         }
       },
       "su_22m4_iriaf_rocket_s24": {
@@ -537622,7 +537608,7 @@
         "mass_per_sec": 11.36,
         "weaponmask": 34,
         "sum_weapons": {
-          "rocketguns_su_s_24b_rocket": 6
+          "rocketguns_ir_shafagh": 6
         }
       },
       "su_22m4_iriaf_rocket_b8m": {
@@ -537633,7 +537619,7 @@
         "mass_per_sec": 11.36,
         "weaponmask": 34,
         "sum_weapons": {
-          "containers_b8m_s8ko": 4
+          "containers_b8m_ir_fadak_1": 4
         }
       },
       "su_22m4_iriaf_rocket_b13l": {
@@ -537961,12 +537947,12 @@
         "weaponmask": 64,
         "reqModification": "su_arm"
       },
-      "rocketguns_su_s_24b_rocket": {
+      "rocketguns_ir_shafagh": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 235,
         "weaponDamage": 1113,
         "weaponmask": 32,
-        "reqModification": "il_28sh_s24"
+        "reqModification": "ir_shafagh"
       },
       "rocketguns_su_kh_29l": {
         "isWeaponForCustomSlot": true,
@@ -538080,12 +538066,6 @@
         "weaponmask": 8,
         "reqModification": "mi_24_fab_250"
       },
-      "containers_apu_14u_s3k": {
-        "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 164,
-        "weaponDamage": 2484,
-        "weaponmask": 32
-      },
       "containers_mbd3_u6_fuse_l_su_17_ofab_250_x2": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 500,
@@ -538097,6 +538077,12 @@
       "equipment_su_l_086_viuga_17": {
         "isWeaponForCustomSlot": true,
         "weaponmask": 0
+      },
+      "containers_ub_32a_24_ir_kosar": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 160,
+        "weaponDamage": 1516,
+        "weaponmask": 32
       },
       "containers_mbd3_u6_fuse_r_su_17_ofab_250_x2": {
         "isWeaponForCustomSlot": true,
@@ -538193,22 +538179,12 @@
         "weaponmask": 128,
         "reqModification": "mig_23mf_r_60mk"
       },
-      "containers_b8m_s8ko": {
+      "containers_b8m_ir_fadak_1": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 226,
         "weaponDamage": 2447,
         "weaponmask": 32,
-        "reqModification": "mi_24_s8_block"
-      },
-      "drop_tank_su_800l_su_17_left_wing_1": {
-        "isWeaponForCustomSlot": true,
-        "weaponmask": 0
-      },
-      "rocketguns_su_kh_58u_a_band": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "arm",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
+        "reqModification": "ir_fadak_1"
       },
       "bombguns_su_zb_500": {
         "isWeaponForCustomSlot": true,
@@ -538217,6 +538193,12 @@
         "weaponDamage": 12943,
         "weaponmask": 8,
         "reqModification": "zb_500"
+      },
+      "rocketguns_su_kh_58u_a_band": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "arm",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
       },
       "containers_mbd3_u6_fuse_l_su_17_fab_250sh_x2": {
         "isWeaponForCustomSlot": true,
@@ -538248,6 +538230,10 @@
         "weaponDamage": 5787,
         "weaponmask": 8
       },
+      "drop_tank_su_800l_su_17_left_wing_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
       "containers_mbd3_u6_wing_l_su_17_ofab_250_x2": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 500,
@@ -538255,12 +538241,6 @@
         "weaponDamage": 4310,
         "weaponmask": 8,
         "reqModification": "mi_24_fab_250"
-      },
-      "containers_ub_32a_24_su_s5k": {
-        "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 160,
-        "weaponDamage": 1516,
-        "weaponmask": 32
       },
       "containers_mbd3_u6_fuse_r_su_17_fab_250sh_x2": {
         "isWeaponForCustomSlot": true,
@@ -538319,17 +538299,14 @@
             "zb500": {
               "bombguns_su_zb_500": 1
             },
-            "container_s3k": {
-              "containers_apu_14u_s3k": 1
-            },
             "wing_left_rocket_s24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "container_s8ko": {
-              "containers_b8m_s8ko": 1
+              "containers_b8m_ir_fadak_1": 1
             },
             "container_s13of": {
               "containers_b13l_s13of": 1
@@ -538395,13 +538372,13 @@
               "containers_p_62_2_l_r_60mk_x2": 1
             },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "container_s8ko": {
-              "containers_b8m_s8ko": 1
+              "containers_b8m_ir_fadak_1": 1
             },
             "wing_middle_left_rocket_s_24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "container_s13of": {
               "containers_b13l_s13of": 1
@@ -538439,14 +538416,11 @@
             "zb500": {
               "bombguns_su_zb_500": 1
             },
-            "container_s3k": {
-              "containers_apu_14u_s3k": 1
-            },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "fuse_left_rocket_s_24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "fuse_left_rocket_kh25_ml": {
               "rocketguns_su_kh_25ml": 1
@@ -538558,14 +538532,11 @@
             "zb500": {
               "bombguns_su_zb_500": 1
             },
-            "container_s3k": {
-              "containers_apu_14u_s3k": 1
-            },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "fuse_right_rocket_s_24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "fuse_right_rocket_kh25_ml": {
               "rocketguns_su_kh_25ml": 1
@@ -538647,13 +538618,13 @@
               "containers_p_62_2_r_r_60mk_x2": 1
             },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "container_s8ko": {
-              "containers_b8m_s8ko": 1
+              "containers_b8m_ir_fadak_1": 1
             },
             "wing_middle_right_rocket_s_24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "container_s13of": {
               "containers_b13l_s13of": 1
@@ -538700,20 +538671,17 @@
             "zb500": {
               "bombguns_su_zb_500": 1
             },
-            "container_s3k": {
-              "containers_apu_14u_s3k": 1
-            },
             "container_ub_32": {
-              "containers_ub_32a_24_su_s5k": 1
+              "containers_ub_32a_24_ir_kosar": 1
             },
             "container_s8ko": {
-              "containers_b8m_s8ko": 1
+              "containers_b8m_ir_fadak_1": 1
             },
             "container_s13of": {
               "containers_b13l_s13of": 1
             },
             "wing_right_rocket_s24": {
-              "rocketguns_su_s_24b_rocket": 1
+              "rocketguns_ir_shafagh": 1
             },
             "wing_right_rocket_s25o": {
               "rocketguns_su_s_25o_rocket": 1
@@ -538965,15 +538933,15 @@
         "costGold": 0,
         "openCostGold": 750
       },
-      "mi_24_s8_block": {
+      "ir_fadak_1": {
         "tier": 1,
         "reqExp": 6900,
         "value": 11000,
         "costGold": 0,
         "openCostGold": 400
       },
-      "il_28sh_s24": {
-        "reqModification": "mi_24_s8_block",
+      "ir_shafagh": {
+        "reqModification": "ir_fadak_1",
         "tier": 2,
         "reqExp": 7700,
         "value": 12000,
@@ -538981,7 +538949,7 @@
         "openCostGold": 440
       },
       "su_17_s25": {
-        "reqModification": "il_28sh_s24",
+        "reqModification": "ir_shafagh",
         "tier": 3,
         "reqExp": 8600,
         "value": 13000,
@@ -539045,7 +539013,7 @@
     },
     "spare": {
       "value": 0,
-      "costGold": 65
+      "costGold": 60
     }
   },
   "su_22m4_de_wtd61": {
@@ -568064,10 +568032,7 @@
     "maxAmmo": 151,
     "maxFlightTimeMinutes": 120,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 746,
@@ -569765,16 +569730,16 @@
     "train3Cost_exp": 1400000,
     "repairTimeHrsArcade": 198.18,
     "repairTimeHrsHistorical": 576.36,
-    "repairTimeHrsSimulation": 792.39,
+    "repairTimeHrsSimulation": 792.54,
     "repairTimeHrsNoCrewArcade": 732.36,
     "repairTimeHrsNoCrewHistorical": 1488.72,
-    "repairTimeHrsNoCrewSimulation": 1920.78,
-    "repairCostArcade": 2772,
-    "repairCostHistorical": 7969,
-    "repairCostSimulation": 9377,
-    "repairCostPerMinArcade": 1146,
-    "repairCostPerMinHistorical": 1136,
-    "repairCostPerMinSimulation": 928,
+    "repairTimeHrsNoCrewSimulation": 1921.08,
+    "repairCostArcade": 2795,
+    "repairCostHistorical": 8033,
+    "repairCostSimulation": 9453,
+    "repairCostPerMinArcade": 1155,
+    "repairCostPerMinHistorical": 1145,
+    "repairCostPerMinSimulation": 936,
     "repairCostFullUpgradedArcade": 4501,
     "repairCostFullUpgradedHistorical": 12937,
     "repairCostFullUpgradedSimulation": 15223,
@@ -570661,7 +570626,7 @@
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
         "weaponmask": 128,
-        "reqModification": "mig_29_r_73"
+        "reqModification": "su_r_74m"
       },
       "bombguns_su_fab500sh": {
         "isWeaponForCustomSlot": true,
@@ -571401,7 +571366,7 @@
     "modifications": {
       "new_compressor_jet": {
         "tier": 1,
-        "repairCostCoef": 0.044,
+        "repairCostCoef": 0.043,
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
@@ -571411,7 +571376,7 @@
         "prevModification": "new_compressor_jet",
         "tier": 2,
         "modClass": "lth",
-        "repairCostCoef": 0.062,
+        "repairCostCoef": 0.061,
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
@@ -571429,44 +571394,7 @@
       "hp_105_jet": {
         "prevModification": "cd_98",
         "tier": 4,
-        "repairCostCoef": 0.094,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 690
-      },
-      "f_4c_CdMin_Fuse": {
-        "tier": 1,
-        "modClass": "lth",
-        "repairCostCoef": 0.008,
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 430
-      },
-      "structure_str": {
-        "tier": 2,
-        "modClass": "lth",
-        "repairCostCoef": 0.055,
-        "reqExp": 9900,
-        "value": 15000,
-        "costGold": 0,
-        "openCostGold": 490
-      },
-      "new_cover": {
-        "tier": 3,
-        "modClass": "lth",
-        "repairCostCoef": 0.054,
-        "reqExp": 11000,
-        "value": 17000,
-        "costGold": 0,
-        "openCostGold": 540
-      },
-      "air_extinguisher": {
-        "prevModification": "new_cover",
-        "tier": 4,
-        "modClass": "lth",
-        "repairCostCoef": 0.086,
+        "repairCostCoef": 0.093,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
@@ -571481,12 +571409,41 @@
       },
       "MAW_system_heli_false_thermal_targets_large": {
         "tier": 1,
-        "repairCostCoef": 0.133,
+        "modClass": "lth",
+        "repairCostCoef": 0.132,
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
         "openCostGold": 430,
         "deactivationIsAllowed": true
+      },
+      "structure_str": {
+        "tier": 2,
+        "modClass": "lth",
+        "repairCostCoef": 0.055,
+        "reqExp": 9900,
+        "value": 15000,
+        "costGold": 0,
+        "openCostGold": 490
+      },
+      "new_cover": {
+        "tier": 3,
+        "modClass": "lth",
+        "repairCostCoef": 0.053,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540
+      },
+      "air_extinguisher": {
+        "prevModification": "new_cover",
+        "tier": 4,
+        "modClass": "lth",
+        "repairCostCoef": 0.085,
+        "reqExp": 14000,
+        "value": 22000,
+        "costGold": 0,
+        "openCostGold": 690
       },
       "GSh_301_universal": {
         "reqModification": "GSh_301_belt_pack",
@@ -571526,29 +571483,40 @@
         "ammoCount": 100
       },
       "GSh_301_belt_pack": {
-        "prevModification": "MAW_system_heli_false_thermal_targets_large",
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430
+      },
+      "GSh_301_new_gun": {
+        "reqModification": "GSh_301_belt_pack",
         "tier": 2,
+        "repairCostCoef": 0.024,
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
         "openCostGold": 490
       },
-      "GSh_301_new_gun": {
-        "reqModification": "GSh_301_belt_pack",
+      "su_27sm_x29td": {
+        "prevModification": "GSh_301_new_gun",
         "tier": 3,
-        "repairCostCoef": 0.024,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 540
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_atgm_tv_tft",
+        "tutorialMissionWeapon": "mig_35_4x_kh_29td"
       },
-      "su_arm": {
-        "prevModification": "GSh_301_new_gun",
+      "su_25_x38mt": {
+        "prevModification": "su_27sm_x29td",
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 690
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "mig_35_4x_kh_38mt"
       },
       "su_27sm_r_27t_r_27et": {
         "tier": 1,
@@ -571616,15 +571584,16 @@
         "tutorialMission": "aircraft_guided_bombs_tv_tft",
         "tutorialMissionWeapon": "mig_35_kab500kr_e"
       },
-      "su_grom": {
+      "su_r_74m": {
+        "reqModification": "su_r_77_1",
         "prevModification": "su_kab_tv",
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
         "openCostGold": 690,
-        "tutorialMission": "aircraft_guided_bombs_gnss_tft",
-        "tutorialMissionWeapon": "mig_35_grom2"
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "mig_35_8x_r74m"
       },
       "su_s25l": {
         "tier": 1,
@@ -571682,25 +571651,23 @@
         "tutorialMission": "aircraft_guided_bombs_gnss_tft",
         "tutorialMissionWeapon": "mig_35_kab500s"
       },
-      "su_27sm_x29td": {
+      "su_grom": {
         "prevModification": "su_kab_gps",
         "tier": 3,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
         "openCostGold": 540,
-        "tutorialMission": "aircraft_atgm_tv_tft",
-        "tutorialMissionWeapon": "mig_35_4x_kh_29td"
+        "tutorialMission": "aircraft_guided_bombs_gnss_tft",
+        "tutorialMissionWeapon": "mig_35_grom2"
       },
-      "su_25_x38mt": {
-        "prevModification": "su_27sm_x29td",
+      "su_arm": {
+        "prevModification": "su_grom",
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 690,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "mig_35_4x_kh_38mt"
+        "openCostGold": 690
       },
       "premExpMul": {
         "tier": 0,
@@ -571762,10 +571729,7 @@
     "maxAmmo": 101,
     "maxFlightTimeMinutes": 120,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 2,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 746,
@@ -623513,15 +623477,14 @@
       },
       "j_15t_ls6_250": {
         "image": "!#ui/gameuiskin#bomb_middle_01.avif",
-        "weaponDamage": 14497,
-        "totalGuidedBombMass": 2058,
-        "totalBombCount": 7,
+        "weaponDamage": 16568,
+        "totalGuidedBombMass": 2352,
+        "totalBombCount": 8,
         "hasCountermeasures": true,
         "mass_per_sec": 11.85,
         "weaponmask": 514,
         "sum_weapons": {
-          "bombguns_cn_ls_6_250": 7,
-          "equipment_cn_k_adc03a_targeting_pod": 1
+          "bombguns_cn_ls_6_250": 8
         }
       },
       "j_15t_ls6_250_ir": {
@@ -624641,10 +624604,7 @@
     "maxAmmo": 151,
     "maxFlightTimeMinutes": 90,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 234,
@@ -625605,7 +625565,7 @@
     "unitMoveType": "air",
     "speed": 600.0,
     "maxAmmo": 1,
-    "maxFlightTimeMinutes": 120,
+    "maxFlightTimeMinutes": 105,
     "reqAir": "j_15t",
     "commonWeaponImage": "!#ui/gameuiskin#turret_gun.avif",
     "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
@@ -665907,10 +665867,7 @@
     "maxAmmo": 251,
     "maxFlightTimeMinutes": 40,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "weaponmask": 714,
@@ -681668,9 +681625,9 @@
     "country": "country_france",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
-    "speed": 260.0,
+    "speed": 280.0,
     "maxAmmo": 1000,
-    "maxFlightTimeMinutes": 85,
+    "maxFlightTimeMinutes": 60,
     "showOnlyWhenBought": true,
     "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
     "customImage": "!#ui/unitskin#image_in_progress.ddsx",
@@ -681678,6 +681635,7 @@
     "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
+    "event": "winter_2027",
     "weaponmask": 1,
     "economicRank": 4,
     "purchaseTrophyGift": "purchase_gift_trophy_spare_10",
@@ -798204,7 +798162,6 @@
     ],
     "primaryWeaponAutoLoader": true,
     "economicRank": 27,
-    "doesItGiveNationBonus": true,
     "reloadTime_cannon": 6.0,
     "weaponUpgrade1": "new_tank_horizontal_aiming",
     "weaponUpgrade2": "new_tank_vertical_aiming",
@@ -798447,6 +798404,254 @@
         "tier": 0,
         "value": 0,
         "costGold": 3100
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "ussr_t_80bv_rm": {
+    "value": 1100000,
+    "reqExp": 410000,
+    "trainCost": 310000,
+    "train2Cost": 1100000,
+    "train3Cost_gold": 2300,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 396.36,
+    "repairTimeHrsSimulation": 414.36,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1128.72,
+    "repairTimeHrsNoCrewSimulation": 1164.72,
+    "repairCostArcade": 4421,
+    "repairCostHistorical": 4194,
+    "repairCostSimulation": 5318,
+    "repairCostPerMinArcade": 1008,
+    "repairCostPerMinHistorical": 1003,
+    "repairCostPerMinSimulation": 1014,
+    "repairCostFullUpgradedArcade": 7248,
+    "repairCostFullUpgradedHistorical": 6875,
+    "repairCostFullUpgradedSimulation": 8718,
+    "battleTimeAwardArcade": 960,
+    "battleTimeAwardHistorical": 1000,
+    "battleTimeAwardSimulation": 1200,
+    "avgAwardArcade": 7321,
+    "avgAwardHistorical": 6945,
+    "avgAwardSimulation": 8806,
+    "rewardMulArcade": 1.52,
+    "rewardMulHistorical": 1.89,
+    "rewardMulSimulation": 2.02,
+    "expMul": 2.56,
+    "battleTimeArcade": 95.72,
+    "battleTimeHistorical": 91.9,
+    "battleTimeSimulation": 85.21,
+    "rank": 8,
+    "economicRankArcade": 37,
+    "economicRankHistorical": 37,
+    "economicRankSimulation": 37,
+    "country": "country_ussr",
+    "unitClass": "exp_tank",
+    "spawnType": "tank",
+    "unitMoveType": "tank",
+    "speed": 50.0,
+    "showOnlyWhenBought": true,
+    "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
+    "customImage": "!#ui/unitskin#image_in_progress",
+    "crewTotalCount": 3,
+    "customTooltipImage": "ui/aircrafts/image_in_progress",
+    "turretSpeed": [
+      40.0,
+      40.0
+    ],
+    "primaryWeaponAutoLoader": true,
+    "economicRank": 28,
+    "reloadTime_cannon": 6.0,
+    "weaponUpgrade1": "new_tank_horizontal_aiming",
+    "weaponUpgrade2": "new_tank_vertical_aiming",
+    "weaponUpgrade3": "tank_new_gun",
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 3,
+    "needBuyToOpenNextInTier3": 2,
+    "needBuyToOpenNextInTier4": 2,
+    "maxDmPartRepairTimeSec": 140,
+    "bulletsIconParam": 14,
+    "weapons": {
+      "tank_weapon_preset_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "value": 0
+      }
+    },
+    "bulletsIconParams": {
+      "125mm_2a46_m1_t_80bvm_user_cannon": 14
+    },
+    "modifications": {
+      "tank_tool_kit": {
+        "tier": 1,
+        "repairCostCoef": 0.011,
+        "reqExp": 4800,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 350
+      },
+      "manual_extinguisher": {
+        "tier": 2,
+        "repairCostCoef": 0.011,
+        "reqExp": 3600,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260
+      },
+      "new_tank_tracks": {
+        "tier": 1,
+        "repairCostCoef": 0.016,
+        "reqExp": 16000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 350
+      },
+      "new_tank_suspension": {
+        "tier": 2,
+        "repairCostCoef": 0.013,
+        "reqExp": 12000,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260
+      },
+      "new_tank_filter": {
+        "tier": 3,
+        "repairCostCoef": 0.041,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "new_tank_brakes": {
+        "tier": 2,
+        "repairCostCoef": 0.021,
+        "reqExp": 12000,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260
+      },
+      "new_tank_transmission": {
+        "tier": 4,
+        "repairCostCoef": 0.056,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 570
+      },
+      "new_tank_engine": {
+        "tier": 4,
+        "repairCostCoef": 0.064,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 570
+      },
+      "new_tank_horizontal_aiming": {
+        "tier": 1,
+        "repairCostCoef": 0.016,
+        "reqExp": 16000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 350
+      },
+      "new_tank_vertical_aiming": {
+        "tier": 3,
+        "repairCostCoef": 0.038,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "tank_new_gun": {
+        "tier": 2,
+        "repairCostCoef": 0.026,
+        "reqExp": 12000,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260
+      },
+      "art_support": {
+        "tier": 4,
+        "repairCostCoef": 0.049,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 570
+      },
+      "tank_engine_smoke_screen_system": {
+        "tier": 4,
+        "repairCostCoef": 0.062,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 570
+      },
+      "tank_medical_kit": {
+        "tier": 3,
+        "image": "!#ui/gameuiskin#tank_reinforcement_ussr.avif",
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "tank_medical_kit_expendable": {
+        "reqModification": "tank_medical_kit",
+        "tier": 0,
+        "image": "!#ui/gameuiskin#tank_reinforcement_ussr.avif",
+        "value": 800,
+        "costGold": 0,
+        "maxCount": 30,
+        "validIfBought": true
+      },
+      "modern_tank_laser_rangefinder": {
+        "tier": 2,
+        "repairCostCoef": 0.025,
+        "reqExp": 12000,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260,
+        "tutorialMission": "tank_laser_rangefinder_tft"
+      },
+      "tank_bulldozer_blade": {
+        "tier": 1,
+        "repairCostCoef": 0.039,
+        "reqExp": 16000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 350
+      },
+      "tank_smoke_screen_system_mod": {
+        "tier": 2,
+        "modClass": "protection",
+        "repairCostCoef": 0.062,
+        "reqExp": 12000,
+        "value": 18000,
+        "costGold": 0,
+        "openCostGold": 260,
+        "weaponUpgrade1": "new_tank_horizontal_aiming",
+        "weaponUpgrade2": "new_tank_vertical_aiming",
+        "weaponUpgrade3": "tank_new_gun"
+      },
+      "night_vision_system": {
+        "tier": 3,
+        "modClass": "protection",
+        "repairCostCoef": 0.087,
+        "image": "!#ui/gameuiskin#thermal_sight.avif",
+        "animation": "video/unitModifications/night_vision_system_thermal.ivf",
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
       }
     },
     "spare": {
@@ -871661,6 +871866,7 @@
     "crewTotalCount": 3,
     "customTooltipImage": "ui/aircrafts/image_in_progress",
     "gift": "msi_notebook",
+    "event": "winter_2027",
     "turretSpeed": [
       60.0,
       60.0
@@ -871689,7 +871895,7 @@
         "reqExp": 6000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 430
+        "openCostGold": 450
       },
       "manual_extinguisher": {
         "tier": 2,
@@ -871697,7 +871903,7 @@
         "reqExp": 3300,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240
+        "openCostGold": 250
       },
       "new_tank_tracks": {
         "tier": 1,
@@ -871705,7 +871911,7 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 430
+        "openCostGold": 450
       },
       "new_tank_suspension": {
         "tier": 2,
@@ -871713,15 +871919,15 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240
+        "openCostGold": 250
       },
       "new_tank_filter": {
         "tier": 3,
         "repairCostCoef": 0.039,
-        "reqExp": 25000,
-        "value": 39000,
+        "reqExp": 19000,
+        "value": 29000,
         "costGold": 0,
-        "openCostGold": 530
+        "openCostGold": 430
       },
       "new_tank_brakes": {
         "tier": 2,
@@ -871729,7 +871935,7 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240
+        "openCostGold": 250
       },
       "new_tank_transmission": {
         "tier": 4,
@@ -871737,7 +871943,7 @@
         "reqExp": 19000,
         "value": 29000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "new_tank_engine": {
         "tier": 4,
@@ -871745,7 +871951,7 @@
         "reqExp": 19000,
         "value": 29000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "new_tank_horizontal_aiming": {
         "tier": 1,
@@ -871753,15 +871959,15 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 430
+        "openCostGold": 450
       },
       "new_tank_vertical_aiming": {
         "tier": 3,
         "repairCostCoef": 0.036,
-        "reqExp": 25000,
-        "value": 39000,
+        "reqExp": 19000,
+        "value": 29000,
         "costGold": 0,
-        "openCostGold": 530
+        "openCostGold": 430
       },
       "art_support": {
         "tier": 4,
@@ -871769,7 +871975,7 @@
         "reqExp": 19000,
         "value": 29000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "tank_new_gun": {
         "tier": 2,
@@ -871777,7 +871983,24 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240
+        "openCostGold": 250
+      },
+      "tank_medical_kit": {
+        "tier": 3,
+        "image": "!#ui/gameuiskin#tank_reinforcement_us.avif",
+        "reqExp": 19000,
+        "value": 29000,
+        "costGold": 0,
+        "openCostGold": 430
+      },
+      "tank_medical_kit_expendable": {
+        "reqModification": "tank_medical_kit",
+        "tier": 0,
+        "image": "!#ui/gameuiskin#tank_reinforcement_us.avif",
+        "value": 700,
+        "costGold": 0,
+        "maxCount": 30,
+        "validIfBought": true
       },
       "airstrike": {
         "tier": 2,
@@ -871785,7 +872008,7 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240
+        "openCostGold": 250
       },
       "improved_optics": {
         "tier": 4,
@@ -871793,15 +872016,15 @@
         "reqExp": 19000,
         "value": 29000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "modern_tank_laser_rangefinder": {
         "tier": 3,
         "repairCostCoef": 0.024,
-        "reqExp": 25000,
-        "value": 39000,
+        "reqExp": 19000,
+        "value": 29000,
         "costGold": 0,
-        "openCostGold": 530,
+        "openCostGold": 430,
         "tutorialMission": "tank_laser_rangefinder_tft"
       },
       "tank_support_ucav": {
@@ -871810,7 +872033,7 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 240,
+        "openCostGold": 250,
         "tutorialMission": "tank_support_ucav_tft"
       },
       "night_vision_system": {
@@ -871821,7 +872044,7 @@
         "reqExp": 19000,
         "value": 29000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "75mm_usa_APDSFS": {
         "tier": 0,
@@ -910445,17 +910668,17 @@
     "train3Cost_gold": 2100,
     "train3Cost_exp": 950000,
     "repairTimeHrsArcade": 144.18,
-    "repairTimeHrsHistorical": 306.36,
-    "repairTimeHrsSimulation": 324.36,
+    "repairTimeHrsHistorical": 288.36,
+    "repairTimeHrsSimulation": 306.36,
     "repairTimeHrsNoCrewArcade": 624.36,
-    "repairTimeHrsNoCrewHistorical": 948.72,
-    "repairTimeHrsNoCrewSimulation": 984.72,
-    "repairCostArcade": 4567,
-    "repairCostHistorical": 5165,
-    "repairCostSimulation": 6074,
-    "repairCostPerMinArcade": 1104,
-    "repairCostPerMinHistorical": 1104,
-    "repairCostPerMinSimulation": 1081,
+    "repairTimeHrsNoCrewHistorical": 912.72,
+    "repairTimeHrsNoCrewSimulation": 948.72,
+    "repairCostArcade": 4143,
+    "repairCostHistorical": 4685,
+    "repairCostSimulation": 5511,
+    "repairCostPerMinArcade": 1001,
+    "repairCostPerMinHistorical": 1002,
+    "repairCostPerMinSimulation": 980,
     "repairCostFullUpgradedArcade": 6230,
     "repairCostFullUpgradedHistorical": 7046,
     "repairCostFullUpgradedSimulation": 8287,
@@ -910510,99 +910733,99 @@
     "modifications": {
       "tank_tool_kit": {
         "tier": 1,
-        "repairCostCoef": 0.01,
-        "reqExp": 2500,
-        "value": 13000,
+        "repairCostCoef": 0.011,
+        "reqExp": 2000,
+        "value": 11000,
         "costGold": 0,
-        "openCostGold": 300
+        "openCostGold": 270
       },
       "manual_extinguisher": {
         "tier": 2,
-        "repairCostCoef": 0.01,
+        "repairCostCoef": 0.011,
         "reqExp": 2900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 340
+        "openCostGold": 380
       },
       "new_wheels": {
         "tier": 1,
-        "repairCostCoef": 0.014,
-        "reqExp": 8400,
-        "value": 13000,
+        "repairCostCoef": 0.015,
+        "reqExp": 6700,
+        "value": 11000,
         "costGold": 0,
-        "openCostGold": 300
+        "openCostGold": 270
       },
       "new_car_suspension": {
+        "tier": 2,
+        "repairCostCoef": 0.023,
+        "reqExp": 9500,
+        "value": 15000,
+        "costGold": 0,
+        "openCostGold": 380
+      },
+      "new_tank_filter": {
+        "tier": 3,
+        "repairCostCoef": 0.038,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "new_tank_brakes": {
         "tier": 2,
         "repairCostCoef": 0.02,
         "reqExp": 9500,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 340
-      },
-      "new_tank_filter": {
-        "tier": 3,
-        "repairCostCoef": 0.034,
-        "reqExp": 11000,
-        "value": 17000,
-        "costGold": 0,
-        "openCostGold": 390
-      },
-      "new_tank_brakes": {
-        "tier": 2,
-        "repairCostCoef": 0.018,
-        "reqExp": 9500,
-        "value": 15000,
-        "costGold": 0,
-        "openCostGold": 340
+        "openCostGold": 380
       },
       "new_tank_transmission": {
         "tier": 4,
-        "repairCostCoef": 0.046,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 490
-      },
-      "new_tank_engine": {
-        "tier": 4,
-        "repairCostCoef": 0.053,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 490
-      },
-      "new_tank_horizontal_aiming": {
-        "tier": 1,
-        "repairCostCoef": 0.014,
-        "reqExp": 8400,
-        "value": 13000,
-        "costGold": 0,
-        "openCostGold": 300
-      },
-      "new_tank_vertical_aiming": {
-        "tier": 3,
-        "repairCostCoef": 0.031,
+        "repairCostCoef": 0.051,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 390
+        "openCostGold": 440
+      },
+      "new_tank_engine": {
+        "tier": 4,
+        "repairCostCoef": 0.059,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 440
+      },
+      "new_tank_horizontal_aiming": {
+        "tier": 1,
+        "repairCostCoef": 0.015,
+        "reqExp": 6700,
+        "value": 11000,
+        "costGold": 0,
+        "openCostGold": 270
+      },
+      "new_tank_vertical_aiming": {
+        "tier": 3,
+        "repairCostCoef": 0.035,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 440
       },
       "art_support": {
         "tier": 4,
-        "repairCostCoef": 0.041,
-        "reqExp": 14000,
-        "value": 22000,
+        "repairCostCoef": 0.045,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 490
+        "openCostGold": 440
       },
       "tank_new_gun": {
         "tier": 2,
-        "repairCostCoef": 0.022,
+        "repairCostCoef": 0.024,
         "reqExp": 9500,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 340
+        "openCostGold": 380
       },
       "tank_medical_kit": {
         "tier": 3,
@@ -910610,7 +910833,7 @@
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 390
+        "openCostGold": 440
       },
       "tank_medical_kit_expendable": {
         "reqModification": "tank_medical_kit",
@@ -910623,11 +910846,11 @@
       },
       "tank_smoke_screen_system_mod": {
         "tier": 3,
-        "repairCostCoef": 0.052,
+        "repairCostCoef": 0.057,
         "reqExp": 11000,
         "value": 17000,
         "costGold": 0,
-        "openCostGold": 390,
+        "openCostGold": 440,
         "weaponUpgrade1": "new_tank_horizontal_aiming",
         "weaponUpgrade2": "new_tank_vertical_aiming",
         "weaponUpgrade3": "tank_new_gun"
@@ -910661,17 +910884,35 @@
       },
       "152mm_us_tow_2a_ammo_pack": {
         "tier": 1,
-        "reqExp": 8400,
-        "value": 13000,
+        "reqExp": 6700,
+        "value": 11000,
         "costGold": 0,
-        "openCostGold": 300
+        "openCostGold": 270
       },
       "152mm_us_tow_2_ammo_pack": {
         "tier": 4,
-        "reqExp": 14000,
-        "value": 22000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 490
+        "openCostGold": 440
+      },
+      "modern_tank_laser_rangefinder": {
+        "tier": 1,
+        "repairCostCoef": 0.023,
+        "reqExp": 6700,
+        "value": 11000,
+        "costGold": 0,
+        "openCostGold": 270
+      },
+      "night_vision_system": {
+        "tier": 4,
+        "repairCostCoef": 0.08,
+        "image": "!#ui/gameuiskin#thermal_sight.avif",
+        "animation": "video/unitModifications/night_vision_system_thermal.ivf",
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 440
       },
       "premExpMul": {
         "tier": 0,
@@ -911793,7 +912034,7 @@
     "customTooltipImage": "ui/aircrafts/image_in_progress",
     "turretSpeed": [
       24.0,
-      4.8
+      7.0
     ],
     "economicRank": 20,
     "reloadTime_cannon": 6.7,
@@ -911803,7 +912044,7 @@
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 2,
     "needBuyToOpenNextInTier3": 2,
-    "needBuyToOpenNextInTier4": 2,
+    "needBuyToOpenNextInTier4": 3,
     "maxDmPartRepairTimeSec": 140,
     "bulletsIconParam": 13,
     "weapons": {
@@ -911819,10 +912060,10 @@
       "tank_tool_kit": {
         "tier": 1,
         "repairCostCoef": 0.01,
-        "reqExp": 3900,
-        "value": 9600,
+        "reqExp": 5300,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 210
+        "openCostGold": 290
       },
       "manual_extinguisher": {
         "tier": 2,
@@ -911835,10 +912076,10 @@
       "new_tank_tracks": {
         "tier": 1,
         "repairCostCoef": 0.014,
-        "reqExp": 6000,
-        "value": 9600,
+        "reqExp": 8100,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 210
+        "openCostGold": 290
       },
       "new_tank_suspension": {
         "tier": 2,
@@ -911867,26 +912108,26 @@
       "new_tank_transmission": {
         "tier": 4,
         "repairCostCoef": 0.047,
-        "reqExp": 7900,
-        "value": 13000,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 280
+        "openCostGold": 230
       },
       "new_tank_engine": {
         "tier": 4,
         "repairCostCoef": 0.054,
-        "reqExp": 7900,
-        "value": 13000,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 280
+        "openCostGold": 230
       },
       "new_tank_horizontal_aiming": {
         "tier": 1,
         "repairCostCoef": 0.014,
-        "reqExp": 6000,
-        "value": 9600,
+        "reqExp": 8100,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 210
+        "openCostGold": 290
       },
       "new_tank_vertical_aiming": {
         "tier": 3,
@@ -911899,10 +912140,10 @@
       "art_support": {
         "tier": 4,
         "repairCostCoef": 0.041,
-        "reqExp": 7900,
-        "value": 13000,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 280
+        "openCostGold": 230
       },
       "tank_new_gun": {
         "tier": 2,
@@ -911930,12 +912171,13 @@
         "validIfBought": true
       },
       "tank_smoke_screen_system_mod": {
-        "tier": 1,
+        "tier": 4,
+        "modClass": "protection",
         "repairCostCoef": 0.052,
-        "reqExp": 6000,
-        "value": 9600,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 210,
+        "openCostGold": 230,
         "weaponUpgrade1": "new_tank_horizontal_aiming",
         "weaponUpgrade2": "new_tank_vertical_aiming",
         "weaponUpgrade3": "tank_new_gun"
@@ -911945,7 +912187,7 @@
         "tier": 0,
         "value": 140,
         "costGold": 0,
-        "maxCount": 165,
+        "maxCount": 180,
         "validIfBought": true,
         "ammoCount": 1,
         "bulletsIconParam": 22
@@ -911962,25 +912204,25 @@
         "tier": 0,
         "value": 210,
         "costGold": 0,
-        "maxCount": 165,
+        "maxCount": 180,
         "validIfBought": true,
         "ammoCount": 1,
         "bulletsIconParam": 14
       },
       "105mm_usa_HEAT_FS_ammo_pack": {
         "tier": 4,
-        "reqExp": 7900,
-        "value": 13000,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 280
+        "openCostGold": 230
       },
       "tank_rangefinder": {
         "tier": 4,
         "repairCostCoef": 0.021,
-        "reqExp": 7900,
-        "value": 13000,
+        "reqExp": 6500,
+        "value": 10000,
         "costGold": 0,
-        "openCostGold": 280
+        "openCostGold": 230
       },
       "premExpMul": {
         "tier": 0,
@@ -1002475,10 +1002717,7 @@
     "unitMoveType": "wheeled_vehicle",
     "speed": 60.0,
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress",
     "crewTotalCount": 3,
-    "customTooltipImage": "ui/aircrafts/image_in_progress",
     "gift": "msi_notebook",
     "turretSpeed": [
       60.0,
@@ -1002615,7 +1002854,7 @@
         "tier": 0,
         "value": 105,
         "costGold": 0,
-        "maxCount": 549,
+        "maxCount": 630,
         "validIfBought": true,
         "ammoCount": 1,
         "bulletsIconParam": 42
@@ -1002625,7 +1002864,7 @@
         "tier": 0,
         "value": 105,
         "costGold": 0,
-        "maxCount": 549,
+        "maxCount": 630,
         "validIfBought": true,
         "ammoCount": 1,
         "bulletsIconParam": 51
@@ -1002644,7 +1002883,7 @@
         "ammoCount": 2,
         "bulletsIconParam": 14
       },
-      "laser_rangefinder_lws": {
+      "modern_tank_laser_rangefinder": {
         "tier": 1,
         "value": 0,
         "costGold": 0,
@@ -1028888,7 +1029127,7 @@
     "unitClass": "exp_tank",
     "spawnType": "tank",
     "unitMoveType": "wheeled_vehicle",
-    "speed": 55.0,
+    "speed": 60.0,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
     "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
@@ -1028896,12 +1029135,12 @@
     "crewTotalCount": 3,
     "customTooltipImage": "ui/aircrafts/image_in_progress",
     "turretSpeed": [
-      85.0,
+      0.0,
       40.0
     ],
     "primaryWeaponAutoLoader": true,
     "economicRank": 26,
-    "reloadTime_cannon": 15.0,
+    "reloadTime_cannon": 10.0,
     "weaponUpgrade1": "new_tank_horizontal_aiming",
     "weaponUpgrade2": "new_tank_vertical_aiming",
     "weaponUpgrade3": "tank_new_gun",
@@ -1029045,6 +1029284,13 @@
         "value": 37000,
         "costGold": 0,
         "openCostGold": 450
+      },
+      "140mm_mpm_mr": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "ammoCount": 6,
+        "bulletsIconParam": 14
       },
       "premExpMul": {
         "tier": 0,
@@ -1172437,12 +1172683,9 @@
     "unitMoveType": "ship",
     "reqAir": "us_cruiser_atlanta_class_atlanta",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 222,
     "crewTotalCount": 742,
     "breachRepairSpeed": 25.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "economicRank": 15,
     "shipMainCaliberReloadTime_127mm_38_mk12_turret_mk28_twin_naval_user_cannon": 2.8,
     "shipMainCaliberMaxAngle_127mm_38_mk12_turret_mk28_twin_naval_user_cannon": 0.26,
@@ -1172721,13 +1172964,11 @@
     "unitMoveType": "ship",
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_battleship.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 489,
     "crewTotalCount": 1631,
     "breachRepairSpeed": 22.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "gift": "msi_notebook",
+    "event": "winter_2027",
     "economicRank": 21,
     "purchaseTrophyGift": "purchase_gift_trophy_spare_20",
     "shipMainCaliberReloadTime_356mm_45_14inch_mark7_naval_user_cannon": 30.0,
@@ -1172996,12 +1173237,9 @@
     "unitMoveType": "ship",
     "reqAir": "jp_destroyer_kagero",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 99,
     "crewTotalCount": 330,
     "breachRepairSpeed": 27.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "hasDepthCharge": true,
     "economicRank": 13,
     "shipMainCaliberReloadTime_127mm_54_mk16_single_naval_user_cannon": 3.3,
@@ -1173350,12 +1173588,9 @@
     "unitMoveType": "ship",
     "reqAir": "fr_destroyer_desaix_class_kleber",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 64,
     "crewTotalCount": 215,
     "breachRepairSpeed": 27.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "hasDepthCharge": true,
     "economicRank": 5,
     "shipMainCaliberReloadTime_120mm_50_oto_1936_naval_user_cannon": 7.5,
@@ -1173681,12 +1173916,9 @@
     "unitMoveType": "ship",
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 5,
     "crewTotalCount": 15,
     "breachRepairSpeed": 20.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "economicRank": 10,
     "shipMainCaliberReloadTime_76mm_3_50_mk10_naval_user_cannon": 3.4,
     "shipMainCaliberMaxAngle_76mm_3_50_mk10_naval_user_cannon": 0.075,
@@ -1237935,7 +1238167,6 @@
     "gift": "msi_notebook",
     "event": "2026_11_ship",
     "economicRank": 17,
-    "purchaseTrophyGift": "purchase_gift_trophy_spare_15",
     "shipAuxCaliberReloadTime_76mm_3_50_mk10_naval_user_cannon": 3.4,
     "shipAuxMaxAngle_76mm_3_50_mk10_naval_user_cannon": 0.075,
     "shipMainCaliberReloadTime_40mm_l60_bofors_mk1_twin_naval_user_cannon": 0.375,
@@ -1238684,12 +1238915,9 @@
     "unitMoveType": "fast_ship",
     "reqAir": "germ_minelayer_drache",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "minCrewMemberAliveCount": 9,
     "crewTotalCount": 30,
     "breachRepairSpeed": 21.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "economicRank": 16,
     "shipMainCaliberReloadTime_76mm_62_oto_melara_compact_naval_user_cannon": 0.705,
     "shipMainCaliberMaxAngle_76mm_62_oto_melara_compact_naval_user_cannon": 0.075,

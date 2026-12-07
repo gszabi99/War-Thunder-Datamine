@@ -44,7 +44,7 @@ function getArmyPosNow(pathTracker) {
   let points = path.points.getAllByName("item")
   let from = points[nextPathIdx - 1]
   let to = points[nextPathIdx]
-  let k = (wwGetOperationTimeMillisec() - path.startTime - from.arrivalTimeShift).tofloat()
+  let k = (wwGetOperationTimeMillisec() - path.getInt("startTime", 0) - from.arrivalTimeShift).tofloat()
     / max(to.arrivalTimeShift - from.arrivalTimeShift, 1)
   return from.pos + (to.pos - from.pos) * clamp(k, 0, 1)
 }
@@ -150,7 +150,7 @@ function mkArmyPaths(armyWatch, areaBounds) {
     let nextPoint = convertToRelativeMapCoords(points[0].pos)
     let segment = { x = areaWidth * (nextPoint.x - firstPoint.x), y = areaHeight * (nextPoint.y - firstPoint.y) }
     let segmentLength = sqrt(segment.x * segment.x + segment.y * segment.y)
-    let timeLeft = (points[0].arrivalTimeShift + path.startTime - wwGetOperationTimeMillisec()) / 1000.0
+    let timeLeft = (points[0].arrivalTimeShift + path.getInt("startTime", 0) - wwGetOperationTimeMillisec()) / 1000.0
     let isPaused = isOperationPausedWatch.get()
 
     
@@ -206,7 +206,7 @@ function mkArmyPaths(armyWatch, areaBounds) {
 let mkArmyEntrenchIcon = @(armyData, areaBounds, mpZoom) function() {
   let { iconName, blinkPeriod } = getSettings("entrenchIcon")
   let armyPos = convertToRelativeMapCoords(armyData.pathTracker.pos)
-  let endBlinkTime = armyData.entrenchEndMillisec
+  let endBlinkTime = armyData.getInt("entrenchEndMillisec", 0)
 
   if (endBlinkTime == 0)
     return null
@@ -328,7 +328,8 @@ function mkArmyBack(armyData, areaBounds, isArmySelected, isArmyHovered, isPause
       let nextPathIdx = armyData.pathTracker.nextPathIdx
       let points = armyData.pathTracker.path.points.getAllByName("item")
       let nextPoint = points[nextPathIdx]
-      let timeLeft = (nextPoint.arrivalTimeShift + armyData.pathTracker.path.startTime - wwGetOperationTimeMillisec()) / 1000.0
+      let startTime = armyData.pathTracker.path.getInt("startTime", 0)
+      let timeLeft = (nextPoint.arrivalTimeShift + startTime - wwGetOperationTimeMillisec()) / 1000.0
       let nextPointPos = convertToRelativeMapCoords(nextPoint.pos)
       let nextArmyPos = [areaWidth * nextPointPos.x - armyBorderSize / 2, areaHeight * nextPointPos.y - armyBorderSize / 2]
       animations.append({ prop = AnimProp.translate, from = armyBorderPos, to = nextArmyPos, duration = timeLeft,
@@ -421,7 +422,7 @@ function mkArmy(armyWatch, areaBounds) {
   
   let armyLook = Computed(function(prev) {
     let army = armyWatch.get()
-    return (isOnlyMoved(prev, army) && army.entrenchEndMillisec == 0 && !armyStrike.get()) ? prev : army
+    return (isOnlyMoved(prev, army) && army.getInt("entrenchEndMillisec", 0) == 0 && !armyStrike.get()) ? prev : army
   })
   return function() {
     let armyData = armyLook.get()

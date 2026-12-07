@@ -3,7 +3,6 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/weaponry/unitWeaponsHandler.nut" import unitWeaponsHandler
-from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -43,10 +42,6 @@ let XrayAmmoLoadWindow = class (BaseGuiHandlerWT) {
     let handler = handlersManager.loadHandler(unitWeaponsHandler, {
       scene = this.scene.findObject("unit_weapons_selector")
       unit = this.unit
-      fixedSizeForItem = true
-      needRecountWidth = false
-      isTooltipOnIcon = true
-      getCurrentEdiff = @() getCurrentGameModeEdiff()
     })
     this.registerSubHandler(handler)
     this.updateLoadedAmmo(this.isShowLoadedAmmo, this.loadedAmmoText, this.loadedAmmoTooltip)

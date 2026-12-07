@@ -474,10 +474,6 @@ register_gui_handler("WarbondsShop", class (BaseGuiHandlerWT) {
     handlersManager.requestHandlerRestore(this, MainMenu)
   }
 
-  function onEventBeforeStartTestFlight(_params) {
-    handlersManager.requestHandlerRestore(this, MainMenu)
-  }
-
   function getHandlerRestoreData() {
     return {
       openData = {

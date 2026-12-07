@@ -46,7 +46,7 @@ def update_mm_tags_from_human_state(human_anim__lowerStateLowerSprint : int;
                                     from_crawl_transition_state_id : int;
                                     applied_ct : HumanControlState;
                                     wish_to_move : bool;
-                                    is_fpv : bool;
+                                    full_body_allowed : bool;
                                     is_crouch : bool;
                                     motion_matching__dataBaseEid : EntityId;
                                     var motion_matching__controller : MotionMatchingController)
@@ -62,7 +62,7 @@ def update_mm_tags_from_human_state(human_anim__lowerStateLowerSprint : int;
     remove_tag(motion_matching__controller, mm_tag_id__stand)
     remove_tag(motion_matching__controller, mm_tag_id__crouch)
     remove_tag(motion_matching__controller, mm_tag_id__turnOnSpot)
-    if is_fpv
+    if !full_body_allowed
       set_tag(motion_matching__controller, mm_tag_id__fullBodyMovement, false)
       set_tag(motion_matching__controller, mm_tag_id__fullBodyCrouch, false)
     else
@@ -120,18 +120,20 @@ def update_human_mm_tags_es(evt : ParallelUpdateFrameDelayed;
                             human_anim__comboStateFullBodyRun : int;
                             human_anim__comboStateFullBodyCrouch : int;
                             human_anim__fromCrawlTransitionAnimId : int;
-                            human_anim__isFpv : bool;
+                            human_anim__fullBodyAllowed : bool;
                             human_net_phys : HumanActor;
                             motion_matching__dataBaseEid : EntityId;
                             var motion_matching__prevLowerAnimState : int&;
                             var motion_matching__prevControlState : int&;
+                            var motion_matching__prevFullBodyAllowed : bool&;
                             var motion_matching__enabled : bool&;
                             var motion_matching__controller : MotionMatchingController)
   assume phys = human_net_phys.phys
   assume curState = phys.currentState
   if (motion_matching__dataBaseEid == INVALID_ENTITY_ID ||
       (!animchar__animStateDirty && motion_matching__prevLowerAnimState >= 0 &&
-       int(phys.appliedCT.packedState) == motion_matching__prevControlState) &&
+       int(phys.appliedCT.packedState) == motion_matching__prevControlState &&
+       human_anim__fullBodyAllowed == motion_matching__prevFullBodyAllowed) &&
        phys.previousState.isWishToMove == phys.currentState.isWishToMove &&
        phys.previousState.standState == phys.currentState.standState)
     return
@@ -155,12 +157,13 @@ def update_human_mm_tags_es(evt : ParallelUpdateFrameDelayed;
                                       human_anim__fromCrawlTransitionAnimId,
                                       phys.appliedCT,
                                       curState.isWishToMove,
-                                      human_anim__isFpv,
+                                      human_anim__fullBodyAllowed,
                                       isCrouching,
                                       motion_matching__dataBaseEid,
                                       motion_matching__controller)
       motion_matching__prevLowerAnimState = nextLowerStateId
       motion_matching__prevControlState = int(phys.appliedCT.packedState)
+      motion_matching__prevFullBodyAllowed = human_anim__fullBodyAllowed
       motion_matching__enabled = (need_enable_motion_matching(human_anim__lowerStateLowerSprint,
                                                               human_anim__lowerStateRun,
                                                               human_anim__lowerStateWalk,

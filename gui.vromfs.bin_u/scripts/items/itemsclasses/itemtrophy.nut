@@ -4,7 +4,7 @@ from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import isHandlerInSc
 from "%scripts/items/trophyGroupShopWnd.nut" import TrophyGroupShopWnd
 from "%scripts/viewUtils/layeredIcon.nut" import LayersIcon
 from "%scripts/money.nut" import Cost
-from "%scripts/items/prizeChance.nut" import getPrizeChanceLegendMarkup, getTrophyChancesData, isTrophyChancesCalculated
+from "%scripts/items/prizeChance.nut" import getPrizeChanceLegend, getPrizeChanceLegendMarkup, getTrophyChancesData, isTrophyChancesCalculated
 from "%scripts/time.nut" import hoursToString, secondsToHours, getTimestampFromStringUtc, calculateCorrectTimePeriodYears, TIME_DAY_IN_SECONDS, TIME_WEEK_IN_SECONDS
 from "%scripts/langUtils/localization.nut" import getLocIdsArray
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
@@ -480,15 +480,15 @@ let Trophy = class (BaseItem) {
     let mainPrizes = prizesList.filter(@(prize) !prize?.availableIfAllPrizesReceived)
     let additionalPrizes = prizesList.filter(@(prize) !!prize?.availableIfAllPrizesReceived)
     let getHeader = @(...) colorize("grayOptionColor", loc("items/ifYouHaveAllItemsAbove"))
-    let additional = additionalPrizes.len() == 0 ? null
-      : getPrizesStacksViewData(additionalPrizes, getHeader, { asText = params?.asText })
-    return { main = getPrizesStacksViewData(mainPrizes, this._getDescHeader, params), additional }
+    let lists = [getPrizesStacksViewData(mainPrizes, this._getDescHeader, params)]
+    if (additionalPrizes.len() > 0)
+      lists.append(getPrizesStacksViewData(additionalPrizes, getHeader, { asText = params?.asText }))
+    return { lists, chanceLegend = getPrizeChanceLegend(params.dropChanceType) }
   }
 
   function getLongDescriptionMarkup(params = null) {
-    let { main, additional } = this.getContentViewData(params)
-    return (params?.asText ? "\n" : "").join([getPrizesListMarkupByData(main),
-      additional == null ? null : getPrizesListMarkupByData(additional)], true)
+    let { lists } = this.getContentViewData(params)
+    return (params?.asText ? "\n" : "").join(lists.map(getPrizesListMarkupByData), true)
   }
 
   function getShortDescription(colored = true) {
@@ -575,16 +575,7 @@ let Trophy = class (BaseItem) {
     return CHANCE_VIEW_TYPE.NONE
   }
 
-  function getTableData() {
-    if (this.getDropChanceType() != CHANCE_VIEW_TYPE.ICON)
-      return null
-
-    let markup = getPrizeChanceLegendMarkup()
-    if (markup == "")
-      return null
-
-    return markup
-  }
+  getTableData = @() getPrizeChanceLegendMarkup(this.getDropChanceType())
 
   function getDescriptionAboveTable() {
     if (!this.showTillValue)

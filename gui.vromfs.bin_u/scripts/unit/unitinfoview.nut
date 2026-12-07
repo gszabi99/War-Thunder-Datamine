@@ -317,7 +317,9 @@ function getUnitInfoView(unit, decoded, ediff) {
     countryTooltip = showShortestUnitInfo ? null
       : "".concat(loc("shop/unitCountry/operator"), loc("ui/colon"), loc(unit.getOperatorCountry()),
           "\n", loc("shop/unitCountry/research"), loc("ui/colon"), loc(getCountryOverride(unit.shopCountry)))
-    image = hasFeature("UnitTooltipImage") ? getUnitTooltipImage(unit) : null
+    image = hasFeature("UnitTooltipImage")
+      ? getUnitTooltipImage(unit, params?.overrideMods ?? (showLocalState ? null : []))
+      : null
     flagImage = showShortestUnitInfo ? null : getCountryFlagForUnitTooltip(unit.getOperatorCountry())
     isShortest = showShortestUnitInfo
   }

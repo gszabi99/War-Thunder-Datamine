@@ -151,11 +151,14 @@ registerInviteUserlogHandler(EULT_INVITE_TO_TOURNAMENT, function(blk, idx) {
     return false
   }
 
-  let ulogId = blk?.id
-  let battleId = blk?.body.battleId ?? ""
-  let inviteTime = blk?.body.inviteTime ?? -1
-  let startTime = blk?.body.startTime ?? -1
-  let endTime = blk?.body.endTime ?? -1
+  let body = blk?.body
+  if (body == null)
+    return
+  let ulogId = blk.id
+  let battleId = body?.battleId ?? ""
+  let inviteTime = body.getInt("inviteTime", -1)
+  let startTime = body.getInt("startTime", -1)
+  let endTime = body.getInt("endTime", -1)
 
   log($"checking battle invite ulog ({ulogId}) : battleId '{battleId}'");
   if (startTime <= get_charserver_time_sec()

@@ -52,6 +52,19 @@ let ShopViewWnd = class (ShopMenuHandler) {
       this.highlightUnitsInTree([this.curAirName])
   }
 
+  function getHandlerRestoreData() {
+    return {
+      openData = {
+        curAirName = this.curAirName
+        curCountry = this.curCountry
+        forceUnitType = this.getCurPageUnitType()
+      }
+      stateData = this.getTreeViewState()
+    }
+  }
+
+  function restoreHandler(stateData) { this.restoreTreeViewState(stateData) }
+
   function goBack() {
     BaseGuiHandlerWT.goBack.call(this)
   }

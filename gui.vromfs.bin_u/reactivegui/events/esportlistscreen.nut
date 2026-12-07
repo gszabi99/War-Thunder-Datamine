@@ -55,7 +55,7 @@ function sessionRow(v, timeW) {
   let icon = mkIconPicture($"#ui/gameuiskin#{isSesActive ? "play_tour" : "clock_tour"}.svg", smallH)
   return { size = FLEX_H, padding = [interval, 0], flow = FLOW_HORIZONTAL, valign = ALIGN_CENTER,
     children = [dText(loc("tournaments/schedule"), fontSmall, activeColor)]
-      .extend((type(sessions) == "array" ? sessions : []).map(@(s) { margin = [0, 0, 0, blockInterval],
+      .extend(sessions.map(@(s) { margin = [0, 0, 0, blockInterval],
         rendObj = ROBJ_SOLID, color = s.isSelected ? selectedColor : 0,
         children = dText(s.sesNum, fontSmall, s.isSelected ? 0xFF000000 : activeColor) }))
       .append({ size = FLEX }, { size = smallH, rendObj = ROBJ_IMAGE, image = icon },

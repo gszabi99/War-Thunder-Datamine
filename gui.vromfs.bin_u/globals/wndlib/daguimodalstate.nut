@@ -3,4 +3,6 @@ from "frp" import Watched
 
 let hasDaguiModalOverBattle = Watched(false)
 
-return freeze({ hasDaguiModalOverBattle })
+let hasTopDaguiMsgBox = Watched(false)
+
+return freeze({ hasDaguiModalOverBattle, hasTopDaguiMsgBox })

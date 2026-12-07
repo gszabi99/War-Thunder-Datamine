@@ -17,7 +17,8 @@
       "weather": "good",
       "preloadRendInstCells": true,
       "loadExtraNavMeshes": "tilecache",
-      "hideHudCompass": true
+      "hideHudCompass": true,
+      "isRestartOptionHidden": true
     }
   },
   "imports": {},
@@ -39,6 +40,17 @@
       "actions": {
         "playerOptions": {
           "allowBailout": false
+        },
+        "missionBattleArea": {
+          "air": false,
+          "ground": true,
+          "mapArea": true,
+          "airMapArea": false,
+          "killArea": false,
+          "detectionArea": false,
+          "killOutOfBattleArea": false,
+          "area": "battlearea",
+          "newGridHorizontalCellCount": 0
         }
       },
       "else_actions": {}
@@ -140,6 +152,33 @@
       "props": {
         "forceReplication": true
       }
+    },
+    "battlearea": {
+      "type": "Box",
+      "tm": [
+        [
+          280.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          20.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          280.0
+        ],
+        [
+          69.8901,
+          3.2998,
+          19.2646
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
     }
   },
   "objLayers": {

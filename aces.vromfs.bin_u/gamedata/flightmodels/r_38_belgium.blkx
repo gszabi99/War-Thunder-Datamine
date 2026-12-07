@@ -1772,18 +1772,18 @@
     "Range": 1380.0
   },
   "Sound": {
-    "Engine": "engine11",
+    "Engine": "engine09",
     "gun": "gun_default"
   },
   "cockpit": {
     "headPos": [
-      -1.647,
-      0.918,
+      -1.515,
+      0.44,
       0.0
     ],
     "headPosOnShooting": [
-      -1.647,
-      0.918,
+      -1.505,
+      0.44,
       0.0
     ],
     "collimatorSize": 0.2,
@@ -1829,10 +1829,6 @@
         -1.0,
         1.0
       ],
-      "weapon1": [
-        0.0,
-        1.0
-      ],
       "pedals": [
         -1.0,
         1.0
@@ -1845,36 +1841,48 @@
         -1.0,
         1.0
       ],
-      "pedals3": [
-        -1.0,
-        1.0
-      ],
-      "pedals4": [
-        -1.0,
-        1.0
-      ],
       "throttle": [
-        -1.2,
+        0.0,
         1.0
       ],
       "throttle_1": [
-        -1.2,
+        0.0,
+        1.0
+      ],
+      "mixture": [
+        0.0,
+        1.0
+      ],
+      "mixture_1": [
+        0.0,
+        1.0
+      ],
+      "prop_pitch": [
+        0.0,
+        1.0
+      ],
+      "supercharger": [
+        0.0,
         1.0
       ],
       "flaps": [
         0.0,
         1.0
       ],
-      "flaps_fixed": true,
-      "radiator_lever": [
-        0.0,
-        1.0
-      ],
+      "flaps_fixed": false,
       "gears": [
         0.0,
         1.0
       ],
       "gear_fixed": true,
+      "radiator_lever": [
+        0.0,
+        1.0
+      ],
+      "radiator_lever_1": [
+        0.0,
+        1.0
+      ],
       "trimmer": [
         -1.0,
         1.0
@@ -1882,6 +1890,55 @@
       "trimmer_indicator": [
         -1.0,
         1.0
+      ],
+      "weapon1": [
+        0.0,
+        1.0
+      ],
+      "altitude_hour": [
+        0.0,
+        10000.0
+      ],
+      "altitude_min": [
+        0.0,
+        1000.0
+      ],
+      "altitude_koef": 1.0,
+      "speed": [
+        0.0,
+        138.889
+      ],
+      "speed_01": [
+        0.0,
+        138.889
+      ],
+      "vario": [
+        -25.0,
+        25.0
+      ],
+      "aviahorizon_pitch": [
+        -45.0,
+        45.0
+      ],
+      "aviahorizon_roll": [
+        -180.0,
+        180.0
+      ],
+      "compass": [
+        0.0,
+        360.0
+      ],
+      "compass1": [
+        0.0,
+        360.0
+      ],
+      "bank": [
+        -8.0,
+        8.0
+      ],
+      "turn": [
+        -0.23562,
+        0.23562
       ],
       "clock_hour": [
         0.0,
@@ -1895,49 +1952,9 @@
         0.0,
         60.0
       ],
-      "compass": [
-        0.0,
-        360.0
-      ],
-      "compass1": [
-        0.0,
-        360.0
-      ],
-      "speed": [
-        0.0,
-        277.778
-      ],
-      "speed_01": [
-        0.0,
-        277.778
-      ],
-      "bank": [
-        -8.0,
-        8.0
-      ],
-      "turn": [
-        -0.23562,
-        0.23562
-      ],
-      "vario": [
-        -20.0,
-        20.0
-      ],
-      "aviahorizon_pitch": [
-        -15.0,
-        15.0
-      ],
-      "aviahorizon_roll": [
-        -180.0,
-        180.0
-      ],
-      "altitude_hour": [
-        0.0,
-        10000.0
-      ],
       "rpm": [
-        0.0,
-        3000.0
+        300.0,
+        3200.0
       ],
       "fuel_pressure": [
         0.0,
@@ -1949,37 +1966,25 @@
       ],
       "manifold_pressure": [
         0.395,
-        0.987
-      ],
-      "oil_temperature": [
-        25.0,
-        140.0
+        1.447
       ],
       "oil_pressure": [
         0.0,
         150.0
       ],
-      "water_temperature": [
+      "oil_temperature": [
         25.0,
-        110.0
+        140.0
+      ],
+      "water_temperature": [
+        50.0,
+        150.0
       ],
       "ammo_counter1": [
         0.0,
         1000.0
       ],
       "ammo_counter2": [
-        0.0,
-        1000.0
-      ],
-      "ammo_counter3": [
-        0.0,
-        1000.0
-      ],
-      "ammo_counter4": [
-        0.0,
-        100.0
-      ],
-      "ammo_counter5": [
         0.0,
         100.0
       ],
@@ -2020,7 +2025,11 @@
         "dm": "mgun2_dm",
         "bullets": 250,
         "light": true,
-        "spread": 1.0
+        "spread": 1.0,
+        "counterIndex": [
+          1,
+          2
+        ]
       },
       {
         "trigger": "machine gun",

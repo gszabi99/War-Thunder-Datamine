@@ -7,7 +7,7 @@ from "%scripts/warbonds/warbondShopState.nut" import getPurchaseLimitWb
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/unlocks/unlocksState.nut" import getFullUnlockDescByName, getUnlockNameText
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
-from "%scripts/unit/unitInfo.nut" import getUnitTypeText, image_for_air, getUnitName
+from "%scripts/unit/unitInfo.nut" import getUnitTypeText, getUnitIcon, getUnitName
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitShopInfo.nut" import isUnitBought
 from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot
@@ -148,7 +148,7 @@ enums.addTypes(warBondAwardType, {
     getContentIconData = function(blk) {
       return {
         contentType = "unit"
-        contentIcon = image_for_air(blk.name)
+        contentIcon = getUnitIcon(blk.name)
       }
     }
     getIconHeaderText = function(blk) { return this.getNameText(blk) }

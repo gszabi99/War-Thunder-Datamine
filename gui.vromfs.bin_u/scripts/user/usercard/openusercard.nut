@@ -46,10 +46,12 @@ function checkCardRequest(openId) {
 }
 
 function sendCard(eventName) {
-  let { openId, player, terseInfo, isMyPage, ugcAllowed, externalIds, isOwnProfile = false } = card
+  let { openId, player, terseInfo, isMyPage, ugcAllowed, externalIds, isOwnProfile = false, onView = null } = card
+  if (onView != null)
+    return onView(openId, player, terseInfo, ugcAllowed)
   let buttons = isOwnProfile ? {} : getUserCardButtons(player, externalIds, isMyPage)
-  let view = getUserCardView(player, terseInfo, { isMyPage, ugcAllowed, externalIds, isOwnProfile })
-  eventbus_send(eventName, { openId, view = view.__update({ buttons }) })
+  let view = getUserCardView(player, terseInfo, { isMyPage, ugcAllowed, externalIds, isOwnProfile }).__update({ buttons })
+  eventbus_send(eventName, { openId, view })
 }
 
 let updateCard = @() card?.player != null ? sendCard("userCardWnd.update") : null
@@ -144,21 +146,29 @@ function openBattleUserCard(info) {
 
 let getOwnProfilePlayer = @() { ...getPlayerStatsFromBlk(DataBlock()), ...getProfileInfo(), ...getStats() }
 
+function setOwnCard(isAllowed) {
+  let nextCard = pendingCard
+  pendingCard = null
+  let player = getOwnProfilePlayer()
+  let info = getUserInfo(player?.uid ?? "")
+  let terseInfo = info == null ? generateShowcaseInfo("") : mkUserCardTerseInfo(info, player)
+  if (info == null && terseInfo != null)
+    trySetBestShowcaseMode(player, terseInfo)
+  card = nextCard.__update({ player, terseInfo, isMyPage = true, ugcAllowed = isAllowed, externalIds = null, isOwnProfile = true })
+  sendCard("userCardWnd.open")
+}
+
 function openOwnBattleProfile() {
   let openId = beginCardRequest()
-  checkUGCAllowed(function(isAllowed) {
-    if (!checkCardRequest(openId))
-      return
-    pendingCard = null
-    let player = getOwnProfilePlayer()
-    let info = getUserInfo(player?.uid ?? "")
-    let terseInfo = info == null ? generateShowcaseInfo("") : mkUserCardTerseInfo(info, player)
-    if (info == null && terseInfo != null)
-      trySetBestShowcaseMode(player, terseInfo)
-    card = { openId, player, terseInfo, isMyPage = true,
-      ugcAllowed = isAllowed, externalIds = null, isOwnProfile = true }
-    sendCard("userCardWnd.open")
-  })
+  checkUGCAllowed(@(isAllowed) checkCardRequest(openId) ? setOwnCard(isAllowed) : null)
+}
+
+
+function openOwnProfileCard(onView) {
+  let openId = beginCardRequest()
+  pendingCard.onView <- onView
+  checkUGCAllowed(@(isAllowed) pendingCard?.openId == openId ? setOwnCard(isAllowed) : null)
+  return openId
 }
 
 function gui_modal_userCard(playerInfo) {
@@ -194,8 +204,9 @@ add_event_listener("ContactsGroupUpdate", @(_) updateCard())
 add_event_listener("ClanInfoUpdate", @(_) card?.isMyPage ? updateCard() : null)
 add_event_listener("BattleProfileOpen", @(_) openOwnBattleProfile())
 add_event_listener("CloseBattleDargModals", function(_) {
-  pendingCard = null
-  if (card != null)
+  if (pendingCard?.onView == null)
+    pendingCard = null
+  if (card != null && card?.onView == null)
     eventbus_send("userCardWnd.hide", { openId = card.openId })
 })
 
@@ -218,7 +229,7 @@ eventbus_subscribe("userCardWnd.close", function(p) {
 
 eventbus_subscribe("userCardWnd.medals", function(p) {
   if (p?.openId == card?.openId && card?.player != null)
-    eventbus_send("userCardWnd.medalsView", { openId = p.openId, medals = getMedalsView(card.player, card?.isOwnProfile ?? false) })
+    eventbus_send("userCardWnd.medalsView", { openId = p.openId, medals = getMedalsView(card.player, card?.isOwnProfile ?? false, p?.initialCountry) })
 })
 
 function sendStatistics(query) {
@@ -251,4 +262,4 @@ eventbus_subscribe("userCardWnd.action", function(p) {
     userCardActions?[p?.id]?(card.player, card.externalIds)
 })
 
-return freeze({ gui_modal_userCard })
+return freeze({ gui_modal_userCard, openOwnProfileCard, forgetCard = forget })

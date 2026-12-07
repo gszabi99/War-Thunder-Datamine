@@ -3,6 +3,7 @@ from "%appGlobals/options/consoleModeState.nut" import showConsoleButtons
 from "%rGui/hudChatState.nut" import inputChatVisible
 from "%appGlobals/hud/hudState.nut" import isWheelMenuActive
 from "%appGlobals/login/loginState.nut" import hasFullLoginState, isLoginRequired
+from "%appGlobals/battle/battleRouteState.nut" import battleHolderRoute
 from "%appGlobals/chat/menuChatScreenState.nut" import isMenuChatOpen
 from "%appGlobals/help/helpScreenState.nut" import battleHelpId
 from "%appGlobals/controls/mousePointerVisibility.nut" import forceHideCursor
@@ -33,7 +34,8 @@ function updateSceneKBCursorControl(value) {
 updateSceneKBCursorControl(true)
 
 let isEnableInput = keepref(Computed(@() (!hasFullLoginState.get() && isLoginRequired.get())
-  || isPointerShown.get() || inputChatVisible.get() || isWheelMenuActive.get() || isMfdWindowOpen.get()))
+  || isPointerShown.get() || inputChatVisible.get() || isWheelMenuActive.get() || isMfdWindowOpen.get()
+  || battleHolderRoute.get() == "mpStatistics"))
 
 gui_scene.enableInput(isEnableInput.get())
 
@@ -41,6 +43,7 @@ isEnableInput.subscribe(@(v) gui_scene.enableInput(v))
 
 enabledGamepadCursorControlInScene.subscribe(updateSceneGamepadCursorControl)
 enabledKBCursorControlInScene.subscribe(updateSceneKBCursorControl)
+isPointerShown.subscribe(@(_) gui_scene.requestHoverUpdate())
 
 return freeze({
   showConsoleButtons

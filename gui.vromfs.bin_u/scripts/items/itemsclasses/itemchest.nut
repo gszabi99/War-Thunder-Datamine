@@ -1,13 +1,14 @@
 import "%scripts/items/inventoryItemTypeByTag.nut" as inventoryItemTypeByTag
 from "%scripts/money.nut" import Cost
 from "%scripts/items/exchangeRecipes.nut" import getRequirementsMarkup, getRequirementsText, tryUseRecipes
-from "%scripts/items/prizeChance.nut" import getPrizeChanceLegendMarkup
+from "%scripts/items/prizeChance.nut" import getPrizeChanceLegend, getPrizeChanceLegendMarkup
 from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
 from "%scripts/items/itemsTypeClasses.nut" import registerItemClass
 from "%scripts/items/itemsManagerModule.nut" import findItemById, getItemGenerator
-from "%scripts/items/prizesView.nut" import getPrizesStacksViewByWeight, getPrizesStacksViewByCategory, getPrizesListText, getPrizesListView, getPrizesStacksView
+from "%scripts/items/prizesView.nut" import getPrizesStacksViewDataByWeight, getPrizesStacksViewDataByCategory,
+  getPrizesListText, getPrizesListViewData, getPrizesStacksViewData, getPrizesListMarkupByData
 from "%scripts/inventory/inventoryItemdefs.nut" import getItemdefTagValues
 from "app" import is_dev_version
 from "%scripts/dagui_library.nut" import *
@@ -154,41 +155,39 @@ let Chest = class (ItemExternal) {
     return CHANCE_VIEW_TYPE.NONE
   }
 
-  function getContentMarkupForDescription(params) {
-    let res = []
+  function getContentListsData(params) {
     let content = this.getContent()
-    let hasContent = content.len() != 0
-    if (!hasContent)
-      return res
+    if (content.len() == 0)
+      return []
 
     params.receivedPrizes <- false
     params.dropChanceType <- this.getDropChanceType()
-    let categoryWeightArray = this.getCategoryWeight()
-    let categoryByItemsArray = this.getCategoryByItems()
-    if (categoryWeightArray.len() > 0) {
-      params.categoryWeight <- categoryWeightArray
-      res.append(getPrizesStacksViewByWeight(content, this.getDescHeaderFunction(), clone params))
-    }
-    else if (categoryByItemsArray.len() > 0) {
-      params.categoryByItems <- categoryByItemsArray
-      res.append(getPrizesStacksViewByCategory(content, this.getDescHeaderFunction(), clone params))
-    }
-    else
-      res.append(getPrizesStacksView(content, this.getDescHeaderFunction(), params))
-    res.append(getPrizesListView([], { header = this.getHiddenItemsDesc(), asText = params?.asText }))
+    let categoryWeight = this.getCategoryWeight()
+    let categoryByItems = this.getCategoryByItems()
+    let header = this.getDescHeaderFunction()
+    let contentList = categoryWeight.len() > 0
+        ? getPrizesStacksViewDataByWeight(content, header, params.__merge({ categoryWeight }))
+      : categoryByItems.len() > 0
+        ? getPrizesStacksViewDataByCategory(content, header, params.__merge({ categoryByItems }))
+      : getPrizesStacksViewData(content, header, params)
+    return [contentList, getPrizesListViewData([], { header = this.getHiddenItemsDesc(), asText = params?.asText })]
+  }
+
+  getContentMarkupForDescription = @(params) this.getContentListsData(params).map(getPrizesListMarkupByData)
+
+  function getHeaderListsData() {
+    let res = [this.getTransferText(), this.getMarketablePropDesc()].map(@(header) getPrizesListViewData([], { header }))
+    if (this.hasTimer())
+      res.append(getPrizesListViewData([], { header = this.getCurExpireTimeText(), timerId = "expire_timer" }))
     return res
   }
 
-  function getLongDescriptionMarkup(params = null) {
-    params = params ?? {}
-    let prizeMarkupArray = [getPrizesListView([], { header = this.getTransferText() }),
-      getPrizesListView([], { header = this.getMarketablePropDesc() }),
-      (this.hasTimer() ? getPrizesListView([], { header = this.getCurExpireTimeText(), timerId = "expire_timer" }) : ""),
-      this.getDescRecipesMarkup(clone params)
-    ]
+  getLongDescriptionMarkup = @(params = null) "".join([...this.getHeaderListsData().map(getPrizesListMarkupByData),
+    this.getDescRecipesMarkup(clone (params ?? {})), ...this.getContentMarkupForDescription(clone (params ?? {}))])
 
-    prizeMarkupArray.extend(this.getContentMarkupForDescription(clone params))
-    return "".join(prizeMarkupArray)
+  getContentViewData = @(params = null) this.getDescRecipesMarkup(clone (params ?? {})) != "" ? null : {
+    lists = this.getHeaderListsData().extend(this.getContentListsData(clone (params ?? {})))
+    chanceLegend = getPrizeChanceLegend(this.getDropChanceType())
   }
 
   function _getDescHeader(fixedAmount = 1) {
@@ -243,16 +242,7 @@ let Chest = class (ItemExternal) {
     openingRewardTitle           = "mainmenu/chestConsumed/title"
   })
 
-  function getTableData() {
-    if (this.getDropChanceType() != CHANCE_VIEW_TYPE.ICON)
-      return null
-
-    let markup = getPrizeChanceLegendMarkup()
-    if (markup == "")
-      return null
-
-    return markup
-  }
+  getTableData = @() getPrizeChanceLegendMarkup(this.getDropChanceType())
 
   canOpenForGold = @() this.itemDef?.tags.openForGoldByFeature != null
     && hasFeature(this.itemDef.tags.openForGoldByFeature)

@@ -38,7 +38,7 @@ def spline_sound_update(evt : Event;
   if length(spline_sound__points) < 2 || spline_sound__range <= 0. || !sound_banks_is_master_preset_loaded()
     return
 
-  let pointsToUpdate = clamp(length(spline_sound__points) / 8, 1, 16)
+  let pointsToUpdate = clamp(length(spline_sound__points) / 8, 1, 32)
   let nextPoint = min(spline_sound_update__idx + pointsToUpdate, length(spline_sound__points) - 1)
   assume listener = spline_sound_update__listener
 
@@ -79,14 +79,14 @@ def spline_sound_update(evt : Event;
       if spline_sound__floorOnWater
         let diff = listener.xz - p.xz
         isInside = length_sq(diff) < square(radius)
+        var offset = float2(0., 0.)
         if isInside
           p = listener
-          traceht_water(p, p.y)
         else
-          traceht_water(p, p.y)
-          let offset = normalize(diff) * radius
-          p.x += offset.x
-          p.z += offset.y
+          offset = normalize(diff) * radius
+        traceht_water(p, p.y)
+        p.x += offset.x
+        p.z += offset.y
         p.y += spline_sound__waterLevel
       else
         isInside = distance_sq(listener, p) < square(radius)

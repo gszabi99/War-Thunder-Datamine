@@ -500,7 +500,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
     this.openUnitActionsList(obj.getParent().getParent(), true)
   }
 
-  function slotOpCb(id, tType, result) {
+  function slotOpCb(id, tType, result, onErrorDismiss = null) {
     if (id != this.taskId) {
       log("wrong ID in char server cb, ignoring");
       charCallback(id, tType, result)
@@ -522,7 +522,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
 
       handler.msgBox("char_connecting_error", text,
       [
-        ["ok",  function() {
+        ["ok", onErrorDismiss ?? function() {
             if (this.afterSlotOpError != null)
               this.afterSlotOpError(result)
           } ]
@@ -569,7 +569,7 @@ let BaseGuiHandlerWT = class (BaseGuiHandler) {
     if (uid != "")
       contact = getContact(uid)
     else if (steamId != "")
-      contact = steamContactsGroup.get()?[steamId.tointeger()]
+      contact = steamContactsGroup.get()?[steamId]
     let canShow = this.canShowContactTooltip(contact)
     obj["class"] = canShow ? "" : "empty"
 

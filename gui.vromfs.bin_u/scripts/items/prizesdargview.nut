@@ -24,6 +24,7 @@ let mkRowView = @(row) {
   isHighlightedLine = row?.isHighlightedLine ?? false
   listOfTrophies = row?.listOfTrophies ?? false
   trophyChance = row?.trophyChance ?? ""
+  chanceIcon = row?.chanceIcon ?? ""
 }
 
 function getRewardsListDargView(view) {

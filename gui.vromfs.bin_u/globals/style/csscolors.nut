@@ -532,7 +532,6 @@ return const {
   eSBattleBtnColor = 0xFFBC1313
   eSBattleBtnColorHover = 0xFFFF3B00
   eSBattleBtnColorPushed = 0xFF910B0B
-  eSBattleBtnColorDisabled = 0xEFBC1313
 
   checkboxBgColor = 0xFF0D1116
   checkboxBorderColor = 0xFF3E4B52

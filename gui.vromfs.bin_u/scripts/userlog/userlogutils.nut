@@ -309,6 +309,7 @@ function getUserLogsList(filter) {
       time = get_user_log_time_sec(i)
       enabled = !blk?.disabled
       roomId = blk?.roomId
+      roomIdHex = blk?.roomIdHex
       isAerobaticSmoke = unlock?.isAerobaticSmoke ?? false
     }
 

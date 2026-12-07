@@ -29,13 +29,14 @@ function updateArtilleryReadyStatus(armyData) {
   if (artillery == null)
     return
 
-  if (armyData.stoppedAtMillisec <= 0 || armyData.artilleryAmmo.ammo == 0) {
+  let stoppedAtMillisec = armyData.getInt("stoppedAtMillisec", 0)
+  if (stoppedAtMillisec <= 0 || armyData.artilleryAmmo.ammo == 0) {
     updateReadyStatus(armyData, false)
     return
   }
 
   let coolDownMillisec = getCooldownAfterMoveMillisec(artillery)
-  let leftToFireEnableTime = max(armyData.stoppedAtMillisec + coolDownMillisec - wwGetOperationTimeMillisec(), 0)
+  let leftToFireEnableTime = max(stoppedAtMillisec + coolDownMillisec - wwGetOperationTimeMillisec(), 0)
   if (leftToFireEnableTime > 0) {
     updateReadyStatus(armyData, false)
     artilleryTimers[armyData.name] <- setTimeout(leftToFireEnableTime / 1000, @() updateReadyStatus(armyData, true))

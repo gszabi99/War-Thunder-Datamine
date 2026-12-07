@@ -114,7 +114,7 @@ def vehicle_lock_purchased(mode : int)
   let found = find_query() <| $ [es(REQUIRE=controlledHero)] (eid : EntityId; vehicle__controlledByDriver : EntityId)
     if vehicle__controlledByDriver == INVALID_ENTITY_ID
       return false
-    send_net_event(eid, RequestLockPurchasedVehicle(mode = int(accessMode)))
+    send_net_event(eid, RequestLockPurchasedVehicle(mode = int(accessMode), cycle = false))
     return true
   if !found
     console_print("vehicle.lockPurchased: take the driver seat first")

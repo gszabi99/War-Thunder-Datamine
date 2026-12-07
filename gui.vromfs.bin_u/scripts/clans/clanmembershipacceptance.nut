@@ -19,7 +19,7 @@ function getValue(clanData) {
 let LOC_CLAN_CLOSED = loc("clan/was_closed")
 let LOC_CLAN_OPENED = loc("clan/was_opened")
 
-function setValue(clanData, value, handler) {
+function setValue(clanData, value, handler, shouldShowConfirmation = @() true) {
   if (!canChange(clanData) || value == getValue(clanData))
     return
 
@@ -35,9 +35,11 @@ function setValue(clanData, value, handler) {
   if (clanId == "-1")
     sync_handler_simulate_signal("clan_info_reload")
   handler.afterSlotOp = function() {
+    let showConfirmation = shouldShowConfirmation()
     broadcastEvent("ClanMembershipAcceptanceChanged")
-    handler.msgBox("clan_membership_acceptance",
-      isLocking ? LOC_CLAN_CLOSED : LOC_CLAN_OPENED, [["ok"]], "ok")
+    if (showConfirmation)
+      handler.msgBox("clan_membership_acceptance",
+        isLocking ? LOC_CLAN_CLOSED : LOC_CLAN_OPENED, [["ok"]], "ok")
   }
 }
 

@@ -108,7 +108,7 @@ function xboxUpdateContactsList(usersTable) {
       uidsListByGroupName[groupName].set(curUids)
     hasChanged = hasChanged || hasGroupChanged
     if (groupName == EPL_FRIENDLIST && playersArray.len() > 0)
-      retrieve_presences_for_users(playersArray.map(@(v) v.tointeger()))
+      retrieve_presences_for_users(playersArray)
   }
 
   pendingXboxContactsToUpdate.clear()

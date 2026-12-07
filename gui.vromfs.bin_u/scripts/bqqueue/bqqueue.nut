@@ -169,9 +169,11 @@ isMatchingOnline.subscribe(@(v) v ? sendAll() : null)
 let addToQueue = @(msg) queueByUserId.mutate(
   @(v) v[userIdStr.get()] <- (clone (v?[userIdStr.get()] ?? [])).append(msg))
 
-function sendBqEvent(tableId, event, data = {}) {
-  let msg = { tableId, data = { clientTime = getValidServerTime(), event, params = object_to_json_string(data) } }
+function sendBqEvent(tableId, event, data = {}, encode = object_to_json_string) {
+  let params = encode(data)
+  let msg = { tableId, data = { clientTime = getValidServerTime(), event, params } }
   addToQueue(msg)
+  return params
 }
 
 eventbus_subscribe("sendBqEvent", function(p) {

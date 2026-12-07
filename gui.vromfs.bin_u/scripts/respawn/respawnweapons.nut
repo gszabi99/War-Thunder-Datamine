@@ -1,5 +1,4 @@
 
-
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
 from "%scripts/weaponry/unitWeaponsLayout.nut" import getBulletGroupIdxByItemId, getWeaponsColumns, getWeaponsGrid, findCurWeapon
@@ -8,12 +7,10 @@ from "%scripts/weaponry/weaponryVisual.nut" import getWeaponItemViewParams, getB
 import "%scripts/weaponry/weaponryCellModel.nut" as mkCellModel
 from "%scripts/weaponry/weaponrySelectModal.nut" import getWeaponryChoiceGrid, hasSameSpawnScore
 from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
-from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler
+from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, removeAllListenersByEnv
 from "gameplayBinding" import isInFlight
 import "%scripts/weaponry/unitBulletsManager.nut" as UnitBulletsManager
 from "%scripts/respawn/respawnWeaponPresets.nut" import RespawnWeaponPresets
-
-const MODS_IN_ROW = 3
 
 function getSliderModel(bulletsManager, bulGroup, view) {
   if (view.hideBulletsChoiceBlock)
@@ -35,22 +32,33 @@ let RespawnWeapons = class {
   grid = null
   chooser = null
   presets = null
+  config = null
 
-  constructor(unit, canChangeWeaponry, getCurrentEdiff, onUpdate, onChooser, onPresets) {
+  constructor(unit, canChangeWeaponry, getCurrentEdiff, onUpdate, onChooser, onPresets, config = null) {
+    this.config = config
     this.canChangeWeaponry = canChangeWeaponry
     this.getCurrentEdiff = getCurrentEdiff
     this.onUpdate = onUpdate
     this.onChooser = onChooser
     this.onPresets = onPresets
-    this.bulletsManager = UnitBulletsManager(unit)
+    this.bulletsManager = UnitBulletsManager(unit, { isForcedAvailable = config?.isForcedAvailable ?? false })
     this.setUnit(unit, true)
     subscribe_handler(this)
   }
 
+  function detach() {
+    removeAllListenersByEnv(this)
+    removeAllListenersByEnv(this.bulletsManager)
+    this.onUpdate = null
+    this.onChooser = null
+  }
+
   getShowItemParams = @() {
     canShowStatusImage = false
+    canShowPrice = this.config?.canShowPrice ?? true
     needSliderButtons = true
     curEdiff = this.getCurrentEdiff?()
+    isForceHidePlayerInfo = (this.config?.isForcedAvailable ?? false) || (this.config?.forceShowDefaultTorpedoes ?? false)
   }
 
   function setUnit(unit, forceUpdate = false) {
@@ -60,7 +68,7 @@ let RespawnWeapons = class {
     this.closePresets()
     this.unit = unit
     this.bulletsManager.setUnit(unit, forceUpdate)
-    let config = getWeaponsColumns(unit, this.bulletsManager, MODS_IN_ROW)
+    let config = getWeaponsColumns(unit, this.bulletsManager, this.config?.modsInRow ?? 3, this.config?.fixedSizeForItem ?? false)
     this.columnsConfig = config
     this.grid = config == null ? null : getWeaponsGrid(unit, config)
     this.update()
@@ -80,11 +88,13 @@ let RespawnWeapons = class {
   function getCellModel(cell) {
     let { unit, bulletsManager, canChangeWeaponry } = this
     if (cell.itemType == weaponsItem.weapon) {
-      let item = findCurWeapon(unit, false, false)
+      let isForcedAvailable = this.config?.isForcedAvailable ?? false
+      let forceShowDefaultTorpedoes = this.config?.forceShowDefaultTorpedoes ?? false
+      let item = findCurWeapon(unit, isForcedAvailable, forceShowDefaultTorpedoes)
       if (item == null)
         return null
       let view = getWeaponItemViewParams(cell.id, unit, item, this.getShowItemParams().__update({
-        hasMenu = canChangeWeaponry && hasWeaponChoice(unit, false, false) }))
+        hasMenu = canChangeWeaponry && hasWeaponChoice(unit, isForcedAvailable, forceShowDefaultTorpedoes) }))
       return mkCellModel(unit, item, view, getShellMarks(unit, item, null), null, false)
     }
     let bulGroup = this.getBulletsGroups()?[cell.bulGroupIdx]
@@ -115,6 +125,8 @@ let RespawnWeapons = class {
   }
 
   function update() {
+    if (this.onUpdate == null)
+      return
     if (this.grid == null) {
       this.onUpdate(null)
       return
@@ -148,9 +160,11 @@ let RespawnWeapons = class {
     let weapons = this
     if (this.canChangeWeaponry)
       openWeaponryChooser(this.unit, this.bulletsManager, cellId, null, {
-        itemParams = this.getShowItemParams().__update({ needTotalSpawnScoreCost = isInFlight() })
+        itemParams = this.getShowItemParams().__update({ needTotalSpawnScoreCost = isInFlight() && (this.config?.canShowPrice ?? true) })
+        isForcedAvailable = this.config?.isForcedAvailable ?? false
+        forceShowDefaultTorpedoes = this.config?.forceShowDefaultTorpedoes ?? false
         openSelect = @(config) weapons.showChooser(cellId, config)
-        function openPresets(config) {
+        openPresets = this.config?.openPresets ?? function(config) {
           weapons.presets = RespawnWeaponPresets(config, weapons.onPresets)
         }
       })
@@ -175,7 +189,7 @@ let RespawnWeapons = class {
     let itemParams = weaponItemParams.__merge({ hideSpawnScoreCost = hasSameSpawnScore(unit, list) })
     let selIdx = list.findindex(@(c) c?.selected ?? false) ?? -1
     this.chooser = { list, selIdx, onChoose = onChangeValueCb }
-    this.onChooser(getWeaponryChoiceGrid(unit, list).__update({
+    this.onChooser?(getWeaponryChoiceGrid(unit, list).__update({
       cellId
       selIdx = max(selIdx, 0)
       movesCursor = !is_mouse_last_time_used()
@@ -193,7 +207,7 @@ let RespawnWeapons = class {
     if (this.chooser == null)
       return
     this.chooser = null
-    this.onChooser(null)
+    this.onChooser?(null)
   }
 
   function choose(idx) {

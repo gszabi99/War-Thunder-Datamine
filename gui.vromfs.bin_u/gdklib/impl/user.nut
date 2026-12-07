@@ -1,4 +1,5 @@
 import "gdk.user" as user
+import "%gdkLib/toXuid.nut" as toXuid
 from "eventbus" import eventbus_subscribe_onehit
 
 local nextEventId = 0
@@ -10,7 +11,7 @@ function mkEventName(baseName): string {
 function init_default_user(callback) {
   let eventName = mkEventName("xbox_user_init_default_user")
   eventbus_subscribe_onehit(eventName, function(result) {
-    let xuid = result?.xuid ?? 0
+    let xuid = result?.xuid ?? "0"
     callback?(xuid)
   })
   user.init_default_user(eventName)
@@ -36,12 +37,15 @@ function retrieve_auth_token(url, method, callback) {
 
 
 function show_profile_card(xuid, callback) {
+  let id = toXuid(xuid)
+  if (id == null)
+    return callback?(false)
   let eventName = mkEventName("xbox_user_show_profile_card")
   eventbus_subscribe_onehit(eventName, function(result) {
     let success = result?.success
     callback?(success)
   })
-  user.show_profile_card(xuid, eventName)
+  user.show_profile_card(id, eventName)
 }
 
 

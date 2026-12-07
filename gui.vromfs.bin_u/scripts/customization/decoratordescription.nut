@@ -1,5 +1,4 @@
 
-
 import "%scripts/customization/skinLocations.nut" as skinLocations
 from "%scripts/unlocks/unlocksState.nut" import getUnlockCondsDescByCfg, getUnlockMultDescByCfg, getUnlockMainCondDescByCfg, buildConditionsConfig
 from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc
@@ -34,18 +33,16 @@ function getDecoratorDescriptionView(decoratorType, decorator, params = {}) {
 
   let isSkin = decoratorType == decoratorTypes.SKINS
   let haveCouponsItem = isSkin ? findItemById(decorator.getCouponItemdefId()) : null
-  let { needAddIndentationUnderImage = true } = params
   local imageBox = null
   if (haveCouponsItem != null)
     imageBox = { image = img, size = null, textMinWidth = "0.5@sf",
-      textTop = needAddIndentationUnderImage ? "1@itemIconBlockHeight" : null }
+      textTop = "1@itemIconBlockHeight" }
   else if (img != "") {
-    let imgSize = params?.imgSize ?? {}
     let imgRatio = viewDecoratorType.getRatio(decorator)
-    let imageContainerHeight = imgSize?[1] ?? format("%.2f@decalIconHeight", sqrt(4.0 / imgRatio))
-    let imageContainerWidth = imgSize?[0] ?? $"{imgRatio}*({imageContainerHeight})"
+    let imageContainerHeight = format("%.2f@decalIconHeight", sqrt(4.0 / imgRatio))
+    let imageContainerWidth = $"{imgRatio}*({imageContainerHeight})"
     imageBox = { image = img, size = [imageContainerWidth, imageContainerHeight], textMinWidth = imageContainerWidth,
-      textTop = needAddIndentationUnderImage ? imageContainerHeight : null }
+      textTop = imageContainerHeight }
   }
 
   let header = decorator.getName()
@@ -162,7 +159,7 @@ function getDecoratorDescriptionView(decoratorType, decorator, params = {}) {
   return view
 }
 
-function updateDecoratorDescription(obj, handler, decoratorType, decorator, params = {}) {
+function updateDecoratorDescription(obj, decoratorType, decorator, params) {
   let { imageBox, header, desc, disclaimer, price, conditions } = getDecoratorDescriptionView(decoratorType, decorator, params)
   let iObj = obj.findObject("image")
   if (imageBox == null)
@@ -188,11 +185,6 @@ function updateDecoratorDescription(obj, handler, decoratorType, decorator, para
   let aObj = showObjById("price", price != null, obj)
   if (price != null && checkObj(aObj))
     aObj.setValue(price)
-
-  let markup = params?.additionalDescriptionMarkup
-  let dObj = showObjById("additional_description", markup != null, obj)
-  if (markup != null)
-    dObj.getScene().replaceContentFromText(dObj, markup, markup.len(), handler)
 
   showObjById("conditions", conditions != null, obj)
   if (conditions == null)
@@ -224,8 +216,14 @@ function getTooltipDecorator(id, params) {
 
 addTooltipCardView("DECORATION", function(id, params, _onUpdate) {
   let found = getTooltipDecorator(id, params)
-  return found == null ? null
-    : { view = getDecoratorDescriptionView(found.decoratorType, found.decorator, params), side = "outside" }
+  if (found == null)
+    return null
+  let view = getDecoratorDescriptionView(found.decoratorType, found.decorator, params)
+  if (params?.collectionUid != null) {
+    let collection = require("%scripts/collections/collections.nut").getCollectionsList()?[params.collectionUid]
+    view.prizes <- collection?.getPrizesViewFor(id)
+  }
+  return { view, side = "outside" }
 })
 
 addTooltipTypes({
@@ -247,12 +245,12 @@ addTooltipTypes({
 
       obj.getScene().replaceContent(obj, "%gui/customization/decalTooltip.blk", handler)
 
-      updateDecoratorDescription(obj, handler, found.decoratorType, found.decorator, params)
+      updateDecoratorDescription(obj, found.decoratorType, found.decorator, params)
       return true
     }
   }
 })
 
 return freeze({
-  updateDecoratorDescription
+  getDecoratorDescriptionView
 })

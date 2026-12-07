@@ -10,7 +10,7 @@ from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/items/unitCoupons.nut" import hasUnitCoupon
 from "%scripts/wishlist/addWishWnd.nut" import tryAddToWishlist
 from "%scripts/wishlist/wishlistManager.nut" import canAddUnitToWishlist, isWishlistFull
-from "%scripts/missionBuilder/testFlightState.nut" import guiStartTestflight, set_last_called_gui_testflight
+from "%scripts/missionBuilder/testFlightState.nut" import guiStartTestflight
 from "%scripts/hangar/expoBq.nut" import sendExpoBqEvent
 from "%scripts/unit/unitWikiInfo.nut" import openUnitWikiInfo
 from "%scripts/options/options.nut" import get_gui_option_in_mode, set_gui_option_in_mode
@@ -176,10 +176,8 @@ let HudExpo = class (UnitHudController) {
   onAddToWishlist = @() tryAddToWishlist(this.tracedUnit)
 
   function onTestFlight() {
-    sendExpoBqEvent("expo_testdrive_click", this.tracedUnit.name)
     ecs.g_entity_mgr.sendEvent(controlledHeroEid.get(), EventExpoSaveReturnState())
-    guiStartTestflight({ unit = this.tracedUnit })
-    set_last_called_gui_testflight({ eventbusName = "gui_start_expo_showroom" })
+    guiStartTestflight({ unit = this.tracedUnit, source = "expo" }, { eventbusName = "gui_start_expo_showroom" })
   }
 
   onShowInfo = @() openUnitWikiInfo(this.tracedUnit, "expo")

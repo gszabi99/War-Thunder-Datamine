@@ -4,8 +4,6 @@ from "%scripts/unlocks/unlocksCache.nut" import getUnlocksByTypeInBlkOrder, getU
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
 from "%scripts/unlocks/unlocksState.nut" import getUnlockableMedalImage, getUnlockNameText
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/popups/popupFilterWidget.nut" import RESET_ID, SELECT_ALL_ID
 from "%sqstd/underscore.nut" import isArray
@@ -96,27 +94,6 @@ function getFiltersView() {
   return res
 }
 
-function onMedalChooseApply(slotIdx, medalData, scene, terseInfo) {
-  let container = scene.findObject(MEDALIST_EDIT_CONTAINER_ID)
-  let slot = container.findObject($"medalist_slot_{slotIdx}")
-  slot["background-image"] = medalData ? getUnlockableMedalImage(medalData.id, true) : ""
-  slot.medal = medalData?.id ?? ""
-  slot["background-color"] = medalData?.image == null ? "#00000000" : "#FFFFFF"
-  let slotTooltip = slot.findObject("slot_tooltip")
-  slotTooltip.tooltipId = medalData?.id != null ? getMedalTooltip(medalData) : ""
-
-  if (terseInfo.showcase?.medals == null)
-    terseInfo.showcase.medals <- []
-
-  local slotsCount = terseInfo.showcase.medals.len()
-  while (slotsCount <= slotIdx) {
-    terseInfo.showcase.medals.append("")
-    slotsCount++
-  }
-  terseInfo.showcase.medals[slotIdx] = medalData?.id ?? ""
-  if (showConsoleButtons.get())
-    move_mouse_on_obj(slot)
-}
 
 function getMedalsStats(playerStats) {
   let unlockedMedals = playerStats?.unlocks.medal
@@ -169,15 +146,22 @@ let medalist = {
   tplName = "%gui/profile/showcase/medalist.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("medalist/name")
-  onClickFunction = function(obj, terseInfo, playerStats, scene) {
-    let slotIdx = obj.slotId.tointeger()
+  editSlot = function(p, terseInfo, playerStats, updated) {
+    let slotIdx = p.idx
+    let list = terseInfo.showcase.medals
+    if (slotIdx < 0 || slotIdx >= MEDALS_SLOTS_COUNT)
+      return
     let medals = getMedalsForSelect(playerStats, terseInfo)
     updateMedalsFilter(medals)
-    let onApplyFunc = @(medalData) (onMedalChooseApply(slotIdx, medalData, scene, terseInfo))
-
+    function onApplyFunc(item) {
+      if (list.len() <= slotIdx)
+        list.resize(slotIdx + 1, "")
+      list[slotIdx] = item?.id ?? ""
+      updated()
+    }
     openSelectionWindow({
       items = medals, itemsCountX = 8, itemsCountY = 6, title = loc("mainmenu/btnMedal")
-      hasDeleteBtn = obj.medal != "", getTooltip = getMedalTooltip,
+      hasDeleteBtn = (list?[slotIdx] ?? "") != "", getTooltip = getMedalTooltip,
       getFiltersView = medals.len() > 0 ? getFiltersView : null, filterFn = filterMedal,
       sizeX = "100@sf/@pf", sizeY = "100@sf/@pf", spaceX = "10@sf/@pf", spaceY = "10@sf/@pf",
       onChangeFilterItem, searchFn = searchMedal

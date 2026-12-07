@@ -10,7 +10,7 @@ from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
 from "%scripts/weaponry/bulletsInfo.nut" import isBullets, getModificationInfo, getModificationName, isAntiRadarGuidance
 from "%scripts/weaponry/weaponryInfo.nut" import getWeaponNameByBlkPath
 from "%scripts/unit/unitWeaponryInfo.nut" import getUnitMassPerSecValue, getUnitWeaponPresetsCount
-from "%scripts/unit/unitInfo.nut" import image_for_air, getUnitName, getUnitCost
+from "%scripts/unit/unitInfo.nut" import getUnitIcon, getUnitName, getUnitCost
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/utils/datablockConverter.nut" import dataToBlk
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
@@ -835,8 +835,8 @@ enumsAddTypes(g_unit_info_type, [
   {
     id = "image"
     addToExportDataBlock = function(blk, unit, _unitConfiguration) {
-      blk.image = getUnitTooltipImage(unit)
-      blk.cardImage = image_for_air(unit)
+      blk.image = getUnitTooltipImage(unit, [])
+      blk.cardImage = getUnitIcon(unit, [])
       blk.icon = getUnitClassIco(unit)
       blk.iconColor = get_main_gui_scene().getConstantValue(getUnitClassColor(unit)) ?? ""
     }

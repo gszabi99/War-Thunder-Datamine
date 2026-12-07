@@ -19,7 +19,7 @@ local dbgStartCheck = 0
 local deferredScreenOpens = 0
 
 function gui_start_mainmenu(params = {}) {
-  let { allowMainmenuActions = true, skipReturnChecks = false } = params
+  let { allowMainmenuActions = true, skipReturnChecks = false, researchTreeState = null } = params
   if (dbgStartCheck++) {
     let msg = $"Error: recursive start mainmenu call. loginState = {getStateDebugStr()}"
     log(msg)
@@ -33,7 +33,11 @@ function gui_start_mainmenu(params = {}) {
   mission_desc_clear()
   set_mission_settings("dynlist", [])
 
+  if (researchTreeState != null)
+    topMenuShopActive.set(true)
   let handler = handlersManager.loadHandler(get_gui_handler("MainMenu"))
+  if (researchTreeState != null)
+    handlersManager.findHandlerClassInScene(get_gui_handler("ShopMenuHandler"))?.restoreTreeViewState(researchTreeState)
   handlersManager.setLastBaseHandlerStartParams({ eventbusName = "gui_start_mainmenu" })
   showObjById("gamercard_center", !topMenuShopActive.get())
 
@@ -48,16 +52,29 @@ let guiStartMainmenuWithoutChecks = @() gui_start_mainmenu({ skipReturnChecks = 
 
 function openAfterMainMenuReturn(open) {
   let menu = gui_start_mainmenu()
-  if (menu?.isSceneActiveNoModals())
+  if (menu == null)
+    return
+  if (menu.isSceneActiveNoModals()) {
     open()
-  else
-    menu?.doWhenActive(function() {
-      deferredScreenOpens++
-      defer(function() {
-        deferredScreenOpens--
+    return
+  }
+
+  let menuRef = menu.weakref()
+  function deferOpen() {
+    let retry = callee()
+    deferredScreenOpens++
+    defer(function() {
+      deferredScreenOpens--
+      let activeMenu = menuRef.ref()
+      if (!handlersManager.isHandlerValid(activeMenu))
+        return
+      if (activeMenu.isSceneActiveNoModals())
         open()
-      })
+      else
+        activeMenu.doWhenActive(retry)
     })
+  }
+  menu.doWhenActive(deferOpen)
 }
 
 function gui_start_mainmenu_reload(params = {}) {

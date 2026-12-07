@@ -1,3 +1,4 @@
+from "%globalScripts/decimalId.nut" import replayProfileId, replayUserId, legacyReplayUserId
 from "%scripts/events/eventsManager.nut" import events
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes
 from "%scripts/dargTooltipCards.nut" import addTooltipCardView
@@ -68,21 +69,24 @@ function getUnitsRatingInfo(playerInfo, ediff) {
 }
 
 function getPlayerInfoFromDebriefing(playerUserId) {
+  let uid = replayUserId(playerUserId)
+  let key = legacyReplayUserId(uid)
   let { playersInfo = null, mplayers_list = null, ediff = DIFFICULTY_ARCADE } = getDebriefingResult()
   return {
-    player = mplayers_list?.findvalue(@(v) v.userId == playerUserId)
-    playerInfo = playersInfo?[playerUserId] ?? playersInfo?[playerUserId.tointeger()]
+    player = uid == null ? null : mplayers_list?.findvalue(@(v) replayProfileId(v, v?.id) == uid)
+    playerInfo = playersInfo?[uid] ?? playersInfo?[key] ?? playersInfo?[key?.tostring()]
     ediff
   }
 }
 
 function getPlayerInfo(playerUserId) {
-  let userIdInt = playerUserId.tointeger()
+  let uid = replayUserId(playerUserId)
+  let key = legacyReplayUserId(uid)
   let playersInfo = getSessionLobbyPlayersInfo()
 
   return {
-    player = get_mplayer_by_userid(userIdInt)
-    playerInfo = playersInfo?[playerUserId] ?? playersInfo?[userIdInt]
+    player = key == null ? null : get_mplayer_by_userid(key)
+    playerInfo = playersInfo?[uid] ?? playersInfo?[key] ?? playersInfo?[key?.tostring()]
     ediff = isInFlight() ? events.getCurBattleEdiff() : getCurrentShopDifficulty().diffCode
   }
 }
@@ -103,7 +107,7 @@ function getTooltipView(playerUserId, params) {
   if (unitsRatingInfo?.brCalcHint)
     hints.append(unitsRatingInfo.brCalcHint)
 
-  let isInHeroSquad = player?.isInHeroSquad || isMemberInMySquadById(playerUserId.tointeger())
+  let isInHeroSquad = player?.isInHeroSquad || isMemberInMySquadById(legacyReplayUserId(playerUserId))
   let showAutoSquadHint = !player.isLocal && isInHeroSquad && !!playerInfo?.auto_squad
   if (showAutoSquadHint)
     hints.append(loc("squad/auto"))

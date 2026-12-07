@@ -250,6 +250,7 @@ let getMainOptions = function() {
 
       ["options/header/infantry"],
       [USEROPT_INFANTRY_USE_NEOCLASSICAL_TILT, "switchbox", unitTypes.HUMAN.isAvailable() || isHuman],
+      [USEROPT_INFANTRY_FOV, "slider", unitTypes.HUMAN.isAvailable() || isHuman],
 
       ["options/header/interface"],
       [USEROPT_HUD_SCREEN_SAFE_AREA, "spinner", safeAreaHud.canChangeValue()],

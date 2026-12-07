@@ -55,7 +55,7 @@ function getKillerCardView(messageData, userInfo) {
   let killedByArtillery = killerProjectileName == "artillery" && action == "artillery"
   let unitImg = killedByArtillery ? "#ui/gameuiskin#artillery_fire"
     : showCustomItem ? genUnitTooltipWeaponIcon(weaponEcsTemplateName)
-    : getUnitTooltipImage(unit)
+    : getUnitTooltipImage(unit, [])
 
   let weaponEcsTemplateNameCutted = cutPostfix(weaponEcsTemplateName, "_gun", weaponEcsTemplateName)
   let launchedUnitName = showCustomItem

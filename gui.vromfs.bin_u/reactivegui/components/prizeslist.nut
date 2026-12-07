@@ -36,11 +36,15 @@ let defaultSizes = freeze({ titleFont = fontNormal, headerFont = fontMedium, ico
   countryIcoSize = [dIco, px("0.66@dIco")], tableIcoSizes = [tableIco, tableIco],
   tableCountrySize = [tableIco, px("0.66@tableIcoSize")], unitIconPlace = mkUnitIconPlace(dIcoSize) })
 
-let smallIco = 2 * get_font_metrics(fontSmall).ascent
+let smallAscent = get_font_metrics(fontSmall).ascent
+let smallIco = 2 * smallAscent
 let smallIcoSize = freeze([smallIco, smallIco])
+let smallChanceIco = roundPx(1.2 * smallAscent)
 let tooltipPrizeSizes = freeze({ titleFont = fontSmall, headerFont = fontSmall, icoSize = smallIcoSize,
   countryIcoSize = smallIcoSize, tableIcoSizes = smallIcoSize, tableCountrySize = [smallIco, roundPx(0.66 * smallIco)],
-  unitIconPlace = mkUnitIconPlace(smallIcoSize) })
+  unitIconPlace = mkUnitIconPlace(smallIcoSize), chanceIcoSize = [smallChanceIco, smallChanceIco],
+  chancePlace = freeze({ size = roundPx(1.5 * smallAscent), margin = [0, roundPx(0.5 * smallAscent)],
+    halign = ALIGN_CENTER, valign = ALIGN_CENTER }) })
 
 let roleColor = @(role) $"{role}Color" in cssColors ? cssColor($"{role}Color") : WHITE
 let hasTooltip = @(tooltipId) (tooltipId ?? "") != ""
@@ -128,7 +132,7 @@ function mkComment(row, isLocked) {
 }
 
 function mkRow(row, key, isLocked, mkTooltip, onButtonClick, sizes) {
-  let { isHighlightedLine = false, trophyChance = "" } = row
+  let { isHighlightedLine = false, trophyChance = "", chanceIcon = "" } = row
   let unitKey = $"{key}_unit"
   let nest = {
     size = FLEX_H
@@ -138,6 +142,8 @@ function mkRow(row, key, isLocked, mkTooltip, onButtonClick, sizes) {
       ...(row.title != "" ? mkTitleBlock(row, isLocked, sizes) : [])
       ...(row.unitSlot != null ? mkUnitBlock(row, unitKey, mkTooltip?(unitKey), sizes) : [])
       trophyChance == "" ? null : fitTextArea(trophyChance, sizes.titleFont, cssColors.commonTextColor)
+      chanceIcon == "" ? null
+        : sizes.chancePlace.__merge({ children = mkImg(chanceIcon, sizes.chanceIcoSize, cssColors.gray) })
       ...row.buttons.map(@(button, idx) mkButton(button, $"{key}_btn_{idx}", onButtonClick))
     ]
   }.__update(mkTooltipArea(key, row.tooltipId, mkTooltip?(key)))

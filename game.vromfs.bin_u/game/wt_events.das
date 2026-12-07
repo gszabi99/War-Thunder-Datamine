@@ -774,6 +774,13 @@ struct RequestQuickThrowGrenade
 struct RequestCookGrenade
   atTime : float
 
+[event(unicast)]
+struct CmdStartCookingGrenade
+  atTime : float
+
+[event(unicast)]
+struct EventOnGrenadeCooked {}
+
 [event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER)]
 struct CmdThrowGrenadeFromClient
   gunEid : EntityId

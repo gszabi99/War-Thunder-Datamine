@@ -8,7 +8,7 @@ from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage, getUnitClassI
 from "%scripts/debugTools/dbgUtils.nut" import debug_get_skyquake_path
 from "%scripts/customization/skins.nut" import getBestSkinsList
 from "%scripts/langUtils/harmonized.nut" import is_harmonized_unit_image_required
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "language" import getLocalLanguage
 from "string" import format, strip
 from "console" import register_command
@@ -293,7 +293,7 @@ local unitImagesCheckCfgs = [
     getUnitIdByImgFn = @(fn) fn.indexof(".") != null ? fn.slice(0, fn.indexof(".")) : ""
     getImgFnByUnitId = @(unitId) $"{unitId}.tga"
     getImgFnForUnit = function(unit) {
-      local img = image_for_air(unit)
+      local img = getUnitIcon(unit)
       return "".concat(img.slice(lastIndexOf(img, "#") + 1), ".tga")
     }
   },
@@ -307,7 +307,7 @@ local unitImagesCheckCfgs = [
     getUnitIdByImgFn = @(fn) fn.indexof(".") != null ? fn.slice(0, fn.indexof(".")) : ""
     getImgFnByUnitId = @(unitId) $"{unitId}.tga"
     getImgFnForUnit = function(unit) {
-      local img = image_for_air(unit)
+      local img = getUnitIcon(unit)
       return "".concat(img.slice(lastIndexOf(img, "#") + 1), ".tga")
     }
     filterUnits = @(unit) is_harmonized_unit_image_required(unit)

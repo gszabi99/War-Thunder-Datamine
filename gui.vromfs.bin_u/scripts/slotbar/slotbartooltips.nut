@@ -1,7 +1,7 @@
 from "%scripts/actionsList.nut" import ActionsList
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
-from "%scripts/slotbar/slotbarOverride.nut" import isSlotbarOverrided, getSlotbarOverrideMods
+from "%scripts/slotbar/slotbarOverride.nut" import getUnitOverrideMods
 from "%scripts/sqDagui/daguiUtil.nut" import toPixels
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/unit/unitInfo.nut" import getUnitName
@@ -71,11 +71,8 @@ addTooltipTypes({
 
       obj.getScene().setUpdatesEnabled(false, false)
       let unit = getAircraftByName(id)
-      let airInfoParams = !isSlotbarOverrided() ? params
-        : params.__merge({
-            overrideMods = getSlotbarOverrideMods()?[unit.shopCountry][unit.name]
-          })
-      fillAirInfo(unit, true, contentObj, handler, airInfoParams.__merge({ needShowDebugInfo = true }))
+      fillAirInfo(unit, true, contentObj, handler,
+        params.__merge({ needShowDebugInfo = true, overrideMods = getUnitOverrideMods(unit) }))
       showObjById("aircraft-countryImg", false, contentObj)
       obj.getScene().setUpdatesEnabled(true, true)
       obj.getScene().applyPendingChanges(true)
@@ -199,8 +196,8 @@ addTooltipTypes({
 
 
 function getUnitCardView(unit, params) {
-  let overrideMods = isSlotbarOverrided() ? getSlotbarOverrideMods()?[unit.shopCountry][unit.name] : null
-  let decoded = decodeUnitInfoParams(unit, params.__merge({ needShowDebugInfo = true, overrideMods }))
+  let decoded = decodeUnitInfoParams(unit,
+    params.__merge({ needShowDebugInfo = true, overrideMods = getUnitOverrideMods(unit) }))
   let handler = handlersManager.getActiveBaseHandler()
   let ediff = handler?.getCurrentEdiff != null ? handler.getCurrentEdiff() : getCurrentGameModeEdiff()
   let view = getUnitInfoView(unit, decoded, ediff)

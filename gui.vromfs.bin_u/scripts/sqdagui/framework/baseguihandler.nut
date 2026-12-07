@@ -201,10 +201,18 @@ let BaseGuiHandler = class {
 
     if (this.wndType == handlerType.BASE && this.backSceneParams != null) {
       let backParams = this.backSceneParams
-      if (this.needAnimatedSwitchScene)
-        handlersManager.animatedSwitchScene(@() handlersManager.callStartFunc(backParams))
+      let switchBack = this.needAnimatedSwitchScene
+        ? @() handlersManager.animatedSwitchScene(@() handlersManager.callStartFunc(backParams))
+        : @() handlersManager.callStartFunc(backParams)
+      if (get_gui_scene()?.isInAct())
+        defer(function() {
+          if (this == null)
+            return
+          if (handlersManager.getActiveBaseHandler() == this)
+            switchBack()
+        }.bindenv(this))
       else
-        handlersManager.callStartFunc(backParams)
+        switchBack()
     }
   }
 

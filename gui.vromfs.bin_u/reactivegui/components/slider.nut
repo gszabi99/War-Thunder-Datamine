@@ -2,6 +2,7 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, roundPx
 from "%rGui/components/text.nut" import mulAlpha
@@ -17,7 +18,7 @@ function slider(p, state = null, onChange = null, size = null) {
   let minVal = p?.minVal ?? 0
   let maxVal = p?.maxVal ?? 100
   let step = p?.step ?? 5
-  let { alpha = null, isEnabled = null } = p
+  let { alpha = null, isEnabled = null, track = null } = p
   let value = state ?? Watched(p?.value ?? minVal)
   let sf = Watched(0)
   let [w, h] = size ?? [cssConst("sliderWidth"), cssConst("sliderHeight") + 2 * incH]
@@ -73,9 +74,9 @@ function slider(p, state = null, onChange = null, size = null) {
         {
           size = [w, h - 2 * incH]
           pos = [0, incH]
-          rendObj = ROBJ_SOLID
+          rendObj = track == null ? ROBJ_SOLID : null
           color = mulAlpha(bgColor, a)
-          children = { size = [fill, FLEX], rendObj = ROBJ_SOLID, color = mulAlpha(fgColor, a) }
+          children = track?(fill) ?? { size = [fill, FLEX], rendObj = ROBJ_SOLID, color = mulAlpha(fgColor, a) }
         }
         
         thumbSize == null ? null : {

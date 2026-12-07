@@ -63,6 +63,32 @@ local handlerClass = class (BaseGuiHandlerWT) {
     this.initPopupFilter()
   }
 
+  function getHandlerRestoreData() {
+    let listObj = this.scene.findObject("units_list")
+    return {
+      openData = {
+        unitsFilter = this.unitsFilter
+        wndTitleLocId = this.wndTitleLocId
+        extendedFilters = this.extendedFilters
+        filtersData = this.filtersData.map(@(group) group.map(@(item) { value = item.value }))
+      }
+      stateData = {
+        unitName = this.lastSelectedUnit?.name
+        scrollY = listObj.getScrollY()
+      }
+    }
+  }
+
+  function restoreHandler(stateData) {
+    let listObj = this.scene.findObject("units_list")
+    this.lastSelectedUnit = stateData.unitName == null ? null : getAircraftByName(stateData.unitName)
+    this.restoreLastUnitSelection(listObj)
+    this.guiScene.applyPendingChanges(false)
+    listObj.scrollToY(stateData.scrollY)
+    if (this.lastSelectedUnit != null)
+      listObj.select()
+  }
+
   function initPopupFilter() {
     let nestObj = this.scene.findObject("filter_nest")
     openPopupFilter({
@@ -137,7 +163,7 @@ local handlerClass = class (BaseGuiHandlerWT) {
           idx
           text = loc($"mainmenu/{val}_vehicle")
           objId = unitstatusId
-          value = data?["unitstatus"][val].value ?? false
+          value = data?["unitstatus"][unitstatusId].value ?? false
         }
       })
     }

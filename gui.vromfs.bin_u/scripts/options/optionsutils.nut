@@ -198,27 +198,17 @@ function fillMultipleHueOption(descr, id, currentHueIndex) {
 let fillDynMapOption = function(descr) {
   let curMap = get_mission_settings()?.layout
   let dynLayouts = getDynamicLayouts()
+  let isBuilder = get_game_mode() == GM_BUILDER
+  let airTags = isBuilder ? (getAircraftByName(descr.context?.builderUnitId) ?? showedUnit.get())?.tags ?? [] : []
   foreach (layout in dynLayouts) {
-    if (get_game_mode() == GM_BUILDER) {
+    if (isBuilder) {
       let db = blkFromPath(layout.mis_file)
       let tags = db.mission_settings.mission.tags.getAllByName("tag")
-      let airTags = showedUnit.get()?.tags ?? []
-      local skip = false
-      foreach (tag in tags) {
-        local found = false
-        foreach (atag in airTags)
-          if (atag == tag) {
-            found = true
-            break
-          }
-        if (!found) {
-          skip = true
-          log($"SKIP {layout.name} because of tag {tag}")
-          break
-        }
-      }
-      if (skip)
+      let missingTag = tags.findvalue(@(tag) !airTags.contains(tag))
+      if (missingTag != null) {
+        log($"SKIP {layout.name} because of tag {missingTag}")
         continue
+      }
     }
     descr.items.append($"#dynamic/{layout.name}")
     let map = layout.mis_file

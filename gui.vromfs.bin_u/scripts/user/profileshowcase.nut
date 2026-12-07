@@ -1,11 +1,14 @@
 import "DataBlock" as DataBlock
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/user/features.nut" import hasAllFeatures
+from "%scripts/dargScreenBridge.nut" import locText
 from "%scripts/tasker.nut" import addTask
 from "%scripts/langUtils/textFormat.nut" import decimalFormat
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
 from "%scripts/unlocks/unlocksViewModule.nut" import getConditionsToUnlockShowcaseById
 from "%scripts/user/profileShowcasesData.nut" import setCurrentShowcase, updateShowcaseDataInCache
+from "%scripts/user/usersInfoManager.nut" import setUserInfoParams
+from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/user/showcase/showcaseValues.nut" import getUnitFromTerseInfo, getStatsValue, defaultShowcaseType, findUnitStats
 from "chard" import charSendBlk
 from "%scripts/dagui_library.nut" import *
@@ -271,36 +274,12 @@ function getShowcaseViewData(playerStats, terseInfo, viewParams = null) {
   return res == null ? null : handyman.renderCached(res.tpl, res.view)
 }
 
-function getSecondModesViewData(showcase, terseInfo, params = null) {
-  let {scale = 1, isSmallSize = null } = params
-  let list = getShowcaseGameModes(showcase?.blockedGameTypes)
-  let data = []
-
-  let gameMode = showcase.getShowCaseType(terseInfo)
-  foreach (mode in list)
-    data.append("".concat(
-      "option {text:t='", mode.text, "'; mode:t='", mode.mode,
-      "'; selected:t='", gameMode == mode ? "yes" : "no", "'",
-      isSmallSize ? $";font-pixht:t='{scale}*1@comboboxSmallFontPixHt'" : "" ,"}"
-    ))
-
-  return "".join(data)
-}
-
 function getShowcaseGameModeByIndex(index, terseInfo) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
   if (!showcase?.hasGameMode)
     return null
   let gameModes = getShowcaseGameModes(showcase?.blockedGameTypes)
   return gameModes?[index]
-}
-
-function getShowcaseTypeBoxData(terseInfo, params = null) {
-  let showcase = getShowcaseByTerseInfo(terseInfo)
-  if (!showcase || !showcase.hasGameMode)
-    return null
-  let secondModesViewData = getSecondModesViewData(showcase, terseInfo, params)
-  return secondModesViewData
 }
 
 function getGameModeBoxIndex(terseInfo) {
@@ -316,27 +295,19 @@ function getGameModeBoxIndex(terseInfo) {
   return list.findindex(@(mode) mode.mode == gameMode?.mode) ?? -1
 }
 
-function getEditViewData(terseInfo, params) {
-  let {scale = 1, isSmallSize = null } = params
+function getShowcaseEditor(terseInfo) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
-  let view = {scale, isSmallSize}
-  view.titleIcon <- showcase?.titleIcon ?? defaultTitleIcon
-  view.titleIconRight <- showcase?.titleIconRight ?? view.titleIcon
-  view.options <- []
-  let boxFirstModes = {id = "box_first_modes", options = [], onSelect = "onShowcaseSelect"}
-  foreach (idx, mode in pageTypes) {
-    let option = {
-      id = mode.terseName, text = loc(mode.locName),
-      isDisabled = mode?.isDisabled() ? "yes" : null,
-      hintForDisabled = mode?.hintForDisabled() ?? ""
-    }
-    if ((showcase == null && idx == 0) || showcase == mode)
-      option.selected <- "yes"
-    boxFirstModes.options.append(option)
+  return {
+    types = pageTypes.map(@(mode) { text = loc(mode.locName), isDisabled = mode?.isDisabled() ?? false,
+      hintForDisabled = mode?.hintForDisabled() ?? "" })
+    typeIdx = pageTypes.indexof(showcase) ?? 0
+    gameModes = !showcase?.hasGameMode ? null : getShowcaseGameModes(showcase?.blockedGameTypes)
+      .map(@(mode) { text = locText(mode.text) })
+    gameModeIdx = getGameModeBoxIndex(terseInfo)
+    secondTitle = showcase?.hasSecondTitleInEditMode ? showcase.getSecondTitle(terseInfo) : ""
+    titleIcon = showcase?.titleIcon ?? defaultTitleIcon
+    titleIconRight = showcase?.titleIconRight ?? showcase?.titleIcon ?? defaultTitleIcon
   }
-
-  view.options.append(boxFirstModes)
-  return handyman.renderCached("%gui/profile/profileMainPageEdit.tpl", view)
 }
 
 function getShowcaseTitleView(terseInfo, params = null) {
@@ -369,19 +340,21 @@ function writeGameModeToTerseInfo(terseInfo, mode) {
   showcase.writeGameMode(terseInfo, mode)
 }
 
-function onSaveShowcaseComplete(terseInfo, callback) {
+function onSaveShowcaseComplete(userId, terseInfo, onSuccess) {
   updateShowcaseDataInCache(terseInfo.schType, terseInfo.showcase)
   setCurrentShowcase(terseInfo.schType)
-  if (callback)
-    callback()
+  setUserInfoParams(userId, { shcType = terseInfo.schType, showcase = terseInfo.showcase })
+  onSuccess()
 }
 
-function saveShowcase(terseInfo, onSucsess, onError) {
+function saveShowcase(terseInfo, onSuccess, onError) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
   if (!showcase)
-    return
+    return onError()
+  let userId = userIdStr.get()
   let taskId = charSendBlk("cln_save_profile_showcase", showcase.getSaveData(terseInfo))
-  addTask(taskId, { showProgressBox = true }, @() onSaveShowcaseComplete(terseInfo, onSucsess), onError)
+  if (!addTask(taskId, { showProgressBox = true }, @() onSaveShowcaseComplete(userId, terseInfo, onSuccess), onError))
+    onError()
 }
 
 function trySetBestShowcaseMode(stats, terseInfo) {
@@ -419,32 +392,6 @@ function saveUnitToTerseInfo(terseInfo, unit, idx) {
   showcase?.saveUnit(terseInfo, unit?.name, idx)
 }
 
-function fillStatsValuesOfTerseInfo(scene, terseInfo, playerStats) {
-  let showcase = getShowcaseByTerseInfo(terseInfo)
-  if (showcase == null)
-    return
-
-  let showcaseType = showcase?.hasGameMode ? showcase?.getShowCaseType(terseInfo) : null
-  let params = {stats = playerStats, showcaseType, terseInfo, scorePeriod = showcase?.scorePeriod ?? "value_total"}
-  showcase?.addAdditionalParams(params)
-
-  foreach (line in showcase.lines)
-    foreach (valName in line) {
-      let value = showcaseValues[valName]
-      if (value.type != "stat")
-        continue
-
-      let obj = scene.findObject($"ters_info_stat_{valName}")
-      if (!obj?.isValid())
-        continue
-
-      obj.setValue($"{value?.getValue ? value.getValue(params, value) : decimalFormat(getStatsValue(params, value, showcase.scorePeriod))}")
-    }
-}
-
-function getShowcaseIndexByTerseName(terseName) {
-  return pageTypes.findindex(@(p) p.terseName == terseName) ?? 0
-}
 
 function getShowcaseUnitsFilter(terseInfo, unitIdx = -1) {
   let showcase = getShowcaseByTerseInfo(terseInfo)
@@ -455,8 +402,7 @@ return freeze({
   defaultTitleIcon
   getShowcaseTitleViewData
   getShowcaseTitleView
-  getEditViewData
-  getShowcaseTypeBoxData
+  getShowcaseEditor
   getShowcaseViewData
   getShowcaseView
   getShowcaseGameModeByIndex
@@ -467,8 +413,6 @@ return freeze({
   getShowcaseByIndex
   getShowcaseByTerseInfo
   saveUnitToTerseInfo
-  fillStatsValuesOfTerseInfo
-  getShowcaseIndexByTerseName
   getShowcaseUnitsFilter
   getDiffByIndex
 })

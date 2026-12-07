@@ -1420,7 +1420,6 @@ rightClickMenu > Button_text:focus > ButtonImg[pc_style=no],
 [show_console_buttons=yes] button[showConsoleImg=yes][btnName] > ButtonImg,
 [show_console_buttons=yes] [selected=yes] ButtonImg[showOnSelect=yes],
 [show_console_buttons=yes] battlePassStage:hover ButtonImg[showOnSelect=hover],
-[show_console_buttons=yes] img[click_to_resize]:hover ButtonImg[showOnSelect=hover],
 [show_console_buttons=yes] [selected=yes]:hover ButtonImg[showOnSelect=hover] {
   display:show;
 }
@@ -1834,7 +1833,6 @@ Button_text[showOn=hoverOrPcSelect] {
   enable:no;
 }
 tr:hover Button_text[showOn=hoverOrPcSelect],
-ingameCurrencyShopItem:hover Button_text[showOn=hoverOrPcSelect],
 [show_console_buttons=no] tr[selected=yes] Button_text[showOn=hoverOrPcSelect] {
   display:show;
   enable:yes;
@@ -2547,61 +2545,6 @@ wwConflictSideBlock > Button_text {
   needFocusBorder:yes;
 }
 [show_console_buttons=yes] Button_text[visualStyle=noBgr] {   needFocusBorder:no;
-}
-
-Button_text[visualStyle=tournament] {
-  height:1@eSItemButtonHeight;
-  background-color:@transparent;
-  border-color:@buttonFontColor;
-}
-Button_text[visualStyle=tournament] > img {
-  size:1@eSItemIcoSize, 1@eSItemIcoSize;
-  background-svg-size:1@eSItemIcoSize, 1@eSItemIcoSize;
-  margin-left: 1@buttonTextPadding;
-}
-Button_text[visualStyle=tournament][bigFont=yes] {
-  font:@fontBigBold;
-}
-Button_text[visualStyle=tournament]:hover > img {
-  background-color:@white;
-}
-Button_text[visualStyle=tournament]:hover {
-  color:@white;
-  border-color:@white;
-}
-Button_text[visualStyle=tournament][inactiveColor=yes],
-Button_text[visualStyle=tournament][inactiveColor=yes]:hover {
-  border-color:@buttonBorderColorDisabled;
-  color: @buttonFontColorDisabled;
-}
-Button_text[visualStyle=tournament][inactiveColor=yes] > img ,
-Button_text[visualStyle=tournament][inactiveColor=yes]:hover > img {
-  background-color:@buttonFontColorDisabled;
-}
-Button_text[visualStyle=tournament][pc_style=no][btnName] {
-  text-align: center;
-  padding-left: h+1@buttonTextPadding;
-}
-Button_text[visualStyle=tournament_battle] {
-  height:1@eSEventBtnHeight;
-  background-color:@eSBattleBtnColor;
-  border: no;
-  font:@fontBigBold;
-  text-align: center;
-}
-Button_text[visualStyle=tournament_battle]:hover {
-  color: @buttonFontColor;
-  background-color:@eSBattleBtnColorHover;
-}
-Button_text[visualStyle=tournament_battle]:pushed {
-  color: @buttonFontColor;
-  background-color:@eSBattleBtnColorPushed;
-}
-Button_text[visualStyle=tournament_battle][inactiveColor=yes] {
-  background-color:@eSBattleBtnColorDisabled;
-}
-Button_text[visualStyle=tournament_battle][isCancel=yes] {
-  background-color:#636363;
 }
 
 Button_text[parentWidth=yes] {

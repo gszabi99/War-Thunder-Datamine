@@ -1,3 +1,5 @@
+import "%gdkLib/toXuid.nut" as toXuid
+from "%sqstd/uint64Id.nut" import toUint64Id
 import "sony.social" as psnSocial
 from "%appGlobals/clientState/platform.nut" import isPlayerFromXboxOne, isPlayerFromPS4
 from "%scripts/user/externalIdsService.nut" import reqPlayerExternalIDsByUserId
@@ -149,17 +151,12 @@ class Contact {
   }
 
   function openXBoxFriendsEdit() {
-    this.updateXboxIdAndDo(function() {
-      if (this.xboxId != "")
-        show_profile_card(this.xboxId.tointeger(), null)
-    })
+    this.openXboxProfile()
   }
 
   function openXboxProfile() {
-    this.updateXboxIdAndDo(function() {
-      if (this.xboxId != "")
-        show_profile_card(this.xboxId.tointeger(), null)
-    })
+    let contact = this
+    this.updateXboxIdAndDo(@() show_profile_card(contact.xboxId, null))
   }
 
   function updateXboxIdAndDo(cb = null) {
@@ -186,8 +183,9 @@ class Contact {
     if (!this.canOpenPSNActionWindow())
       return
 
+    let contact = this
     this.updatePSNIdAndDo(@() psnSocial?.open_player_profile(
-      this.psnId.tointeger(),
+      contact.psnId,
       action,
       "PlayerProfileDialogClosed",
       {}
@@ -195,30 +193,19 @@ class Contact {
   }
 
   function updatePSNIdAndDo(cb = null) {
-    cb = cb ?? @() null
-
+    let contact = this
     let finCb = function() {
-      this.verifyPsnId()
-      cb()
+      let id = toUint64Id(contact.psnId)
+      if (id != null) {
+        contact.psnId = id
+        cb?()
+      }
     }
 
     if (this.psnId != "")
       return finCb()
 
     reqPlayerExternalIDsByUserId(this.uid, { showProgressBox = true }, finCb)
-  }
-
-  function verifyPsnId() {
-    
-    
-    
-
-    
-    if (this.psnId == "")
-      return
-
-    if (to_integer_safe(this.psnId, -1, false) == -1)
-      this.psnId = "-1"
   }
 
   openPSNReqFriend = @() this.openPSNRequest(psnSocial.PlayerAction.REQUEST_FRIENDSHIP)
@@ -272,9 +259,15 @@ class Contact {
       return
     }
 
+    let xuid = toXuid(this.xboxId)
+    if (xuid == null) {
+      callback?(CommunicationState.Blocked)
+      return
+    }
+
     if (this.interactionStatus == null) {
       local thisCapture = this
-      can_we_text_user(this.xboxId.tointeger(), function(status) {
+      can_we_text_user(xuid, function(status) {
         thisCapture.interactionStatus = status
         callback?(thisCapture.interactionStatus)
       })

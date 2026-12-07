@@ -72,7 +72,7 @@ let pattern = freeze({
 })
 
 
-function mkTextArea(text, font, color, ovr = {}) {
+function mkTextArea(text, font, color, ovr = {}, preformatted = 0) {
   let { size = SIZE_TO_CONTENT, halign = null, textOverflow = null } = ovr
   return {
     size
@@ -87,6 +87,7 @@ function mkTextArea(text, font, color, ovr = {}) {
       text
       halign
       textOverflow
+      preformatted
       lineSpacing = LINE_SPACING
     }
   }.__update(ovr.filter(@(_, k) k != "halign" && k != "textOverflow"))
@@ -323,10 +324,11 @@ function mkSliderBlock(slider, onSlider, onStep, textColor, isHovered) {
   }
 }
 
-function mkNameRow(model, textColor, isWide, colW) {
+function mkNameRow(model, textColor, isWide, colW, singleLineName) {
   let { name, isNameHidden, hasBestMark, hasUnseenMark, priceText, pairName } = model
   let maxNameW = colW - ((hasBestMark ? 1 : 0) + (hasUnseenMark ? 1 : 0)) * (markSize + markGap)
   let [nameW, nameH] = isNameHidden ? [0, 0] : calc_str_box(name, { font = fontSmall })
+  let textW = nameW + (singleLineName ? 1 : 0)
   return {
     size = FLEX
     maxHeight = ph(66.6)
@@ -339,9 +341,9 @@ function mkNameRow(model, textColor, isWide, colW) {
           hasUnseenMark ? mkMark("new_icon", { margin = [0, markGap, 0, 0] }) : null
           isNameHidden ? null : mkTextArea(name, fontSmall, textColor, {
             
-            size = [min(nameW, maxNameW), FLEX], textOverflow = nameW > maxNameW ? TOVERFLOW_ELLIPSIS : TOVERFLOW_CLIP
+            size = [min(textW, maxNameW), FLEX], textOverflow = textW > maxNameW ? TOVERFLOW_ELLIPSIS : TOVERFLOW_CLIP
             
-            minHeight = nameH + 2 })
+            minHeight = nameH + 2 }, singleLineName ? FMT_NO_WRAP : 0)
           hasBestMark ? mkMark("icon_star", { margin = [0, 0, 0, markGap], color = cssColors.weaponPresetColor }) : null
         ]
       }
@@ -446,7 +448,7 @@ function mkWeaponryCell(model, p) {
     padding = [2 * dpPx, dpPx]
     flow = FLOW_VERTICAL
     children = [
-      mkNameRow(model, textColor, isWide, textW - 2 * dpPx)
+      mkNameRow(model, textColor, isWide, textW - 2 * dpPx, p?.singleLineName ?? false)
       slider == null ? null : mkSliderBlock(slider, onSlider, onStep, textColor, isHovered)
     ]
   }

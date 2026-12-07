@@ -5,15 +5,14 @@ from "%scripts/events/eventsManager.nut" import events
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/events/eventRewardsWnd.nut" import EventRewardsWnd
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/events/eSport.nut" import getTourParams, getTourCommonViewParams, getOverlayTextColor, isTourStateChanged, getTourActiveTicket, getEventByDay, getEventMission
-  , isRewardsAvailable, setSchedulerTimeColor, getMatchingEventId, fetchLbData
+from "%scripts/events/eSport.nut" import getTourParams, getTourCommonViewParams, isTourStateChanged, getTourActiveTicket, getEventByDay, getEventMission
+  , isRewardsAvailable, getMatchingEventId, fetchLbData
 from "%scripts/user/psnFeatures.nut" import suggestAndAllowPsnPremiumFeatures
 from "%scripts/slotbar/slotbarOverride.nut" import resetSlotbarOverrided, updateOverrideSlotbar
 from "%scripts/events/eventInfo.nut" import needShowOverrideSlotbar, isLeaderboardsAvailable, getEventEconomicName
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRole
-from "%scripts/breadcrumb.nut" import setModalBreadcrumbGoBackParams
+from "%scripts/breadcrumb.nut" import setModalBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/unit/unitInfo.nut" import getUnitName
@@ -22,22 +21,25 @@ from "%scripts/user/profileStates.nut" import userIdStr
 from "%scripts/tasker.nut" import addTask
 from "%scripts/myStats.nut" import getMissionsComplete
 from "%scripts/unit/unitInfoTexts.nut" import getUnitClassIco
-from "%scripts/queue/queueInfo/qiViewUtils.nut" import updateShortQueueInfo
+from "%scripts/queue/queueInfo/qiViewUtils.nut" import getQueueInfo
 from "%scripts/queue/queueManager.nut" import leaveQueue
 from "%scripts/events/eventJoinProcess.nut" import EventJoinProcess
 from "%scripts/leaderboard/leaderboard.nut" import gui_modal_event_leaderboards
 from "%scripts/queue/queueState.nut" import isQueueActive, findQueue, isEventQueue
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/events/eSportTournamentState.nut" import setESportTournamentField, resetESportTournamentScreen
+from "%appGlobals/timeLoc.nut" import secondsToString
 from "packed" import is_view
 from "guiMission" import get_meta_mission_info_by_name
-from "%sqstd/string.nut" import trim, utf8ToUpper
+from "%sqstd/string.nut" import trim
 from "%scripts/dagui_natives.nut" import char_send_blk
+from "dagor.workcycle" import setInterval, clearTimer
 from "%scripts/dagui_library.nut" import *
 from "types" import Table
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let { DAY } = require("%scripts/events/eSport.nut")
 
 function getActiveTicketTxt(event) {
   if (!event)
@@ -57,25 +59,26 @@ function getActiveTicketTxt(event) {
 
 local ESportTournament = class (BaseGuiHandlerWT) {
   wndType              = handlerType.MODAL
-  sceneTplName         = "%gui/events/eSportTournamentModal.tpl"
+  sceneBlkName         = "%gui/events/eSportTournamentDargShell.blk"
   slotbarActions       = []
   queueToShow          = null
   tourStatesList       = {}
-  isStateChanged       = false
   
   tournament           = null
   curEvent             = null
   curTourParams        = null
 
-  function getSceneTplView() {
-    return getTourCommonViewParams(this.tournament, this.curTourParams, true).__merge(this.getDescParams())
-  }
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "eSportTournament" }]
 
   function initScreen() {
-    this.scene.findObject("update_timer").setUserData(this)
+    resetESportTournamentScreen()
     setModalBreadcrumbGoBackParams(this)
+    setESportTournamentField("backSceneName", getBackSceneName())
+    setInterval(1.0, this.onTimer.bindenv(this), this)
     this.updateQueueInterface()
     this.updateContentView()
+    this.updateTime()
 
     let showOverrideSlotbar = needShowOverrideSlotbar(this.curEvent)
     if (showOverrideSlotbar)
@@ -96,7 +99,10 @@ local ESportTournament = class (BaseGuiHandlerWT) {
   isInEventQueue = @() this.queueToShow != null
 
   function updateCurTournament() {
+    let previousDay = this.curTourParams?.dayNum
     this.curTourParams = getTourParams(this.tournament)
+    if (this.curTourParams.dayNum != previousDay)
+      setESportTournamentField("top", null)
     this.curEvent = getEventByDay(this.tournament.id, this.curTourParams.dayNum, this.curTourParams.isTraining)
   }
 
@@ -121,80 +127,31 @@ local ESportTournament = class (BaseGuiHandlerWT) {
     this.updateApplyButton()
   }
 
-  function getDaysParams() {
-    local res = []
-    let daysNum = this.tournament.tickets.len()
-    for (local i = 0; i < daysNum ; i++) {
+  function getDaysView() {
+    let days = []
+    local curDayIdx = -1
+    for (local i = 0; i < this.tournament.tickets.len(); i++) {
       let event = getEventByDay(this.tournament.id, i)
       let countries = event?.mission_decl.editSlotbar.filter(@(v) v instanceof Table || is_view(v))
       if (countries == null)
         continue
 
-      let isCollapsed = this.curTourParams.dayNum != i
-      local items = []
-      local dayCountries = []
-      foreach (country, units in countries) {
-        dayCountries.append({ icon = getCountryIcon($"{trim(country)}_round") })
-        foreach (name, _v in units)
-          items.append({
-            text = getUnitName(getAircraftByName(name))
-            image = getUnitClassIco(name)
-            shopItemType = getUnitRole(name)
-          })
+      if (this.curTourParams.dayNum == i)
+        curDayIdx = days.len()
+      let units = []
+      let flags = []
+      foreach (country, list in countries) {
+        flags.append({ icon = getCountryIcon($"{trim(country)}_round") })
+        foreach (name, _v in list)
+          units.append({ name = getUnitName(getAircraftByName(name)), classIcon = getUnitClassIco(name),
+            role = getUnitRole(name) })
       }
-
-      res.append({
-        day = i + 1
-        dayCountries = dayCountries
-        items = items
-        chapterName = loc("tournaments/enumerated_day", { num = i + 1 })
-        isCollapsed = isCollapsed
-        collapsed = isCollapsed ? "yes" : "no"
-      })
+      days.append({ title = loc("tournaments/enumerated_day", { num = i + 1 }), flags, units })
     }
-
-    return res
+    return { days, curDayIdx }
   }
 
-  function updateLeaderboard() {
-    let event = getEventByDay(this.tournament.id, this.curTourParams.dayNum, false)
-    let lbObj = showObjById("leaderboard_obj", isLeaderboardsAvailable(event), this.scene)
-    if (!lbObj?.isValid())
-      return
-
-    fetchLbData(event, @(lbData) this.updateLbObjects(lbData), this)
-  }
-
-  function updateLbObjects(lbData) {
-    let event = getEventByDay(this.tournament.id, this.curTourParams.dayNum, false)
-    let lbObj = showObjById("leaderboard_obj", isLeaderboardsAvailable(event), this.scene)
-    if (!lbObj?.isValid())
-      return
-
-    let isLbEnable = lbData.rows.len() > 0
-    lbObj.enable(isLbEnable)
-    lbObj.inactiveColor = isLbEnable ? "no" : "yes"
-    if (!isLbEnable)
-      return
-
-    let topObj = this.scene.findObject("top_nest")
-    if (!topObj?.isValid())
-      return
-
-    let texts = []
-    foreach (idx, row in lbData.rows) {
-      if (idx > 2)
-        break
-
-      let txt = row._id == userIdStr.get()
-        ? colorize("totalTextColor", row.name) : row.name
-      texts.append({ text = $"{idx + 1} {txt}" })
-    }
-    let data = handyman.renderCached("%gui/commonParts/text.tpl", { texts = texts })
-    this.guiScene.replaceContentFromText(topObj, data, data.len(), this)
-  }
-
-  function getDescParams() {
+  function getDescText() {
     let rangeData = events.getPlayersRangeTextData(this.curEvent)
     let missArr = [$"{loc("mainmenu/missions")}{loc("ui/colon")}"]
     foreach (miss, _v in (this.curEvent.mission_decl?.missions_list ?? {}))
@@ -206,106 +163,66 @@ local ESportTournament = class (BaseGuiHandlerWT) {
       events.getRespawnsText(this.curEvent),
       events.getEventDescriptionText(this.curEvent)
     ].extend(missArr.len() > 1 ? missArr : [])
+    return "\n".join(descTxtArr, true)
+  }
 
-    return {
-      descTxt = "\n".join(descTxtArr, true)
-      lbBtnTxt = utf8ToUpper(loc("tournaments/leaderboard"))
-      rewardsBtnTxt = utf8ToUpper(loc("tournaments/rewards"))
-      hasRewardBtn = isRewardsAvailable(this.tournament)
-      days = this.getDaysParams()
-    }
+  function updateView(hasLeaderboard) {
+    let { tournamentName, rank, tournamentType, battleDay, armyId, countries, sessions, isFinished, isTraining,
+      isSesActive, isMyTournament } = getTourCommonViewParams(this.tournament, this.curTourParams)
+    setESportTournamentField("view", {
+      id = this.tournament.id, tournamentName, rank, tournamentType, battleDay, armyId, isFinished, isMyTournament,
+      flags = countries, curSesIdx = this.curTourParams.sesIdx, isTraining, isSesActive
+      descText = isFinished ? "" : this.getDescText()
+      sessions = sessions.map(@(s) { num = s.sesNum, trainingTime = s.trainingTime, startTime = s.startTime })
+      hasRewards = isRewardsAvailable(this.tournament)
+      hasLeaderboard
+    }.__update(isFinished ? { days = [], curDayIdx = -1 } : this.getDaysView()))
+  }
+
+  function updateLeaderboard(event) {
+    let { dayNum } = this.curTourParams
+    
+    fetchLbData(event, @(lbData) !this.isValid() || this.curTourParams.dayNum != dayNum ? null
+      : setESportTournamentField("top", lbData.rows.slice(0, 3)
+          .map(@(row, idx) { pos = idx + 1, name = row.name, isMe = row._id == userIdStr.get() })),
+      this)
   }
 
   function updateContentView() {
-    this.updateLeaderboard()
+    let lbEvent = getEventByDay(this.tournament.id, this.curTourParams.dayNum, false)
+    let hasLeaderboard = isLeaderboardsAvailable(lbEvent)
+    this.updateView(hasLeaderboard)
+    if (hasLeaderboard)
+      this.updateLeaderboard(lbEvent)
+    else
+      setESportTournamentField("top", null)
     this.updateApplyButton()
-    let isFinished = this.curTourParams.dayNum == DAY.FINISH
-    if (isFinished)
-      foreach (key in ["h_left", "h_center", "h_right"]) {
-        let obj = this.scene.findObject(key)
-        if (obj?.isValid())
-          obj["background-saturate"] = 0
-      }
+  }
 
-    let descObj = showObjById("item_desc", !isFinished)
-    if (!descObj?.isValid() || isFinished)
-      return
+  function getActionView() {
+    let { isMyTournament, isSesActive } = this.curTourParams
+    if (!isMyTournament)
+      return { text = loc("events/join_event"), isCancel = false }
 
-    let { descTxt, hasRewardBtn } = this.getDescParams()
-    let eventDescTextObj = descObj.findObject("event_desc_text")
-    if (eventDescTextObj?.isValid())
-      eventDescTextObj.setValue(descTxt)
-    showObjById("rewards_btn", hasRewardBtn, this.scene)
+    let hasActiveTicket = this.curEvent != null
+      && getTourActiveTicket(this.curEvent.economicName, this.tournament.id) != null
+    if (!hasActiveTicket || !isSesActive || this.isInEventQueue())
+      return null
+
+    let isReady = g_squad_manager.isMeReady()
+    let isSquadMember = g_squad_manager.isSquadMember()
+    let startText = !isSquadMember ? "mainmenu/toBattle" : isReady ? "multiplayer/btnNotReady" : "mainmenu/btnReady"
+    return { text = $"{loc(startText)}{getActiveTicketTxt(this.curEvent)}", isCancel = isSquadMember && isReady }
   }
 
   function updateApplyButton() {
-    if (this.curTourParams.dayNum == DAY.FINISH) {
-      showObjectsByTable(this.scene, {
-        action_btn = false
-        leave_btn = false
-      })
-      return
-    }
-
-    local startText = "events/join_event"
-    let btnObj = showObjById("action_btn", !this.curTourParams.isMyTournament, this.scene)
-    if (!this.curTourParams.isMyTournament) {
-      btnObj.setValue(loc(startText))
-      btnObj.inactiveColor = "no"
-      showObjById("leave_btn", false, this.scene)
-      return
-    }
-    let isEvent = this.curEvent != null
-    let isInQueue = this.isInEventQueue()
-    let hasActiveTicket = !isEvent ? false
-      : getTourActiveTicket(this.curEvent.economicName, this.tournament.id) != null
-    let isReady = g_squad_manager.isMeReady()
-    let isSquadMember = g_squad_manager.isSquadMember()
-    let isBtnVisible = isEvent && hasActiveTicket && this.curTourParams.isSesActive && !isInQueue
-
-    btnObj.show(isBtnVisible)
-    btnObj["enable"] = isBtnVisible ? "yes" : "no"
-    if (isSquadMember) {
-      startText = isReady ? "multiplayer/btnNotReady" : "mainmenu/btnReady"
-      btnObj["isCancel"] = isReady ? "yes" : "no"
-    }
-    else {
-      startText = loc("mainmenu/toBattle")
-      btnObj["isCancel"] = "no"
-    }
-    btnObj.setValue($"{loc(startText)}{getActiveTicketTxt(this.curEvent)}")
-    showObjById("leave_btn", isInQueue, this.scene)
+    setESportTournamentField("action", this.getActionView())
+    setESportTournamentField("canLeave", this.curTourParams.isMyTournament && this.isInEventQueue())
   }
 
-  function updateTourView() {
-    let { sesIdx, sesLen, isSesActive, isTraining } = this.curTourParams
-    let { battleDay, curSesTime } = getTourCommonViewParams(this.tournament, this.curTourParams)
-    let timeTxtObj = this.scene.findObject("time_txt")
-    if (!timeTxtObj?.isValid())
-      return
-
-    if (!this.isStateChanged) {
-      if (curSesTime)
-        timeTxtObj.setValue(curSesTime)
-
-      return
-    }
-
-    this.scene.findObject("battle_day").setValue(battleDay)
-    let txtColor = getOverlayTextColor(isSesActive)
-    timeTxtObj.overlayTextColor = txtColor
-    let iconImg = $"#ui/gameuiskin#{isSesActive ? "play_tour" : "clock_tour"}.svg"
-    this.scene.findObject("session_ico")["background-image"] = iconImg
-
-    let schedulerObj = this.scene.findObject("scheduler_obj")
-    if (schedulerObj?.isValid())
-      for (local i = 0; i < sesLen; i++) {
-        let sObj = schedulerObj.findObject($"session_{i}")
-        if (sObj?.isValid()) {
-          sObj.findObject($"ses_num_txt").visualStyle = i == sesIdx ? "sessionSelected" : ""
-          setSchedulerTimeColor(sObj, isTraining, i == sesIdx ? txtColor : "")
-        }
-      }
+  function updateTime() {
+    let { sesTime } = this.curTourParams
+    setESportTournamentField("timeText", sesTime < 0 ? null : secondsToString(sesTime))
   }
 
   function registerForTournament() {
@@ -324,7 +241,6 @@ local ESportTournament = class (BaseGuiHandlerWT) {
 
   function onEventTourRegistrationComplete(_param) {
     this.curTourParams.isMyTournament = true
-    showObjById("my_tournament_img", true, this.scene)
     this.updateContentView()
   }
 
@@ -401,31 +317,22 @@ local ESportTournament = class (BaseGuiHandlerWT) {
       }])
   }
 
-  function updateQueueView() {
-    let isInQueue = this.isInEventQueue()
-    let timerObj = showObjById("wait_time_block", isInQueue)
-    if (!isInQueue)
-      return
-
-    let textObj = this.scene.findObject("waitText")
-    let iconObj = this.scene.findObject("queue_wait_icon")
-    updateShortQueueInfo(timerObj, textObj, iconObj, loc("yn1/waiting_for_game_query"))
-  }
-
   function updateWnd() {
     this.updateCurTournament()
-    let prevState = clone this.tourStatesList?[this.tournament.id]
+    let prevState = this.tourStatesList?[this.tournament.id]
     this.tourStatesList[this.tournament.id] <- this.curTourParams
-    this.isStateChanged = isTourStateChanged(prevState, this.curTourParams)
-    this.updateTourView()
-    if (this.isStateChanged)
+    if (isTourStateChanged(prevState, this.curTourParams))
       this.updateContentView()
+    this.updateTime()
   }
 
-  function onTimer(_obj, _dt) {
+  function onTimer() {
     this.updateWnd()
-    this.updateQueueView()
+    setESportTournamentField("queueText", !this.isInEventQueue() ? null
+      : getQueueInfo(this.queueToShow, loc("yn1/waiting_for_game_query")))
   }
+
+  onDestroy = @() clearTimer(this)
 
   function goBackImpl() {
     if (g_squad_manager.isSquadMember() && this.getCurEventQueue())
@@ -448,25 +355,16 @@ local ESportTournament = class (BaseGuiHandlerWT) {
           this.goBackImpl()
         }, this)], ["no", null]], "ok")
   }
-
-  function onCollapse(obj) {
-    let itemObj = obj.getParent()
-    if (!itemObj?.isValid())
-      return
-
-    let isShow = itemObj.collapsed == "yes"
-    itemObj.collapsed  = isShow ? "no" : "yes"
-
-    for (local i = 0; i < itemObj.childrenCount(); i++) {
-      let child = itemObj.getChild(i)
-      if (child?.collapse_header)
-        continue
-      child.show(isShow)
-      child.enable(isShow)
-    }
-  }
 }
 
 register_gui_handler("ESportTournament", ESportTournament)
+
+subscribeScreenActions("eSportTournament.action", ESportTournament, {
+  battle = @(h, _) h.onBtnAction()
+  leaderboard = @(h, _) h.onLeaderboard()
+  rewards = @(h, _) h.onReward()
+  leave = @(h, _) h.onLeaveEvent()
+  back = @(h, _) h.goBack()
+}.map(whenNoModals))
 
 return @(params) handlersManager.loadHandler(ESportTournament, params)

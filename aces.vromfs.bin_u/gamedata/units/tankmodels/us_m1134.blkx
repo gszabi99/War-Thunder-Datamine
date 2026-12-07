@@ -42,6 +42,7 @@
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
+  "radarCanLockTargetFromTPV": false,
   "rearmSmokeTimeOnField": 60.0,
   "canReloadNonGuns": true,
   "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
@@ -49,96 +50,87 @@
   "customTooltipImage": "ui/aircrafts/image_in_progress",
   "DamageParts": {
     "formatVersion": 2,
-    "armorClass": "RHA_tank",
     "hp": 10000.0,
-    "hull": {
-      "body_side_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_01_bottom_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_01_back_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_01_top_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_02_back_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_01_front_dm": {
-        "armorThickness": 555.0
-      },
+    "RHHA_hull_parts": {
+      "armorClass": "RHAHH_tank_modern",
+      "armorThickness": 7.31,
+      "body_front_dm": {},
+      "body_top_dm": {},
+      "turret_02_front_dm": {},
+      "superstructure_bottom_dm": {},
+      "body_bottom_dm": {},
+      "superstructure_side_dm": {},
+      "superstructure_top_dm": {},
+      "turret_02_top_dm": {},
+      "superstructure_back_dm": {},
+      "body_back_dm": {},
       "turret_01_side_dm": {
-        "armorThickness": 555.0
+        "hidableInViewer": true
       },
-      "turret_02_bottom_dm": {
-        "armorThickness": 555.0
+      "superstructure_front_dm": {},
+      "body_side_dm": {},
+      "turret_01_top_dm": {},
+      "ex_decor_04_dm": {},
+      "turret_top_dm": {},
+      "turret_bottom_dm": {},
+      "turret_back_dm": {},
+      "turret_front_dm": {},
+      "turret_side_dm": {},
+      "turret_02_side_dm": {},
+      "turret_03_back_dm": {},
+      "turret_03_top_dm": {},
+      "turret_04_front_dm": {},
+      "composite_armor_hull_01_dm": {
+        "armorThickness": 5.0,
+        "armorClass": "RHA_tank",
+        "hidableInXrayViewer": true
       },
-      "superstructure_front_dm": {
-        "armorThickness": 555.0
-      },
-      "superstructure_back_dm": {
-        "armorThickness": 555.0
-      },
-      "superstructure_bottom_dm": {
-        "armorThickness": 555.0
-      },
-      "superstructure_side_dm": {
-        "armorThickness": 555.0
-      },
-      "superstructure_top_dm": {
-        "armorThickness": 555.0
-      },
-      "body_top_dm": {
-        "armorThickness": 555.0
-      },
-      "body_back_dm": {
-        "armorThickness": 555.0
-      },
-      "body_bottom_dm": {
-        "armorThickness": 555.0
-      },
-      "body_front_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_02_side_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_02_front_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_02_top_dm": {
-        "armorThickness": 555.0
+      "composite_armor_hull_02_dm": {
+        "armorThickness": 5.0,
+        "armorClass": "RHA_tank",
+        "hidableInXrayViewer": true
       }
     },
-    "turret": {
-      "turret_side_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_top_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_back_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_bottom_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_front_dm": {
-        "armorThickness": 555.0
-      },
-      "turret_03_back_dm": {
-        "armorThickness": 555.0
+    "RHHA_skirt_parts": {
+      "armorClass": "RHAHH_tank_modern",
+      "armorThickness": 6.35,
+      "hp": 300.0,
+      "stopChanceOnDeadPart": 0.0,
+      "createSecondaryShatters": false,
+      "hidableInViewer": true,
+      "ex_armor_r_01_dm": {},
+      "ex_armor_l_01_dm": {},
+      "turret_03_side_dm": {},
+      "turret_03_front_dm": {
+        "armorThickness": 12.7,
+        "armorClass": "RHA_tank"
       }
     },
-    "mask": {
-      "armorClass": "CHA_tank",
-      "hp": 10000.0
+    "mexas_2_parts": {
+      "armorClass": "mexas_2",
+      "armorThickness": 25.4,
+      "stopChanceOnDeadPart": 0.0,
+      "createSecondaryShatters": false,
+      "hidableInViewer": true,
+      "turret_01_back_dm": {}
+    },
+    "mexas_2c_parts": {
+      "armorClass": "mexas_2c",
+      "armorThickness": 25.4,
+      "stopChanceOnDeadPart": 0.0,
+      "createSecondaryShatters": false,
+      "hidableInViewer": true,
+      "turret_01_bottom_dm": {},
+      "turret_01_front_dm": {},
+      "turret_02_back_dm": {},
+      "turret_02_bottom_dm": {}
     },
     "optics": {
       "armorClass": "optics_tank",
+      "optic_gun_dm": {
+        "armorThickness": 10.0,
+        "hp": 50.0
+      },
       "optic_body_01_dm": {
         "armorThickness": 3.0,
         "hp": 20.0
@@ -166,63 +158,17 @@
       "wheel_r_03_dm": {},
       "wheel_l_03_dm": {},
       "wheel_l_01_dm": {},
-      "wheel_r_01_dm": {},
-      "submodule": {
-        "armorClass": "tank_traks",
-        "hp": 30.0,
-        "armorThickness": 20.0
-      }
+      "wheel_r_01_dm": {}
     },
     "gun": {
       "armorClass": "tank_barrel",
-      "hp": 200.0,
-      "armorThickness": 35.0,
+      "hp": 100.0,
+      "armorThickness": 10.0,
       "gun_barrel_dm": {},
-      "gun_barrel_01_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_02_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_03_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_04_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_05_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_06_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_07_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_08_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      },
-      "gun_barrel_09_dm": {
-        "armorThrough": 10.0,
-        "armorThickness": 5.0,
-        "hp": 50.0
-      }
+      "gun_barrel_02_dm": {},
+      "gun_barrel_03_dm": {},
+      "gun_barrel_04_dm": {},
+      "gun_barrel_05_dm": {}
     },
     "crew": {
       "armorClass": "steel_tankman",
@@ -680,6 +626,30 @@
         "hp": 20.0
       }
     }
+  },
+  "xray_viewer_data": {
+    "armorArrayHull": [
+      {
+        "xrayDmPart": "composite_armor_hull_01_dm",
+        "titleLoc": "RHA_tank",
+        "armorArrayText": {
+          "layer": {
+            "dmPart": "composite_armor_hull_01_dm",
+            "xrayTextThickness": 5.0
+          }
+        }
+      },
+      {
+        "xrayDmPart": "composite_armor_hull_02_dm",
+        "titleLoc": "RHA_tank",
+        "armorArrayText": {
+          "layer": {
+            "dmPart": "composite_armor_hull_02_dm",
+            "xrayTextThickness": 5.0
+          }
+        }
+      }
+    ]
   },
   "sound": {
     "EngineName": "engine_mctav6",
@@ -1857,118 +1827,108 @@
   "class_tags": {},
   "commonWeapons": {
     "remotelyGuidedWeaponsMax": 1,
-    "Weapon": [
-      {
-        "trigger": "gunner0",
-        "triggerGroup": "primary",
-        "blk": "gamedata/weapons/groundModels_weapons/127mm_BGM_71_tow_M3A3_launcher_user_cannon.blk",
-        "emitter": "bone_rocket_01",
-        "useEmitter": true,
-        "emitterGenRange": [
-          1,
-          2
-        ],
-        "emitterGenFmt": "bone_rocket_%02d",
-        "ammoDpGenFmt": "ammo_turret_%02d_dm",
-        "recoilMultiplier": 0.1,
-        "stopForFire": true,
-        "readyToFireVar": "m1134_action",
-        "readyToFireTime": 2.5,
-        "maxSpeedForFire": 5.0,
-        "battlePositionSpeed": 20.0,
-        "lagStopForFireTime": 1.0,
-        "reloadAnimVar": "m1134_reload_var",
-        "defaultYaw": 0.0,
-        "defaultPitch": 0.0,
-        "changeBulletTypeForSet": true,
-        "createGunEffects": true,
-        "parkForReload": false,
-        "waitShellForPark": false,
-        "barrelDP": "gun_barrel_dm",
-        "speedYaw": 40.0,
-        "speedPitch": 15.0,
-        "fireConeAngle": 1.0,
-        "bullets": 12,
-        "salvoAmount": 100.0,
-        "ChainfireTime": 0.0,
-        "DelayAfterShoot": 5.0,
-        "AttackMaxRadius": 2000.0,
-        "accuracyAir": 0.0,
-        "accuracyGnd": 1.5,
-        "errMeasureVel": 0.0,
-        "errMeasureVelFast": 0.0,
-        "errMeasureVelFwdShift": 0.0,
-        "errMeasureVelDir": 0.0,
-        "errTargettingOn100kmph": 0.0,
-        "errTargetting": 3.0,
-        "turret": {
-          "head": "bone_turret",
-          "gun": "bone_gun",
-          "gunnerDm": "gunner_dm",
-          "secondGunnerDm": "commander_dm",
-          "verDriveDm": "drive_turret_v_dm",
-          "horDriveDm": "drive_turret_h_dm",
-          "rotatedTurret": "bone_turret"
-        },
-        "limits": {
-          "yaw": [
-            -180.0,
-            180.0
-          ],
-          "pitch": [
-            -20.0,
-            29.0
-          ]
-        }
+    "Weapon": {
+      "trigger": "gunner0",
+      "triggerGroup": "primary",
+      "blk": "gamedata/weapons/groundModels_weapons/127mm_BGM_71_tow_M3A3_launcher_user_cannon.blk",
+      "emitter": "bone_rocket_01",
+      "useEmitter": true,
+      "emitterGenRange": [
+        1,
+        2
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "ammoDpGenFmt": "ammo_turret_%02d_dm",
+      "recoilMultiplier": 0.1,
+      "stopForFire": true,
+      "readyToFireVar": "m1134_action",
+      "readyToFireTime": 2.5,
+      "maxSpeedForFire": 5.0,
+      "battlePositionSpeed": 1000.0,
+      "lagStopForFireTime": 1.0,
+      "staticElevation": 1.725,
+      "defaultYaw": 0.0,
+      "defaultPitch": 0.0,
+      "changeBulletTypeForSet": true,
+      "createGunEffects": true,
+      "parkForReload": false,
+      "waitShellForPark": false,
+      "barrelDP": "gun_barrel_dm",
+      "speedYaw": 40.0,
+      "speedPitch": 15.0,
+      "fireConeAngle": 1.0,
+      "bullets": 12,
+      "salvoAmount": 100.0,
+      "ChainfireTime": 0.0,
+      "DelayAfterShoot": 5.0,
+      "AttackMaxRadius": 2000.0,
+      "accuracyAir": 0.0,
+      "accuracyGnd": 1.5,
+      "errMeasureVel": 0.0,
+      "errMeasureVelFast": 0.0,
+      "errMeasureVelFwdShift": 0.0,
+      "errMeasureVelDir": 0.0,
+      "errTargettingOn100kmph": 0.0,
+      "errTargetting": 3.0,
+      "turret": {
+        "head": "bone_turret",
+        "gun": "bone_gun",
+        "gunnerDm": "gunner_dm",
+        "secondGunnerDm": "commander_dm",
+        "verDriveDm": "drive_turret_v_dm",
+        "horDriveDm": "drive_turret_h_dm",
+        "rotatedTurret": "bone_turret"
       },
-      {
-        "trigger": "gunner1",
-        "triggerGroup": "machinegun",
-        "blk": "gamedata/weapons/groundModels_weapons/7_62mm_FN_MAG60_40_user_machinegun.blk",
-        "emitter": "bone_mg_aa_h",
-        "flash": "emtr_mg_flame",
-        "useEmitter": true,
-        "defaultYaw": 0.0,
-        "defaultPitch": 0.0,
-        "barrelDP": "gun_barrel_01_dm",
-        "parkInDeadzone": false,
-        "speedYaw": 90.0,
-        "speedPitch": 90.0,
-        "fireConeAngle": [
-          1.0,
-          5.0
+      "limits": {
+        "yaw": [
+          -180.0,
+          180.0
         ],
-        "bullets": 2000,
-        "isBulletBelt": true,
-        "ChainfireTime": 1.0,
-        "DelayAfterShoot": 2.0,
-        "accuracyAir": 1.5,
-        "accuracyGnd": 0.0,
-        "errMeasureVel": 0.0,
-        "errMeasureVelFast": 0.0,
-        "errMeasureVelFwdShift": 1.5,
-        "errMeasureVelDir": 0.0,
-        "errTargettingOn100kmph": 0.0,
-        "errTargetting": 3.0,
-        "forestallTime": 0.1,
-        "turret": {
-          "head": "bone_mg_aa_h",
-          "gun": "bone_mg_aa_v",
-          "gunnerDm": "commander_dm",
-          "hasNightVision": false
-        },
-        "limits": {
-          "yaw": [
-            -60.0,
-            120.0
-          ],
-          "pitch": [
-            -5.0,
-            50.0
-          ]
-        }
+        "pitch": [
+          -20.0,
+          29.0
+        ]
+      },
+      "limitsTable": {
+        "lim1": [
+          -180.0,
+          -150.0,
+          -15.0,
+          29.0
+        ],
+        "lim2": [
+          -150.0,
+          -30.0,
+          -20.0,
+          29.0
+        ],
+        "lim3": [
+          -30.0,
+          80.0,
+          -10.0,
+          29.0
+        ],
+        "lim4": [
+          80.0,
+          150.0,
+          -20.0,
+          29.0
+        ],
+        "lim5": [
+          150.0,
+          180.0,
+          -15.0,
+          29.0
+        ]
       }
-    ],
+    },
+    "hideNodes": {
+      "node": [
+        "mg_aa_01",
+        "mg_aa_mount_h",
+        "ammo"
+      ]
+    },
     "animatedBones": {
       "node": [
         "bone_gun",
@@ -2952,21 +2912,38 @@
     }
   },
   "cockpit": {
-    "zoomOutFov": 24.7,
-    "zoomInFov": 5.67,
-    "sightFov": 10.0,
-    "sightName": "m901_sight",
+    "zoomOutFov": 18.49,
+    "zoomInFov": 6.14,
+    "sightFov": 9.0,
+    "sightName": "isu",
     "headPos": [
       0.0,
       4.2,
       -8.5
     ],
     "headPosOnShooting": [
-      0.0,
-      4.0,
-      0.0
+      -0.3,
+      3.4,
+      0.5
     ],
     "detectionHeight": 3.4129
+  },
+  "sensors": {
+    "sensor": [
+      {
+        "blk": "gamedata/sensors/su_bmp_auto_target_tracker.blk",
+        "turretIndex": 0,
+        "designationTurretIndex": 0,
+        "dmPart": [
+          "optic_gun_dm",
+          "electronic_equipment_dm"
+        ]
+      },
+      {
+        "blk": "gamedata/sensors/LaserBeamRidingSensor.blk",
+        "dmPart": "electronic_equipment_dm"
+      }
+    ]
   },
   "modifications": {
     "new_wheels": {},
@@ -3010,9 +2987,9 @@
               "readyToFireVar": "m1134_action",
               "readyToFireTime": 2.5,
               "maxSpeedForFire": 5.0,
-              "battlePositionSpeed": 20.0,
+              "battlePositionSpeed": 1000.0,
               "lagStopForFireTime": 1.0,
-              "reloadAnimVar": "m1134_reload_var",
+              "staticElevation": 1.725,
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
               "changeBulletTypeForSet": true,
@@ -3054,52 +3031,37 @@
                   -20.0,
                   29.0
                 ]
-              }
-            },
-            {
-              "trigger": "gunner1",
-              "triggerGroup": "machinegun",
-              "blk": "gamedata/weapons/groundModels_weapons/7_62mm_FN_MAG60_40_user_machinegun.blk",
-              "emitter": "bone_mg_aa_h",
-              "flash": "emtr_mg_flame",
-              "useEmitter": true,
-              "defaultYaw": 0.0,
-              "defaultPitch": 0.0,
-              "barrelDP": "gun_barrel_01_dm",
-              "parkInDeadzone": false,
-              "speedYaw": 90.0,
-              "speedPitch": 90.0,
-              "fireConeAngle": [
-                1.0,
-                5.0
-              ],
-              "bullets": 2000,
-              "isBulletBelt": true,
-              "ChainfireTime": 1.0,
-              "DelayAfterShoot": 2.0,
-              "accuracyAir": 1.5,
-              "accuracyGnd": 0.0,
-              "errMeasureVel": 0.0,
-              "errMeasureVelFast": 0.0,
-              "errMeasureVelFwdShift": 1.5,
-              "errMeasureVelDir": 0.0,
-              "errTargettingOn100kmph": 0.0,
-              "errTargetting": 3.0,
-              "forestallTime": 0.1,
-              "turret": {
-                "head": "bone_mg_aa_h",
-                "gun": "bone_mg_aa_v",
-                "gunnerDm": "commander_dm",
-                "hasNightVision": false
               },
-              "limits": {
-                "yaw": [
-                  -60.0,
-                  120.0
+              "limitsTable": {
+                "lim1": [
+                  -180.0,
+                  -150.0,
+                  -15.0,
+                  29.0
                 ],
-                "pitch": [
-                  -5.0,
-                  50.0
+                "lim2": [
+                  -150.0,
+                  -30.0,
+                  -20.0,
+                  29.0
+                ],
+                "lim3": [
+                  -30.0,
+                  80.0,
+                  -10.0,
+                  29.0
+                ],
+                "lim4": [
+                  80.0,
+                  150.0,
+                  -20.0,
+                  29.0
+                ],
+                "lim5": [
+                  150.0,
+                  180.0,
+                  -15.0,
+                  29.0
                 ]
               }
             },
@@ -3154,6 +3116,13 @@
               }
             }
           ],
+          "hideNodes": {
+            "node": [
+              "mg_aa_01",
+              "mg_aa_mount_h",
+              "ammo"
+            ]
+          },
           "animatedBones": {
             "node": [
               "bone_gun",
@@ -3171,6 +3140,105 @@
     },
     "152mm_us_tow_2_ammo_pack": {
       "tier": 4
+    },
+    "modern_tank_laser_rangefinder": {
+      "tier": 1,
+      "effects": {
+        "rangefinderMounted": true,
+        "isLaser": true,
+        "rangefinderDmPart": [
+          "fire_control_system_dm",
+          "fire_control_system_01_dm",
+          "fire_control_system_dm"
+        ],
+        "distanceError": [
+          1.0,
+          1.0,
+          5.0,
+          10.0
+        ],
+        "distanceThresholdMin": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceThresholdMax": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceErrorRealistic": [
+          1.0,
+          1.0,
+          5.0,
+          10.0
+        ],
+        "distanceThresholdMinRealistic": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "distanceThresholdMaxRealistic": [
+          1000.0,
+          3000.0,
+          5000.0,
+          9999.0
+        ],
+        "timeMeasurementRange": [
+          0.5,
+          0.5
+        ],
+        "rcostAddParam": 0.98,
+        "sensors": {
+          "sensor": [
+            {
+              "blk": "gamedata/sensors/su_bmp_auto_target_tracker.blk",
+              "turretIndex": 0,
+              "designationTurretIndex": 0,
+              "dmPart": [
+                "optic_gun_dm",
+                "electronic_equipment_dm"
+              ]
+            },
+            {
+              "blk": "gamedata/sensors/LaserBeamRidingSensor.blk",
+              "dmPart": "electronic_equipment_dm"
+            },
+            {
+              "blk": "gamedata/sensors/LaserDesignatorSensor.blk",
+              "dmPart": "electronic_equipment_dm"
+            }
+          ]
+        }
+      }
+    },
+    "night_vision_system": {
+      "image": "!#ui/gameuiskin#thermal_sight.avif",
+      "animation": "video/unitModifications/night_vision_system_thermal.ivf",
+      "effects": {
+        "nightVision": {
+          "nightVisionDmPart": "fire_control_system_dm",
+          "gunnerThermal": {
+            "resolution": [
+              1200,
+              800
+            ],
+            "noiseFactor": 0.04
+          },
+          "driverIr": {
+            "resolution": [
+              800,
+              600
+            ],
+            "lightMult": 5.0,
+            "ghosting": 0.6,
+            "noiseFactor": 0.2
+          }
+        }
+      }
     }
   },
   "default_skin": {

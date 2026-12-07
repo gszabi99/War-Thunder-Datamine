@@ -5,6 +5,7 @@ from "blkGetters" import get_game_settings_blk
 from "%sqstd/math.nut" import roundToDigits
 from "chard" import calcTrophiesDropChance
 from "string" import format
+from "%scripts/items/itemsConsts.nut" import CHANCE_VIEW_TYPE
 from "%scripts/dagui_library.nut" import *
 
 let { request } = require("%scripts/inventory/inventoryClient.nut")
@@ -29,23 +30,22 @@ function getPrizeChanceConfig(prize) {
   return res
 }
 
-function getPrizeChanceLegendMarkup() {
-  let chancesBlk = get_game_settings_blk()?.visualizationTrophyWeights
-  if (chancesBlk == null)
-    return ""
-
+function getPrizeChanceLegend(dropChanceType) {
+  let chancesBlk = dropChanceType == CHANCE_VIEW_TYPE.ICON ? get_game_settings_blk()?.visualizationTrophyWeights : null
   let chances = []
-  for (local i = 0; i < chancesBlk.blockCount(); i++) {
+  for (local i = 0; i < (chancesBlk?.blockCount() ?? 0); i++) {
     let chanceBlk = chancesBlk.getBlock(i)
     chances.append({
       chanceName = loc($"item/chance/{chanceBlk.getBlockName()}")
       chanceIcon = chanceBlk?.icon
     })
   }
-  if (chances.len() == 0)
-    return ""
+  return chances
+}
 
-  return handyman.renderCached("%gui/items/prizeChanceLegend.tpl", { chances = chances })
+function getPrizeChanceLegendMarkup(dropChanceType) {
+  let chances = getPrizeChanceLegend(dropChanceType)
+  return chances.len() == 0 ? null : handyman.renderCached("%gui/items/prizeChanceLegend.tpl", { chances })
 }
 
 function chancesRequestCallBack(generatorId, result) {
@@ -152,5 +152,6 @@ return freeze({
   isTrophyChancesCalculated
   fillChestChances
   getPrizeChanceConfig = getPrizeChanceConfig
+  getPrizeChanceLegend
   getPrizeChanceLegendMarkup = getPrizeChanceLegendMarkup
 })

@@ -91,7 +91,8 @@ function getItemDescView(item, shopDesc = false, preferMarkup = false, params = 
     withPrizes = false) {
   item = item?.getSubstitutionItem() ?? item
   let asText = params?.noDaguiFallback ?? false
-  let hasPrizes = withPrizes && preferMarkup && item?.getContentViewData != null
+  let prizes = withPrizes && preferMarkup ? item?.getContentViewData?((params ?? {}).__merge({ shopDesc })) : null
+  let hasPrizes = prizes != null
   let title = item ? item.getDescriptionTitle() : ""
   let underTitle = item?.getDescriptionUnderTitle?() ?? ""
   let typeHelp = item?.getItemTypeDescription?() ?? ""
@@ -113,8 +114,7 @@ function getItemDescView(item, shopDesc = false, preferMarkup = false, params = 
 
   let longDescMarkup = (preferMarkup && !asText && !hasPrizes && item?.getLongDescriptionMarkup)
     ? item.getLongDescriptionMarkup((params ?? {}).__merge({ shopDesc = shopDesc })) : ""
-  let prizes = hasPrizes ? item.getContentViewData((params ?? {}).__merge({ shopDesc })) : null
-  let tableData = !asText && item?.getTableData ? item.getTableData() : null
+  let tableData = !asText && !hasPrizes && item?.getTableData ? item.getTableData() : null
   let aboveTable = item?.getDescriptionAboveTable() ?? ""
   let underTable = item?.getDescriptionUnderTable() ?? ""
 
@@ -262,9 +262,11 @@ function getItemCardView(item, params, isTimed) {
         "    ".join([r.winCount, r.rewardText, r?.secondaryRewardText], true)) : null
   let view = { title, underTitle, typeHelp, text = desc ?? "", rows, aboveTable, underTable,
     isTextUnderDiv = !isDescTextBeforeDescDiv, icon = image ?? "", isDoubleIcon = image == null || doubleSize,
-    isWideIcon = image != null && wideSize, isPrizeUnitBought, isTimed }
+    isWideIcon = image != null && wideSize, isPrizeUnitBought,
+    isTimed = isTimed || (prizes?.lists.findvalue(@(l) l?.timerId != null) != null) }
   if (prizes != null)
-    view.prizes <- [prizes.main, prizes.additional].filter(@(p) p != null).map(getRewardsListDargView)
+    view.__update({ chanceLegend = prizes.chanceLegend,
+      prizes = prizes.lists.filter(@(l) (l?.header ?? "") != "" || l.list.len() > 0).map(getRewardsListDargView) })
   return { side = "outside", view }
 }
 

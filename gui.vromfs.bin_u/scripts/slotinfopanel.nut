@@ -12,6 +12,7 @@ from "%scripts/crew/crewSkillsView.nut" import getSkillCategoryName
 from "%scripts/slotInfoPanel/slotInfoPanelButtons.nut" import slotInfoPanelButtons
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType, addTooltipTypes
 from "%scripts/slotbar/playerCurUnit.nut" import getShowedUnit, getShowedUnitName, setShowUnit
+from "%scripts/slotbar/slotbarOverride.nut" import getUnitOverrideMods
 from "%scripts/user/playerCountry.nut" import profileCountrySq
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountry
 from "%scripts/unit/unitChecks.nut" import checkUnitModsUpdate, checkSecondaryWeaponModsRecount
@@ -291,7 +292,8 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
     this.updateTestDriveButtonText(unit)
     this.updateWeaponryDiscounts(unit)
     this.updateWeaponryNewIcon(unit)
-    fillAirInfo(unit, true, contentObj, this, { showRewardsInfoOnlyForPremium = true, inHangar = true })
+    fillAirInfo(unit, true, contentObj, this,
+      { showRewardsInfoOnlyForPremium = true, inHangar = true, overrideMods = getUnitOverrideMods(unit) })
     showObjById("aircraft-name", false, this.scene)
     showObjById("btnAirInfoWeaponry", !(unit?.isSlave() ?? false), this.scene)
     this.updateHeader(getUnitName(unit), isUnitSpecial(unit))

@@ -23,8 +23,8 @@ const RATING_UNIT_TYPE = 100
 local candidates = null
 
 let isCandidate = @(unit) isUnitSpecial(unit)
-  && !shop_is_player_has_unit(unit.name)
   && unit.isVisibleInShop()
+  && !unit.isPkgDev
 
 function getSlotbarInfo() {
   let country = profileCountrySq.get()
@@ -65,8 +65,8 @@ function updateExpoShowcase() {
 
   let slotbar = getSlotbarInfo()
   let unitNames = candidates
-    .map(@(unit) { name = unit.name, rating = rateUnit(unit, slotbar) })
-    .sort(@(a, b) b.rating <=> a.rating || a.name <=> b.name)
+    .map(@(unit) { name = unit.name, isUnowned = !shop_is_player_has_unit(unit.name), rating = rateUnit(unit, slotbar) })
+    .sort(@(a, b) b.isUnowned <=> a.isUnowned || b.rating <=> a.rating || a.name <=> b.name)
     .map(@(entry) entry.name)
   hangar_set_expo_showcase(unitNames, isNewList)
 }

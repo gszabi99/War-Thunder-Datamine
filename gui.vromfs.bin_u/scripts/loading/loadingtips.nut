@@ -2,6 +2,7 @@ import "%scripts/g_listener_priority.nut" as g_listener_priority
 import "%sqstd/math.nut" as stdMath
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
+from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/crossModuleEvents.nut" import GAME_LOCALIZATION_CHANGED
 from "%scripts/missions/missionsUtilsModule.nut" import getUrlOrFileMissionMetaInfo
 from "%scripts/myStats.nut" import isMeNewbieOnUnitType
@@ -127,10 +128,8 @@ function getDefaultUnitTypeMask() {
   let gm = get_game_mode()
   if (gm == GM_DOMINATION || gm == GM_SKIRMISH)
     res = getRoomRequiredUnitTypesMask() || getRoomUnitTypesMask()
-  else if (gm == GM_TEST_FLIGHT) {
-    if (showedUnit.get())
-      res = showedUnit.get().unitType.bit
-  }
+  else if (gm == GM_TEST_FLIGHT)
+    res = (getAircraftByName(unitNameForWeapons.get()) ?? showedUnit.get())?.unitType.bit ?? 0
   else if (isInArray(gm, [GM_SINGLE_MISSION, GM_CAMPAIGN, GM_DYNAMIC, GM_BUILDER, GM_DOMINATION]))
     res = unitTypes.AIRCRAFT.bit
   else 

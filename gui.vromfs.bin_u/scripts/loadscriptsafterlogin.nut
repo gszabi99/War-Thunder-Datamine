@@ -40,6 +40,7 @@ function loadScriptsAfterLoginOnce() {
   require("%scripts/debugTools/dbgImage.nut")
   require("%scripts/unlocks/unlockRewardsAutoReceiver.nut")
   require("%scripts/slotbar/slotbarTooltips.nut")
+  require("%scripts/customization/decoratorDescription.nut")
 
   if (is_gdk)
     require("%scripts/global/xboxCallbacks.nut")

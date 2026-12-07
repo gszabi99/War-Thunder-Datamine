@@ -1,3 +1,4 @@
+from "%sqstd/uint64Id.nut" import canonicalVoiceUserId
 from "%scripts/dagui_library.nut" import *
 from "chat" import gchat_voice_set_allowed_direct_peers
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
@@ -17,7 +18,7 @@ const DEFAULT_LEVEL = "no_strangers"
 
 local lastRule = null
 
-let toUserIds = @(uids) uids.map(@(uid) uid.tointeger()).sort()
+let toUserIds = @(uids) uids.map(canonicalVoiceUserId).sort()
 
 function getAllowedUserIds(level) {
   let uids = {}

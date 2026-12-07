@@ -28,7 +28,7 @@ from "%scripts/onlineShop/entitlementsShopData.nut" import canUseIngameShop, get
 from "%scripts/weaponry/weaponryInfo.nut" import needSecondaryWeaponsWnd
 from "%scripts/collections/collections.nut" import isCollectionItem
 from "%scripts/hangarModelLoadManager.nut" import loadModel
-from "%scripts/slotbar/playerCurUnit.nut" import showedUnit, getShowedUnitName, setShowUnit
+from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%scripts/user/premium.nut" import havePremium
 from "%scripts/customization/suggestedSkins.nut" import needSuggestSkin, saveSeenSuggestedSkin
 from "%scripts/controls/controlsVisual.nut" import getAxisTextOrAxisName
@@ -51,7 +51,7 @@ from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/items/itemsManagerGetters.nut" import getInventoryItemById
 from "%scripts/customization/bannedSkins.nut" import saveBannedSkins, isSkinBanned, addSkinToBanned, removeSkinFromBanned
 from "%scripts/sqDagui/daguiUtil.nut" import enableObjsByTable
-from "%scripts/missionBuilder/testFlightState.nut" import guiStartTestflight
+from "%scripts/missionBuilder/testFlightState.nut" import guiStartTestflight, withResearchFocusForCountry
 from "%scripts/user/profileHandler.nut" import guiStartProfile
 from "%scripts/customization/decoratorAcquire.nut" import getResourceBuyFunc
 from "%scripts/popups/popups.nut" import addPopup
@@ -86,6 +86,7 @@ from "eventbus" import eventbus_subscribe
 from "hangarEventCommand" import hangar_play_presentation_anim, hangar_stop_presentation_anim, is_presentation_animation_playing
 from "%globalScripts/unlockConsts.nut" import *
 from "%scripts/dagui_natives.nut" import save_online_single_job, get_time_till_decals_disabled, is_decals_disabled, hangar_get_attachable_tm, set_option_delayed_download_content, hangar_prem_vehicle_view_close, reload_user_skins
+from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/dagui_library.nut" import *
 from "%scripts/customization/customizationConsts.nut" import PREVIEW_MODE, TANK_CAMO_SCALE_SLIDER_FACTOR, TANK_CAMO_ROTATION_SLIDER_FACTOR
 from "%scripts/options/optionsCtors.nut" import create_option_combobox, create_option_slider, create_option_switchbox
@@ -332,6 +333,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       stateData = {
         initialAppliedSkinId = this.initialAppliedSkinId
         initialUserSkinId    = this.initialUserSkinId
+        previewSkinId        = this.previewSkinId
       }
     }
     return data
@@ -340,6 +342,11 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   function restoreHandler(stateData) {
     this.initialAppliedSkinId = stateData.initialAppliedSkinId
     this.initialUserSkinId    = stateData.initialUserSkinId
+    if (stateData?.previewSkinId != null) {
+      this.applySkin(stateData.previewSkinId, true)
+      this.updateMainGuiElements()
+    }
+    move_mouse_on_obj(this.scene.findObject("btn_testflight"))
   }
 
   function initMainParams() {
@@ -2092,23 +2099,17 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     if (!canJoinFlightMsgBox({ isLeaderCanJoin = true }))
       return
 
-    
-    let afterCloseFunc = Callback(function() {
-      let newUnitName = getShowedUnitName()
-      if (newUnitName == "")
-        return setShowUnit(this.unit)
-
-      if (this.unit.name != newUnitName) {
-        unitNameForWeapons.set(newUnitName)
-        this.unit = getAircraftByName(newUnitName)
-        this.previewSkinId = null
-        this.initMainParams()
-      }
-    }, this)
-
     this.saveDecorators(false)
     this.checkedNewFlight(function() {
-      guiStartTestflight({ unit = this.unit, afterCloseFunc })
+      let backSceneParams = {
+        eventbusName = "gui_start_decals"
+        params = {
+          ...handlersManager.getLastBaseHandlerStartParams()?.params
+          unitId = this.unit.name
+          researchTreeState = this.backSceneParams?.params?.researchTreeState
+        }
+      }
+      guiStartTestflight({ unit = this.unit, backSceneParams })
     })
   }
 
@@ -2365,6 +2366,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     defer(function() {
       if (this == null)
         return
+      this.backSceneParams = withResearchFocusForCountry(this.backSceneParams)
       BaseGuiHandlerWT.goBack.call(this)
     }.bindenv(this))
     hangar_focus_model(false)
@@ -2439,10 +2441,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     obj.setValue(txt)
   }
 
-  function onEventBeforeStartTestFlight(_params) {
-    handlersManager.requestHandlerRestore(this, this.getclass())
-  }
-
   function onEventItemsShopUpdate(_params) {
     this.updateDecalSlots()
     this.updateAttachablesSlots()
@@ -2465,7 +2463,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       let isForApprove = this.previewParams?.isForApprove ?? false
       approversUnitToPreviewLiveResource.set(isForApprove ? showedUnit.get() : null)
       addDelayedAction(Callback(function() {
-        this.applySkin(this.previewParams.skinName, true)
+        this.applySkin(this.previewSkinId ?? this.previewParams.skinName, true)
       }, this), 100)
     }
     else if (this.previewMode == PREVIEW_MODE.DECORATOR) {

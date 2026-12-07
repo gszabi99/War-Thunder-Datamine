@@ -1,6 +1,6 @@
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/worldWar/inOperation/wwOperationCustomAppearance.nut" import getCustomViewCountryData
-from "%scripts/user/profileStates.nut" import userIdInt64
+from "%scripts/user/profileStates.nut" import isMyUserId
 from "%scripts/worldWar/inOperation/model/wwArmyOwner.nut" import WwArmyOwner
 from "%scripts/worldWar/inOperation/model/wwArmy.nut" import WwArmyView
 from "%scripts/worldWar/worldWarState.nut" import registerWwArmyGroupClass
@@ -124,13 +124,13 @@ let WwArmyGroup = class {
   }
 
   function getAccessLevel() {
-    if (this.supremeCommanderUid == userIdInt64.get() || hasFeature("worldWarMaster"))
+    if (isMyUserId(this.supremeCommanderUid) || hasFeature("worldWarMaster"))
       return WW_BATTLE_ACCESS.SUPREME
 
     if (this.owner.side == wwGetPlayerSide()) {
-      if (isInArray(userIdInt64.get(), this.managerUids))
+      if (this.managerUids.findindex(isMyUserId) != null)
         return WW_BATTLE_ACCESS.MANAGER
-      if (isInArray(userIdInt64.get(), this.observerUids))
+      if (this.observerUids.findindex(isMyUserId) != null)
         return WW_BATTLE_ACCESS.OBSERVER
     }
 
@@ -189,3 +189,4 @@ let WwArmyGroup = class {
 }
 
 registerWwArmyGroupClass(WwArmyGroup)
+return WwArmyGroup

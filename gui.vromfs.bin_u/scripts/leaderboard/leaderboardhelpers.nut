@@ -11,6 +11,7 @@ local leaderboardData   = null
 local lastRequestData   = null
 local lastRequestSRData = null 
 local canRequestLb      = true
+local cacheGeneration   = 0
 
 local isLbPending       = false
 local isSelfRowPending  = false
@@ -22,6 +23,7 @@ let defaultRequest = {
   pos = 0
   lbMode = ""
   platformFilter = ""
+  userId = null
 }
 
 function checkLbRowVisibility(row, params = {}) {
@@ -54,6 +56,7 @@ function compareRequests(req1, req2) {
 }
 
 function reset() {
+  cacheGeneration++
   selfRowData       = null
   leaderboardData   = null
   lastRequestData   = null
@@ -85,6 +88,7 @@ let loadSeflRow;
 
 function loadLeaderboard(requestData) {
   lastRequestData = requestData
+  leaderboardData = null
   isLbPending = !canRequestLb
   if (isLbPending)
     return
@@ -105,15 +109,16 @@ function loadLeaderboard(requestData) {
   }
 
   let self = callee()
+  let generation = cacheGeneration
   requestLeaderboardData(dataParams, headers, function(response) {
-    if (lastRequestData == null) 
+    if (generation != cacheGeneration)
       return
     leaderboardData = convertLeaderboardData(response, false, valueType)
     canRequestLb = true
     isLbPending = false
     if (!compareRequests(lastRequestData, requestData))
       return self(lastRequestData)
-    handleLbRequest(requestData, leaderboardData)
+    handleLbRequest(lastRequestData, leaderboardData)
     if (isSelfRowPending)
       loadSeflRow?(lastRequestSRData)
   })
@@ -121,6 +126,7 @@ function loadLeaderboard(requestData) {
 
 loadSeflRow = function(requestData) {
   lastRequestSRData = requestData
+  selfRowData = null
   isSelfRowPending = !canRequestLb
   if (isSelfRowPending)
     return
@@ -140,15 +146,16 @@ loadSeflRow = function(requestData) {
   }
 
   let self = callee()
+  let generation = cacheGeneration
   requestLeaderboardData(dataParams, headers, function(response) {
-    if (lastRequestSRData == null) 
+    if (generation != cacheGeneration)
       return
     selfRowData = convertLeaderboardData(response, false, valueType).rows
     canRequestLb = true
     isSelfRowPending = false
     if (!compareRequests(lastRequestSRData, requestData))
       return self(lastRequestSRData)
-    handleLbRequest(requestData, selfRowData)
+    handleLbRequest(lastRequestSRData, selfRowData)
     if (isLbPending)
       loadLeaderboard(lastRequestData)
   })

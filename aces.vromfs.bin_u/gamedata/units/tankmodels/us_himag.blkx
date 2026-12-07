@@ -98,6 +98,9 @@
       "superstructure_top_dm": {
         "armorThickness": 10.0
       },
+      "superstructure_bottom_dm": {
+        "armorThickness": 10.0
+      },
       "turret_04_side_dm": {
         "armorThickness": 10.0
       }
@@ -196,7 +199,10 @@
       "hp": 1000.0,
       "armorThickness": 4.0,
       "stopChanceOnDeadPart": 0.0,
-      "createSecondaryShatters": false
+      "createSecondaryShatters": false,
+      "ex_decor_r_01_dm": {},
+      "ex_decor_l_01_dm": {},
+      "ex_decor_01_dm": {}
     },
     "chassis": {
       "armorClass": "tank_steel_wheels",
@@ -1921,6 +1927,50 @@
           40.0
         ]
       },
+      "limitsTable": {
+        "lim1": [
+          -180.0,
+          -130.0,
+          -7.0,
+          40.0
+        ],
+        "lim2": [
+          -130.0,
+          -40.0,
+          -20.0,
+          40.0
+        ],
+        "lim3": [
+          -40.0,
+          -20.0,
+          -17.0,
+          40.0
+        ],
+        "lim4": [
+          -20.0,
+          20.0,
+          -20.0,
+          40.0
+        ],
+        "lim5": [
+          20.0,
+          40.0,
+          -17.0,
+          40.0
+        ],
+        "lim6": [
+          40.0,
+          130.0,
+          -20.0,
+          40.0
+        ],
+        "lim7": [
+          130.0,
+          180.0,
+          -7.0,
+          40.0
+        ]
+      },
       "gunStabilizer": {
         "hasVerticalGunFreeMode": false,
         "hasHorizontal": true,
@@ -1994,18 +2044,24 @@
       "steerType": "clutch_braking",
       "maxBrakeForce": 250000.0,
       "driveGearRadius": 0.35,
-      "mainGearRatio": 6.0,
+      "mainGearRatio": 6.56,
       "sideGearRatio": 1.0,
       "neutralGearRatio": 4.0,
       "gearRatios": {
         "ratio": [
-          -1.505,
+          -1.377,
+          -2.4,
           -3.43,
+          -4.95,
           0.0,
+          5.877,
           3.021,
+          2.4,
           1.891,
+          1.278,
           0.97,
-          0.497
+          0.68,
+          0.454
         ]
       }
     },
@@ -3000,6 +3056,12 @@
     "new_tank_vertical_aiming": {},
     "art_support": {},
     "tank_new_gun": {},
+    "tank_medical_kit": {
+      "image": "!#ui/gameuiskin#tank_reinforcement_us.avif"
+    },
+    "tank_medical_kit_expendable": {
+      "image": "!#ui/gameuiskin#tank_reinforcement_us.avif"
+    },
     "airstrike": {},
     "improved_optics": {},
     "modern_tank_laser_rangefinder": {

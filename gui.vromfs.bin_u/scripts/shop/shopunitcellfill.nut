@@ -12,7 +12,7 @@ from "%scripts/unlocks/unlockMarkers.nut" import hasMarkerByUnitName, getUnlockI
 from "%scripts/sqDagui/guiBhv/guiBhvValueConfig.nut" import stashBhvValueConfig
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/debugTools/dbgShop.nut" import getShopDevMode, getUnitDebugRankText, getUnitDebugCostText
-from "%scripts/unit/unitInfo.nut" import getUnitName, bit_unit_status, getUnitReqExp, getUnitExp, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, bit_unit_status, getUnitReqExp, getUnitExp, getUnitIcon
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitShopInfo.nut" import canBuyUnit
 from "%scripts/slotbar/slotbarView.nut" import isUnitPriceTextLong, getUnitSlotRankText
@@ -398,7 +398,7 @@ let getUnitFixedParams = function(unit, params) {
   let { tooltipParams = {} } = params
   return {
     unitName            = unit.name
-    unitImage           = image_for_air(unit)
+    unitImage           = getUnitIcon(unit, [])
     nameText            = getUnitName(unit)
     unitRarity          = getUnitRarity(unit)
     unitClassIcon       = getUnitRoleIcon(unit)

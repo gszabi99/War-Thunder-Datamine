@@ -14,8 +14,6 @@ let iconSize = cssConst("profileUnlockIconSize")
 let pad = cssConst("tooltipPadding")
 let gap = cssConst("blockInterval")
 let headPad = px("6@sf/@pf")
-let line = @(s, top = 0, font = small, color = cssColors.commonTextColor) (s ?? "") == "" ? null
-  : textArea(s, font, color).__update({ margin = [top, 0, 0, 0] })
 
 
 function mkUnlockBlock(view, width) {
@@ -24,7 +22,13 @@ function mkUnlockBlock(view, width) {
   let inTooltip = view.imageSize != null
   let size = inTooltip ? view.imageSize.split(",").map(@(s) px(s.strip())) : [iconSize, iconSize]
   let blockPad = inTooltip ? 0 : pad
-  let contentW = max(0, width - 2 * blockPad - pad - (icon == null ? 0 : size[0]))
+  let textInsets = inTooltip ? 2 * pad : pad
+  let contentW = max(0, width - 2 * blockPad - textInsets - (icon == null ? 0 : size[0]))
+  function line(s, top = 0, font = small, color = cssColors.commonTextColor) {
+    if ((s ?? "") == "")
+      return inTooltip && top > 0 ? { size = [0, top] } : null
+    return textArea(s, font, color).__update({ margin = [top, 0, 0, 0] })
+  }
   return {
     size = [width, SIZE_TO_CONTENT]
     padding = blockPad
@@ -58,8 +62,7 @@ function mkUnlockBlock(view, width) {
             flow = FLOW_VERTICAL
             children = [
               line(texts?.award_title_text, 0, normal)
-              inTooltip && texts.unlock_name == "" ? { size = [0, headPad] }
-                : line(texts.unlock_name, headPad, normal, cssColors.unlockHeaderColor)
+              line(texts.unlock_name, headPad, normal, cssColors.unlockHeaderColor)
               line(texts.desc_text, 2 * cssConst("dp"))
               progress == null ? null : unlockProgress(progress, contentW)
               line(texts?.mainCond, gap)

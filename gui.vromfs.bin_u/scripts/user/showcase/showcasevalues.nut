@@ -215,7 +215,7 @@ let showcaseValues = {
     getMargin = @(scale) $"{scale}*13@sf/@pf, 0"
     getImage = function (params, _unitIdx) {
       let unit = getUnitFromTerseInfo(params.terseInfo)
-      return unit ? getUnitTooltipImage(unit) : null
+      return unit ? getUnitTooltipImage(unit, []) : null
     }
     valueId = null
   },
@@ -226,7 +226,7 @@ let showcaseValues = {
     getMargin = @(scale) $"{scale}@showcaseLinePadding"
     getImage = function (params, unitIdx) {
       let unit = getUnitFromTerseInfo(params.terseInfo, unitIdx)
-      return unit ? getUnitTooltipImage(unit) : null
+      return unit ? getUnitTooltipImage(unit, []) : null
     }
     valueId = null
   },

@@ -1095,10 +1095,6 @@ let ItemsList = class (BaseGuiHandlerWT) {
     handlersManager.requestHandlerRestore(this, MainMenu)
   }
 
-  function onEventBeforeStartTestFlight(_params) {
-    handlersManager.requestHandlerRestore(this, MainMenu)
-  }
-
   function onEventItemLimitsUpdated(_params) {
     this.updateItemInfo()
   }

@@ -1,8 +1,7 @@
 
-
-
-
 from "%rGui/globals/ui_library.nut" import *
+import "%rGui/components/comboBox.nut" as comboBox
+from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/text.nut" import mkText, fitTextArea, mkIconPicture
 from "%rGui/components/tooltip.nut" import hoverHint
@@ -130,23 +129,34 @@ function mkTextStat(s, scale) {
   }
 }
 
-
-function mkUnitImage(u, scale) {
+function mkUnitImage(u, scale, actions) {
   let { image = null, width, height, margin = null, isForEditMode = false } = u
-  if (image == null || isForEditMode)
+  let edit = actions?.edit ?? false
+  if ((isForEditMode && !edit) || (edit && (u?.isDisabledInEditMode ?? false)) || (image == null && !edit && actions == null))
     return null
   let w = roundPx(scale * px(width))
   let h = roundPx(scale * px(height))
-  return {
+  let unitIdx = u?.imageIdx ?? 0
+  let slot = {
     size = [w, h]
     margin = daguiMargin(margin)
     rendObj = ROBJ_IMAGE
     keepAspect = KEEP_ASPECT_FIT
-    image = mkIconPicture(image, w, h)
+    image = image == null ? null : mkIconPicture(image, w, h)
   }
+  if (actions == null)
+    return slot
+  let hasUnit = (u?.unit ?? "") != ""
+  return slot.__update({ key = $"profileUnitSlot_{unitIdx}", behavior = Behaviors.Button,
+    onClick = @() actions.unit(unitIdx), children = !edit ? null : [
+      !hasUnit ? mkText("+", fontNormal, WHITE, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER }) : null
+      hasUnit ? { size = cssConst("cIco"), hplace = ALIGN_RIGHT, behavior = Behaviors.Button,
+        onClick = @() actions.unit(unitIdx, true), rendObj = ROBJ_IMAGE,
+        image = mkIconPicture("#ui/gameuiskin#btn_close.svg", cssConst("cIco")) } : null
+    ] })
 }
 
-function mkStatLine(line, scale) {
+function mkStatLine(line, scale, actions) {
   let { isFirstLine = false, labels = [], statsBig = [], stats = [], textStats = [], unitsImages = [] } = line
   let cellW = scale * headerW / 3
   
@@ -165,8 +175,14 @@ function mkStatLine(line, scale) {
         {
           flow = FLOW_HORIZONTAL
           children = [
-            ...labels.map(@(l) mkText(daguiLoc(l.text), fontSmall, showcaseGreyText,
-              { fontSize = floorPx(scale * cssConst("showcaseStatNameHeight")) }))
+            ...labels.map(function(l) {
+              let opts = l?.comboBoxData.options
+              if (!(actions?.edit ?? false) || opts == null)
+                return mkText(daguiLoc(l.text), fontSmall, showcaseGreyText,
+                  { fontSize = floorPx(scale * cssConst("showcaseStatNameHeight")) })
+              return comboBox({ id = "profileUnitDifficulty", options = opts }, Watched(opts.findindex(@(o) o.selected) ?? 0),
+                @(_id, idx) actions.custom("difficulty", { idx }), [px(l.comboBoxData.width), cssConst("baseTrHeight")])
+            })
             ...statsBig.map(@(s) mkStatBig(s, scale))
             ...stats.map(@(s) mkStat(s, scale, cellW))
           ]
@@ -177,16 +193,16 @@ function mkStatLine(line, scale) {
     textStats.len() == 0 ? null
       : { size = FLEX_H, flow = FLOW_VERTICAL, children = textStats.map(@(s) mkTextStat(s, scale)) }
     unitsImages.len() == 0 ? null
-      : { hplace = ALIGN_CENTER, flow = FLOW_HORIZONTAL, children = unitsImages.map(@(u) mkUnitImage(u, scale)) }
+      : { hplace = ALIGN_CENTER, flow = FLOW_HORIZONTAL, children = unitsImages.map(@(u) mkUnitImage(u, scale, actions)) }
   ]
 }
 
-function mkShowcaseMiddle(view) {
+function mkShowcaseMiddle(view, actions) {
   let { scale = 1, statLines = [] } = view
   return {
     size = FLEX_H
     flow = FLOW_VERTICAL
-    children = statLines.map(@(l) mkStatLine(l, scale)).reduce(@(res, v) res.extend(v), [])
+    children = statLines.map(@(l) mkStatLine(l, scale, actions)).reduce(@(res, v) res.extend(v), [])
   }
 }
 
@@ -236,10 +252,10 @@ function mkImagesShowcase(images, sizeExpr, statsLocId, statsText, scale) {
   }
 }
 
-let mkMedalist = @(view)
+let mkMedalist = @(view, _actions)
   mkImagesShowcase(view.medalsView, view.medalSize, "mainmenu/rewards", view.medalsStats, view.scale)
 
-let mkAchievementHunter = @(view) mkImagesShowcase(view.achievementsView, view.achievSize,
+let mkAchievementHunter = @(view, _actions) mkImagesShowcase(view.achievementsView, view.achievSize,
   view.chapterLocId, view.achievStats, view.scale)
 
 let aceIconSize = px("36@sf/@pf")
@@ -248,10 +264,13 @@ let aceCellH = px("40@sf/@pf")
 let aceGap = px("14@sf/@pf")
 let aceLineMargin = px("7@sf/@pf")
 
-function mkAceOfSpades(view) {
+function mkAceOfSpades(view, actions) {
   let { scale = 1, flags, stats, elitUnitsCounts } = view
   let valueFontSize = fontPx(22)
-  let lines = stats.filter(@(l) l.isLineEnabled)
+  let edit = actions?.edit ?? false
+  let lines = edit ? stats : stats.filter(@(l) l.isLineEnabled)
+  let check = @(id, value, enabled) mkFormCheckbox({ id, text = "", width = SIZE_TO_CONTENT,
+    isEnabled = Watched(enabled) }, Watched(value), @(key, on) actions.custom("flag", { id = key, value = on }))
   
   let barMargin = (lines.len() == 0 ? aceGap : aceLineMargin) + fontsState.getSizePx(scale * 46)
   return {
@@ -261,7 +280,8 @@ function mkAceOfSpades(view) {
       {
         flow = FLOW_HORIZONTAL
         gap = aceGap
-        children = [{ size = [px("50@sf/@pf"), aceCellH] }].extend(flags.map(@(f) {
+        children = [{ size = [px("50@sf/@pf"), aceCellH], halign = ALIGN_CENTER, valign = ALIGN_CENTER,
+          children = edit ? check("all_checkbox", actions.allAceUnits, true) : null }].extend(flags.map(@(f) {
           size = [aceCellW, aceCellH]
           rendObj = ROBJ_IMAGE
           keepAspect = KEEP_ASPECT_FIT
@@ -273,7 +293,7 @@ function mkAceOfSpades(view) {
         flow = FLOW_HORIZONTAL
         margin = [i == 0 ? aceGap : aceLineMargin, 0, 0, 0]
         rendObj = ROBJ_SOLID
-        color = toColor(l.lineBgColor)
+        color = (i % 2) == 0 ? showcaseWhiteTransparent : 0
         valign = ALIGN_CENTER
         gap = aceGap
         padding = [0, 0, 0, aceGap]
@@ -282,7 +302,11 @@ function mkAceOfSpades(view) {
             size = [aceCellW, aceCellH]
             halign = ALIGN_CENTER
             valign = ALIGN_CENTER
-            children = mkText($"{v.value}", fontSmall, WHITE, { fontSize = valueFontSize })
+            flow = FLOW_VERTICAL
+            children = [
+              !edit ? null : check(v.checkboxId, v.isValEnabled == "yes", v.isCheckboxEnabled)
+              mkText($"{edit ? v.valInEditMode : v.value}", fontSmall, WHITE, { fontSize = valueFontSize })
+            ]
           }))
       })
       mkTextStat({ text = "#profile/elite_units_own", value = elitUnitsCounts,
@@ -293,7 +317,7 @@ function mkAceOfSpades(view) {
 }
 
 
-function mkUnitRows(unitsImages, scale) {
+function mkUnitRows(unitsImages, scale, actions) {
   let rows = []
   local flowItems = []
   let addFlow = function() {
@@ -302,7 +326,7 @@ function mkUnitRows(unitsImages, scale) {
     flowItems = []
   }
   foreach (u in unitsImages) {
-    let comp = mkUnitImage(u, scale)
+    let comp = mkUnitImage(u, scale, actions)
     if (comp == null)
       continue
     if (u?.isOneInRow ?? false) {
@@ -317,7 +341,7 @@ function mkUnitRows(unitsImages, scale) {
   return rows
 }
 
-function mkUnitsCollector(view) {
+function mkUnitsCollector(view, actions) {
   let { scale = 1, unitsImages = [], textStats = [], flags = null } = view
   let flagW = fontsState.getSizePx(scale * 60)
   let flagH = fontsState.getSizePx(scale * 0.66 * 60)
@@ -326,7 +350,7 @@ function mkUnitsCollector(view) {
     size = FLEX_H
     flow = FLOW_VERTICAL
     children = [
-      ...mkUnitRows(unitsImages, scale)
+      ...mkUnitRows(unitsImages, scale, actions)
       ...textStats.map(@(s) mkTextStat(s, scale))
       flags == null || flags.len() == 0 ? null : {
         hplace = ALIGN_CENTER
@@ -355,9 +379,30 @@ let showcaseByTpl = {
 }
 
 
-function mkShowcase(showcase) {
+function mkEditableImages(view, onEdit) {
+  let size = px(view.width)
+  let margin = [px("20@sf/@pf"), px("20@sf/@pf")]
+  let slots = view.editableSlots.map(function(slot) {
+    let key = $"profileShowcaseSlot_{slot.slotId}"
+    let comp = { key, size, behavior = Behaviors.Button, onClick = @() onEdit("slot", { idx = slot.slotId }),
+      onHover = @(on, evt) !on ? hideTooltipCard(key)
+        : !slot?.tooltipId ? null : requestTooltipCard(key, slot.tooltipId, evt.targetRect),
+      onDetach = @() hideTooltipCard(key), rendObj = ROBJ_IMAGE, keepAspect = KEEP_ASPECT_FIT,
+      image = !slot?.image ? null : mkIconPicture(slot.image, size),
+      children = !slot?.image ? mkText("+", fontNormal, WHITE, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER }) : null }
+    return { comp, w = size, h = size, margin }
+  })
+  let isMedal = "medalsStats" in view
+  return { size = FLEX_H, flow = FLOW_VERTICAL, children = [mkCenteredFlow(slots, headerW),
+    mkTextStat({ isFirst = true, text = loc(isMedal ? "mainmenu/rewards" : view.chapterLocId),
+      value = isMedal ? view.medalsStats : view.achievStats }, view.scale)] }
+}
+
+function mkShowcase(showcase, actions = null) {
+  if ((actions?.edit ?? false) && showcase?.view.editableSlots != null)
+    return mkEditableImages(showcase.view, actions.custom)
   let mk = showcaseByTpl?[showcase?.tpl]
-  return mk == null ? null : mk(showcase.view)
+  return mk == null ? null : mk(showcase.view, actions)
 }
 
 return freeze({ mkTitle, mkShowcase })

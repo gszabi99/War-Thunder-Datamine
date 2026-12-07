@@ -7,7 +7,7 @@ from "%sqstd/string.nut" import utf8Capitalize
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%scripts/utils_sa.nut" import findNearest
-from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitIcon
 from "%scripts/weaponry/weaponryInfo.nut" import WEAPON_TYPE, TRIGGER_TYPE, getWeaponNameByBlkPath
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletsList, getLinkedGunIdx, getBulletsSetData,
   getBulletsSearchName, getBulletsGroupCount, getLastFakeBulletsIndex, getModificationBulletsEffect, hasNestedRocket
@@ -261,7 +261,7 @@ function mkShellSelectOptions(config) {
 
       function applyUnitsList(list) {
         this.values = list.map(@(v) v.unit)
-        this.items = list.map(@(v) { text = format("[%.1f] %s", v.br, getUnitName(v.id)), image = image_for_air(v.unit) })
+        this.items = list.map(@(v) { text = format("[%.1f] %s", v.br, getUnitName(v.id)), image = getUnitIcon(v.unit) })
         let targetUnitId = options.targetUnit.name
         let preferredUnitId = this.value?.name ?? targetUnitId
         this.value = this.values.findvalue(@(v) v.name == preferredUnitId)

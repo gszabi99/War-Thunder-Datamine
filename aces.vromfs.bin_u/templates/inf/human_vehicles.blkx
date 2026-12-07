@@ -74,16 +74,26 @@
   },
   "requested_vehicle": {
     "requested_vehicle__accessMode": 0,
+    "requested_vehicle__purchaseTeam": -1,
     "_replicated": [
       "requested_vehicle__purchasedByPlayer",
-      "requested_vehicle__accessMode"
+      "requested_vehicle__accessMode",
+      "requested_vehicle__purchaseTeam"
     ],
     "requested_vehicle__purchasedByPlayer:eid": {},
     "_group": {
       "_tags": "server",
-      "requested_vehicle__purchaseTeam": -1,
       "requested_vehicle__wreckLifetime": 20.0,
       "requested_vehicle__destroyAtTime": -1.0
+    }
+  },
+  "passengers_delivery_reward": {
+    "_group": {
+      "_tags": "server",
+      "passengers_delivery__stepDistance": 100.0,
+      "passengers_delivery__driverPlayerEid:eid": {},
+      "passengers_delivery__passengerEids:list<eid>": {},
+      "passengers_delivery__entryPositions:list<p3>": {}
     }
   },
   "supply_transport": {

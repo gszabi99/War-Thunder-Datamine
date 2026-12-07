@@ -1,11 +1,11 @@
-import "%scripts/seen/bhvUnseen.nut" as bhvUnseen
 import "%sqstd/math.nut" as stdMath
 from "%scripts/viewUtils/daguiFonts.nut" import getStringWidthPx
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_child_by_value
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/user/titlePickerState.nut" import titlePickerView, selectedTitleInfo
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/unlocks/favoriteUnlocks.nut" import isUnlockFav, toggleUnlockFav
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockVisible
@@ -23,11 +23,12 @@ let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
 let ChooseTitle = class (BaseGuiHandlerWT) {
   wndType      = handlerType.MODAL
-  sceneTplName = "%gui/profile/chooseTitle.tpl"
+  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
+  needVoiceChat = false
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "chooseTitle" }]
 
   curTitle = ""
-  ownTitles = null
-  titlesList = null
+  titles = null
   onCompleteFunc = null
 
   static function open(params) {
@@ -37,29 +38,21 @@ let ChooseTitle = class (BaseGuiHandlerWT) {
     handlersManager.loadHandler(get_gui_handler("ChooseTitle"), params)
   }
 
-  function getSceneTplView() {
-    this.ownTitles = getTitles()
-    this.titlesList = getAllUnlocksWithBlkOrder()
-      .filter(@(u) u?.type == "title" && isUnlockVisible(u))
-      .map(@(u) u.id)
+  function initScreen() {
+    let ownTitles = getTitles()
     if (this.curTitle == "")
       this.curTitle = getStats().title
-
     let hasUnseen = seenTitles.getNewCount() > 0
-    local titlesData = this.titlesList.map(function(name) {
-      let locText = loc($"title/{name}")
-      let isOwn = this.isOwnTitle(name)
-      return {
-        name
-        text = locText
-        lowerText = utf8ToLower(locText)
-        tooltipId = getTooltipType("UNLOCK_SHORT").getTooltipId(name)
-        isCurrent = name == this.curTitle
-        isLocked = !isOwn
-        unseenIcon = isOwn && hasUnseen && seenTitles.isNew(name)
-          && bhvUnseen.makeConfigStr(SEEN.TITLES, name)
-      }
-    }.bindenv(this))
+    let titlesData = getAllUnlocksWithBlkOrder()
+      .filter(@(u) u?.type == "title" && isUnlockVisible(u))
+      .map(function(u) {
+        let name = u.id
+        let text = loc($"title/{name}")
+        let isOwn = ownTitles.contains(name)
+        return { name, text, isOwn,
+          isUnseen = isOwn && hasUnseen && seenTitles.isNew(name),
+          tooltipId = getTooltipType("UNLOCK_SHORT").getTooltipId(name) }
+      })
 
     local titleWidth = getStringWidthPx(titlesData.map(@(t) t.text), "fontNormal", this.guiScene)
     if (hasUnseen)
@@ -71,98 +64,35 @@ let ChooseTitle = class (BaseGuiHandlerWT) {
     let maxColumns = max((to_pixels("1@rw - 1@scrollBarSize") / titleWidth).tointeger(), 1)
     let columns = clamp(gRatioColumns, min(3, maxColumns), maxColumns)
 
-    
-    titlesData.sortby("lowerText")
-    let orderedData = []
+    titlesData.sortby(@(t) utf8ToLower(t.text))
+    this.titles = []
     let rows = ceil(titlesData.len().tofloat() / columns).tointeger()
     for (local i = 0; i < rows; i++)
       for (local j = i; j < titlesData.len(); j += rows)
-        orderedData.append(titlesData[j])
-    titlesData = orderedData
-    this.titlesList = orderedData.map(@(t) t.name)
-
-    return {
-      hasTitles = this.titlesList.len() > 0
-      titles = titlesData
-      titleWidth = titleWidth
-      titleColumns = columns
-      value = this.titlesList.indexof(this.curTitle) ?? 0
-    }
+        this.titles.append(titlesData[j])
+    let current = this.curTitle
+    let currentIdx = this.titles.findindex(@(t) t.name == current) ?? -1
+    this.selectTitle(max(0, currentIdx), false)
+    titlePickerView.set({ items = this.titles, titleWidth, columns, currentIdx })
   }
 
-  function initScreen() {
-    move_mouse_on_child_by_value(this.scene.findObject("titles_list"))
-    this.updateButtons()
+  function selectTitle(idx, markSeen = true) {
+    let item = this.titles?[idx]
+    if (markSeen && item != null && idx != selectedTitleInfo.get()?.idx)
+      this.guiScene.playSound("choose")
+    if (markSeen && (item?.isOwn ?? false))
+      seenTitles.markSeen(item.name)
+    selectedTitleInfo.set(item == null ? null : { idx, isOwn = item.isOwn, isFavorite = !item.isOwn && isUnlockFav(item.name) })
   }
 
-  isOwnTitle = @(title) this.ownTitles.contains(title)
-
-  function getSelTitle(listObj) {
-    if (!listObj?.isValid())
-      return null
-
-    return this.titlesList[listObj.getValue()]
-  }
-
-  function updateButtons() {
-    let title = this.getSelTitle(this.scene.findObject("titles_list"))
-    if (!title) {
-      showObjById("btn_fav", false, this.scene)
-      showObjById("btn_apply", false, this.scene)
+  function activateTitle(idx) {
+    let item = this.titles?[idx]
+    if (item == null)
       return
-    }
-
-    let isOwn = this.isOwnTitle(title)
-    let favBtnObj = showObjById("btn_fav", !isOwn, this.scene)
-    if (!isOwn)
-      favBtnObj.setValue(isUnlockFav(title)
-        ? loc("preloaderSettings/untrackProgress")
-        : loc("preloaderSettings/trackProgress"))
-
-    showObjById("btn_apply", isOwn, this.scene)
-  }
-
-  function onTitleSelect(obj) {
-    let title = this.getSelTitle(obj)
-    if (this.isOwnTitle(title)) {
-      seenTitles.markSeen(title)
-      let titleObj = obj.getChild(obj.getValue())
-      titleObj.hasUnseenIcon = "no"
-    }
-
-    this.updateButtons()
-  }
-
-  function onTitleActivate(obj) {
-    let title = this.getSelTitle(obj)
-    if (this.isOwnTitle(title)) {
-      this.setTitleAndGoBack(title)
-      return
-    }
-
-    toggleUnlockFav(title)
-    this.updateButtons()
-  }
-
-  function onTitleClick(obj) {
-    let title = this.getSelTitle(obj)
-    if (this.isOwnTitle(title))
-      this.setTitleAndGoBack(title)
-  }
-
-  function onTitleClear() {
-    this.setTitleAndGoBack("")
-  }
-
-  function onApply() {
-    let title = this.getSelTitle(this.scene.findObject("titles_list"))
-    this.setTitleAndGoBack(title)
-  }
-
-  function onToggleFav() {
-    let title = this.getSelTitle(this.scene.findObject("titles_list"))
-    toggleUnlockFav(title)
-    this.updateButtons()
+    if (item.isOwn)
+      return this.setTitleAndGoBack(item.name)
+    toggleUnlockFav(item.name)
+    this.selectTitle(idx)
   }
 
   function setTitleAndGoBack(titleName) {
@@ -189,10 +119,20 @@ let ChooseTitle = class (BaseGuiHandlerWT) {
     this.goBack()
   }
 
-  function afterModalDestroy() {
-    seenTitles.markSeen()
+  function onDestroy() {
+    titlePickerView.set(null)
+    selectedTitleInfo.set(null)
   }
+
+  afterModalDestroy = @() seenTitles.markSeen()
 }
 register_gui_handler("ChooseTitle", ChooseTitle)
+
+subscribeScreenActions("chooseTitle.action", ChooseTitle, {
+  close = @(h, _) h.goBack()
+  select = @(h, p) h.selectTitle(p.idx)
+  activate = @(h, p) h.activateTitle(p.idx)
+  clear = @(h, _) h.setTitleAndGoBack("")
+}.map(whenNoModals))
 
 return freeze({ ChooseTitle })

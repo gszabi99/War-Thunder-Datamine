@@ -7,7 +7,7 @@ from "json" import object_to_json_string
 
 let nativeApi = require_optional("sony.webapi")
 let {abortAllPendingRequests= @() null,
-  getNewRequestId = @() 0,
+  getNewRequestId = @() "0",
   subscribeToBlocklistUpdates= @(...) null,
   subscribeToFriendsUpdates = @(...) null,
   subscribeToPresenceUpdates = @(...) null,

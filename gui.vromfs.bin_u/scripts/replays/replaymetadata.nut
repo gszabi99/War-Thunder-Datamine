@@ -1,3 +1,4 @@
+from "%globalScripts/decimalId.nut" import replayUserId, replayProfileId, replayPlayerId, legacyReplayUserId
 import "%scripts/utils/datablockConverter.nut" as datablockConverter
 import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
@@ -29,26 +30,26 @@ function buildReplayMpTable(replayPath) {
     return res
 
   let gameType = replayInfo?.gameType ?? 0
-  let authorUserId = to_integer_safe(commentsBlk?.authorUserId ?? "", -1000, false)
-  let authorBlk = u.search(playersBlkList, @(v) to_integer_safe(v?.userId ?? "", 0, false) == authorUserId)
+  let authorUserId = replayUserId(commentsBlk?.authorUserId)
+  let authorBlk = u.search(playersBlkList, @(v) authorUserId != null && replayUserId(v?.userId) == authorUserId)
   let authorSquadId = authorBlk?.squadId ?? INVALID_SQUAD_ID
 
-  foreach (b in playersBlkList) {
-    let userId = to_integer_safe(b?.userId ?? "", 0, false)
-    if (userId == 0)
+  foreach (slot, b in playersBlkList) {
+    let { userId, isBot } = replayPlayerId(b, slot, commentsBlk)
+    if (userId == null)
       continue
     if ((b?.name ?? "") == "" && (b?.nick ?? "") == "")
       continue
 
     let mplayer = {
-      userId = userId
+      userId = legacyReplayUserId(userId)
       name = b?.name ?? ""
       clanTag = b?.clanTag ?? ""
       team = b?.team ?? Team.none
       state = PLAYER_HAS_LEAVED_GAME
       isLocal = userId == authorUserId
       isInHeroSquad = isEqualSquadId(b?.squadId, authorSquadId)
-      isBot = userId < 0
+      isBot
       squadId = b?.squadId ?? INVALID_SQUAD_ID
       autoSquad = b?.autoSquad ?? true
       kills = b?.kills ?? b?.airKills ?? 0
@@ -87,15 +88,18 @@ function updateReplayMatchingPlayersInfoFromMplayerList(force = false) {
   let curPlayersInfo = getSessionLobbyPlayersInfo()
   if (curPlayersInfo.len() != 0 && !(curPlayersInfo.findvalue(@(_) true)?.isFromMplayersList ?? false))
     return
-  let mplayersList = get_mplayers_list(GET_MPLAYERS_LIST, true).filter(@(v) !v?.isBot && v?.userId != null)
-  if (!force && curPlayersInfo.len() == mplayersList.len())
+  let mplayers = {}
+  foreach (p in get_mplayers_list(GET_MPLAYERS_LIST, true)) {
+    let id = legacyReplayUserId(replayProfileId(p, p?.id))
+    if (id != null)
+      mplayers[id] <- p
+  }
+  if (!force && curPlayersInfo.len() == mplayers.len() && mplayers.findindex(@(_, id) id not in curPlayersInfo) == null)
     return
   let playersInfo = {}
-  foreach (mplayer in mplayersList) {
-    let { userId } = mplayer
-    let userIdInt = userId.tointeger()
-    playersInfo[userIdInt] <- {
-      id = userIdInt
+  foreach (userId, mplayer in mplayers) {
+    playersInfo[userId] <- {
+      id = userId
       team = mplayer?.team
       name = mplayer?.name
       clanTag = mplayer?.clanTag
@@ -110,11 +114,34 @@ function updateReplayMatchingPlayersInfoFromMplayerList(force = false) {
   setCustomPlayersInfo(playersInfo)
 }
 
+function readSavedPlayer(child, id) {
+  let copy = DataBlock()
+  copy.setFrom(child)
+  copy.removeParam("id")
+  let player = datablockConverter.blkToData(copy)
+  player.id <- id
+  return player
+}
+
+function readReplayPlayerBlocks(blk, readRow) {
+  let res = {}
+  for (local i = 0; i < (blk?.blockCount() ?? 0); i++) {
+    let child = blk.getBlock(i)
+    let name = child.getBlockName()
+    let key = datablockConverter.integerKeyText(name) ?? name
+    let id = legacyReplayUserId(key)
+    if (id == null || (id in res && key != replayUserId(id)))
+      continue
+    res[id] <- readRow(child, id)
+  }
+  return res
+}
+
 function restoreReplayScriptCommentsBlk(replayPath, force = false) {
   
   let commentsBlk = get_replay_info(replayPath)?.comments
-  let playersInfo = datablockConverter.blkToData(commentsBlk?.uiScriptsData.playersInfo) ?? {}
-  curReplayPlayersMatchingInfo = datablockConverter.blkToData(commentsBlk?.matchingInfo) ?? {}
+  let playersInfo = readReplayPlayerBlocks(commentsBlk?.uiScriptsData.playersInfo, readSavedPlayer)
+  curReplayPlayersMatchingInfo = readReplayPlayerBlocks(commentsBlk?.matchingInfo, @(child, _) datablockConverter.blkToData(child))
   if (playersInfo.len() > 0) {
     setCustomPlayersInfo(playersInfo)
     return

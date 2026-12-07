@@ -31,12 +31,12 @@ let closeBtnH = cssConst("buttonCloseHeight")
 function wndNavFrame(p) {
   let { title = "", width, content, onClose, navLeft = [], navMiddle = [], navRight = [], pos = null,
     height = SIZE_TO_CONTENT, topShare = null, navBarH = defNavBarH, headerLeft = null, headerRight = null,
-    hasBlur = true, closeHotkey = null, onBackdropClick = null, frameOvr = {} } = p
+    hasBlur = true, closeHotkey = null, onBackdropClick = null, frameOvr = {}, isModal = true } = p
   let hasNavBar = navLeft.len() + navMiddle.len() + navRight.len() > 0
   let titleW = type(title) == "string" ? null : title
   let frame = {
     
-    behavior = onBackdropClick == null ? null : Behaviors.Button
+    behavior = isModal && onBackdropClick != null ? Behaviors.Button : null
     skipDirPadNav = true
     size = [width, height]
     pos
@@ -78,6 +78,8 @@ function wndNavFrame(p) {
       }
     ]
   }.__update(frameOvr)
+  if (!isModal)
+    return frame
   return {
     size = FLEX
     behavior = Behaviors.Button

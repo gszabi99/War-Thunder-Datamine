@@ -8,7 +8,7 @@ from "%scripts/sqDagui/daguiNativeApi.nut" import *
 
 let { open_url_by_obj } = require("open_url_by_obj.nut")
 
-let scene_msg_boxes_list = [] 
+let scene_msg_boxes_list = persist("sceneMsgBoxes", @() [])
 
 
 let gui_scene_boxes = []
@@ -28,12 +28,6 @@ function destroyMsgBox(boxObj) {
   local guiScene = boxObj.getScene()
   guiScene.destroyElement(boxObj)
   broadcastEvent("ModalWndDestroy")
-}
-
-function clear_msg_boxes_list() {
-  for (local i = scene_msg_boxes_list.len() - 1; i >= 0; i--)
-    if (!check_obj(scene_msg_boxes_list[i]))
-      scene_msg_boxes_list.remove(i)
 }
 
 function get_text_urls_data(text) {
@@ -161,7 +155,6 @@ function scene_msg_box(id, gui_scene, text, buttons, def_btn, options = null) {
                   remove_scene_box(bId) 
                   saved_scene_msg_box.value = null
                   destroyMsgBox(bObj)
-                  clear_msg_boxes_list()
                 }
                 break
               }
@@ -362,6 +355,9 @@ function scene_msg_box(id, gui_scene, text, buttons, def_btn, options = null) {
   if (delayedButtons == 0)
     msgbox.findObject("buttons_holder")?.select()
 
+  for (local i = scene_msg_boxes_list.len() - 1; i >= 0; i--)
+    if (!check_obj(scene_msg_boxes_list[i]))
+      scene_msg_boxes_list.remove(i)
   scene_msg_boxes_list.append(msgbox)
   broadcastEvent("MsgBoxCreated")
   return msgbox
@@ -379,12 +375,13 @@ function destroy_all_msg_boxes(guiScene = null) {
     }
     scene_msg_boxes_list.remove(i)
   }
+  broadcastEvent("MsgBoxesCleared")
 }
 
-function is_active_msg_box_in_scene(guiScene) {
+function is_active_msg_box_in_scene(guiScene, onlyTop = false) {
   foreach (msgBoxObj in scene_msg_boxes_list)
-   if (check_obj(msgBoxObj) && guiScene.isEqual(msgBoxObj.getScene()))
-     return true
+    if (check_obj(msgBoxObj) && guiScene?.isEqual(msgBoxObj.getScene()) && (!onlyTop || msgBoxObj.getModalCounter() == 0))
+      return true
   return false
 }
 

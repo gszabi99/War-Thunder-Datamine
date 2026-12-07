@@ -202,7 +202,7 @@ function mkWheelMenu(view, onApply, onCancel, textColor = greenTextColor, boxChi
   }
 
   let hotkeys = [
-    [$"^J:RT | {JB.A} | J:Start | Space | Enter | NumEnter", { action = applySelected }],
+    [$"^{JB.Confirm} | J:Start", { action = applySelected }],
     [$"^{JB.B} | J:Back | Esc | Backspace", { action = onCancel }],
   ]
 

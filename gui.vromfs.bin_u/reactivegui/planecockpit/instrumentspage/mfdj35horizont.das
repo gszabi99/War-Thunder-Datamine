@@ -33,6 +33,7 @@ let
   COLOR_TRI_GND   = E3DCOLOR(uint4(255, 20, 0, 255))
   COLOR_NULL      = E3DCOLOR(0x0)
   COLOR_GREEN = E3DCOLOR(uint4(55, 255, 55, 255))
+  COLOR_CYAN  = E3DCOLOR(uint4(0, 217, 255, 255))
 
   BALL_R       = 0.22
   RING_R_IN    = 0.255
@@ -87,7 +88,8 @@ class Component : Canvas
     setFont(props.fontId)
     setFontSize(fontSize)
     setOrigin(canvasPos + 0.5 * canvasSize)
-    setScale(canvasSize)
+    let side = min(canvasSize.x, canvasSize.y)
+    setScale(float2(side))
 
   def drawBackground()
     setColor(COLOR_BLACK)
@@ -394,6 +396,7 @@ class Component : Canvas
 
   def drawSpeedDevice(pos : float2; sz : float2)
     if spdDevImage != null
+      setColor(COLOR_WHITE)
       drawPicture(pos, sz, spdDevImage)
     let ctr = pos + sz * 0.5
     var rotSp = 0.0
@@ -419,14 +422,17 @@ class Component : Canvas
     resetViewTm()
     setFontSize(int(float(fontSize) * 1.3))
     let spdValCtr = ctr + float2(0.0, sz.y * 0.12)
-    setColor(COLOR_GREEN)
+    setFillColor(COLOR_BLACK)
+    setColor(COLOR_WHITE)
     drawBox(spdValCtr - float2(sz.x * 0.20, sz.y * 0.09), spdValCtr + float2(sz.x * 0.20, sz.y * 0.09))
+    setFillColor(COLOR_NULL)
     setColor(COLOR_WHITE)
     drawStrAnchored(spdValCtr, "{roundi(iasMps * MPS_TO_KPH)}", AnchorHorz.Center, AnchorVert.Center)
     setFontSize(fontSize)
 
   def drawAltDevice(pos : float2; sz : float2)
     if altDevImage != null
+      setColor(COLOR_WHITE)
       drawPicture(pos, sz, altDevImage)
     let ctr = pos + sz * 0.5
     let rotKm = cvt(altM, 0.0, 10000.0, PI * 0.5, PI * 2.5)
@@ -507,7 +513,8 @@ class Component : Canvas
     if !isCompact
       setOrigin(axesOrigin + float2(0.0, -0.10 * axesScale.y))
     if isCompact
-      setScale(canvasSize * 1.75)
+      let side = min(canvasSize.x, canvasSize.y)
+      setScale(float2(side) * 1.75)
     drawBackground()
     drawAviaHorizont()
     if !isCompact
@@ -526,6 +533,13 @@ class Component : Canvas
       drawAltDevice(altPos, devSz)
       drawLowerChineseLabels(spdPos, altPos, devSz)
       drawCornerLabels()
+    // Cyan border frame
+    setColor(COLOR_CYAN)
+    setLineWidth(1.5)
+    let halfW = canvasSize.x * 0.5 / axesScale.x
+    let halfH = canvasSize.y * 0.5 / axesScale.y
+    drawBox(float2(-halfW, -halfH), float2(halfW, halfH))
+    setLineWidth(1.0)
     restoreViewport()
 
 [export]

@@ -2,7 +2,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/slotbar/slotbarPresets/slotbarPresetsUtils.nut" import getPresetsSettings, setPresetsSetting
+from "%scripts/slotbar/slotbarPresets/slotbarPresetsUtils.nut" import getPresetsSettings, setPresetsSetting, placePresetsWndOverButton
 from "dagor.localize" import doesLocTextExist
 from "%scripts/dagui_library.nut" import *
 from "%scripts/viewUtils/daguiFonts.nut" import getStringWidthPx
@@ -21,16 +21,13 @@ let SlotbarPresetSettings = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/slotbar/slotbarPresets/slotbarPresetsSettings.blk"
 
-  initialButton = null
-  ownerWeak = null
+  initialBox = null
   settingsListObj = null
 
   function initScreen() {
-    if (this.ownerWeak)
-      this.ownerWeak = this.ownerWeak.weakref()
     this.settingsListObj = this.scene.findObject("settingsList")
     this.fillSettings()
-    this.updateObjectsPositions()
+    placePresetsWndOverButton(this.scene, this.initialBox)
   }
 
   function fillSettings() {
@@ -58,20 +55,6 @@ let SlotbarPresetSettings = class (BaseGuiHandlerWT) {
     let textWidth = getStringWidthPx(texts, "fontSmall", this.guiScene)
     let wndWidth = textWidth + to_pixels("1@checkboxSize + 6@blockInterval") 
     this.scene.findObject("wndFrame")["width"] = wndWidth.tostring()
-  }
-
-  function updateObjectsPositions() {
-    let initialButtonPos = this.initialButton.getPosRC()
-    let initialButtonSize = this.initialButton.getSize()
-
-    let btnCloseObj = this.scene.findObject("btnClose")
-    btnCloseObj["pos"] = $"{initialButtonPos[0]}, {initialButtonPos[1]}"
-    btnCloseObj["size"] = $"{initialButtonSize[0]}, {initialButtonSize[1]}"
-
-    let wndFrameObj = this.scene.findObject("wndFrame")
-    let wndFrameObjSize = wndFrameObj.getSize()
-    let interval = to_pixels("2@blockInterval")
-    wndFrameObj["pos"] = $"{initialButtonPos[0]}, {initialButtonPos[1] - wndFrameObjSize[1] - interval}"
   }
 
   function getCheckbox(id) {
@@ -115,6 +98,6 @@ let SlotbarPresetSettings = class (BaseGuiHandlerWT) {
 register_gui_handler("SlotbarPresetSettings", SlotbarPresetSettings)
 
 return freeze({
-  openSlotbarPresetSettings = @(initialButton, owner)
-    handlersManager.loadHandler(SlotbarPresetSettings, {initialButton, ownerWeak = owner })
+  openSlotbarPresetSettings = @(initialBox, _owner = null)
+    handlersManager.loadHandler(SlotbarPresetSettings, { initialBox })
 })

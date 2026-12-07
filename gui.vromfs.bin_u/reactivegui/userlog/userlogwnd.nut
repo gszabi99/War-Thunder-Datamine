@@ -1,6 +1,6 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, objPx
-from "%rGui/components/text.nut" import mkText, textArea, fitTextArea, pictureName
+from "%rGui/components/text.nut" import mkText, textArea, fitTextArea, pictureName, mkLinkContent
 from "%rGui/components/tooltipCard.nut" import requestTooltipCard, requestNativeTooltipCard, hideTooltipCard
 from "%rGui/components/wndFrame.nut" import closeButton
 from "%rGui/components/tooltip.nut" import withHoverTooltip, hideTooltip
@@ -125,14 +125,6 @@ let mkCompensation = @(row) mkHint($"userlog_{row.idx}_compensation", loc("userl
   ]
 })
 
-
-function mkLinkContent(text) {
-  return function(sf, _isEnabled, _textColor) {
-    let color = (sf & S_HOVER) != 0 ? cssColors.linkTextHoverColor : cssColors.linkTextColor
-    return { vplace = ALIGN_CENTER, flow = FLOW_VERTICAL,
-      children = [mkText(text, fontNormal, color), { size = [FLEX, dpPx], rendObj = ROBJ_SOLID, color }] }
-  }
-}
 let hintPad = [blockInterval / 2, 0]
 let imageGap = px("0.01@scrn_tgt")
 
@@ -152,7 +144,7 @@ let mkPartBuilders = @(mkTooltip) {
   image = @(p, _, _) mkImage(p.image, daguiSize(p.size), 0xFFFFFFFF, { margin = [0, imageGap, 0, 0] })
   text = @(p, _, _) textArea(p.text, fontNormal, cssColors.commonTextColor)
   itemName = @(p, key, _) mkItemNameLine(p.view, key, mkTooltip(key))
-  link = @(p, key, _) button({ id = key, visualStyle = "noBgr", hotkey = "J:Y", content = mkLinkContent(p.text) },
+  link = @(p, key, _) button({ id = key, visualStyle = "noBgr", hotkey = "J:Y", content = mkLinkContent(p.text, fontNormal) },
     @() eventbus_send("open_url", { baseUrl = p.url }))
   hint = @(p, _, _) { size = FLEX_H, padding = hintPad,
     children = textArea(p.text, fontSmall, cssColors.freezingTxtColorAdd) }

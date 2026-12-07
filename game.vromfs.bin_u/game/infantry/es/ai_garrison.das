@@ -15,13 +15,16 @@ require walkerai
 require DngWalkerai
 require Weapon
 require Unit
+require MPlayer
 require DngHuman
 require DagorRandom
 require BehNodes
+require WTDamageModel
 require %appGame.wt_events
 require %appGame.infantry.es.team_common
 require %appGame.infantry.es.capzones_common
 require %appGame.infantry.es.walker_common
+require %appGame.infantry.es.confrontation_common
 
 
 [es(tag=server, on_appear, REQUIRE=strongpoint, REQUIRE_NOT=garrison)]
@@ -438,6 +441,21 @@ def garrison_bot_disappear_es(evt : Event; eid : EntityId; isAlive : bool;
                               garrison_bot__garrisonEid : EntityId; garrison_bot__spawnPointEid : EntityId)
   if isAlive
     garrison_on_bot_lost(eid, garrison_bot__garrisonEid, garrison_bot__spawnPointEid)
+
+
+[es(tag=server, track=isAlive, REQUIRE=garrisonBot)]
+def garrison_bot_kill_reward_es(evt : Event;
+                                isAlive : bool;
+                                mainOffender : OffenderData;
+                                unit__ref : UnitRef)
+  if isAlive || !is_confrontation_mode()
+    return
+  let killerTeam = get_int(mainOffender.eid, "team") ?? TEAM_UNASSIGNED
+  if killerTeam == TEAM_UNASSIGNED || is_teams_friendly(killerTeam, unit__ref.unit.army)
+    return
+  let killer = player_get_by_id(int(mainOffender.playerId))
+  if killer != null
+    award_garrison_kill(*killer)
 
 
 [es(tag=server, track=phys__tickRate, REQUIRE=garrisonBot)]

@@ -447,7 +447,6 @@
     23,
     204
   ],
-  "writePressureDamageEventToVisualization": true,
   "climbAngleDegreesCriteria": 8.0,
   "usePositionHistoryForSlaves": true,
   "maxDelayedDownloadTogether": 5,
@@ -13604,6 +13603,13 @@
       "gamedata/scenes/common/common_client_scene_inf.blk"
     ]
   },
+  "mfd": {
+    "pages": {
+      "digital_devices": {
+        "hasBrightnessControl": false
+      }
+    }
+  },
   "shipBigCaliberPenetrationDistances": {
     "dist": [
       1000.0,
@@ -14652,7 +14658,7 @@
     "submergedSubmarineCanDetect": false,
     "submergedSubmarineCanBeDetected": false,
     "maxPeriscopeVisualDetectDistance": 3000.0,
-    "closeSubmarineDetectRadiusMult": 5.0,
+    "closeSubmarineDetectRadiusMult": 8.0,
     "closeSubmarineDetectDepthMult": 2.0
   },
   "antialiasing": {
@@ -19300,6 +19306,14 @@
       "enemy": "battery"
     },
     "periscope_dm": {
+      "my": "periscope",
+      "enemy": "periscope"
+    },
+    "periscope_01_dm": {
+      "my": "periscope",
+      "enemy": "periscope"
+    },
+    "periscope_02_dm": {
       "my": "periscope",
       "enemy": "periscope"
     },

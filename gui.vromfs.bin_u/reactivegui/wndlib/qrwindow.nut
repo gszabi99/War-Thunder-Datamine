@@ -4,7 +4,7 @@ from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_send
 from "%sqstd/qrCode.nut" import generateQrBlocks
 from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/text.nut" import mkText
+from "%rGui/components/text.nut" import mkLinkContent
 from "%appGlobals/qrWindowState.nut" import qrWindowScreen
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
 import "%rGui/components/button.nut" as button
@@ -38,21 +38,11 @@ function mkQr(code) {
 }
 
 
-function linkContent(sf, _isEnabled, _textColor) {
-  let color = (sf & S_HOVER) != 0 ? cssColors.linkTextHoverColor : cssColors.linkTextColor
-  return {
-    vplace = ALIGN_CENTER
-    pos = [0, -2 * dpPx]
-    flow = FLOW_VERTICAL
-    children = [
-      mkText(loc("open_url_in_browser"), fontNormal, color)
-      { size = [FLEX, dpPx], rendObj = ROBJ_SOLID, color }
-    ]
-  }
-}
+let linkPos = freeze({ pos = [0, -2 * dpPx] })
 
-let mkLinkButton = @(idx) { hplace = ALIGN_CENTER, children = button({ id = $"qrLink{idx}", content = linkContent,
-  hotkey = idx == 0 ? "J:X" : null }, @() sendAction("link", { idx })) }
+let mkLinkButton = @(idx) { hplace = ALIGN_CENTER, children = button({ id = $"qrLink{idx}",
+  content = mkLinkContent(loc("open_url_in_browser"), fontNormal, linkPos), hotkey = idx == 0 ? "J:X" : null },
+  @() sendAction("link", { idx })) }
 
 
 function mkQrLayouts(codes, qrSize) {

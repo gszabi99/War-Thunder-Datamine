@@ -47,6 +47,10 @@ let expEventLocIds = {
   [EXP_EVENT_SUPPLIES_RETURN]    = "expEventScore/suppliesReturn",
   [EXP_EVENT_SUPPLIES_DESTROY]   = "expEventScore/suppliesDestroy",
   [EXP_EVENT_SUPPLIES_ESCORT]    = "expEventScore/suppliesEscort",
+  [EXP_EVENT_PASSENGERS_DELIVERY] = "expEventScore/passengersDelivery",
+  [EXP_EVENT_RESUPPLY_BOX_PLACEMENT] = "expEventScore/resupplyBoxPlacement",
+  [EXP_EVENT_RESUPPLY_BOX_USE] = "expEventScore/resupplyBoxUse",
+  [EXP_EVENT_GARRISON_KILL] = "expEventScore/garrisonKill",
 }
 
 let g_mplayer_param_type = {

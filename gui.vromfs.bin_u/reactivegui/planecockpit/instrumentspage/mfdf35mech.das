@@ -175,7 +175,8 @@ def draw_nozzle_arrow(var ctx : GuiContext&; ox : float; oy : float; h : float; 
 
 
 def draw_plane_top(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; fmw : FlightModelWrap?; lw : float; is_stovl : bool)
-  let iconH = size.y * 0.55
+  let maxIconW = size.x * 0.47
+  let iconH = min(size.y * 0.55, maxIconW / 0.95)
   let iconW = iconH * 0.95
   let iconX = pos.x + size.x * 0.25
   let iconY = pos.y + size.y * 0.4
@@ -230,11 +231,11 @@ def draw_labels_left(var ctx : GuiContext&; pos : float2; size : float2; data : 
   ctx |> draw_str_scaled(1.0, "ALT", 3)
   ctx |> goto_xy(lx, ly + lineH * 6.0)
   ctx |> draw_str_scaled(1.0, "PA", 2)
-  ctx |> goto_xy(lx, ly + lineH * 9.0)
+  ctx |> goto_xy(lx, ly + lineH * 8.0)
   ctx |> draw_str_scaled(1.0, "INTEG", 5)
-  ctx |> goto_xy(lx, ly + lineH * 10.0)
+  ctx |> goto_xy(lx, ly + lineH * 9.0)
   ctx |> draw_str_scaled(1.0, "FCS", 3)
-  ctx |> goto_xy(lx, ly + lineH * 11.0)
+  ctx |> goto_xy(lx, ly + lineH * 10.0)
   ctx |> draw_str_scaled(1.0, "FADEC", 5)
   ctx |> set_font_ht(data.fontSize)
 
@@ -316,8 +317,11 @@ def draw_time_and_g(var ctx : GuiContext&; pos : float2; size : float2; data : C
 
 
 def draw_cg_temp(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; hero : Unit?)
-  let cx = pos.x + size.x * 0.485
-  let cy = pos.y + size.y * 0.65
+  let maxIconW = size.x * 0.47
+  let topIconH = min(size.y * 0.55, maxIconW / 0.95)
+  let topIconW = topIconH * 0.95
+  let cx = pos.x + size.x * 0.25 + topIconW * 0.5
+  let cy = pos.y + size.y * 0.4 + topIconH * 0.58
   let lineH = float(data.fontSize - 2) * 1.2
 
   let altKm = hero != null ? hero.pos.y * 0.001 : 0.0

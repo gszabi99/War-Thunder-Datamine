@@ -5179,6 +5179,7 @@
           {
             "iconType": "missile_type_c_air_to_air_group",
             "name": "python_5_slot1",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_14",
@@ -5374,6 +5375,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "python_5_slot2",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_1",
@@ -6477,6 +6479,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "python_5_slot4",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_1",
@@ -17105,6 +17108,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "python_5_slot12",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_2",
@@ -18200,6 +18204,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "python_5_slot14",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_2",
@@ -18378,6 +18383,7 @@
           {
             "iconType": "missile_type_c_air_to_air_group",
             "name": "python_5_slot15",
+            "reqModification": "il_python_5",
             "ShowNodes": {
               "node": [
                 "pylon_15",
@@ -19746,9 +19752,14 @@
       "prevModification": "cd_98",
       "tier": 4
     },
-    "f_4c_CdMin_Fuse": {
-      "tier": 1,
-      "modClass": "lth"
+    "countermeasures_launcher_chaff_large": {},
+    "countermeasures_launcher_chaff": {},
+    "countermeasures_belt_pack": {
+      "modClass": "lth",
+      "turn_it_off": false,
+      "invertEnableLogic": false,
+      "group": "countermeasures",
+      "tier": 1
     },
     "structure_str": {
       "tier": 2,
@@ -19763,30 +19774,6 @@
       "tier": 4,
       "modClass": "lth",
       "invertEnableLogic": false
-    },
-    "countermeasures_launcher_chaff_large": {},
-    "countermeasures_launcher_chaff": {},
-    "countermeasures_belt_pack": {
-      "modClass": "armor",
-      "turn_it_off": false,
-      "invertEnableLogic": false,
-      "group": "countermeasures",
-      "tier": 1
-    },
-    "asm": {
-      "prevModification": "countermeasures_belt_pack",
-      "tier": 2,
-      "modClass": "weapon"
-    },
-    "us_agm_84h": {
-      "prevModification": "asm",
-      "tier": 3,
-      "modClass": "weapon"
-    },
-    "us_arm": {
-      "prevModification": "us_agm_84h",
-      "tier": 4,
-      "modClass": "weapon"
     },
     "M60_air_targets": {},
     "M60_armor_targets": {},
@@ -19803,8 +19790,27 @@
       "tier": 3,
       "modClass": "weapon"
     },
-    "us_agm_130": {
+    "us_agm_84h": {
       "prevModification": "us_agm_65",
+      "tier": 4,
+      "modClass": "weapon"
+    },
+    "asm": {
+      "tier": 1,
+      "modClass": "weapon"
+    },
+    "us_gbu_15v1": {
+      "prevModification": "asm",
+      "modClass": "weapon",
+      "tier": 2
+    },
+    "us_agm_130": {
+      "prevModification": "us_gbu_15v1",
+      "tier": 3,
+      "modClass": "weapon"
+    },
+    "us_arm": {
+      "prevModification": "us_agm_130",
       "tier": 4,
       "modClass": "weapon"
     },
@@ -19841,10 +19847,11 @@
       "tier": 3,
       "modClass": "weapon"
     },
-    "us_agm154_jsow": {
+    "il_python_5": {
       "prevModification": "us_apkws",
-      "modClass": "weapon",
-      "tier": 4
+      "reqModification": "us_aim_120d",
+      "tier": 4,
+      "modClass": "weapon"
     },
     "us_jdam": {
       "modClass": "weapon",
@@ -19855,13 +19862,13 @@
       "modClass": "weapon",
       "tier": 2
     },
-    "us_gbu_15v1": {
+    "us_agm154_jsow": {
       "prevModification": "us_ljdam",
       "modClass": "weapon",
       "tier": 3
     },
     "il_spice": {
-      "prevModification": "us_gbu_15v1",
+      "prevModification": "us_agm154_jsow",
       "modClass": "weapon",
       "tier": 4
     }

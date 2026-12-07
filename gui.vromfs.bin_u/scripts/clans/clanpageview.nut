@@ -167,7 +167,8 @@ let getClanActivityView = @(astat) {
 }
 
 let getClanStatsView = @(astat) {
-  header = clan_data_list.map(@(item) { image = $"#ui/gameuiskin#lb_{item.id}.svg", tooltip = $"#multiplayer/{item.id}" })
+  header = clan_data_list.map(@(item) { id = item.id, image = $"#ui/gameuiskin#lb_{item.id}.svg",
+    tooltip = $"#multiplayer/{item.id}" })
   rows = g_difficulty.types.filter(@(diff) diff.isAvailable() && getShowInSquadronStatistics(diff)).map(@(diff) {
     name = diff.getLocName()
     cells = clan_data_list.map(function(item) {

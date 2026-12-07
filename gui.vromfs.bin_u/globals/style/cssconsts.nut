@@ -29,7 +29,6 @@ return const {
   lIco = "(64*@sf/@pf_outdated) \\ 1"
   slotBtnIco = "23*@sf/@pf_outdated"
   profileMedalSize = "(128@sf/@pf) \\ 1"
-  profileMedalSizeBig = "(256@sf/@pf $max 256) \\ 1"
   profileUnlockIconSize = "(150*@sf/@pf) \\ 1"
   profileIconFullSize = "(200@sf/@pf) \\ 1"
   avatarButtonSize = "(1@profileUnlockIconSize + 2@blockInterval) \\ 1"
@@ -725,10 +724,6 @@ return const {
 
   itemWithRecyclingSpacingY = "(54@sf/@pf) \\ 1"
 
-  ingameCurrencyShopItemWidth = "(342@sf/@pf) \\ 1"
-  ingameCurrencyShopItemHeight = "(230@sf/@pf) \\ 1"
-  ingameCurrencyShopItemMargin = "(24@sf/@pf) \\ 1"
-
   eventSlotWidth = "380@sf/@pf"
   rewardSlotHeight = "230@sf/@pf"
 
@@ -840,7 +835,6 @@ return const {
 
   missionBoxImageOffsetX = "12*@sf/@pf_outdated"
   missionItemTextPaddingLeft = "3@sf/@pf"
-  bigMedalPlaceYpos = "2@scrn_tgt/100.0"
   campaignMarginTop = "10*@sf/@pf_outdated"
 
   unlockIconSize = "4.44*@scrn_tgt/100.0"

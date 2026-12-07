@@ -1,6 +1,6 @@
 import "%scripts/worldWar/wwEvent.nut" as wwEvent
 import "DataBlock" as DataBlock
-from "%scripts/user/profileStates.nut" import userIdInt64
+from "%scripts/user/profileStates.nut" import isMyUserId
 from "%scripts/matching/requests.nut" import request_nick_by_uid_batch
 from "%sqStdLibs/helpers/u.nut" import search
 from "worldwar" import wwGetArmyGroupsInfo, wwGetBattlesInfo, wwGetOperationId
@@ -162,11 +162,7 @@ function getArmyGroupByArmy(army) {
 }
 
 function getMyArmyGroup() {
-  return search(getArmyGroups(),
-      function(group) {
-        return isInArray(userIdInt64.get(), group.observerUids)
-      }
-    )
+  return search(getArmyGroups(), @(group) group.observerUids.findindex(isMyUserId) != null)
 }
 
 function getBattleForArmy(army, _playerSide = SIDE_NONE) {

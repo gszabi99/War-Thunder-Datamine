@@ -155,7 +155,7 @@ function onCheckReconnect(response) {
 
   let roomId = response?.roomId
   let gameModeName = response?.game_mode_name
-  if (!roomId || !gameModeName)
+  if (roomId == null || roomId == INVALID_ROOM_ID || !gameModeName)
     return
 
   scene_msg_box("backToBattle_dialog", null, loc("msgbox/return_to_battle_session"), [

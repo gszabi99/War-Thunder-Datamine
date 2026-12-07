@@ -8,13 +8,8 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, 
 from "%scripts/leaderboard/leaderboardTable.nut" import LeaderboardTable
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/user/features.nut" import hasAllFeatures
-from "%scripts/social/crossplay.nut" import getSeparateLeaderboardPlatformName
 from "%scripts/userstat/userstat.nut" import refreshUserstatCustomLeaderboardStats, userstatCustomLeaderboardStats, addTimerForRefreshStatsWhenTableEnd, getTableActiveIndex
-from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient
-from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/leaderboard/leaderboardCategoryType.nut" import getLbCategoryTypeByField, getLbCategoryTypeById
 from "%scripts/viewUtils/paginator.nut" import generatePaginator, hidePaginator
@@ -27,28 +22,25 @@ from "%sqStdLibs/helpers/u.nut" import isEqual
 from "math" import ceil, floor
 from "string" import format
 from "%scripts/dagui_natives.nut" import clan_get_requested_clan_id
-from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
-from "%globalScripts/battleMetaConsts.nut" import *
 from "%scripts/clans/clanState.nut" import is_in_clan
 from "%scripts/options/optionsCtors.nut" import create_option_list
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%scripts/mainmenu/backToMainScene.nut" import backToMainMenuWithoutChecks
+from "%scripts/leaderboard/leaderboardWndView.nut" import openLeaderboardView, closeLeaderboardView, isLeaderboardViewCovered
+from "%appGlobals/leaderboard/leaderboardWndState.nut" import getLbRowsInPage
 
-let { g_difficulty } = require("%scripts/difficulty.nut")
 let { handlersManager, loadHandler } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let { eventsTableConfig, leaderboardsList, leaderboardModes } = require("%scripts/leaderboard/leaderboardCategoryType.nut")
-let { leaderboardModel } = require("%scripts/leaderboard/leaderboardHelpers.nut")
+let { eventsTableConfig } = require("%scripts/leaderboard/leaderboardCategoryType.nut")
 
 function gui_modal_event_leaderboards(params) {
   loadHandler(get_gui_handler("EventsLeaderboardWindow"), params)
 }
 
-let LeaderboardWindow = class (BaseGuiHandlerWT) {
+let ContextLeaderboardWindow = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/leaderboard/leaderboard.blk"
 
-  lbType        = ETTI_VALUE_INHISORY
   curLbCategory = null
   lbField       = ""
   lbModel       = null
@@ -56,7 +48,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
   lbModesList   = null
   lb_presets    = null
   lbData        = null
-  userId        = null
   forClans      = false
 
   pos         = 0
@@ -64,45 +55,12 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
   maxRows     = 1000
 
   platformFilter = ""
-  request = {
-    lbType     = null
-    lbField    = null
-    rowsInPage = null
-    pos        = null
-    lbMode     = ""
-    platformFilter = ""
-    userId     = null
-  }
   pageData    = null
   selfRowData = null
 
   curDataRowIdx = -1
 
-  afterLoadSelfRow = null
   tableWeak = null
-
-  function initScreen() {
-    reqUnlockByClient("view_leaderboards")
-    if (!this.lbModel) {
-      this.lbModel = leaderboardModel
-      this.lbModel.reset()
-    }
-    if (!this.lb_presets)
-      this.lb_presets = leaderboardsList
-
-    this.curLbCategory = this.lb_presets[0]
-    this.lbType = loadLocalByAccount("leaderboards_type", ETTI_VALUE_INHISORY)
-    this.platformFilter = getSeparateLeaderboardPlatformName()
-    this.setRowsInPage()
-
-    sendBqEvent("CLIENT_POPUP_1", "global_leaderboard.open", { platformFilter = this.platformFilter })
-
-    this.initTable()
-    this.initModes()
-    this.initTopItems()
-    this.fetchLbData()
-    this.updateButtons()
-  }
 
   
   function setRowsInPage() {
@@ -240,26 +198,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
     this.updateButtons()
   }
 
-  function onModeSelect(obj) {
-    if (!checkObj(obj) || this.lbModesList == null)
-      return
-
-    let val = obj.getValue()
-
-    if (val >= 0 && val < this.lbModesList.len() && this.lbMode != this.lbModesList[val]) {
-      this.lbMode = this.lbModesList[val]
-
-      
-      if (!this.curLbCategory.isVisibleByLbModeName(this.lbMode))
-        this.curLbCategory = this.lb_presets[0]
-
-      this.afterLoadSelfRow = this.requestSelfPage
-      this.fetchLbData()
-
-      sendBqEvent("CLIENT_POPUP_1", "global_leaderboard.select_mode", { select_mode = this.lbMode })
-    }
-  }
-
   onMapSelect = @(_obj) null
   onCountrySelect = @(_obj) null
 
@@ -271,12 +209,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
       if (tableConfigRow.field == newRequest.lbField)
         newRequest.inverse <- tableConfigRow.inverse
     return newRequest
-  }
-
-  function onChangeType(obj) {
-    this.lbType = obj.getValue() ? ETTI_VALUE_INHISORY : ETTI_VALUE_TOTAL
-    saveLocalByAccount("leaderboards_type", this.lbType)
-    this.fetchLbData()
   }
 
   function onCategory(obj) {
@@ -322,51 +254,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
     this.registerSubHandler(this.tableWeak)
   }
 
-  function initModes() {
-    this.lbMode      = ""
-    this.lbModesList = []
-
-    local data = []
-    foreach (_idx, mode in leaderboardModes) {
-      let diffCode = mode?.diffCode
-      if (!g_difficulty.isDiffCodeAvailable(diffCode, GM_DOMINATION))
-        continue
-      let reqFeature = mode?.reqFeature
-      if (!hasAllFeatures(reqFeature))
-        continue
-
-      this.lbModesList.append(mode.mode)
-      data.append(format("option {text:t='%s'}", mode.text))
-    }
-
-    let modesObj = showObjById("modes_list", true, this.scene)
-    let markup = "".join(data)
-    this.guiScene.replaceContentFromText(modesObj, markup, markup.len(), this)
-    modesObj.setValue(0)
-  }
-
-  function getTopItemsTplView() {
-    return {
-      filter = [{
-        id = "month_filter"
-        text = "#mainmenu/btnMonthLb"
-        cb = "onChangeType"
-        filterCbValue = this.lbType == ETTI_VALUE_INHISORY ? "yes" : "no"
-      }]
-    }
-  }
-
-  function initTopItems() {
-    let holder = this.scene.findObject("top_holder")
-    if (!checkObj(holder))
-      return
-
-    let tplView = this.getTopItemsTplView()
-    let data = handyman.renderCached("%gui/leaderboard/leaderboardTopItem.tpl", tplView)
-
-    this.guiScene.replaceContentFromText(holder, data, data.len(), this)
-  }
-
   function fetchLbData(_isForce = false) {
     if (this.tableWeak)
       this.tableWeak.showLoadingAnimation()
@@ -379,10 +266,6 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
         if (!this.selfRowData)
           return
 
-        if (this.afterLoadSelfRow)
-          this.afterLoadSelfRow(this.getSelfPos())
-
-        this.afterLoadSelfRow = null
         this.lbModel.requestLeaderboard(this.prepareRequest(),
           function (leaderboard_data) {
             this.pageData = leaderboard_data
@@ -440,9 +323,8 @@ let LeaderboardWindow = class (BaseGuiHandlerWT) {
   }
   
 }
-register_gui_handler("LeaderboardWindow", LeaderboardWindow)
 
-let EventsLeaderboardWindow = class (LeaderboardWindow) {
+let EventsLeaderboardWindow = class (ContextLeaderboardWindow) {
   eventId = null
   sharedEconomicName = null
 
@@ -564,7 +446,9 @@ let EventsLeaderboardWindow = class (LeaderboardWindow) {
   function updateLeaderboard() {
     this.setRowsInPage()
     this.initTable()
-    this.initTopItems()
+    let updateTime = this.scene.findObject("lb_update_time")
+    updateTime.setValue("")
+    updateTime.show(true)
     this.fetchLbData()
     this.updateButtons()
   }
@@ -582,13 +466,6 @@ let EventsLeaderboardWindow = class (LeaderboardWindow) {
     let locId = isCurrentLeague ? "noLeaderboard/earnPoints"
       : "noLeaderboard/didNotParticipate"
     noLeaderboardObj.setValue(loc(locId))
-  }
-
-  function getTopItemsTplView() {
-    let res = {
-      updateTime = [{}]
-    }
-    return res
   }
 
   isCurrentLeagueSelected = @() this.lbModesList == null
@@ -679,6 +556,20 @@ let EventsLeaderboardWindow = class (LeaderboardWindow) {
 }
 register_gui_handler("EventsLeaderboardWindow", EventsLeaderboardWindow)
 
+let LeaderboardWindow = class (BaseGuiHandlerWT) {
+  wndType = handlerType.MODAL
+  multipleInstances = true
+  userId = null
+  sceneBlkName = "%gui/wndLib/dargModalWithGamercard.blk"
+  needVoiceChat = false
+
+  
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = isLeaderboardViewCovered(this) ? null : "leaderboard" }]
+  initScreen = @() openLeaderboardView({ owner = this, userId = this.userId, rowsInPage = getLbRowsInPage(to_pixels) })
+  onDestroy = @() closeLeaderboardView(this)
+}
+register_gui_handler("LeaderboardWindow", LeaderboardWindow)
+
 let HangarLeaderboardWindow = class (LeaderboardWindow) {
   wndType = handlerType.BASE
   handlerLocId = "mainmenu/btnLeaderboards"
@@ -692,6 +583,7 @@ function openLeaderboardWindow() {
 }
 
 return freeze({
+  ContextLeaderboardWindow
   LeaderboardWindow
   openLeaderboardWindow
   gui_modal_event_leaderboards

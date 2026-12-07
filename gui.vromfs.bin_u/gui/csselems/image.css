@@ -214,20 +214,6 @@ imgSelectable.smallMedals > img {
   background-svg-size:0.75*pw, 0.75*pw;
 }
 
-imgSelectable.collectionPrize {
-  size:pw, pw;
-  re-type:9rect;
-  foreground-image:#ui/gameuiskin#item_selection;
-  foreground-position:8;
-  foreground-repeat:expand;
-  foreground-color:#55555555;
-  interactive:yes;
-}
-imgSelectable.collectionPrize > img {
-  size:0.7*pw, 0.7*pw;
-  background-svg-size:0.7*pw, 0.7*pw;
-}
-
 imgSelectable:hover {
   background-color:@listboxHoverOptionColor;
 }
@@ -255,38 +241,6 @@ banImg {
   background-color:@checkBoxBannedCheckColor;
   display:show;
   enabled:yes;
-}
-
-avatarImg {
-  input-transparent:yes;
-  reduceMinimalWidth:yes;
-  width:1@avatarButtonSize + 2@blockInterval;
-  height:1@avatarButtonSize + 2@blockInterval;
-  border:no;
-  margin:0;
-  css-hier-invalidate:yes;
-}
-
-avatarImg > img {
-  size: 1@avatarButtonSize, 1@avatarButtonSize;
-  background-svg-size: 1@avatarButtonSize, 1@avatarButtonSize;
-}
-
-avatarImg:hover {
-  border:yes;
-  border-color:@buttonBorderColorFocus;
-}
-
-avatarImg:pushed {
-  border:yes;
-}
-
-avatarImg:focus,
-avatarImg[active=yes],
-avatarImg[selected=yes] {
-  border: yes;
-  border-color:@buttonBorderColorFocus;
-  color: @buttonFontColorFocus;
 }
 
 imgGradient {

@@ -47,9 +47,6 @@
   "rearmSmokeTimeOnField": 60.0,
   "canReloadNonGuns": true,
   "radarCanLockTargetFromTPV": false,
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress",
-  "customTooltipImage": "ui/aircrafts/image_in_progress",
   "controlDevices": {
     "device": [
       {
@@ -205,7 +202,7 @@
       "superstructure_back_dm": {},
       "body_back_dm": {},
       "turret_05_top_dm": {},
-      "turret_06_top_dm": {},
+      "turret_07_top_dm": {},
       "body_front_dm": {},
       "body_top_dm": {},
       "ex_armor_09_dm": {},
@@ -214,12 +211,18 @@
         "armorClass": "RHA_tank_modern",
         "armorThickness": 10.0
       },
+      "gun_trunnion_dm": {
+        "armorClass": "RHAHH_tank",
+        "armorThickness": 15.0
+      },
       "composite_armor_hull_01_dm": {
         "armorThickness": 5.0,
+        "armorClass": "RHA_tank",
         "hidableInXrayViewer": true
       },
       "composite_armor_hull_02_dm": {
         "armorThickness": 5.0,
+        "armorClass": "RHA_tank",
         "hidableInXrayViewer": true
       }
     },
@@ -291,6 +294,9 @@
         "armorThickness": 12.0
       },
       "turret_05_back_dm": {
+        "armorThickness": 12.0
+      },
+      "turret_06_top_dm": {
         "armorThickness": 12.0
       }
     },
@@ -897,6 +903,37 @@
         "hp": 20.0
       }
     }
+  },
+  "xrayOverride": {
+    "gun_trunnion_dm": {
+      "overrideTitle": "gun_trunnion",
+      "hideDescription": true
+    },
+    "turret_hydraulics_dm": {
+      "overrideTitle": "power_electronics"
+    }
+  },
+  "xray_viewer_data": {
+    "armorArrayHull": [
+      {
+        "xrayDmPart": "composite_armor_hull_01_dm",
+        "titleLoc": "RHA_tank",
+        "armorArrayText": {
+          "layer": {
+            "dmPart": "composite_armor_hull_01_dm"
+          }
+        }
+      },
+      {
+        "xrayDmPart": "composite_armor_hull_02_dm",
+        "titleLoc": "RHA_tank",
+        "armorArrayText": {
+          "layer": {
+            "dmPart": "composite_armor_hull_02_dm"
+          }
+        }
+      }
+    ]
   },
   "sound": {
     "EngineName": "engine_mctav6",
@@ -2130,14 +2167,16 @@
         "blk": "gamedata/weapons/groundModels_weapons/40mm_CTC_user_cannon.blk",
         "emitter": "bone_gun_barrel",
         "flash": "emtr_gun_flame",
+        "useEmitter": true,
+        "shellCasingEmitter": "emtr_shell_01",
         "shellCasingMesh": "auto_cannon_cartridge_case",
         "shellCasingLifeTime": 5.0,
         "shellCasingImpulse": [
-          2.5,
+          3.0,
           0.0,
-          0.5
+          0.0
         ],
-        "linkShellCasingToGun": true,
+        "linkShellCasingToGun": false,
         "recoilOffset": 0.05,
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
@@ -2154,7 +2193,7 @@
         "speedYaw": 60.0,
         "speedPitch": 60.0,
         "fireConeAngle": 1.0,
-        "bullets": 183,
+        "bullets": 210,
         "salvoAmount": 100.0,
         "ChainfireTime": 0.0,
         "DelayAfterShoot": 5.0,
@@ -2247,13 +2286,17 @@
         "blk": "gamedata/weapons/groundModels_weapons/140mm_akeron_mp_rocket_launchr_user_cannon.blk",
         "flash": "emtr_gun_flame_01",
         "useEmitter": true,
-        "emitter": "bone_rocket",
+        "emitter": "bone_rocket_01",
         "emitterGenRange": [
           1,
-          1
+          2
         ],
         "emitterGenFmt": "bone_rocket_%02d",
         "ammoDpGenFmt": "ammo_turret_%02d_dm",
+        "ammoDpGenRange": [
+          71,
+          72
+        ],
         "skipAxisEmitterCheck": true,
         "recoilMultiplier": 0.1,
         "changeBulletTypeForSet": true,
@@ -2264,6 +2307,7 @@
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
         "barrelDP": "gun_barrel_02_dm",
+        "breechDP": "gun_barrel_03_dm",
         "speedYaw": 25.0,
         "speedPitch": 25.0,
         "fireConeAngle": 1.0,
@@ -2282,7 +2326,7 @@
         "errTargetting": 3.0,
         "turret": {
           "head": "bone_grenade",
-          "gun": "bone_turret_01",
+          "gun": "bone_gun_01",
           "gunnerDm": "gunner_dm",
           "secondGunnerDm": "commander_dm",
           "rotatedTurret": "bone_turret_01",
@@ -4072,7 +4116,7 @@
     "40mm_ctc_he_ab": {},
     "40mm_ctc_he": {},
     "140mm_akeron_mp": {},
-    "laser_rangefinder_lws": {
+    "modern_tank_laser_rangefinder": {
       "tier": 1,
       "effects": {
         "rangefinderMounted": true,
@@ -4139,7 +4183,7 @@
               "dmPart": "electronic_equipment_dm"
             },
             {
-              "blk": "gamedata/sensors/fr_antares_lws.blk",
+              "blk": "gamedata/sensors/LaserDesignatorSensor.blk",
               "dmPart": "electronic_equipment_dm"
             }
           ]
@@ -4157,14 +4201,16 @@
               "blk": "gamedata/weapons/groundModels_weapons/40mm_CTC_user_cannon.blk",
               "emitter": "bone_gun_barrel",
               "flash": "emtr_gun_flame",
+              "useEmitter": true,
+              "shellCasingEmitter": "emtr_shell_01",
               "shellCasingMesh": "auto_cannon_cartridge_case",
               "shellCasingLifeTime": 5.0,
               "shellCasingImpulse": [
-                2.5,
+                3.0,
                 0.0,
-                0.5
+                0.0
               ],
-              "linkShellCasingToGun": true,
+              "linkShellCasingToGun": false,
               "recoilOffset": 0.05,
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
@@ -4181,7 +4227,7 @@
               "speedYaw": 60.0,
               "speedPitch": 60.0,
               "fireConeAngle": 1.0,
-              "bullets": 183,
+              "bullets": 210,
               "salvoAmount": 100.0,
               "ChainfireTime": 0.0,
               "DelayAfterShoot": 5.0,
@@ -4274,13 +4320,17 @@
               "blk": "gamedata/weapons/groundModels_weapons/140mm_akeron_mp_rocket_launchr_user_cannon.blk",
               "flash": "emtr_gun_flame_01",
               "useEmitter": true,
-              "emitter": "bone_rocket",
+              "emitter": "bone_rocket_01",
               "emitterGenRange": [
                 1,
-                1
+                2
               ],
               "emitterGenFmt": "bone_rocket_%02d",
               "ammoDpGenFmt": "ammo_turret_%02d_dm",
+              "ammoDpGenRange": [
+                71,
+                72
+              ],
               "skipAxisEmitterCheck": true,
               "recoilMultiplier": 0.1,
               "changeBulletTypeForSet": true,
@@ -4291,6 +4341,7 @@
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
               "barrelDP": "gun_barrel_02_dm",
+              "breechDP": "gun_barrel_03_dm",
               "speedYaw": 25.0,
               "speedPitch": 25.0,
               "fireConeAngle": 1.0,
@@ -4309,7 +4360,7 @@
               "errTargetting": 3.0,
               "turret": {
                 "head": "bone_grenade",
-                "gun": "bone_turret_01",
+                "gun": "bone_gun_01",
                 "gunnerDm": "gunner_dm",
                 "secondGunnerDm": "commander_dm",
                 "rotatedTurret": "bone_turret_01",
@@ -4596,6 +4647,479 @@
     "behTreeName": "recon_micro",
     "planeStartSpeed": 80.0,
     "count": 1
+  },
+  "ammoStowages": {
+    "ammo1": {
+      "removeLoadedAmmo": true,
+      "weaponTrigger": "gunner0",
+      "fatalFire": true,
+      "fatalExplosion": true,
+      "replenishmentDelay": 4.0,
+      "replenishmentTime": 2.0,
+      "shells": [
+        {
+          "autoLoad": true,
+          "autoloader": "autoloader_dm",
+          "wreckedPartId": 0,
+          "ammo_turret_01_dm": {
+            "count": 1
+          },
+          "ammo_turret_02_dm": {
+            "count": 1
+          },
+          "ammo_turret_03_dm": {
+            "count": 1
+          },
+          "ammo_turret_04_dm": {
+            "count": 1
+          },
+          "ammo_turret_05_dm": {
+            "count": 1
+          },
+          "ammo_turret_06_dm": {
+            "count": 1
+          },
+          "ammo_turret_07_dm": {
+            "count": 1
+          },
+          "ammo_turret_08_dm": {
+            "count": 1
+          },
+          "ammo_turret_09_dm": {
+            "count": 1
+          },
+          "ammo_turret_10_dm": {
+            "count": 1
+          },
+          "ammo_turret_11_dm": {
+            "count": 1
+          },
+          "ammo_turret_12_dm": {
+            "count": 1
+          },
+          "ammo_turret_13_dm": {
+            "count": 1
+          },
+          "ammo_turret_14_dm": {
+            "count": 1
+          },
+          "ammo_turret_15_dm": {
+            "count": 1
+          },
+          "ammo_turret_16_dm": {
+            "count": 1
+          },
+          "ammo_turret_17_dm": {
+            "count": 1
+          },
+          "ammo_turret_18_dm": {
+            "count": 1
+          },
+          "ammo_turret_19_dm": {
+            "count": 1
+          },
+          "ammo_turret_20_dm": {
+            "count": 1
+          },
+          "ammo_turret_21_dm": {
+            "count": 1
+          },
+          "ammo_turret_22_dm": {
+            "count": 1
+          },
+          "ammo_turret_23_dm": {
+            "count": 1
+          },
+          "ammo_turret_24_dm": {
+            "count": 1
+          },
+          "ammo_turret_25_dm": {
+            "count": 1
+          },
+          "ammo_turret_26_dm": {
+            "count": 1
+          },
+          "ammo_turret_27_dm": {
+            "count": 1
+          },
+          "ammo_turret_28_dm": {
+            "count": 1
+          },
+          "ammo_turret_29_dm": {
+            "count": 1
+          },
+          "ammo_turret_30_dm": {
+            "count": 1
+          },
+          "ammo_turret_31_dm": {
+            "count": 1
+          },
+          "ammo_turret_32_dm": {
+            "count": 1
+          },
+          "ammo_turret_33_dm": {
+            "count": 1
+          },
+          "ammo_turret_34_dm": {
+            "count": 1
+          },
+          "ammo_turret_35_dm": {
+            "count": 1
+          },
+          "ammo_turret_36_dm": {
+            "count": 1
+          },
+          "ammo_turret_37_dm": {
+            "count": 1
+          },
+          "ammo_turret_38_dm": {
+            "count": 1
+          },
+          "ammo_turret_39_dm": {
+            "count": 1
+          },
+          "ammo_turret_40_dm": {
+            "count": 1
+          },
+          "ammo_turret_41_dm": {
+            "count": 1
+          },
+          "ammo_turret_42_dm": {
+            "count": 1
+          },
+          "ammo_turret_43_dm": {
+            "count": 1
+          },
+          "ammo_turret_44_dm": {
+            "count": 1
+          },
+          "ammo_turret_45_dm": {
+            "count": 1
+          },
+          "ammo_turret_46_dm": {
+            "count": 1
+          },
+          "ammo_turret_47_dm": {
+            "count": 1
+          },
+          "ammo_turret_48_dm": {
+            "count": 1
+          },
+          "ammo_turret_49_dm": {
+            "count": 1
+          },
+          "ammo_turret_50_dm": {
+            "count": 1
+          },
+          "ammo_turret_51_dm": {
+            "count": 1
+          },
+          "ammo_turret_52_dm": {
+            "count": 1
+          },
+          "ammo_turret_53_dm": {
+            "count": 1
+          },
+          "ammo_turret_54_dm": {
+            "count": 1
+          },
+          "ammo_turret_55_dm": {
+            "count": 1
+          },
+          "ammo_turret_56_dm": {
+            "count": 1
+          },
+          "ammo_turret_57_dm": {
+            "count": 1
+          },
+          "ammo_turret_58_dm": {
+            "count": 1
+          },
+          "ammo_turret_59_dm": {
+            "count": 1
+          },
+          "ammo_turret_60_dm": {
+            "count": 1
+          },
+          "ammo_turret_61_dm": {
+            "count": 1
+          },
+          "ammo_turret_62_dm": {
+            "count": 1
+          },
+          "ammo_turret_63_dm": {
+            "count": 1
+          },
+          "ammo_turret_64_dm": {
+            "count": 1
+          },
+          "ammo_turret_65_dm": {
+            "count": 1
+          },
+          "ammo_turret_66_dm": {
+            "count": 1
+          },
+          "ammo_turret_67_dm": {
+            "count": 1
+          },
+          "ammo_turret_68_dm": {
+            "count": 1
+          },
+          "ammo_turret_69_dm": {
+            "count": 1
+          },
+          "ammo_turret_70_dm": {
+            "count": 1
+          }
+        },
+        {
+          "fatalFire": false,
+          "fatalExplosion": false,
+          "reloadTimeMult": 2.0,
+          "ammo_body_01_dm": {
+            "count": 2
+          },
+          "ammo_body_02_dm": {
+            "count": 2
+          },
+          "ammo_body_03_dm": {
+            "count": 2
+          },
+          "ammo_body_04_dm": {
+            "count": 2
+          },
+          "ammo_body_05_dm": {
+            "count": 2
+          },
+          "ammo_body_06_dm": {
+            "count": 2
+          },
+          "ammo_body_07_dm": {
+            "count": 2
+          },
+          "ammo_body_08_dm": {
+            "count": 2
+          },
+          "ammo_body_09_dm": {
+            "count": 2
+          },
+          "ammo_body_10_dm": {
+            "count": 2
+          },
+          "ammo_body_11_dm": {
+            "count": 2
+          },
+          "ammo_body_12_dm": {
+            "count": 2
+          },
+          "ammo_body_13_dm": {
+            "count": 2
+          },
+          "ammo_body_14_dm": {
+            "count": 2
+          },
+          "ammo_body_15_dm": {
+            "count": 2
+          },
+          "ammo_body_16_dm": {
+            "count": 2
+          },
+          "ammo_body_17_dm": {
+            "count": 2
+          },
+          "ammo_body_18_dm": {
+            "count": 2
+          },
+          "ammo_body_19_dm": {
+            "count": 2
+          },
+          "ammo_body_20_dm": {
+            "count": 2
+          },
+          "ammo_body_21_dm": {
+            "count": 2
+          },
+          "ammo_body_22_dm": {
+            "count": 2
+          },
+          "ammo_body_23_dm": {
+            "count": 2
+          },
+          "ammo_body_24_dm": {
+            "count": 2
+          },
+          "ammo_body_25_dm": {
+            "count": 2
+          },
+          "ammo_body_26_dm": {
+            "count": 2
+          },
+          "ammo_body_27_dm": {
+            "count": 2
+          },
+          "ammo_body_28_dm": {
+            "count": 2
+          },
+          "ammo_body_29_dm": {
+            "count": 2
+          },
+          "ammo_body_30_dm": {
+            "count": 2
+          },
+          "ammo_body_31_dm": {
+            "count": 2
+          },
+          "ammo_body_32_dm": {
+            "count": 2
+          },
+          "ammo_body_33_dm": {
+            "count": 2
+          },
+          "ammo_body_34_dm": {
+            "count": 2
+          },
+          "ammo_body_35_dm": {
+            "count": 2
+          },
+          "ammo_body_36_dm": {
+            "count": 2
+          },
+          "ammo_body_37_dm": {
+            "count": 2
+          },
+          "ammo_body_38_dm": {
+            "count": 2
+          },
+          "ammo_body_39_dm": {
+            "count": 2
+          },
+          "ammo_body_40_dm": {
+            "count": 2
+          },
+          "ammo_body_41_dm": {
+            "count": 2
+          },
+          "ammo_body_42_dm": {
+            "count": 2
+          },
+          "ammo_body_43_dm": {
+            "count": 2
+          },
+          "ammo_body_44_dm": {
+            "count": 2
+          },
+          "ammo_body_45_dm": {
+            "count": 2
+          },
+          "ammo_body_46_dm": {
+            "count": 2
+          },
+          "ammo_body_47_dm": {
+            "count": 2
+          },
+          "ammo_body_48_dm": {
+            "count": 2
+          },
+          "ammo_body_49_dm": {
+            "count": 2
+          },
+          "ammo_body_50_dm": {
+            "count": 2
+          },
+          "ammo_body_51_dm": {
+            "count": 2
+          },
+          "ammo_body_52_dm": {
+            "count": 2
+          },
+          "ammo_body_53_dm": {
+            "count": 2
+          },
+          "ammo_body_54_dm": {
+            "count": 2
+          },
+          "ammo_body_55_dm": {
+            "count": 2
+          },
+          "ammo_body_56_dm": {
+            "count": 2
+          },
+          "ammo_body_57_dm": {
+            "count": 2
+          },
+          "ammo_body_58_dm": {
+            "count": 2
+          },
+          "ammo_body_59_dm": {
+            "count": 2
+          },
+          "ammo_body_60_dm": {
+            "count": 2
+          },
+          "ammo_body_61_dm": {
+            "count": 2
+          },
+          "ammo_body_62_dm": {
+            "count": 2
+          },
+          "ammo_body_63_dm": {
+            "count": 2
+          },
+          "ammo_body_64_dm": {
+            "count": 2
+          },
+          "ammo_body_65_dm": {
+            "count": 2
+          },
+          "ammo_body_66_dm": {
+            "count": 2
+          },
+          "ammo_body_67_dm": {
+            "count": 2
+          },
+          "ammo_body_68_dm": {
+            "count": 2
+          },
+          "ammo_body_69_dm": {
+            "count": 2
+          },
+          "ammo_body_70_dm": {
+            "count": 2
+          }
+        }
+      ]
+    },
+    "ammo2": {
+      "weaponTrigger": "gunner1",
+      "fatalFire": true,
+      "fatalExplosion": true,
+      "shells": [
+        {
+          "ammoLoadedInGun": true,
+          "fatalFire": false,
+          "fatalExplosion": false,
+          "fireParamsPreset": "turret_bustle",
+          "ammo_turret_71_dm": {
+            "count": 1
+          },
+          "ammo_turret_72_dm": {
+            "count": 1
+          }
+        },
+        {
+          "fatalFire": false,
+          "fatalExplosion": false,
+          "reloadTimeMult": 2.0,
+          "fireParamsPreset": "hull_bustle",
+          "ammo_turret_73_dm": {
+            "count": 1
+          },
+          "ammo_turret_74_dm": {
+            "count": 1
+          }
+        }
+      ]
+    }
   },
   "user_skin": {
     "name": "vbci_philoctetes",

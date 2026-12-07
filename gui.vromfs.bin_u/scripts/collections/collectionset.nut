@@ -1,7 +1,8 @@
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/customization/decoratorGetters.nut" import getDecoratorByResource
 from "%scripts/customization/decoratorViewType.nut" import getViewTypeByUnlockedItemType
-from "%scripts/items/prizesView.nut" import getPrizesListViewData, getPrizesListMarkupByData
+from "%scripts/items/prizesView.nut" import getPrizesListViewData
+from "%scripts/items/prizesDargView.nut" import getRewardsListDargView
 from "%sqstd/string.nut" import utf8ToLower
 from "%scripts/dagui_library.nut" import *
 
@@ -36,86 +37,43 @@ local CollectionsSet = class {
     this.searchName = utf8ToLower(this.getLocName())
   }
 
-  getDecoratorObjId = @(collectionIdx, decoratorId) $"{collectionIdx};{decoratorId}"
   isValid           = @() this.collectionItems.len() > 0 && this.prize != null
   isVisible         = @() this.reqFeature == null || hasFeature(this.reqFeature)
   getLocName        = @() loc(this.locId)
   _tostring         = @() $"CollectionSet {this.id} (collectionItemsAmount = {this.collectionItems.len()})"
 
-  function getView(collectionNum) {
-    local unlockedItemsCount = 0
-    let itemsView = this.collectionItems.map((function(decorator) {
-      let decoratorType = decorator.decoratorType
-      let viewDecoratorType = getViewTypeByUnlockedItemType(decoratorType.unlockedItemType)
-
-      decoratorType.updateDownloadableDecoratorsInfo(decorator)
-      let isUnlocked = decorator.isUnlocked()
-      if (isUnlocked)
-        unlockedItemsCount++
-      return {
-        id = this.getDecoratorObjId(collectionNum, decorator.id)
-        tag = "imgSelectable"
-        unlocked = isUnlocked ? "yes" : null
-        image = viewDecoratorType.getImage(decorator)
-        imgRatio = viewDecoratorType.getRatio(decorator)
-        imgClass = "profileCollection"
-        focusBorder = true
-        tooltipId = getTooltipType("DECORATION").getTooltipId(decorator.id, decoratorType.unlockedItemType)
-      }
-    }).bindenv(this))
-
-    let decoratorType = this.prize.decoratorType
-    let viewDecoratorType = getViewTypeByUnlockedItemType(decoratorType.unlockedItemType)
-    let isUnlocked = this.prize.isUnlocked()
-    let mainPrize = {
-      id = $"{collectionNum};{this.prize.id}"
-      tag = "imgSelectable"
-      unlocked = true
-      image = viewDecoratorType.getImage(this.prize)
-      imgRatio = viewDecoratorType.getRatio(this.prize)
-      imgClass = "collectionPrize"
-      focusBorder = true
-      tooltipId = getTooltipType("DECORATION").getTooltipId(this.prize.id, decoratorType.unlockedItemType, {
-        additionalDescriptionMarkup = this.getCollectionViewMarkup()
-      })
-      topLeftText = loc("reward")
-      topRightText = isUnlocked ? "" : $"{unlockedItemsCount}/{this.collectionItems.len()}"
-      miniIcon = isUnlocked ? "#ui/gameuiskin#check.svg" : "#ui/gameuiskin#locked.svg"
-      miniIconColor = isUnlocked ? "@goodTextColor" : "@white"
-      miniIconPos = "pw - w, ph - h - 1.5@blockInterval"
-      miniIconSize = "1@dIco, 1@dIco"
+  function getTiles() {
+    let mkTile = function(d, params = null) {
+      let decorType = d.decoratorType
+      decorType.updateDownloadableDecoratorsInfo(d)
+      return { id = d.id, image = getViewTypeByUnlockedItemType(decorType.unlockedItemType).getImage(d),
+        isUnlocked = d.isUnlocked(), tooltipId = getTooltipType("DECORATION").getTooltipId(d.id, decorType.unlockedItemType, params) }
     }
-
-    return {
-      items = itemsView
-      mainPrize
-    }
+    let prizeTile = mkTile(this.prize, { collectionUid = this.uid })
+    local count = 0
+    let items = this.collectionItems.map(function(d) {
+      let tile = mkTile(d)
+      if (tile.isUnlocked)
+        count++
+      return tile
+    })
+    return { uid = this.uid, items,
+      mainPrize = prizeTile.__update({ topLeftText = loc("reward"),
+        topRightText = prizeTile.isUnlocked ? "" : $"{count}/{this.collectionItems.len()}",
+        miniIcon = prizeTile.isUnlocked ? "#ui/gameuiskin#check.svg" : "#ui/gameuiskin#locked.svg",
+        miniIconColor = prizeTile.isUnlocked ? "goodTextColor" : "white" }) }
   }
 
   function findDecoratorById(itemId) {
-    if (this.prize.id == itemId)
-      return {
-        decorator = this.prize
-        isPrize = true
-      }
-
-    return {
-      decorator = this.collectionItems.findvalue(@(item) item.id == itemId)
-      isPrize = false
-    }
+    return this.prize.id == itemId ? this.prize : this.collectionItems.findvalue(@(item) item.id == itemId)
   }
 
-  function getCollectionViewMarkup(params = {}) {
-    let { hasHorizontalFlow = false, fixedTitleWidth = null } = params
-    let data = getPrizesListViewData(
-      this.collectionItems.map(@(r) {
-        resource = r.id
-        resourceType = r.decoratorType.resourceType
-      }),
-      { receivedPrizes = true, hasHorizontalFlow }, false
-    )
-    data.fixedTitleWidth <- fixedTitleWidth
-    return getPrizesListMarkupByData(data)
+  function getPrizesViewFor(decoratorId) {
+    if (this.prize.id != decoratorId)
+      return null
+    return getRewardsListDargView(getPrizesListViewData(
+      this.collectionItems.map(@(r) { resource = r.id, resourceType = r.decoratorType.resourceType }),
+      { receivedPrizes = true }, false))
   }
 }
 

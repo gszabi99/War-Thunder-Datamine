@@ -23,18 +23,23 @@ from "%scripts/dagui_library.nut" import *
 
 
 
+const INT_KEY_PREFIX = "__int_"
+let integerKeyText = @(key) startsWith(key, INT_KEY_PREFIX) ? slice(key, INT_KEY_PREFIX.len()) : null
+
 let keyToStr = function(key) {
   let t = type(key)
   return t == "string" ? key
-    : t == "integer"   ? $"__int_{key}"
+    : t == "integer"   ? $"{INT_KEY_PREFIX}{key}"
     : t == "float"     ? $"__float_{key}"
     : t == "bool"      ? $"__bool_{key ? 1 : 0}"
     : "__unsupported"
 }
 
 let strToKey = function(str) { 
-  return !startsWith(str, "__")   ? str
-    : startsWith(str, "__int_")   ? slice(str, 6).tointeger()
+  if (!startsWith(str, "__"))
+    return str
+  let intText = integerKeyText(str)
+  return intText != null ? intText.tointeger()
     : startsWith(str, "__float_") ? slice(str, 8).tofloat()
     : startsWith(str, "__bool_")  ? slice(str, 7) == "1"
     : "__unsupported"
@@ -98,5 +103,6 @@ return freeze({
   dataToBlk
   blkToData
   keyToStr
+  integerKeyText
   strToKey
 })

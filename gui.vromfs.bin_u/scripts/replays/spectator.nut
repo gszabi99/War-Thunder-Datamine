@@ -1,4 +1,5 @@
 import "%sqStdLibs/helpers/u.nut" as u
+from "%globalScripts/decimalId.nut" import replayUserId
 from "%scripts/hud/unitHudController.nut" import UnitHudController
 from "%scripts/replays/replayMetadata.nut" import restoreReplayScriptCommentsBlk
 from "%scripts/unit/unitInfoRoles.nut" import getUnitClassColor
@@ -444,8 +445,8 @@ let Spectator = class (UnitHudController) {
       let player = this.getTargetPlayer()
       let isValid = player != null
       let isPlayer = player ? !player.isBot : false
-      let userId   = player?.userId ?? 0
-      let isAuthor = userId == this.replayAuthorUserId
+      let authorId = replayUserId(this.replayAuthorUserId)
+      let isAuthor = authorId != null && authorId == replayUserId(player?.userId)
       let isAuthorUnknown = this.replayAuthorUserId == AUTHOR_USER_ID_UNKNOWN
       let isAircraft = isInArray(this.lastHudUnitType,
         [HUD_UNIT_TYPE.AIRCRAFT, HUD_UNIT_TYPE.HELICOPTER,

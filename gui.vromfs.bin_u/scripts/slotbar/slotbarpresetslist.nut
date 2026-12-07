@@ -299,12 +299,11 @@ let SlotbarPresetsList = class {
   }
 
   function onSlotsChoosePreset(obj) {
-    this.checkChangePresetAndDo(@() openSlotbarPresetsListEditWnd(obj, this))
+    let box = { pos = obj.getPosRC(), size = obj.getSize() }
+    this.checkChangePresetAndDo(@() openSlotbarPresetsListEditWnd(box, this))
   }
 
-  function onPresetsShowSettings(obj) {
-    openSlotbarPresetSettings(obj, this.ownerWeak)
-  }
+  onPresetsShowSettings = @(obj) openSlotbarPresetSettings({ pos = obj.getPosRC(), size = obj.getSize() })
 
   function onEventSlotbarPresetLoaded(_p) {
     this.update()

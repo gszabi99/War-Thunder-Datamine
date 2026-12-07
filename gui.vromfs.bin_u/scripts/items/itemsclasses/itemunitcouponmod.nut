@@ -1,4 +1,4 @@
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "%scripts/items/itemsTypeClasses.nut" import registerItemClass
 from "%sqstd/string.nut" import utf8ToLower
 from "%scripts/dagui_library.nut" import *
@@ -16,7 +16,7 @@ let ItemUnitCouponMod = class (ItemExternal) {
   getContentIconData = function() {
     let unitName = this.itemDef?.tags.unit
     if (unitName)
-      return { contentIcon = image_for_air(unitName), contentType = "unit" }
+      return { contentIcon = getUnitIcon(unitName), contentType = "unit" }
 
     return { contentIcon = this.getSmallIconName() }
   }

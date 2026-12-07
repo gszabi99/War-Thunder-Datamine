@@ -79,8 +79,9 @@ def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Render
     let compass = (norm_ang(2.0 * PI + atan2(hero.unitTm[0].x, hero.unitTm[0].z))) * 180.0 / PI
     let speedKts = hero.speed * mpsToKnots
     draw_heading(ctx, pos, size, data, compass)
-    draw_dial(ctx, pos + float2(size.x * 0.07, size.y * 0.45), size.x * 0.065, data, speedKts, 800.0f)
-    draw_dial(ctx, pos + float2(size.x * 0.93, size.y * 0.45), size.x * 0.065, data, abs(alt), 60000.0f)
+    let dialR = min(size.x, size.y) * 0.065
+    draw_dial(ctx, pos + float2(size.x * 0.07, size.y * 0.45), dialR, data, speedKts, 800.0f)
+    draw_dial(ctx, pos + float2(size.x * 0.93, size.y * 0.45), dialR, data, abs(alt), 60000.0f)
     draw_flight_data(ctx, pos, size, data, speedKts, mach, aoa, gLoad)
     draw_labels(ctx, pos, size, data)
 

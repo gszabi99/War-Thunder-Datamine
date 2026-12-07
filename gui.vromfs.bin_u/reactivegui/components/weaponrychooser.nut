@@ -35,12 +35,12 @@ function mkGrid(p) {
 }
 
 function mkWeaponryChooser(p, isAbove) {
-  let { uid, selIdx, movesCursor, onClose } = p
+  let { uid, selIdx, movesCursor, onClose, closesOnEscape = false } = p
   return {
     ...popupMenuFrame
     uid
     popupValign = isAbove ? ALIGN_BOTTOM : ALIGN_TOP
-    hotkeys = [[$"^{JB.B}", onClose]]
+    hotkeys = [[closesOnEscape ? $"^{JB.B} | Esc" : $"^{JB.B}", onClose]]
     popupBg = { onClick = onClose, hotkeys = null }
     onAttach = movesCursor ? @() moveCursorToKey(cellKey(uid, selIdx)) : null
     

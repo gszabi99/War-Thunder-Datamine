@@ -1,7 +1,6 @@
 from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/mainmenu/mainMenuHandler.nut" import MainMenu
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getAllUnlocksWithBlkOrder
@@ -22,7 +21,6 @@ from "%appGlobals/config/specEventsCfg.nut" import eventsCfg, eventsFilters
 from "%scripts/unlocks/specEventsState.nut" import getEventsCfgChapters, getSpecEventKeyByUnlockId
 from "%appGlobals/unlocks/specEventsState.nut" import setSpecEventsField, resetSpecEventsScreen
 from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
-from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/login/loginState.nut" import isProfileReceived
@@ -79,7 +77,7 @@ function getUnlockIcon(cfg) {
 function getRewardTooltipId(unlockCfg) {
   let userLogId = unlockCfg?.userLogId ?? ""
   let itemId = unlockCfg?.trophyId ?? (findItemById(userLogId) != null ? userLogId : null)
-  return itemId != null ? getTooltipType("ITEM").getTooltipId(itemId)
+  return itemId != null ? getTooltipType("ITEM").getTooltipId(itemId, { withPrizes = true })
     : getTooltipType("UNLOCK").getTooltipId(unlockCfg.id)
 }
 
@@ -366,8 +364,6 @@ let SpecEvents = class (BaseGuiHandlerWT) {
   }
 
   function goBack() {
-    if (this.scene?.isValid())
-      hideDargTooltip(this)
     if (this.selectedEventKey == null)
       BaseGuiHandlerWT.goBack.call(this)
     else {
@@ -383,10 +379,6 @@ let SpecEvents = class (BaseGuiHandlerWT) {
         selectedEventKey = this.selectedEventKey
       }
     }
-  }
-
-  function onEventBeforeStartShowroom(_p) {
-    handlersManager.requestHandlerRestore(this, MainMenu)
   }
 
   function onEventUnlocksCacheInvalidate(_p) {
@@ -425,9 +417,7 @@ subscribeScreenActions("specEvents.action", SpecEvents, {
   preview = @(h, p) h.onPrizePreview(p.unlockId)
   prizes = @(_, p) openUnlockPrizesList(p.trophyId)
   back = @(h, _) h.goBack()
-}.map(whenNoModals).__update({
-  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p.rect)
-}))
+}.map(whenNoModals))
 
 function openSpecEventsWnd(eventKey = null) {
   handlersManager.releaseMainMenuUnlessResearchOpen()

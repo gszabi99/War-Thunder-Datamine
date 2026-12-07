@@ -5,8 +5,6 @@ from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig, getUnlockNameText
 from "%scripts/unlocks/unlocksViewModule.nut" import getUnlockImageConfig
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
-from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%sqstd/underscore.nut" import isArray
 from "%sqstd/string.nut" import utf8ToLower
 from "%globalScripts/unlockConsts.nut" import *
@@ -48,27 +46,6 @@ function searchAchiev(achievs, searchString) {
   return achievs.filter(@(achiev) achiev.lowerName.contains(lowerSearchString))
 }
 
-function onAchievChooseApply(slotIdx, achievData, scene, terseInfo) {
-  let container = scene.findObject(ACHIEV_HUNTER_EDIT_CONTAINER_ID)
-  let slot = container.findObject($"hunter_slot_{slotIdx}")
-  slot["background-image"] = achievData?.image ?? ""
-  slot.achiev = achievData?.id ?? ""
-  slot["background-color"] = achievData?.image == null ? "#00000000" : "#FFFFFF"
-  let slotTooltip = slot.findObject("slot_tooltip")
-  slotTooltip.tooltipId = achievData?.id != null ? getTrophyTooltip(achievData) : ""
-
-  if (terseInfo.showcase?.achievements == null)
-    terseInfo.showcase.achievements <- []
-
-  local slotsCount = terseInfo.showcase.achievements.len()
-  while (slotsCount <= slotIdx) {
-    terseInfo.showcase.achievements.append("")
-    slotsCount++
-  }
-  terseInfo.showcase.achievements[slotIdx] = achievData?.id ?? ""
-  if (showConsoleButtons.get())
-    move_mouse_on_obj(slot)
-}
 
 function getAchievStats(_terseInfo, playerStats) {
   let allSteamTrophyes = getUnlocksByTypeInBlkOrder("trophy_steam")
@@ -104,14 +81,21 @@ let achivHunter = {
   tplName = "%gui/profile/showcase/achievementHunter.tpl"
   hasOnlySecondTitle = true
   getSecondTitle = @(_terseInfo) loc("achievement_hunter/name")
-  onClickFunction = function(obj, terseInfo, playerStats, scene) {
-    let slotIdx = obj.slotId.tointeger()
+  editSlot = function(p, terseInfo, playerStats, updated) {
+    let slotIdx = p.idx
+    let list = terseInfo.showcase.achievements
+    if (slotIdx < 0 || slotIdx >= ACHIEVEMENTS_SLOTS_COUNT)
+      return
     let achievs = getAchievsForSelect(playerStats, terseInfo)
-    let onApplyFunc = @(achievData) (onAchievChooseApply(slotIdx, achievData, scene, terseInfo))
-
+    function onApplyFunc(item) {
+      if (list.len() <= slotIdx)
+        list.resize(slotIdx + 1, "")
+      list[slotIdx] = item?.id ?? ""
+      updated()
+    }
     openSelectionWindow({
       items = achievs, itemsCountX = 8, itemsCountY = 6, title = locByVendor("unlocks/chapter/achievements")
-      hasDeleteBtn = obj.achiev != "", getTooltip = getTrophyTooltip,
+      hasDeleteBtn = (list?[slotIdx] ?? "") != "", getTooltip = getTrophyTooltip,
       sizeX = "100@sf/@pf", sizeY = "100@sf/@pf", spaceX = "20@sf/@pf", spaceY = "20@sf/@pf",
       searchFn = searchAchiev
     }, onApplyFunc)

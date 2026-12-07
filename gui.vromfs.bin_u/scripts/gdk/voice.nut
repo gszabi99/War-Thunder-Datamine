@@ -1,4 +1,5 @@
 import "gdk.voice" as voice
+import "%gdkLib/toXuid.nut" as toXuid
 from "eventbus" import subscribe
 
 from "%scripts/dagui_library.nut" import mkHardPersist
@@ -14,8 +15,8 @@ function _add_voice_chat_member(uid, xuid, is_friend) {
 
 
 function _add_engine_player(uid, xuid, is_friend) {
-  if (xuid != 0 && xuid != null)
-    voice.add_xbox_player(uid, xuid.tointeger(), is_friend)
+  if (xuid != null)
+    voice.add_xbox_player(uid, xuid, is_friend)
   else
     voice.add_external_player(uid, is_friend)
 }
@@ -52,8 +53,9 @@ function subscribe_to_state_update(callback) {
 function add_voice_chat_member(uid, xuid, is_friend) {
   logX($"Add voice chat member. Uid: {uid}, XUID: {xuid}, isFriend: {is_friend}")
   let uidstr = uid.tostring()
-  _add_voice_chat_member(uidstr, xuid, is_friend)
-  _add_engine_player(uidstr, xuid, is_friend)
+  let id = toXuid(xuid)
+  _add_voice_chat_member(uidstr, id, is_friend)
+  _add_engine_player(uidstr, id, is_friend)
 }
 
 
@@ -61,7 +63,7 @@ function add_voice_chat_member(uid, xuid, is_friend) {
 function restore_voice_chat_members() {
   logX($"Restore voice chat members: {voiceChatMembers.len()}")
   foreach (uid, member in voiceChatMembers)
-    _add_engine_player(uid, member?.xuid, member.is_friend)
+    _add_engine_player(uid, toXuid(member?.xuid), member.is_friend)
 }
 
 

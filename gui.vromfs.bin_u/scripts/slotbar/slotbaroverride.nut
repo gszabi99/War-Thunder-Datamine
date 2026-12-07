@@ -4,7 +4,7 @@ from "%scripts/missions/missionsUtils.nut" import isMissionExtrByName
 from "%scripts/missions/missionsUtilsModule.nut" import getUrlOrFileMissionMetaInfo
 from "%scripts/events/eventInfo.nut" import needShowOverrideSlotbar
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
-from "%sqStdLibs/helpers/u.nut" import isDataBlock, isEmpty, isEqual
+from "%sqStdLibs/helpers/u.nut" import isDataBlock, isEmpty, isEqual, isString
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%sqstd/globalState.nut" import hardPersistWatched
 from "%sqstd/datablock.nut" import eachBlock, convertBlk
@@ -99,8 +99,9 @@ function calcSlotbarOverrideByMissionName(missionName, event = null) {
 
       let slotCrewName = crewName ?? crName
       addCrewToCountryData(countryData, crewId--, ovrSlotBar.len() - 1, slotCrewName, crewSkillsPercent)
-      if (addModification.len() > 0)
-        ovrSlotMod[country][slotCrewName] <- addModification
+
+      ovrSlotMod[country][slotCrewName] <- isString(addModification) ? [addModification]
+        : addModification
     }
   }
 
@@ -132,13 +133,6 @@ function getSlotbarOverrideData(missionName = "", event = null) {
   return calcSlotbarOverrideByMissionName(missionName, event).ovrSlotBar
 }
 
-function getSlotbarOverrideMods(missionName = "", event = null) {
-  if (missionName == "" || missionName == overrideSlotbarMissionName.get())
-    return overrideSlotMods.value
-
-  return calcSlotbarOverrideByMissionName(missionName, event).ovrSlotMod
-}
-
 function selectCountryForCurrentOverrideSlotbar(country) {
   if (overrideSlotbarMissionName.get() == "")
     return
@@ -147,6 +141,9 @@ function selectCountryForCurrentOverrideSlotbar(country) {
 
 let isSlotbarOverrided = @(missionName = "", event = null)
   getSlotbarOverrideData(missionName, event) != null
+
+let getUnitOverrideMods = @(unit, country = null) unit == null ? null
+  : overrideSlotMods.value?[country ?? unit.shopCountry][unit.name]
 
 function updateOverrideSlotbar(missionName, event = null) {
   if (missionName == overrideSlotbarMissionName.get())
@@ -235,8 +232,8 @@ return freeze({
   getSlotbarOverrideCountriesByMissionName
   updateOverrideSlotbar
   getSlotbarOverrideData
-  getSlotbarOverrideMods
   isSlotbarOverrided
+  getUnitOverrideMods
   resetSlotbarOverrided
   getEventSlotbarHint
   selectCountryForCurrentOverrideSlotbar

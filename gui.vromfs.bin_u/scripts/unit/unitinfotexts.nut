@@ -8,6 +8,7 @@ from "%scripts/unit/unitShopInfo.nut" import canBuyUnit, isUnitGift, isUnitBough
 from "%scripts/unlocks/unlocksViewModule.nut" import getUnitRequireUnlockText
 from "%scripts/user/userInfoStats.nut" import getProfileInfo
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
+from "%scripts/weaponry/modificationInfo.nut" import getHumanIconAttachments
 from "%scripts/clientState/contentPacks.nut" import havePackage
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
 from "math" import round, fabs
@@ -42,13 +43,14 @@ let chancesText = [
 
 let isPkgMainExist = havePackage("pkg_main")
 
-function genUnitTooltipWeaponIcon(templateName) {
+function genUnitTooltipWeaponIcon(templateName, iconAttachments = null) {
   let tlSize = getTooltipSize()
   let templateIcon = icon3dByGameTemplate(templateName, {
     width = tlSize[0]
     height = tlSize[1]
     forceRealTimeRenderIcon = forceRealTimeRenderIcon.get()
     renderSettingsPlace = "unit_tooltip"
+    iconAttachments
   })
   if (templateIcon)
     return templateIcon
@@ -63,7 +65,7 @@ function genUnitTooltipWeaponIcon(templateName) {
   })
 }
 
-function getUnitTooltipImage(unit) {
+function getUnitTooltipImage(unit, overrideMods = null) {
   if (unit.customTooltipImage)
     return unit.customTooltipImage
 
@@ -83,7 +85,8 @@ function getUnitTooltipImage(unit) {
       return ""
 
     let { primaryWeaponTemplateName } = getUnitTemplateNames(unit)
-    return genUnitTooltipWeaponIcon(primaryWeaponTemplateName)
+    return genUnitTooltipWeaponIcon(primaryWeaponTemplateName,
+      getHumanIconAttachments(unit, overrideMods))
   }
   return ""
 }

@@ -15,7 +15,7 @@ def is_valid_requested_vehicle_access_mode(mode : int)
 struct CmdAcquireVehicleSeat
   requester : ecs::EntityId
   seat_no : int
-  from_vehicle_spawn_point : bool = false
+  from_vehicle_spawn_point : bool
 
 [event(unicast)]
 struct CmdVehiclePlaceSeat
@@ -48,8 +48,8 @@ struct RequestLockVehicle
 
 [event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER)]
 struct RequestLockPurchasedVehicle
-  mode : int = int(RequestedVehicleAccessMode.Locked)
-  cycle : bool = false
+  mode : int
+  cycle : bool
 
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct EventLockPurchasedVehicleResult

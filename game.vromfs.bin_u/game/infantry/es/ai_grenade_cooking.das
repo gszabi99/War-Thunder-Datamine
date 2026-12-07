@@ -1,6 +1,7 @@
 require ecs
 require app
 require %game.events
+require %appGame.wt_events
 
 
 [es(tag=server)]

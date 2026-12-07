@@ -1,5 +1,6 @@
 
 #default:forbid-root-table
+from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
 from "%rGui/components/tooltip.nut" import tooltipComp, holdMarkComp
 from "%rGui/components/battlePopups.nut" import battlePopups
 import "%rGui/mfdWindow.nut" as mfdWindow
@@ -65,8 +66,10 @@ return {
     modalLayer
     
     battlePopups
+    require("%rGui/components/daguiPopupKeys.nut")
     tooltipComp
     holdMarkComp
+    @() { watch = hasTopDaguiMsgBox, size = FLEX, zOrder = Layers.Tooltip, stopMouse = hasTopDaguiMsgBox.get() }
     inspectorRoot
   ]
 }

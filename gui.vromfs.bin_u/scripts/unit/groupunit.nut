@@ -1,6 +1,6 @@
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "%scripts/dagui_library.nut" import *
 
 function getGroupUnitMarkUp(name, unit, group, overrideParams = {}) {
@@ -17,7 +17,7 @@ function getGroupUnitMarkUp(name, unit, group, overrideParams = {}) {
     unit = {
       name = name
       nameLoc = overrideParams?.nameLoc ?? ""
-      image = image_for_air(unit)
+      image = getUnitIcon(unit, [])
       isFakeUnit = true
     }
 

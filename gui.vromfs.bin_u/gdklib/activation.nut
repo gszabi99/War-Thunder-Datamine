@@ -27,8 +27,8 @@ app.register_activation_callback(activation_handler)
 
 
 return freeze({
-  get_sender_xuid = @() activationData.get()?.senderXuid ?? 0
-  get_invited_xuid = @() activationData.get()?.invitedXuid ?? 0
+  get_sender_xuid = @() activationData.get()?.senderXuid ?? "0"
+  get_invited_xuid = @() activationData.get()?.invitedXuid ?? "0"
   get_activation_data = @() activationData.get()?.data
   hasActivationData = @(): bool activationData.get() != null
   resetActivationData = @() activationData.set(null)

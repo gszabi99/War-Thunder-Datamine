@@ -4528,7 +4528,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_001"
             },
@@ -4644,7 +4644,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_002"
             },
@@ -4683,7 +4683,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_003"
             },
@@ -5583,7 +5583,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_004"
             },
@@ -6736,7 +6736,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_005"
             },
@@ -7821,7 +7821,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_006"
             },
@@ -8759,7 +8759,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_007"
             },
@@ -8797,7 +8797,7 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "r74m",
-            "reqModification": "mig_29_r_73",
+            "reqModification": "su_r_74m",
             "ShowNodes": {
               "node": "apu_73_008"
             },
@@ -9630,27 +9630,9 @@
       "prevModification": "cd_98",
       "tier": 4
     },
-    "f_4c_CdMin_Fuse": {
-      "tier": 1,
-      "modClass": "lth"
-    },
-    "structure_str": {
-      "tier": 2,
-      "modClass": "lth"
-    },
-    "new_cover": {
-      "tier": 3,
-      "modClass": "lth"
-    },
-    "air_extinguisher": {
-      "prevModification": "new_cover",
-      "tier": 4,
-      "modClass": "lth",
-      "invertEnableLogic": false
-    },
     "maw_countermeasures_launcher_chaff_large": {},
     "MAW_system_heli_false_thermal_targets_large": {
-      "modClass": "weapon",
+      "modClass": "lth",
       "tier": 1,
       "deactivationIsAllowed": true,
       "turn_it_off": false,
@@ -9690,24 +9672,42 @@
         }
       }
     },
+    "structure_str": {
+      "tier": 2,
+      "modClass": "lth"
+    },
+    "new_cover": {
+      "tier": 3,
+      "modClass": "lth"
+    },
+    "air_extinguisher": {
+      "prevModification": "new_cover",
+      "tier": 4,
+      "modClass": "lth",
+      "invertEnableLogic": false
+    },
     "GSh_301_universal": {},
     "GSh_301_ground_targets": {},
     "GSh_301_air_targets": {},
     "GSh_301_stealth": {},
     "GSh_301_belt_pack": {
-      "prevModification": "MAW_system_heli_false_thermal_targets_large",
-      "tier": 2,
+      "tier": 1,
       "modClass": "weapon"
     },
     "GSh_301_new_gun": {
       "reqModification": "GSh_301_belt_pack",
-      "tier": 3,
+      "tier": 2,
       "modClass": "weapon"
     },
-    "su_arm": {
+    "su_27sm_x29td": {
       "prevModification": "GSh_301_new_gun",
-      "tier": 4,
-      "modClass": "weapon"
+      "modClass": "weapon",
+      "tier": 3
+    },
+    "su_25_x38mt": {
+      "prevModification": "su_27sm_x29td",
+      "modClass": "weapon",
+      "tier": 4
     },
     "su_27sm_r_27t_r_27et": {
       "modClass": "weapon",
@@ -9742,8 +9742,9 @@
       "modClass": "weapon",
       "tier": 3
     },
-    "su_grom": {
+    "su_r_74m": {
       "prevModification": "su_kab_tv",
+      "reqModification": "su_r_77_1",
       "modClass": "weapon",
       "tier": 4
     },
@@ -9775,15 +9776,15 @@
       "tier": 2,
       "modClass": "weapon"
     },
-    "su_27sm_x29td": {
+    "su_grom": {
       "prevModification": "su_kab_gps",
       "modClass": "weapon",
       "tier": 3
     },
-    "su_25_x38mt": {
-      "prevModification": "su_27sm_x29td",
-      "modClass": "weapon",
-      "tier": 4
+    "su_arm": {
+      "prevModification": "su_grom",
+      "tier": 4,
+      "modClass": "weapon"
     }
   },
   "user_skin": {

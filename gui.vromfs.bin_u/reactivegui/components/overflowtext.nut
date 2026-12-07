@@ -18,8 +18,8 @@ function mkScrollerAnim(excess, pxPerSec, delaySec, sleepSec) {
 
 function mkOverflowText(p) {
   let { text, font, color, width, height, padLeft = 0, isActive = false, pxPerSec = speed, delaySec = PAUSE_SEC,
-    sleepSec = PAUSE_SEC } = p
-  let textW = calc_str_box(text, { font })[0] + 1
+    sleepSec = PAUSE_SEC, measureText = null } = p
+  let textW = calc_str_box(measureText ?? text, { font })[0] + 1
   let excess = textW + padLeft - width
   let isMoving = excess > 0 && isActive
   return { key = isMoving ? $"move_{text}" : null, size = [width, height], clipChildren = true, children = {

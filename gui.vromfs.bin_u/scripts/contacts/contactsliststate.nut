@@ -1,3 +1,5 @@
+from "dagor.math" import uint64_id_from_int64
+from "types" import String
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%sqstd/globalState.nut" import hardPersistWatched
 from "%globalScripts/externalPlayerListConsts.nut" import *
@@ -88,7 +90,12 @@ function updateContactsListFromContactsServer(res) {
       contactsPlayers[uid].updateMuteStatus()
 }
 
-let findContactBySteamId = @(steamId) contactsPlayers.findvalue(@(player) player.steamId == steamId)
+function findContactBySteamId(steamId) {
+  return contactsPlayers.findvalue(function(player) {
+    let id = player.steamId
+    return id instanceof String ? id == steamId : id != null && uint64_id_from_int64(id) == steamId
+  })
+}
 
 function getContactsGroupUidList(groupName) {
   let res = []

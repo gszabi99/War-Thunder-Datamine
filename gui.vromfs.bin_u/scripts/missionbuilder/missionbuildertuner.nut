@@ -1,7 +1,7 @@
 from "%scripts/unit/unitsData.nut" import getAllUnits
 import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
@@ -9,7 +9,6 @@ from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, isWeaponVisible
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponInfoText, getWeaponNameText, makeWeaponInfoData
-from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%scripts/missions/mapPreview.nut" import setMapPreview
 from "%scripts/customization/skins.nut" import getLastSkin, getSkinsOption
 from "%scripts/options/optionsExtNames.nut" import USEROPT_DIFFICULTY
@@ -52,8 +51,6 @@ let MissionBuilderTuner = class (BaseGuiHandlerWT) {
   maxSquadSize = 4
 
   function initScreen() {
-    this.playerUnitId = showedUnit.get().name
-
     this.guiScene.setUpdatesEnabled(false, false)
 
     this.setSceneTitle(loc("mainmenu/btnDynamicPreview"), this.scene, "menu-title")
@@ -81,7 +78,7 @@ let MissionBuilderTuner = class (BaseGuiHandlerWT) {
     let value = units.indexof(selUnitId) ?? 0
     let items = units.map(@(unitId) {
       text = $"#{unitId}_shop"
-      image = image_for_air(unitId)
+      image = getUnitIcon(unitId)
     })
     return {
       markup = create_option_combobox(id, items, value, "onChangeAircraft", true)

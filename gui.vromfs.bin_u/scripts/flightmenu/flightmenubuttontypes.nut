@@ -8,6 +8,7 @@ from "%scripts/dagui_natives.nut" import toggle_freecam
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%scripts/utils_sa.nut" import is_multiplayer
+from "%scripts/hud/hudExpoHelpers.nut" import isExpoActive
 
 let buttons = {
   types = []
@@ -58,7 +59,7 @@ enums.addTypes(buttons, {
   CONTROLS_HELP = {
     idx = idx++
     name = "ControlsHelp"
-    isAvailableInMission = @() !is_benchmark_game_mode() && hasFeature("ControlsHelp")
+    isAvailableInMission = @() !is_benchmark_game_mode() && hasFeature("ControlsHelp") && !isExpoActive()
   }
   RESTART = {
     idx = idx++

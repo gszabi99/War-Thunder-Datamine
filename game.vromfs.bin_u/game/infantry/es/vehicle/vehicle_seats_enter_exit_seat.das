@@ -19,7 +19,7 @@ def vehicle_seats_enter_exit_seat_client_es(evt : CmdAcquireVehicleSeat;
 [es(tag=server, REQUIRE=vehicle_seats__seats)]
 def vehicle_seats_enter_exit_seat_request_es(evt : RequestVehicleSeat;
                                              eid : EntityId)
-  sendEvent(eid, CmdAcquireVehicleSeat(requester = evt.requester, seat_no = evt.seat_no))
+  sendEvent(eid, CmdAcquireVehicleSeat(requester = evt.requester, seat_no = evt.seat_no, from_vehicle_spawn_point = false))
 
 
 def private attach_human_to_seat(eid : EntityId;

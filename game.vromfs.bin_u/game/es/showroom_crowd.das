@@ -24,6 +24,17 @@ def private visitor_tm(pos : float3) : float3x4
   tm[3] = pos
   return tm
 
+
+def private visitor_tm_facing(pos : float3; dir : float2) : float3x4
+  let dir3 = float3(dir.x, 0.0, dir.y)
+  var tm : float3x4
+  make_tm(dir_to_quat(dir3), pos, tm)
+  return tm
+
+
+def private visitor_tm_at_point(points : array<float3>; point_dirs : array<float2>; idx : int) : float3x4
+  return idx < length(point_dirs) ? visitor_tm_facing(points[idx], point_dirs[idx]) : visitor_tm(points[idx])
+
 def private srgb_to_linear(c : float) : float
   return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
 
@@ -187,6 +198,7 @@ struct private ViewCandidate
 
 
 
+
 def private static_view_points(exhibits : array<ExhibitBox>;
                                floor_y : float;
                                count : int;
@@ -196,10 +208,12 @@ def private static_view_points(exhibits : array<ExhibitBox>;
                                max_viewers : int;
                                var points : array<float3>;
                                var point_eids : array<EntityId>;
-                               var point_sides : array<int>)
+                               var point_sides : array<int>;
+                               var point_dirs : array<float2>)
   points |> clear()
   point_eids |> clear()
   point_sides |> clear()
+  point_dirs |> clear()
   var inscope cands : array<ViewCandidate>
   var inscope stops : array<SideStop>
   let clearance = max(exhibit_padding, stop_dist + 0.05)
@@ -249,6 +263,7 @@ def private static_view_points(exhibits : array<ExhibitBox>;
       points |> push(cands[pick].pos)
       point_eids |> push(exhibits[ei].eid)
       point_sides |> push(cands[pick].side)
+      point_dirs |> push(normalize(exhibits[ei].center.xz - cands[pick].pos.xz)) 
       placedOccupants |> push(CrowdOccupant(
         eid = exhibits[ei].eid,
         pos = cands[pick].pos,
@@ -262,6 +277,7 @@ def private spawn_visitors(spawner_eid : EntityId;
                            points : array<float3>;
                            point_eids : array<EntityId>;
                            point_sides : array<int>;
+                           point_dirs : array<float2>;
                            unit_template : string;
                            team : int;
                            looks : Object;
@@ -317,7 +333,7 @@ def private spawn_visitors(spawner_eid : EntityId;
             seenModels[comboNo] = true
           build_look(*bodies, *outfit, paletteColors, bodyNo, itemNos, itemColorUse, slotColorUse, wear, paints)
           createEntity(unit_template) <| $(var init : ComponentsInitializer)
-            set(init, "transform", visitor_tm(points[pointIdx]))
+            set(init, "transform", visitor_tm_at_point(points, point_dirs, pointIdx))
             if pointIdx < length(point_eids)
               set(init, "civil_visitor__exhibitEid", point_eids[pointIdx])
               set(init, "civil_visitor__exhibitSide", point_sides[pointIdx])
@@ -383,6 +399,7 @@ def showroom_crowd_spawn_es(info : UpdateStageInfoAct;
   var points : array<float3>
   var pointEids : array<EntityId>
   var pointSides : array<int>
+  var pointDirs : array<float2>
   if showroom_crowd__static
     var floorPos = center
     for box in exhibits
@@ -393,7 +410,7 @@ def showroom_crowd_spawn_es(info : UpdateStageInfoAct;
         break
     if snap_to_ground(floorPos)
       static_view_points(exhibits, floorPos.y, showroom_crowd__count, showroom_crowd__stopDist, showroom_crowd__exhibitPadding,
-                         showroom_crowd__botSpacing, showroom_crowd__maxViewers, points, pointEids, pointSides)
+                         showroom_crowd__botSpacing, showroom_crowd__maxViewers, points, pointEids, pointSides, pointDirs)
       if timedOut && empty(points)
         logwarn("showroom_crowd: no stop point after {showroom_crowd__maxWait} s, the static crowd waits again")
     elif timedOut
@@ -446,13 +463,13 @@ def showroom_crowd_spawn_es(info : UpdateStageInfoAct;
 
   var looksFound = false
   find_query() <| $ [es] (showroom_crowd__looks : Object; showroom_crowd__paletteAlbedoSrgb : Object)
-    spawn_visitors(eid, points, pointEids, pointSides, showroom_crowd__unitTemplate, showroom_crowd__team, showroom_crowd__looks, showroom_crowd__paletteAlbedoSrgb)
+    spawn_visitors(eid, points, pointEids, pointSides, pointDirs, showroom_crowd__unitTemplate, showroom_crowd__team, showroom_crowd__looks, showroom_crowd__paletteAlbedoSrgb)
     looksFound = true
     return true
   if !looksFound
     logerr("showroom_crowd: no entity with showroom_crowd__looks and showroom_crowd__paletteAlbedoSrgb, visitors use the template look")
-    for pos in points
+    for pointNo in range(length(points))
       createEntity(showroom_crowd__unitTemplate) <| $(var init : ComponentsInitializer)
-        set(init, "transform", visitor_tm(pos))
+        set(init, "transform", visitor_tm_at_point(points, pointDirs, pointNo))
         set(init, "team", showroom_crowd__team)
         set(init, "civil_visitor__spawnerEid", eid)

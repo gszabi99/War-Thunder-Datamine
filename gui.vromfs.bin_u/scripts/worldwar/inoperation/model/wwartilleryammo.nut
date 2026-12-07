@@ -20,7 +20,7 @@ let WwArtilleryAmmo = class {
       return
 
     this.ammoCount = blk.ammo
-    this.nextAmmoRefillMillisec = blk.nextAmmoRefillMillisec
+    this.nextAmmoRefillMillisec = blk.getInt("nextAmmoRefillMillisec", 0)
     this.updateStrike(armyName)
   }
 
@@ -37,7 +37,7 @@ let WwArtilleryAmmo = class {
       return
 
     this.hasArtilleryStrike = true
-    this.nextStrikeTimeMillis = (strikeBlk?.nextStrikeTimeMillis ?? 0)
+    this.nextStrikeTimeMillis = strikeBlk.getInt("nextStrikeTimeMillis", 0)
     this.strikesDone = (strikeBlk?.strikesDone ?? 0)
   }
 

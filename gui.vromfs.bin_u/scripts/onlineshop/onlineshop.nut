@@ -1,4 +1,3 @@
-from "dagor.workcycle" import defer
 import "%scripts/time.nut" as time
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
@@ -20,6 +19,9 @@ from "%sqstd/string.nut" import isStringInteger
 from "%scripts/dagui_natives.nut" import is_online_available, get_entitlement_cost_gold, entitlement_expires_in, purchase_entitlement, set_char_cb, has_entitlement
 from "%scripts/dagui_library.nut" import *
 from "app" import isAppActive
+from "eventbus" import eventbus_send
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%appGlobals/onlineShop/currencyShopState.nut" import setCurrencyShopField, resetCurrencyShopScreen
 
 let { ENTITLEMENTS_PRICE } = require("%scripts/utils/configs.nut")
 bundlesShopInfo.subscribe(@(_val) broadcastEvent("BundlesUpdated")) 
@@ -194,20 +196,8 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
 
     
     if (this.isIngameCurrency) {
-      this.guiScene.setUpdatesEnabled(false, false)
-
       this.scene.findObject("wnd_update").setUserData(this)
-
-      let itemsListObj = this.scene.findObject("items_list")
-      let currency = this.chapter == "eagles" ? "eagles" : "lions"
-      let itemHeaderImg = $"!ui/images/ingame_currency_shop/{currency}/item_header_bg.avif"
-      data = handyman.renderCached(("%gui/onlineShop/ingameCurrencyShopItem.tpl"), {
-        items = rowsView
-        itemHeaderImg
-      })
-      this.guiScene.replaceContentFromText(itemsListObj, data, data.len(), this)
-      this.guiScene.setUpdatesEnabled(true, true)
-      defer(@() move_mouse_on_child(itemsListObj, 0))
+      setCurrencyShopField("rows", rowsView)
     }
     else { 
       this.scene.findObject("chapter_update").setUserData(this)
@@ -228,10 +218,9 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
         if (name in this.bundles)
           this.updateItemIcon(name)
       }
+      move_mouse_on_child_by_value(listObj)
+      this.onItemSelect()
     }
-
-    move_mouse_on_child_by_value(this.scene.findObject("items_list"))
-    this.onItemSelect()
   }
 
   function afterModalDestroy() {
@@ -285,7 +274,7 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
 
   function onItemSelect() {
     let listObj = this.scene.findObject("items_list")
-    let value = listObj.getValue()
+    let value = listObj?.getValue() ?? -1
     if (value < 0 || value >= listObj.childrenCount())
       return
 
@@ -317,14 +306,22 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
     }
   }
 
-  function goForwardIfPurchase(curIdx) {
+  function getItemFocusTarget() {
+    return this.getObj("items_list")?.getValue() ?? -1
+  }
+
+  function restoreItemFocus(idx) {
+    move_mouse_on_child(this.scene.findObject("items_list"), idx)
+  }
+
+  function goForwardIfPurchase(focusTarget) {
     let taskId = purchase_entitlement(this.task)
     let taskOptions = {
       showProgressBox = true
     }
     let taskSuccessCallback = Callback(function () {
         this.goForward(this.startFunc)
-        move_mouse_on_child(this.scene.findObject("items_list"), curIdx)
+        this.restoreItemFocus(focusTarget)
       }, this)
     addTask(taskId, taskOptions, taskSuccessCallback)
   }
@@ -342,14 +339,14 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
       loc("onlineShop/needMoneyQuestion",
         { purchase = getEntitlementName(product), cost = price.getTextAccordingToBalance() }),
       price)
-    let curIdx = this.scene.findObject("items_list").getValue()
+    let focusTarget = this.getItemFocusTarget()
     let callbackYes = Callback(
       @() checkBalanceMsgBox(price)
-            ? this.goForwardIfPurchase(curIdx)
+            ? this.goForwardIfPurchase(focusTarget)
             : null
       , this
     )
-    let callbackNo = Callback(@() move_mouse_on_child(this.scene.findObject("items_list"), curIdx), this)
+    let callbackNo = Callback(@() this.restoreItemFocus(focusTarget), this)
     purchaseConfirmation({ id = "purchase_ask", text, callbackYes, callbackNo }, price)
   }
 
@@ -382,7 +379,7 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
   function onEventModalWndDestroy(params) {
     BaseGuiHandlerWT.onEventModalWndDestroy.call(this, params)
     if (this.isSceneActiveNoModals())
-      move_mouse_on_child_by_value(this.getObj("items_list"))
+      this.restoreItemFocus(this.getItemFocusTarget())
   }
 
   function onFav() {}
@@ -449,21 +446,29 @@ let OnlineShopHandler = class (BaseGuiHandlerWT) {
 }
 register_gui_handler("OnlineShopHandler", OnlineShopHandler)
 
-register_gui_handler("IngameCurrencyShopHandler", class (OnlineShopHandler) {
+let IngameCurrencyShopHandler = class (OnlineShopHandler) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/onlineShop/ingameCurrencyShop.blk"
   sceneNavBlkName = null
   isIngameCurrency = true
 
-  function initScreen() {
-    this.updateBanner()
-    OnlineShopHandler.initScreen.call(this)
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "currencyShop" }]
+
+  getItemFocusTarget = @() this.task
+
+  function restoreItemFocus(id) {
+    if (this.goods != null && id in this.goods)
+      eventbus_send("currencyShop.focus", { id })
   }
 
-  function updateBanner() {
-    let currency = this.chapter == "eagles" ? "eagles" : "lions"
-    this.scene.findObject("header_banner")["background-image"]
-      = $"!ui/images/ingame_currency_shop/{currency}/header_banner.avif"
+  function setParams(params) {
+    OnlineShopHandler.setParams.call(this, params)
+    setCurrencyShopField("currency", this.chapter == "eagles" ? "eagles" : "lions")
+  }
+
+  function onDestroy() {
+    resetCurrencyShopScreen()
+    OnlineShopHandler.onDestroy.call(this)
   }
 
   function updateProductInfo(product, productId) {
@@ -480,28 +485,25 @@ register_gui_handler("IngameCurrencyShopHandler", class (OnlineShopHandler) {
             $"{loc("subscription/activeTime")}{loc("ui/colon")}{time.getExpireText(expire)}"))
     }
 
-    this.scene.findObject("currency_caption").setValue(descText)
+    setCurrencyShopField("caption", descText)
   }
 
   function reinitScreen(params = {}) {
     OnlineShopHandler.reinitScreen.call(this, params)
-    this.updateBanner()
     foreach (productId, product in this.goods) {
       this.updateProductInfo(product, productId) 
       break 
     }
   }
+}
+register_gui_handler("IngameCurrencyShopHandler", IngameCurrencyShopHandler)
 
-  function onCurrencyBuy(obj) {
-    let { owner } = obj
-    let listObj = this.scene.findObject("items_list")
-    for (local idx = 0; idx < listObj.childrenCount(); idx++)
-      if (listObj.getChild(idx).id == owner) {
-        listObj.setValue(idx)
-        this.onItemSelect()
-
-        this.onStart()
-        break
-      }
+subscribeScreenActions("currencyShop.action", IngameCurrencyShopHandler, {
+  function buy(handler, p) {
+    if (p.id not in handler.goods)
+      return
+    handler.task = p.id
+    handler.onStart()
   }
-})
+  close = @(handler, _) handler.goBack()
+}.map(whenNoModals))

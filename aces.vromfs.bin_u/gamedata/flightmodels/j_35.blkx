@@ -19,7 +19,7 @@
   "hasAutomaticBayDoor": true,
   "hasPointOfInterestMemory": true,
   "needTpsNightVision": true,
-  "rwrIndicator": "L-150",
+  "rwrIndicator": "KJ-8602 MFD",
   "ilsJ15t": true,
   "mfdCamPlatan": true,
   "chinaLang": true,
@@ -2627,7 +2627,7 @@
     "Range": 1200.0
   },
   "Sound": {
-    "Engine": "engine05_rd33_WEP",
+    "Engine": "engine05_j35",
     "voiceWarningSystem": "xiao906",
     "gun": "gun_default",
     "nozzleMoveSfx": "nozzle_moving_2",
@@ -2892,49 +2892,38 @@
     "shadowSphereMultiplier": 2.0,
     "gunLightRadiusMul": 0.05,
     "lightPos": [
-      5.754,
-      0.924,
+      6.335,
+      0.597,
       0.0
     ],
     "lightColor": [
-      0.7,
-      0.01,
-      0.0
+      0.05,
+      0.2,
+      0.1
     ],
-    "lightRadius": 0.4,
+    "lightRadius": 0.45,
     "lightPos1": [
-      5.639,
-      0.922,
-      0.332
+      6.031,
+      0.338,
+      0.494
     ],
     "lightColor1": [
-      0.7,
-      0.01,
-      0.0
+      0.05,
+      0.2,
+      0.1
     ],
-    "lightRadius1": 0.25,
+    "lightRadius1": 0.4,
     "lightPos2": [
-      5.641,
-      0.916,
-      -0.37
+      5.604,
+      0.266,
+      -0.497
     ],
     "lightColor2": [
-      0.7,
-      0.01,
-      0.0
+      0.05,
+      0.2,
+      0.1
     ],
-    "lightRadius2": 0.25,
-    "lightPos3": [
-      5.655,
-      1.233,
-      0.0
-    ],
-    "lightColor3": [
-      0.5,
-      0.18,
-      0.05
-    ],
-    "lightRadius3": 0.2,
+    "lightRadius2": 0.4,
     "hmdBlock": {
       "ils": {
         "pos": [
@@ -3027,7 +3016,7 @@
             0.0,
             0.097,
             0.25,
-            0.576
+            0.56
           ],
           "showInMfdWindow": true
         },
@@ -3037,7 +3026,7 @@
             0.25,
             0.097,
             0.5,
-            0.576
+            0.56
           ],
           "showInMfdWindow": true
         },
@@ -3047,7 +3036,7 @@
             0.5,
             0.097,
             0.75,
-            0.576
+            0.56
           ],
           "showInMfdWindow": true
         },
@@ -3057,7 +3046,7 @@
             0.75,
             0.097,
             1.0,
-            0.576
+            0.56
           ],
           "showInMfdWindow": true
         },
@@ -3075,9 +3064,9 @@
           "name": "aux_1",
           "textureArea": [
             0.0,
-            0.576,
+            0.56,
             0.125,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3085,9 +3074,9 @@
           "name": "aux_2",
           "textureArea": [
             0.125,
-            0.576,
+            0.56,
             0.25,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3095,9 +3084,9 @@
           "name": "aux_3",
           "textureArea": [
             0.25,
-            0.576,
+            0.56,
             0.375,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3105,9 +3094,9 @@
           "name": "aux_4",
           "textureArea": [
             0.375,
-            0.576,
+            0.56,
             0.5,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3115,9 +3104,9 @@
           "name": "aux_5",
           "textureArea": [
             0.5,
-            0.576,
+            0.56,
             0.625,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3125,9 +3114,9 @@
           "name": "aux_6",
           "textureArea": [
             0.625,
-            0.576,
+            0.56,
             0.75,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3135,9 +3124,9 @@
           "name": "aux_7",
           "textureArea": [
             0.75,
-            0.576,
+            0.56,
             0.875,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3145,9 +3134,9 @@
           "name": "aux_8",
           "textureArea": [
             0.875,
-            0.576,
+            0.56,
             1.0,
-            0.816
+            0.8
           ],
           "showInMfdWindow": true
         },
@@ -3191,10 +3180,11 @@
         }
       ],
       "mfdScreenManager": {
+        "controlsPage": "j35Controls",
         "pages": {
           "bar": {
             "type": "custom",
-            "pageName": "f35TopBar"
+            "pageName": "j35TopBar"
           },
           "horizont": {
             "type": "custom",
@@ -3205,21 +3195,24 @@
           },
           "radar": {
             "type": "radar",
-            "customRadar": "mfdF35Radar"
+            "customRadar": "mfdJ35Radar",
+            "pageName": "j35Radar"
           },
           "target_pod": {
             "type": "target_tracking",
+            "pageName": "f35Targeting",
             "turretIdx": 0,
             "canCopy": false
           },
           "thermal_pod": {
             "type": "thermal",
-            "cameraFromShell": true,
+            "pageName": "f35Targeting",
             "turretIdx": 0,
             "canCopy": false
           },
           "map": {
             "type": "hsd",
+            "pageName": "f35Map",
             "scale": 1.0,
             "color": [
               124,
@@ -3362,43 +3355,45 @@
           },
           "hsd": {
             "type": "custom",
-            "pageName": "f35Hsdi",
+            "pageName": "j35Hsdi",
             "canCopy": false
           },
           "weapon": {
             "type": "custom",
-            "pageName": "f35Wpn",
+            "pageName": "j35Wpn",
             "canCopy": false
           },
           "rwr": {
             "type": "rwr",
+            "pageName": "j35Rwr",
             "scale": 1.0,
-            "hideBackground": true
+            "hideBackground": true,
+            "canCopy": false
           },
           "compass": {
             "type": "custom",
-            "pageName": "f35Compass",
+            "pageName": "j35Compass",
             "fontSize": 20,
             "lineWidth": 1.5,
             "canCopy": false
           },
           "mech": {
             "type": "custom",
-            "pageName": "f35Mech",
+            "pageName": "j35Mech",
             "fontSize": 20,
             "lineWidth": 1.5,
             "canCopy": false
           },
           "fuel": {
             "type": "custom",
-            "pageName": "f35Fuel",
+            "pageName": "j35Fuel",
             "fontSize": 20,
             "lineWidth": 1.5,
             "canCopy": false
           },
           "menu": {
             "type": "custom",
-            "pageName": "f35Menu",
+            "pageName": "j35Menu",
             "fontSize": 20,
             "lineWidth": 1.5
           }

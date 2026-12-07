@@ -555,15 +555,16 @@ let timerCCRP = @(){
 
 
 function platan(width, height, isChina = false) {
+  let isCompact = height < 350
   return {
     size = [width, height]
     children = [
       crosshair
       turretYaw
       turretPitch
-      targetDistance
-      localTime
-      labels(isChina)
+      isCompact ? targetDistance.__merge({ size = [pw(1.5), ph(65)], pos = [pw(10), ph(17)] }) : targetDistance
+      isCompact ? null : localTime
+      isCompact ? null : labels(isChina)
       shellName(isChina)
       timerCCRP
     ]

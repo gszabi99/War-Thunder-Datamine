@@ -460,13 +460,12 @@ dmViewer = {
   function getLoadedAmmo() {
     if (this.loadedAmmo != null)
       return this.loadedAmmo
-    if (this.isLoadedAmmoLoading)
-      return { weapons = [], counts = {}, mainGun = null, breechTriggers = [], hasRoundInGun = false }
-    this.isLoadedAmmoLoading = true
     if (this.bulletsManager == null)
       this.bulletsManager = UnitBulletsManager(this.unit)
-    else
-      this.bulletsManager.setUnit(this.unit, true)
+    if (this.isLoadedAmmoLoading || this.bulletsManager.isBulletDataLoading)
+      return { weapons = [], counts = {}, mainGun = null, breechTriggers = [], hasRoundInGun = false }
+    this.isLoadedAmmoLoading = true
+    this.bulletsManager.setUnit(this.unit, true)
     let bulGroups = this.bulletsManager.getBulletsGroups()
     this.isLoadedAmmoLoading = false
     let countByGun = {}

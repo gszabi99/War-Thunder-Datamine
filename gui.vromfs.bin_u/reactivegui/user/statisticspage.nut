@@ -51,12 +51,13 @@ let fixedW = fixedWidths.reduce(@(a, b) a + b, 0)
 let statsView = Watched(null)
 let filterText = Watched("")
 let modeStates = mkRowStates()
+local pageInputBlocked = hasDaguiModalOverBattle
 local pageOpenId = null
 local query = {}
 
 
 function request(change = {}, oneShot = {}) {
-  if (hasDaguiModalOverBattle.get())
+  if (pageInputBlocked.get())
     return
   query = query.__merge(change)
   eventbus_send("userCardWnd.stats", { openId = pageOpenId,
@@ -70,14 +71,19 @@ eventbus_subscribe("userCardWnd.statsView", function(p) {
 
 
 function requestFilter() {
-  if (hasDaguiModalOverBattle.get())
+  if (pageInputBlocked.get())
     return gui_scene.resetTimeout(FILTER_DELAY, requestFilter)
   request()
 }
 
+function closeStatisticsPage(openId) {
+  if (pageOpenId == openId)
+    gui_scene.clearTimer(requestFilter)
+}
+
 function onFilterText(text) {
   
-  if (hasDaguiModalOverBattle.get())
+  if (pageInputBlocked.get())
     return filterText.trigger()
   filterText.set(text)
   if (text == "") {
@@ -190,8 +196,9 @@ function mkRowCells(row, widths, sortedId) {
 }
 
 
-function mkStatisticsPage(pageW, pageH, closeCard, openId) {
+function mkStatisticsPage(pageW, pageH, closeCard, openId, inputBlocked = hasDaguiModalOverBattle) {
   gui_scene.clearTimer(requestFilter)
+  pageInputBlocked = inputBlocked
   pageOpenId = openId
   query = {}
   statsView.set(null)
@@ -261,4 +268,4 @@ function mkStatisticsPage(pageW, pageH, closeCard, openId) {
   }
 }
 
-return freeze({ mkStatisticsPage })
+return freeze({ mkStatisticsPage, closeStatisticsPage })

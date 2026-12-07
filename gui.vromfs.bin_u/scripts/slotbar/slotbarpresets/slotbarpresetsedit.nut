@@ -4,7 +4,7 @@ from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/sqDagui/daguiUtil.nut" import getDaguiObjAabb, select_editbox
-from "%scripts/slotbar/slotbarPresets/slotbarPresetsUtils.nut" import getPresetsDataByCountry, isShowModes, isShowTitles, isShowRatings, isAbbreviateModes, isAutoAbbreviation, getAbbreviationModeName
+from "%scripts/slotbar/slotbarPresets/slotbarPresetsUtils.nut" import getPresetsDataByCountry, isShowModes, isShowTitles, isShowRatings, isAbbreviateModes, isAutoAbbreviation, getAbbreviationModeName, placePresetsWndOverButton
 from "%scripts/gameModes/gameModeManagerState.nut" import getGameModeById
 from "%scripts/slotbar/slotbarPresetsState.nut" import getCurrentPresetIdx
 from "%scripts/slotbar/slotbarPresetsHelpers.nut" import getDefaultPresetName
@@ -23,7 +23,7 @@ let SlotbarPresetsListEdit = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
   sceneBlkName = "%gui/slotbar/slotbarPresets/slotbarPresetsEdit.blk"
 
-  initialButton = null
+  initialBox = null
   ownerWeak = null
   presetsList = null
   addNewPresetState = false
@@ -104,18 +104,7 @@ let SlotbarPresetsListEdit = class (BaseGuiHandlerWT) {
 
   function updateObjectsPositions() {
     this.guiScene.applyPendingChanges(false)
-
-    let initialButtonPos = this.initialButton.getPosRC()
-    let initialButtonSize = this.initialButton.getSize()
-
-    let btnCloseObj = this.scene.findObject("btnClose")
-    btnCloseObj["pos"] = $"{initialButtonPos[0]}, {initialButtonPos[1]}"
-    btnCloseObj["size"] = $"{initialButtonSize[0]}, {initialButtonSize[1]}"
-
-    let wndFrameObj = this.scene.findObject("wndFrame")
-    let wndFrameObjSize = wndFrameObj.getSize()
-    let interval = to_pixels("2@blockInterval")
-    wndFrameObj["pos"] = $"{initialButtonPos[0]}, {initialButtonPos[1] - wndFrameObjSize[1] - interval}"
+    placePresetsWndOverButton(this.scene, this.initialBox)
   }
 
   getAddNewPresetEditBox = @() this.scene.findObject("addNewPresetEditBox")
@@ -427,7 +416,7 @@ function closeSlotbarPresetsListEditWnd() {
 profileCountrySq.subscribe(@(_c) closeSlotbarPresetsListEditWnd())
 
 return freeze({
-  openSlotbarPresetsListEditWnd = @(initialButton, owner)
-    handlersManager.loadHandler(SlotbarPresetsListEdit, {initialButton, ownerWeak = owner })
+  openSlotbarPresetsListEditWnd = @(initialBox, owner)
+    handlersManager.loadHandler(SlotbarPresetsListEdit, { initialBox, ownerWeak = owner })
   closeSlotbarPresetsListEditWnd
 })

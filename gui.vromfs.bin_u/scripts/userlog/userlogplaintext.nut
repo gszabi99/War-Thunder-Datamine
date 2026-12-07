@@ -10,7 +10,6 @@ from "%scripts/missions/missionsUtils.nut" import isMissionExtrByName
 from "%scripts/missions/missionsText.nut" import getMissionName
 from "%scripts/leaderboard/leaderboardHelpers.nut" import getLbDiff, getLeaderboardItemView, getLeaderboardItemWidgets
 from "%scripts/userLog/userlogUtils.nut" import getLogNameByType, updateRepairCost
-from "%sqStdLibs/helpers/toString.nut" import intToHexString
 from "%sqstd/math.nut" import roundToDigits
 from "string" import format
 from "%globalScripts/unlockConsts.nut" import *
@@ -348,9 +347,9 @@ function get_userlog_plain_text(logObj) {
     res.descriptionBlk = "".concat(res.descriptionBlk, format("tdiv { width:t='pw'; flow:t='h-flow'; %s }", lbStatsBlk))
   }
 
-  let roomId = logObj?.roomId ?? 0
-  if (roomId > 0)
-    desc = "".concat(desc, "\n\n", loc("options/session"), colon, intToHexString(roomId))
+  let roomIdHex = logObj?.roomIdHex
+  if (roomIdHex != null)
+    desc = "".concat(desc, "\n\n", loc("options/session"), colon, roomIdHex)
 
   if (!isMissionExtrLog) {
     let total = Cost(wp, gold, xp, rp).toPlainText({ isWpAlwaysShown = true })

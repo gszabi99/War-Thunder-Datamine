@@ -1,16 +1,13 @@
 
-
-
-
-
-
-
 from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_subscribe, eventbus_send
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 from "%sqstd/string.nut" import utf8ToLower
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/text.nut" import mkText, textArea, mkIconPicture
+from "%rGui/components/battleTaskCard.nut" import mkProgress
+from "%globalScripts/loc_helpers.nut" import locByVendor
+import "%rGui/components/button.nut" as button
 import "%rGui/components/editBox.nut" as editBox
 import "%rGui/components/scrollBox.nut" as scrollBox
 import "%rGui/components/hFlowLayout.nut" as hFlowLayout
@@ -36,13 +33,15 @@ let filterW = px("243@sf/@pf")
 let bigIconSize = px("280@sf/@pf")
 let bigIconGap = px("25@sf/@pf")
 let descMinH = px("350@sf/@pf")
+let progressSize = [px("500@sf/@pf"), px("5@sf/@pf")]
 let medalMargin = cssConst("medalItemMargin")
 let separatorBottom = px("19@sf/@pf")
 
+local pageInputBlocked = hasDaguiModalOverBattle
 let pageMedals = Watched(null)
 let medalFilter = Watched("")
 
-let setMedalFilter = @(text) hasDaguiModalOverBattle.get() ? medalFilter.trigger() : medalFilter.set(text)
+let setMedalFilter = @(text) pageInputBlocked.get() ? medalFilter.trigger() : medalFilter.set(text)
 
 let selection = Watched({})
 let medalDescs = Watched({})
@@ -73,7 +72,7 @@ let shownMedal = Computed(function() {
   return medals.findvalue(@(m) m.id == saved)?.id ?? medals?[0].id
 })
 
-shownCountry.subscribe(@(_) hasDaguiModalOverBattle.get() ? null : gridScroll.set(0))
+shownCountry.subscribe(@(_) pageInputBlocked.get() ? null : gridScroll.set(0))
 
 function requestDesc(id) {
   if (id != null && id not in medalDescs.get())
@@ -85,7 +84,7 @@ shownMedal.subscribe(requestDesc)
 function choose(countryId, medalId = null) {
   let sel = selection.get()
   
-  if (hasDaguiModalOverBattle.get() || (medalId == null ? countryId == sel?.country : medalId == sel?[countryId]))
+  if (pageInputBlocked.get() || (medalId == null ? countryId == sel?.country : medalId == sel?[countryId]))
     return
   
   soundWt?.playSound("choose")
@@ -97,15 +96,11 @@ function choose(countryId, medalId = null) {
   eventbus_send("userCardWnd.medal", { openId = pageOpenId, country = countryId, id = medalId, isChoice = true })
 }
 
-
-function requestMedals() {
-  if (pageMedals.get() == null)
-    eventbus_send("userCardWnd.medals", { openId = pageOpenId })
-}
-
 eventbus_subscribe("userCardWnd.medalsView", function(p) {
   if (p?.openId != pageOpenId)
     return
+  let previousMedal = shownMedal.get()
+  medalDescs.set({})
   selection.set(clone p.medals.selected)
   
   foreach (c in p.medals.countries) {
@@ -114,6 +109,8 @@ eventbus_subscribe("userCardWnd.medalsView", function(p) {
       medalHover[m.id] <- medalHover?[m.id] ?? Watched(0)
   }
   pageMedals.set(p.medals)
+  if (previousMedal != null && previousMedal == shownMedal.get())
+    requestDesc(previousMedal)
 })
 
 eventbus_subscribe("userCardWnd.medalDesc", function(p) {
@@ -155,7 +152,9 @@ let pageText = @(text, margin = 0, padding = 0) text == "" ? null
 function mkDesc(desc) {
   if (desc == null)
     return { size = [FLEX, descMinH] }
-  let { title, image, mainCond = "", multDesc = "", conds = "", rewardText = null } = desc
+  let { title, image, mainCond = "", multDesc = "", conds = "", rewardText = null, isFav = null } = desc
+  let favorite = @() !pageInputBlocked.get() ? eventbus_send("userCardWnd.medal",
+    { openId = pageOpenId, country = shownCountry.get()?.id, id = shownMedal.get(), favorite = true }) : null
   return {
     size = FLEX_H
     minHeight = descMinH
@@ -169,11 +168,18 @@ function mkDesc(desc) {
         flow = FLOW_VERTICAL
         children = [
           { size = FLEX_H, padding = [0, 0, px("10@sf/@pf"), 0], children = textArea(title, fontNormal, cssColors.activeTextColor) }
+          !(desc?.hasProgress ?? false) ? null : mkProgress(desc.unlockProgress, progressSize,
+            { key = "medalProgress", margin = [px("0.01@sf"), 0, px("8@sf/@pf"), 0] })
           pageText(mainCond, [blockInterval, 0, px("8@sf/@pf"), 0], [0, 0, px("5@sf/@pf"), 0])
           pageText(multDesc)
-          pageText(conds, 0, [px("4@sf/@pf"), 0, 0, 0])
+          isFav != null && conds == "" ? { size = [FLEX, px("4@sf/@pf")] } : pageText(conds, 0, [px("4@sf/@pf"), 0, 0, 0])
           rewardText == null ? null
             : pageText($"{loc("challenge/reward")} {rewardText}", 0, [px("4@sf/@pf"), 0, 0, 0])
+          isFav == null ? null : button({ id = "checkbox_favorites", visualStyle = "secondary", hotkey = "J:LT",
+            margin = [px("13@sf/@pf"), 0, 0, 0],
+            text = loc(isFav ? "preloaderSettings/untrackProgress" : "preloaderSettings/trackProgress"),
+            tooltip = @() locByVendor(isFav ? "mainmenu/UnlockAchievementsRemoveFromFavorite/hint"
+              : "mainmenu/UnlockAchievementsToFavorite/hint") }, favorite)
         ]
       }
     ]
@@ -221,7 +227,8 @@ function mkMedalGrid(country, layout, tileSize, lineW) {
 }
 
 
-function mkMedalPage(pageW, pageH, closeCard, openId) {
+function mkMedalPage(pageW, pageH, closeCard, openId, inputBlocked = null, initialCountry = null) {
+  pageInputBlocked = inputBlocked ?? hasDaguiModalOverBattle
   pageOpenId = openId
   pageMedals.set(null)
   medalDescs.set({})
@@ -288,7 +295,11 @@ function mkMedalPage(pageW, pageH, closeCard, openId) {
     watch = [pageMedals, shownCountries]
     size = [pageW, pageH]
     hplace = ALIGN_CENTER
-    onAttach = requestMedals
+    function onAttach() {
+      let firstOpen = pageMedals.get() == null
+      if (firstOpen || inputBlocked != null)
+        eventbus_send("userCardWnd.medals", { openId, initialCountry = firstOpen ? initialCountry : null })
+    }
     padding = [2 * blockInterval, 0, 0, 0]
     flow = FLOW_VERTICAL
     children = [

@@ -1,6 +1,6 @@
 from "%scripts/unit/unitStatus.nut" import isUnitGroup
 from "%scripts/unit/unitShopInfo.nut" import isUnitGift
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "%scripts/ranks.nut" import maxCountryRank
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
@@ -76,7 +76,7 @@ function makeTblByBranch(branch, ranksHeight, headRow = null) {
         header = item.header
         reqAir = item.air.reqAir
         airsGroup = [item.air]
-        image = item?.image ?? image_for_air(item.air)
+        image = item?.image ?? getUnitIcon(item.air, [])
         name = $"{item.air.name}_group"
       }
       foreach (slaveName in item.air.slaveUnits)

@@ -9,6 +9,7 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, objPx, roundPx
 from "%rGui/components/text.nut" import mkText, mkIconPicture
@@ -25,12 +26,16 @@ import "%rGui/style/cssColor.nut" as cssColor
 let soundWt = require_optional("sound_wt")
 
 let [fontNormal, fontMedium] = ["normal", "medium"].map(@(f) fontsState.get(f))
-let [activeColor, commonColor, rowSelColor, rowHoverColor] =
-  ["activeTextColor", "commonTextColor", "listboxSelOptionColor", "listboxHoverOptionColor"].map(cssColor)
+let [activeColor, commonColor, rowSelColor, rowHoverColor, dimColor] = ["activeTextColor", "commonTextColor",
+  "listboxSelOptionColor", "listboxHoverOptionColor", "fadedTextColor"].map(cssColor)
 let [blockInterval, iconSize, rowH, campaignMarginTop, chapterTextPad, hintSize] = ["blockInterval", "cIco",
   "baseTrHeight", "campaignMarginTop", "missionItemTextPaddingLeft", "buttonIconHeight"].map(cssConst)
 
 let centerPx = @(outer, inner) roundPx((outer - inner) / 2.0)
+let rowTextLayout = [fontNormal, fontMedium].map(function(font) {
+  let height = calc_str_box("A", { font })[1] + 2
+  return { font, height, pos = [rowH, centerPx(rowH, height)] }
+})
 
 
 const LIST_SHIFT = 4
@@ -62,8 +67,10 @@ function textColor(itemType, isSelected, isHover) {
 }
 
 
-let rowText = @(row, isSelected, isHover, width) mkOverflowText({ text = row.text, width, height = rowH,
-  font = row.itemType == "campaign" ? fontMedium : fontNormal, color = textColor(row.itemType, isSelected, isHover),
+let rowText = @(row, isSelected, isHover, width, layout) mkOverflowText({ width, height = layout.height, font = layout.font,
+  text = row?.dimText == null ? row.text : $"{row.text}<color={dimColor}>{row.dimText}</color>",
+  measureText = row?.dimText == null ? null : $"{row.text}{row.dimText}",
+  color = textColor(row.itemType, isSelected, isHover),
   padLeft = row.itemType == "chapterUnlocked" ? chapterTextPad : row.itemType == "campaign" ? 0 : blockInterval,
   isActive = isSelected || isHover })
 
@@ -83,6 +90,7 @@ function mkChapterList(p) {
   }
 
   function chapterRow(row, idx, rowW, offset, viewH) {
+    let textLayout = rowTextLayout[row.itemType == "campaign" ? 1 : 0]
     let sf = Watched(0)
     let aHint = mkImageCompByDargKey(JB.A, null,{ height = hintSize, hplace = ALIGN_RIGHT,
       pos = [0, centerPx(rowH, hintSize)], margin = [0, cssConst("buttonImgMargin"), 0, 0] })
@@ -115,7 +123,7 @@ function mkChapterList(p) {
         margin = [itemType == "campaign" ? campaignMarginTop : 0, 0, 0, leftMargin], behavior = Behaviors.Button,
         color = isSelected ? rowSelColor : isHover ? rowHoverColor : 0, xmbNode, onElemState, onClick,
         onDetach = @() sf.set(0), onDoubleClick = @() onAction("dblClick", { idx }), children = [iconComp,
-          { pos = [rowH, 0], children = rowText(row, isSelected, isHover, w - rowH) }, collapseBtn,
+          { pos = textLayout.pos, children = rowText(row, isSelected, isHover, w - rowH, textLayout) }, collapseBtn,
           isPadHover && !isSelected ? aHint : null, isPadHover ? focusFrame : null] }
     }
   }

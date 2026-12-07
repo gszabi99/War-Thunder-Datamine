@@ -5,7 +5,8 @@ from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/text.nut" import mkText
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/chapterList.nut" import mkChapterList, LIST_SHIFT, chapterWnd, chapterSeparator
-from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, isTopModalWindow, removeModalWindow
+from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, isTopModalWindow, removeModalWindow, hasModalWindows
+from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
 from "%rGui/components/fullscreenImage.nut" import openFullscreenImage, closeFullscreenImage
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
@@ -49,7 +50,7 @@ let navButtons = mkNavButtons(@(_id) noItem, @(id) sendAction(id.slice(7)))
 
 let articleText = @(chapterId, articleId) loc(chapterId == "aircrafts" ? $"{articleId}_0" : $"encyclopedia/{articleId}")
 
-function mkImage(name, imgSize, hoverW, aHint) {
+function mkImage(name, imgSize, hoverW, aHint, isTop) {
   let [w, h] = imgSize
   let size = w >= h ? [imgSide, roundPx(imgSide * h.tofloat() / w)] : [roundPx(imgSide * w.tofloat() / h), imgSide]
   let image = $"ui/slides/encyclopedia/{name}"
@@ -60,7 +61,7 @@ function mkImage(name, imgSize, hoverW, aHint) {
       return
     soundWt?.playSound("click")
     openFullscreenImage(image, gui_scene.getCompAABBbyKey(key), [rw, roundPx(rw * h.tofloat() / w)],
-      @() showConsoleButtons.get() && isTopModalWindow(WND_KEY) ? move_mouse_cursor(key, false) : null)
+      @() showConsoleButtons.get() && isTop() ? move_mouse_cursor(key, false) : null)
   }
   function onHover(on) {
     let hovered = on && !hasDaguiModalOverBattle.get()
@@ -76,7 +77,7 @@ function mkImage(name, imgSize, hoverW, aHint) {
   ] }
 }
 
-function mkArticle(articleW) {
+function mkArticle(articleW, isTop) {
   let hoverW = Watched(null)
   let aHint = mkImageCompByDargKey(JB.A, null, { height = cssConst("buttonIconHeight"), hplace = ALIGN_RIGHT,
     vplace = ALIGN_BOTTOM })
@@ -86,7 +87,8 @@ function mkArticle(articleW) {
       return { watch = articleW }
     let name = mkText(loc($"encyclopedia/{cur.id}"), fontMedium, titleColor, nameStyle)
     let images = (cur?.images.len() ?? 0) == 0 ? null
-      : { hplace = ALIGN_CENTER, flow = FLOW_HORIZONTAL, children = cur.images.map(@(i) mkImage(i, cur.imgSize, hoverW, aHint)) }
+      : { hplace = ALIGN_CENTER, flow = FLOW_HORIZONTAL,
+          children = cur.images.map(@(i) mkImage(i, cur.imgSize, hoverW, aHint, isTop)) }
     let topH = calc_comp_size(name)[1] + (images == null ? 0 : calc_comp_size(images)[1])
     let viewH = contentH - topH
     let desc = { ...chapterText, text = loc($"encyclopedia/{cur.id}/desc") }
@@ -101,16 +103,7 @@ function mkArticle(articleW) {
   }
 }
 
-function closeEncyclopediaWnd() {
-  if (removeModalWindow(WND_KEY))
-    closeFullscreenImage()
-}
-
-function openEncyclopediaWnd() {
-  if (hasDaguiModalOverBattle.get())
-    return
-  closeEncyclopediaWnd()
-  sendAction("open")
+function mkEncyclopediaFrame({ onClose, isTop }) {
   let chapterIdx = Watched(0)
   let articleIdx = Watched(0)
   let chaptersW = Computed(@() encyclopedia.get().chapters)
@@ -135,26 +128,49 @@ function openEncyclopediaWnd() {
       nextKey = "J:R.Thumb.Right", hintsAtCurrent = true }, chapterIdx, selectChapter) }
   let links = LINKS.map(@(l) navButtons.linkButton($"button_{l[0]}", loc($"mainmenu/{l[0]}"), { hotkey = l[1] }))
   let canShowLinksW = Computed(@() encyclopedia.get().canShowLinks)
-  let close = @() hasDaguiModalOverBattle.get() ? null : closeEncyclopediaWnd()
   let frame = wndNavFrame({ width = wndW, height = wndH, navBarH, pos, closeHotkey = "", headerLeft,
-    onClose = close, navMiddle = [@() { watch = canShowLinksW, flow = FLOW_HORIZONTAL,
+    onClose, navMiddle = [@() { watch = canShowLinksW, flow = FLOW_HORIZONTAL,
       gap = btnMargin, children = canShowLinksW.get() ? links : null }],
     content = { size = [contentW, contentH], children = [
       { pos = [-LIST_SHIFT, 0], children = list }
       chapterSeparator
-      { pos = [descX, 0], children = mkArticle(articleW) }
+      { pos = [descX, 0], children = mkArticle(articleW, isTop) }
     ] } })
+  return @() { ...frame, watch = hasDaguiModalOverBattle, disableInput = hasDaguiModalOverBattle.get() }
+}
+
+function closeEncyclopediaWnd() {
+  if (removeModalWindow(WND_KEY))
+    closeFullscreenImage()
+}
+
+function openEncyclopediaWnd() {
+  if (hasDaguiModalOverBattle.get())
+    return
+  closeEncyclopediaWnd()
+  sendAction("open")
+  let close = @() hasDaguiModalOverBattle.get() ? null : closeEncyclopediaWnd()
+  let frame = mkEncyclopediaFrame({ onClose = close, isTop = @() isTopModalWindow(WND_KEY) })
   addModalWindow({
     key = WND_KEY
     hotkeys = null
     blockControls = true
     onClick = @() null
-    children = [@() { ...frame, watch = hasDaguiModalOverBattle, disableInput = hasDaguiModalOverBattle.get() },
-      mkBattleCloseKeys(close)]
+    children = [frame, mkBattleCloseKeys(close)]
   })
+}
+
+function mkEncyclopediaScreen() {
+  let close = @() sendAction("close")
+  return { size = FLEX, onDetach = closeFullscreenImage, children = [
+    mkEncyclopediaFrame({ onClose = close, isTop = @() !hasModalWindows.get() })
+    @() mkGamercardTop({ onBack = close })
+    @() mkGamercardBottom()
+    mkBattleCloseKeys(close)
+  ] }
 }
 
 eventbus_subscribe("encyclopedia.battleOpen", @(_) isInFlight.get() ? openEncyclopediaWnd() : null)
 eventbus_subscribe("encyclopedia.battleClose", @(_) closeEncyclopediaWnd())
 
-return freeze({ openEncyclopediaWnd, closeEncyclopediaWnd })
+return freeze({ openEncyclopediaWnd, closeEncyclopediaWnd, mkEncyclopediaScreen })

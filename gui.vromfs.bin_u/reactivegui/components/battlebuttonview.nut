@@ -106,6 +106,7 @@ function mkBattleButton(p) {
     let textX = centerPx(roundPx(w), labelW) + (labelW - stockTextW) / 2
     return {
       watch = [sf, text, lookActive, showConsoleButtons]
+      key = p?.key
       size = [w, height]
       behavior = Behaviors.Button
       hotkeys = const [["^J:X | Enter"]]

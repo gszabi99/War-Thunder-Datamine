@@ -7,6 +7,7 @@ import "%scripts/global/updateExtWatched.nut" as updateExtWatched
 import "%sqStdLibs/helpers/u.nut" as u
 import "soundDevice" as soundDevice
 import "holidays" as holidays
+import "%sqstd/ecs.nut" as ecs
 from "%scripts/missions/missionsStates.nut" import get_current_campaign, set_mission_settings, get_mission_settings, get_mission_for_takeoff
 from "%scripts/options/optionsCtors.nut" import create_option_list, create_option_combobox, create_option_dropright, create_option_editbox, create_option_row_listbox, create_option_switchbox, create_option_slider
   , create_option_vlistbox, createOptionRowMultiselect
@@ -1294,6 +1295,17 @@ let optionsMap = {
     descr.controlName <- "switchbox"
     descr.value = get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY)
     descr.defaultValue = false
+  },
+  [USEROPT_INFANTRY_FOV] = function(optionId, descr, _context) {
+    descr.id = "infantryFov"
+    descr.controlType = optionControlType.SLIDER
+    descr.min <- 70
+    descr.max <- 120
+    descr.step <- 1
+    descr.value = get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY)
+    descr.defaultValue = 90
+    descr.getValueLocText = @(val) $"{val}{loc("measureUnits/deg")}"
+    descr.optionCb = "onInstantSliderApply"
   },
   [USEROPT_SHIP_PRESET_BASED_DAMAGE_CONTROL] = function(_optionId, descr, _context) {
     descr.id = "shipPresetBasedDamageControl"
@@ -4314,6 +4326,23 @@ function set_xray_filter_option(value, descr, optionId) {
 let setGuiOptionInGameplayMode =
   @(value, _descr, optionId) set_gui_option_in_mode(optionId, value, OPTIONS_MODE_GAMEPLAY)
 
+let infantryCameraFovQuery = ecs.SqQuery("infantryCameraFovQuery", {
+  comps_rw = [["fovSettings", ecs.TYPE_FLOAT]]
+  comps_ro = [["fovLimits", ecs.TYPE_POINT2], ["camera__fovSettingsPath", ecs.TYPE_STRING]]
+  comps_no = ["replay_camera__tpsFree"]
+})
+
+
+function setUseroptInfantryFov(value, _descr, optionId) {
+  let fov = value.tointeger()
+  set_gui_option_in_mode(optionId, fov, OPTIONS_MODE_GAMEPLAY)
+  let optionName = userOptionNameByIdx?[optionId]
+  infantryCameraFovQuery.perform(function(_eid, comp) {
+    if (comp.camera__fovSettingsPath == optionName)
+      comp.fovSettings = clamp(fov.tofloat(), comp.fovLimits.x, comp.fovLimits.y)
+  })
+}
+
 let optionsSetMap = {
   [USEROPT_LANGUAGE] = @(value, descr, _optionId) setGameLocalization(descr.values[value], false, true),
   [USEROPT_CUSTOM_LANGUAGE] = @(value, _descr, _optionId) setCustomLocalization(value),
@@ -4844,6 +4873,7 @@ let optionsSetMap = {
   [USEROPT_REALISTIC_AIMING_SHIP] = set_useropt_landing_mode,
   [USEROPT_SHIP_PRESET_BASED_DAMAGE_CONTROL] = set_useropt_landing_mode,
   [USEROPT_INFANTRY_USE_NEOCLASSICAL_TILT] = setGuiOptionInGameplayMode,
+  [USEROPT_INFANTRY_FOV] = setUseroptInfantryFov,
   [USEROPT_TORPEDO_AUTO_SWITCH] = set_useropt_landing_mode,
   [USEROPT_DEFAULT_TORPEDO_FORESTALL_ACTIVE] = set_useropt_landing_mode,
   [USEROPT_REPLAY_ALL_INDICATORS] = set_useropt_landing_mode,

@@ -191,9 +191,10 @@ function getBlkValueByPath(blk, path, defVal=null) {
   blk = getBlkByPathArray(nodes, blk, defVal)
   if (blk == defVal || !isDataBlock(blk))
     return defVal
-  local val = blk?[key]
-  val = (val!=null && (defVal == null || type(val) == type(defVal))) ? val : defVal
-  return val
+  let val = blk?[key]
+  if (typeof defVal == "integer" && typeof val == "Int64")
+    return blk.getInt(key)
+  return val != null && (defVal == null || type(val) == type(defVal)) ? val : defVal
 }
 
  

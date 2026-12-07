@@ -102,7 +102,7 @@ function button(p, onClickCb = null) {
     tooltipHoverFlag = null } = p
   let icon = image == null ? null : mkIconPicture(image, hintSize)
   let textW = type(text) == "string" ? null : text
-  let hintKey = p?.hintInContent ? null : (hotkey ?? p?.hintKey)
+  let hintKey = p?.hintInContent ? null : (p?.hintKey ?? hotkey)
   let btnH = isPx(p?.size[1]) ? p.size[1] : btnHeight
   let iconPos = [hintGap, centerPx(btnH, hintSize)]
   let fixedW = isPx(p?.size[0]) ? p.size[0] : null
@@ -126,7 +126,7 @@ function button(p, onClickCb = null) {
     hideTooltip?()
     sf.set(0)
   }
-  let focusFrame = visualStyle == "noBgr" ? null : mkFocusFrame()
+  let focusFrame = visualStyle != "noBgr" || p?.hasFocusFrame ? mkFocusFrame() : null
   let watch = [sf, isEnabled, alpha, textW, showConsoleButtons]
   return function() {
     let a = alpha?.get() ?? 255
@@ -182,7 +182,7 @@ function button(p, onClickCb = null) {
         minWidth = p?.minWidth ?? btnWidth
         children = bg.append(wink, glance, {
           size = contentSize
-          hplace = isHintShown ? ALIGN_LEFT : ALIGN_CENTER
+          hplace = (isHintShown || p?.contentLeft) ? ALIGN_LEFT : ALIGN_CENTER
           padding
           flow = FLOW_HORIZONTAL
           gap = hintGap

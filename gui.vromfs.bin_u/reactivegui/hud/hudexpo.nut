@@ -13,15 +13,15 @@ import "%rGui/hints/hints.nut" as hints
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 from "%sqstd/underscore.nut" import isEqual
+from "dagor.workcycle" import deferOnce
 
 const CARD_KEY = "hudExpoCard"
 const TIMERS_TIMER_HUD = "hudExpoCardTimers"
 const TIMERS_TIMER_MAP = "showroomMapCardTimers"
 
-let [buttonsW, buttonsBottom, hintH, cardW, dotSize] = ["280@sf/@pf", "24@sf/@pf", "30@sf/@pf", "574@sf/@pf", "60@sf/@pf"]
+let [buttonsBottom, hintH, cardW, dotSize] = ["24@sf/@pf", "30@sf/@pf", "574@sf/@pf", "60@sf/@pf"]
   .map(px)
 let buttonMargin = cssConst("buttonMargin")
-let buttonH = cssConst("buttonHeight")
 let unitMargin = cssConst("modalInfoWindowMargin")
 let shadowSide = px("3@sf/@pf")
 let shadowTop = px("1@sf/@pf")
@@ -35,6 +35,8 @@ let textFont = fontsState.get("normal")
 let sendAction = @(action) eventbus_send("hudExpo.action", { action })
 let isExpoShown = Computed(@() hudExpoView.get() != null)
 let cardId = Computed(@() hudExpoView.get()?.cardId)
+let buttonsWidth = Watched(0)
+local prevButtonKeys = null
 
 function mkButtonContent(btn) {
   let { shortcutId, text, isLink, isWarning } = btn
@@ -45,9 +47,11 @@ function mkButtonContent(btn) {
     vplace = ALIGN_CENTER
     children = hints("".concat("{{", shortcutId, "}}"), { place = "expoButton" })
   }
+  let contentKey = $"expo_content_{btn.id}"
   return function(sf, _isEnabled, textColor) {
     let linkColor = (sf & (S_HOVER | S_ACTIVE)) != 0 ? cssColors.linkTextHoverColor : cssColors.linkTextColor
     return {
+      key = contentKey
       size = FLEX_V
       flow = FLOW_HORIZONTAL
       valign = ALIGN_CENTER
@@ -65,15 +69,14 @@ function mkButtonContent(btn) {
   }
 }
 
-
-function mkExpoButton(btn) {
+function mkExpoButton(btn, width) {
   let onClick = @() sendAction(btn.action)
   return {
-    size = FLEX_H
     hotkeys = [[$"^@{btn.shortcutId}", onClick]]
     children = button({
       id = btn.id
-      size = [FLEX, buttonH]
+      minWidth = width
+      contentLeft = true
       margin = buttonMargin
       visualStyle = btn.visualStyle
       hasGlance = btn.visualStyle == "purchase"
@@ -82,13 +85,32 @@ function mkExpoButton(btn) {
   }
 }
 
+
+function refreshButtonsWidth() {
+  let buttons = hudExpoView.get()?.buttons ?? []
+  let width = buttons.len() == 0 ? 0
+    : calc_comp_size({ flow = FLOW_VERTICAL, children = buttons.map(@(btn) mkExpoButton(btn, 0).children) })[0]
+      - 2 * buttonMargin
+  buttonsWidth.set(width)
+}
+
+function onHudExpoChanged(data) {
+  let keys = (data?.buttons ?? []).map(@(b) [b.shortcutId, b.text])
+  if (isEqual(keys, prevButtonKeys))
+    return
+  prevButtonKeys = keys
+  deferOnce(refreshButtonsWidth)
+}
+
+
+let onHintsChanged = @(_) deferOnce(refreshButtonsWidth)
+
 let expoButtons = @() {
-  watch = hudExpoView
-  size = [buttonsW, SIZE_TO_CONTENT]
+  watch = [hudExpoView, buttonsWidth]
   vplace = ALIGN_BOTTOM
   margin = [0, 0, buttonsBottom, 0]
   flow = FLOW_VERTICAL
-  children = (hudExpoView.get()?.buttons ?? []).map(mkExpoButton)
+  children = (hudExpoView.get()?.buttons ?? []).map(@(btn) mkExpoButton(btn, buttonsWidth.get()))
 }
 
 function mkUnitCard(view, hudH, cardTimers, statsOffset) {
@@ -161,7 +183,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
   }
 
   
-  let onRefillUnit = @(unitName) unitName != null && cardView.get()?.unitName == unitName
+  let onRefillUnit = @(unitName) unitName != null && cardId.get() != null && cardView.get()?.unitName == unitName
     ? eventbus_send("tooltipCard.request", { key = CARD_KEY, tooltipId = cardId.get() }) : null
 
   
@@ -247,6 +269,11 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       placeSources.each(@(w) w.subscribe(placeShellCard))
       placeShellCard()
       gui_scene.setInterval(1.0, updateTimers, timersTimerId)
+      if (showHudChrome) {
+        eventbus_subscribe("hints.configResponse", onHintsChanged)
+        refreshButtonsWidth()
+        hudExpoView.subscribe(onHudExpoChanged)
+      }
     }
     function onDetach() {
       gui_scene.clearTimer(timersTimerId)
@@ -261,6 +288,11 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       cardView.set(null)
       cardTimers.set(null)
       requestedId = null
+      if (showHudChrome) {
+        hudExpoView.unsubscribe(onHudExpoChanged)
+        eventbus_unsubscribe("hints.configResponse", onHintsChanged)
+        prevButtonKeys = null
+      }
     }
     children = isExpoShown.get() ? (showHudChrome ? [expoButtons, infoCard, centerDot] : [infoCard]) : null
   }

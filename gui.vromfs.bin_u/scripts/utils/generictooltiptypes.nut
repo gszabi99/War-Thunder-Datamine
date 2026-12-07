@@ -1,4 +1,5 @@
 from "%sqStdLibs/helpers/enums.nut" import addTypes
+from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
 from "string" import format
 from "%scripts/dagui_library.nut" import *
 from "%scripts/utils_sa.nut" import save_to_json
@@ -70,7 +71,10 @@ function getTooltipIdOfMarkup(markup) {
 
 function getTooltipType(typeName) {
   let res = tooltipTypes?[typeName]
-  return res instanceof Table ? res : this.EMPTY
+  if (res instanceof Table)
+    return res
+  script_net_assert_once($"tooltip type {typeName}", $"getTooltipType: tooltip type '{typeName}' is not registered")
+  return tooltipTypes.EMPTY
 }
 
 return freeze({

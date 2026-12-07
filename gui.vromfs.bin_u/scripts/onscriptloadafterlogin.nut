@@ -29,7 +29,7 @@ foreach (fn in [
   "%scripts/guiTutorial.nut"
   "%scripts/wndLib/multiSelectMenu.nut"
   "%scripts/showImage.nut"
-  "%scripts/chooseImage.nut"
+  "%scripts/user/userCard/userCard.nut"
   "%scripts/wndLib/infoWnd.nut"
   "%scripts/wndLib/skipableMsgBox.nut"
   "%scripts/wndWidgets/navigationPanel.nut"

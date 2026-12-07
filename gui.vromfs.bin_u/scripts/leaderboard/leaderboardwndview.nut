@@ -1,15 +1,10 @@
-
-
-
-
-
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/battleMetaConsts.nut" import *
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "eventbus" import eventbus_subscribe
 from "%sqStdLibs/helpers/subscriptions.nut" import add_event_listener
-from "%appGlobals/leaderboard/leaderboardWndState.nut" import leaderboardWndView
+from "%appGlobals/leaderboard/leaderboardWndState.nut" import leaderboardWndView, leaderboardRowSelection
 from "%scripts/leaderboard/leaderboardTable.nut" import getLbHeaderView, getLbRowView
 from "%scripts/leaderboard/leaderboardCategoryType.nut" import getLbCategoryTypeById, leaderboardsList, leaderboardModes
 from "%scripts/leaderboard/leaderboardHelpers.nut" import leaderboardModel
@@ -25,9 +20,11 @@ from "%scripts/dargScreenBridge.nut" import locText
 
 const MAX_PAGE_ROWS = 1000
 
+local wnd = {}
+let covered = []
 
-let wnd = {}
-
+let getAvailableLbModes = @() leaderboardModes.filter(@(m) g_difficulty.isDiffCodeAvailable(m?.diffCode, GM_DOMINATION)
+  && hasAllFeatures(m?.reqFeature))
 let getSelfPos = @() wnd.selfRow?[0].pos ?? -1
 let getLbMode = @() wnd.modes?[wnd.modeIdx].mode ?? ""
 
@@ -43,11 +40,12 @@ function mkRequest() {
 }
 
 function publish() {
+  leaderboardRowSelection.set(null)
   if (wnd.len() == 0) {
     leaderboardWndView.set(null)
     return
   }
-  let { category, lbType, rowsInPage, pos, selfRow, pageData, isLoading, modes, modeIdx } = wnd
+  let { category, lbType, rowsInPage, pos, selfRow, pageData, isLoading, modes, modeIdx, owner } = wnd
   let p = { lbModel = leaderboardModel, lbPresets = leaderboardsList, lbParams = { lbMode = getLbMode() },
     lbCategory = category, isClanLb = false }
   let rows = pageData?.rows ?? []
@@ -60,6 +58,8 @@ function publish() {
     wnd.page = !hasTable || (isLastPage && cur == 0) ? null
       : { cur, last = cur + (isLastPage ? 0 : 1), my = selfPos >= 0 ? selfPos / rowsInPage : null }
   leaderboardWndView.set({
+    isBattle = owner == null
+    battleDepth = wnd.battleDepth
     modes = modes.map(@(m) locText(m.text))
     modeIdx
     isMonth = lbType == ETTI_VALUE_INHISORY
@@ -77,7 +77,8 @@ function publish() {
 function fetch() {
   wnd.isLoading = true
   publish()
-  let { token } = wnd
+  let token = {}
+  wnd.token <- token
   leaderboardModel.requestSelfRow(mkRequest(), function(selfRow) {
     if (wnd?.token != token)
       return
@@ -98,19 +99,31 @@ function fetch() {
   })
 }
 
+let findCovered = @(owner) covered.findindex(@(previous) previous.wnd.owner == owner)
+
+function removeCovered(owner) {
+  let idx = findCovered(owner)
+  if (idx != null)
+    covered.remove(idx)
+}
+
 function open(p) {
+  let owner = p?.owner
+  if (owner != null)
+    removeCovered(owner)
+  if (wnd.len() && (owner == null || wnd.owner != owner))
+    covered.append({ wnd, view = leaderboardWndView.get(), selection = leaderboardRowSelection.get() })
   reqUnlockByClient("view_leaderboards")
   leaderboardModel.reset()
-  let modes = leaderboardModes.filter(@(m) g_difficulty.isDiffCodeAvailable(m?.diffCode, GM_DOMINATION)
-    && hasAllFeatures(m?.reqFeature))
   let platformFilter = getSeparateLeaderboardPlatformName()
-  wnd.__update({
-    token = {}
+  wnd = {
+    owner
+    battleDepth = owner != null ? 0 : covered.filter(@(previous) previous.wnd.owner == null).len() + 1
     userId = p?.userId
     rowsInPage = p.rowsInPage
     category = leaderboardsList[0]
     lbType = loadLocalByAccount("leaderboards_type", ETTI_VALUE_INHISORY)
-    modes
+    modes = getAvailableLbModes()
     modeIdx = 0
     platformFilter
     pos = 0
@@ -119,7 +132,7 @@ function open(p) {
     selfRow = null
     pageData = null
     isLoading = true
-  })
+  }
   sendBqEvent("CLIENT_POPUP_1", "global_leaderboard.open", { platformFilter })
   
   sendBqEvent("CLIENT_POPUP_1", "global_leaderboard.select_mode", { select_mode = getLbMode() })
@@ -159,22 +172,53 @@ function selectCategory(id) {
 
 let getRow = @(idx) idx == -1 ? wnd.selfRow?[0] : wnd.pageData?.rows[idx]
 
-function openUserCard(row) {
+function openUserCard(idx) {
+  let row = getRow(idx)
+  if (row == null)
+    return
   let params = { name = row?.name ?? "" }
   if (row?._id)
     params.uid <- row._id.tostring()
   gui_modal_userCard(params)
 }
 
-let openRowMenu = @(row) showMenu(null, null, { playerName = row?.name ?? "",
-  uid = row?._id ? row._id.tostring() : null, canInviteToChatRoom = false })
+function openRowMenu(idx) {
+  let row = getRow(idx)
+  if (row != null)
+    showMenu(null, wnd.owner, { playerName = row?.name ?? "",
+      uid = row?._id ? row._id.tostring() : null, canInviteToChatRoom = false })
+}
+
+function closeView(owner = null) {
+  if (wnd?.owner != owner) {
+    removeCovered(owner)
+    return
+  }
+  if (!covered.len()) {
+    wnd = {}
+    publish()
+    return
+  }
+  let previous = covered.pop()
+  wnd = previous.wnd
+  if (wnd.isLoading)
+    fetch()
+  else {
+    leaderboardWndView.set(previous.view)
+    leaderboardRowSelection.set(previous.selection)
+  }
+}
+
+function closeBattleViews(_) {
+  covered.replace_with(covered.filter(@(previous) previous.wnd.owner != null))
+  if (wnd?.owner == null)
+    closeView()
+}
 
 let actions = {
+  closeBattleViews
   open
-  function close(_) {
-    wnd.clear()
-    publish()
-  }
+  close = @(_) wnd.owner != null ? wnd.owner.goBack() : closeView()
   mode = @(p) selectMode(p.idx)
   month = @(p) setMonth(p.value)
   category = @(p) selectCategory(p.id)
@@ -182,15 +226,20 @@ let actions = {
     wnd.pos = p.page * wnd.rowsInPage
     fetch()
   }
-  userCard = @(p) getRow(p.idx) != null ? openUserCard(getRow(p.idx)) : null
-  rowMenu = @(p) getRow(p.idx) != null ? openRowMenu(getRow(p.idx)) : null
+  userCard = @(p) openUserCard(p.idx)
+  rowMenu = @(p) openRowMenu(p.idx)
 }
 
+
 eventbus_subscribe("leaderboardWnd.action", function(p) {
-  if (p.action == "open" || wnd.len() > 0)
+  if (p.action == "open" || (wnd.len() > 0 && (wnd.owner?.isSceneActiveNoModals() ?? true)))
     actions?[p.action](p)
 })
 
-add_event_listener("CloseBattleDargModals", @(_) actions.close(null))
+add_event_listener("CloseBattleDargModals", closeBattleViews)
 
-return {}
+return freeze({
+  openLeaderboardView = open
+  closeLeaderboardView = closeView
+  isLeaderboardViewCovered = @(owner) findCovered(owner) != null
+})

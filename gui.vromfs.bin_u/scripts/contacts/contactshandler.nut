@@ -1514,7 +1514,7 @@ let BattleContactsModel = class (ContactsHandler) {
   }
 
   function setTooltipContact(tipKey) {
-    let contact = tipKey.startswith("steam_") ? steamContactsGroup.get()?[tipKey.slice(6).tointeger()]
+    let contact = tipKey.startswith("steam_") ? steamContactsGroup.get()?[tipKey.slice(6)]
       : getContact(tipKey)
     if (contact == null)
       return

@@ -4,7 +4,8 @@ from "math" import fabs
 from "guiMission" import CZ_IS_DISABLED, ECT_SUPREMACY_CAPTURE_MIDPOINT, MISSION_CAPTURED_ZONE, get_current_mission_desc
 from "eventbus" import eventbus_subscribe
 from "%globalScripts/mpTeamConsts.nut" import MP_TEAM_NEUTRAL, MP_TEAM_A, MP_TEAM_B
-from "%rGui/missionState.nut" import localTeam, roundTimeLeft
+from "%rGui/missionState.nut" import roundTimeLeft
+from "%rGui/hud/state/watched_hero.nut" import watchedTeam
 from "%rGui/hud/scoreboard/hudElemsPkg.nut" import mkTeamCapPoint
 from "%rGui/hud/scoreboard/missionModeState.nut" import zoneTimeBonus
 from "%rGui/hud/capZones/capZonesState.nut" import capZones, captureZoneStateIcons
@@ -226,7 +227,7 @@ isInRespawnWnd.subscribe(function(isInWnd) {
   if (isStartHintShown || !captureZoneStateIcons.get())
     return
   isStartHintShown = true
-  showStartHintFor(stageAttacker.get(), localTeam.get(), START_HINT_SEC)
+  showStartHintFor(stageAttacker.get(), watchedTeam.get(), START_HINT_SEC)
 })
 
 isInFlight.subscribe(function(isFlying) {
@@ -377,13 +378,13 @@ function updateStageHints(stage) {
   if (!hadStage || stage == null || !captureZoneStateIcons.get())
     return
   let attacker = stageAttacker.get()
-  let localTeamVal = localTeam.get()
+  let watchedTeamVal = watchedTeam.get()
   if (stage.isCounterattack) {
-    showStartHintFor(attacker, localTeamVal, ZONE_CHANGE_HINT_SEC)
+    showStartHintFor(attacker, watchedTeamVal, ZONE_CHANGE_HINT_SEC)
     return
   }
 
-  if (isFriendTeam(attacker, localTeamVal))
+  if (isFriendTeam(attacker, watchedTeamVal))
     appendHints(["hud/capZones/capture_next_point"], ZONE_CHANGE_HINT_SEC)
   else
     appendHints(["hud/capZones/retreat_to_next_point"], ZONE_CHANGE_HINT_SEC)
@@ -394,7 +395,7 @@ function onZoneTimeChanged(hasTime) {
   if (hasTime || !captureZoneStateIcons.get())
     return
   let mpTimeX100 = anchor.get()?.mpTimeX100 ?? FULL_PROGRESS
-  if (isFriendTeam(stageAttacker.get(), localTeam.get()) && fabs(mpTimeX100) < FULL_PROGRESS)
+  if (isFriendTeam(stageAttacker.get(), watchedTeam.get()) && fabs(mpTimeX100) < FULL_PROGRESS)
     playSoundByPath("infantry/ui/counterattack/not_captured")
 }
 hasZoneTime.subscribe(onZoneTimeChanged)
@@ -403,10 +404,10 @@ function onStageChanged(stage) {
   if (stage == null || !captureZoneStateIcons.get())
     return
   let attacker = stageAttacker.get()
-  let localTeamVal = localTeam.get()
-  if (isFriendTeam(attacker, localTeamVal))
+  let watchedTeamVal = watchedTeam.get()
+  if (isFriendTeam(attacker, watchedTeamVal))
     playSoundByPath("infantry/ui/counterattack/capture_start")
-  else if (isFriendTeam(getOtherTeam(attacker), localTeamVal))
+  else if (isFriendTeam(getOtherTeam(attacker), watchedTeamVal))
     playSoundByPath("infantry/ui/counterattack/defence_point")
 }
 anchorStage.subscribe(onStageChanged)
@@ -451,7 +452,7 @@ function mkCaptureZonesStateIcons() {
 
   let zoneTimeBgColor = Computed(function() {
     let { teamScoreBlueColor, teamScoreRedColor } = teamColors.get()
-    return isFriendTeam(stageAttacker.get(), localTeam.get()) ? teamScoreBlueColor : teamScoreRedColor
+    return isFriendTeam(stageAttacker.get(), watchedTeam.get()) ? teamScoreBlueColor : teamScoreRedColor
   })
   let zoneTimeBlock = mkZoneTimeBlock(zoneTimeBgColor, timerPlace)
   let zonePoints = {}
@@ -464,17 +465,17 @@ function mkCaptureZonesStateIcons() {
           return null
 
         let { teamScoreBlueColor, teamScoreRedColor } = teamColors.get()
-        let state = getZoneIconState(zone, anchor.get(), missionFirstSideTeam.get(), stageAttacker.get(), localTeam.get(),
+        let state = getZoneIconState(zone, anchor.get(), missionFirstSideTeam.get(), stageAttacker.get(), watchedTeam.get(),
           teamScoreBlueColor, teamScoreRedColor)
         state.pulseColor <- (state.zoneId == stagePulse.get()?.zoneId && state.isActive && state.isEnabled
           && !state.isCapturing) ? state.bgColor : null
         state.waveColor <- state.owner != MP_TEAM_NEUTRAL
-            ? (isFriendTeam(state.owner, localTeam.get()) ? teamScoreBlueColor : teamScoreRedColor)
+            ? (isFriendTeam(state.owner, watchedTeam.get()) ? teamScoreBlueColor : teamScoreRedColor)
           : state.bgColor
         return state
       })
 
-      zonePoints[idx] <- mkTeamCapPoint(zoneW, localTeam, zoneStateW)
+      zonePoints[idx] <- mkTeamCapPoint(zoneW, watchedTeam, zoneStateW)
     }
     return zonePoints[idx]
   }

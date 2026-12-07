@@ -715,14 +715,7 @@ function canPurchaseConditionUnlock(unlock) {
   return isUnlockVisibleByTime(unlockId, false)
 }
 
-function fillUnlockConditions(unlockConfig, unlockObj, context, simplified = false) {
-  if (!checkObj(unlockObj))
-    return
-
-  let hiddenObj = unlockObj.findObject("hidden_block")
-  if (!checkObj(hiddenObj))
-    return
-
+function getProfileUnlockConditions(unlockConfig, simplified = false) {
   let conditions = []
   if (!unlockConfig.hideSubunlocks) {
     let isBitMode = isBitModeType(unlockConfig.type)
@@ -735,12 +728,7 @@ function fillUnlockConditions(unlockConfig, unlockObj, context, simplified = fal
 
       let isShowAsButton = !simplified && unlock != null && getUnlockType(unlockId) != UNLOCKABLE_STREAK && isUnlockVisible(unlock)
 
-      this.guiScene.applyPendingChanges(true)
-
-      let maxButtonWidth = hiddenObj.getSize()[0] / SUB_UNLOCKS_COL_COUNT
       let conditionDescription = names[i]
-      let textWidth = getStringWidthPx(conditionDescription, "fontNormal", this.guiScene)
-      let hasAutoscrollText = (textWidth + to_pixels("2@buttonTextPadding")) > maxButtonWidth
       local allowActionText = ""
       if (!simplified && isShowAsButton) {
         let canPurchase = canPurchaseConditionUnlock(unlock)
@@ -752,7 +740,6 @@ function fillUnlockConditions(unlockConfig, unlockObj, context, simplified = fal
         conditionDescription
         isShowAsButton
         unlockId
-        hasAutoscrollText
         isSimplified = simplified
         hasUnlockImg = ("image" in unlockConfig) && unlockConfig.image != ""
         tooltipMarkup = getSubunlockTooltipMarkup(unlockConfig, unlockId, allowActionText)
@@ -760,6 +747,25 @@ function fillUnlockConditions(unlockConfig, unlockObj, context, simplified = fal
     }
   }
 
+  return conditions
+}
+
+function fillUnlockConditions(unlockConfig, unlockObj, context, simplified = false) {
+  if (!checkObj(unlockObj))
+    return
+
+  let hiddenObj = unlockObj.findObject("hidden_block")
+  if (!checkObj(hiddenObj))
+    return
+
+  let conditions = getProfileUnlockConditions(unlockConfig, simplified)
+  if (conditions.len() > 0) {
+    this.guiScene.applyPendingChanges(true)
+    let maxButtonWidth = hiddenObj.getSize()[0] / SUB_UNLOCKS_COL_COUNT
+    let padding = to_pixels("2@buttonTextPadding")
+    foreach (cond in conditions)
+      cond.hasAutoscrollText <- getStringWidthPx(cond.conditionDescription, "fontNormal", this.guiScene) + padding > maxButtonWidth
+  }
   unlockObj.findObject("expandImg").show(conditions.len() > 0)
   let markUpData = handyman.renderCached("%gui/profile/unlockConditions.tpl", { conditions })
   unlockObj.getScene().replaceContentFromText(hiddenObj, markUpData, markUpData.len(), context)
@@ -1049,6 +1055,8 @@ return freeze({
   getRewardCfgByUnlockCfg
   fillUnlockStages
   getSubunlocksView
+  getProfileUnlockConditions
+  canPurchaseConditionUnlock
   getUnlockStagesView
   fillSimplifiedUnlockInfo
   getUnlockBlockView

@@ -54,7 +54,7 @@ function updateOption(owner, option) {
 
 
 function publishOptions(owner, options, screenFields = {}) {
-  let rows = getOptionsRows(options)
+  let rows = getOptionsRows(options, owner.optionsConfig)
   owner.optionsContainers = [{ name = owner.currentContainerName, data = rows }]
   let items = {}
   foreach (option in rows)

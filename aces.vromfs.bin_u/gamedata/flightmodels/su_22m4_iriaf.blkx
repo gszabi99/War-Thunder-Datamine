@@ -2513,38 +2513,38 @@
       "blister8"
     ],
     "lightPos": [
-      4.832,
-      0.51,
-      -0.007
+      4.873,
+      0.343,
+      0.0
     ],
     "lightColor": [
       0.7,
       0.01,
       0.0
     ],
-    "lightRadius": 0.32,
+    "lightRadius": 0.4,
     "lightPos1": [
-      4.796,
-      0.335,
-      0.379
+      4.535,
+      0.262,
+      0.359
     ],
     "lightColor1": [
       0.7,
       0.01,
       0.0
     ],
-    "lightRadius1": 0.25,
+    "lightRadius1": 0.4,
     "lightPos2": [
-      4.761,
-      0.38,
-      -0.404
+      4.535,
+      0.262,
+      -0.359
     ],
     "lightColor2": [
       0.7,
       0.01,
       0.0
     ],
-    "lightRadius2": 0.25,
+    "lightRadius2": 0.4,
     "devices": {
       "stick_ailerons": [
         -1.0,
@@ -3364,10 +3364,6 @@
         "blk": "gamedata/flightModels/weaponPresets/su_22m4_iriaf_rocket_r60mk.blk"
       },
       {
-        "name": "su_22m4_iriaf_rocket_s3k",
-        "blk": "gamedata/flightModels/weaponPresets/su_22m4_iriaf_rocket_s3k.blk"
-      },
-      {
         "name": "su_22m4_iriaf_rocket_ub32",
         "blk": "gamedata/flightModels/weaponPresets/su_22m4_iriaf_rocket_ub32.blk"
       },
@@ -3908,22 +3904,9 @@
             }
           },
           {
-            "iconType": "rockets_he_small_group_x7",
-            "name": "container_s3k",
-            "ShowNodes": {
-              "node": "pylon_4"
-            },
-            "Weapon": {
-              "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/apu_14u_s3k.blk",
-              "emitter": "apu_14u_1",
-              "external": true
-            }
-          },
-          {
             "iconType": "rockets_he_large",
             "name": "wing_left_rocket_s24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -3932,7 +3915,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_001",
               "bullets": 1,
               "external": true,
@@ -3947,7 +3930,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_1",
               "external": true
             }
@@ -3955,13 +3938,13 @@
           {
             "iconType": "nar_ap_large",
             "name": "container_s8ko",
-            "reqModification": "mi_24_s8_block",
+            "reqModification": "ir_fadak_1",
             "ShowNodes": {
               "node": "pylon_4"
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/b8m_s8ko.blk",
+              "blk": "gamedata/weapons/containers/b8m_ir_fadak_1.blk",
               "emitter": "mbd3_u6_68_1",
               "external": true
             }
@@ -4346,7 +4329,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_2",
               "external": true
             }
@@ -4354,13 +4337,13 @@
           {
             "iconType": "nar_ap_large",
             "name": "container_s8ko",
-            "reqModification": "mi_24_s8_block",
+            "reqModification": "ir_fadak_1",
             "ShowNodes": {
               "node": "pylon_6"
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/b8m_s8ko.blk",
+              "blk": "gamedata/weapons/containers/b8m_ir_fadak_1.blk",
               "emitter": "b8m_2",
               "external": true
             }
@@ -4368,7 +4351,7 @@
           {
             "iconType": "rockets_he_large",
             "name": "wing_middle_left_rocket_s_24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_6",
@@ -4377,7 +4360,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_002",
               "bullets": 1,
               "external": true,
@@ -4667,19 +4650,6 @@
             }
           },
           {
-            "iconType": "rockets_he_small_group_x7",
-            "name": "container_s3k",
-            "ShowNodes": {
-              "node": "pylon_2"
-            },
-            "Weapon": {
-              "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/apu_14u_s3k.blk",
-              "emitter": "apu_14u_2",
-              "external": true
-            }
-          },
-          {
             "iconType": "nar_large",
             "name": "container_ub_32",
             "ShowNodes": {
@@ -4687,7 +4657,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_5",
               "external": true
             }
@@ -4695,7 +4665,7 @@
           {
             "iconType": "rockets_he_large",
             "name": "fuse_left_rocket_s_24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_2",
@@ -4704,7 +4674,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_003",
               "bullets": 1,
               "separate": true,
@@ -5358,19 +5328,6 @@
             }
           },
           {
-            "iconType": "rockets_he_small_group_x7",
-            "name": "container_s3k",
-            "ShowNodes": {
-              "node": "pylon_1"
-            },
-            "Weapon": {
-              "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/apu_14u_s3k.blk",
-              "emitter": "apu_14u_3",
-              "external": true
-            }
-          },
-          {
             "iconType": "nar_large",
             "name": "container_ub_32",
             "ShowNodes": {
@@ -5378,7 +5335,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_6",
               "external": true
             }
@@ -5386,7 +5343,7 @@
           {
             "iconType": "rockets_he_large",
             "name": "fuse_right_rocket_s_24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_1",
@@ -5395,7 +5352,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_004",
               "bullets": 1,
               "separate": true,
@@ -5933,7 +5890,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_3",
               "external": true
             }
@@ -5941,13 +5898,13 @@
           {
             "iconType": "nar_ap_large",
             "name": "container_s8ko",
-            "reqModification": "mi_24_s8_block",
+            "reqModification": "ir_fadak_1",
             "ShowNodes": {
               "node": "pylon_5"
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/b8m_s8ko.blk",
+              "blk": "gamedata/weapons/containers/b8m_ir_fadak_1.blk",
               "emitter": "b8m_3",
               "external": true
             }
@@ -5955,7 +5912,7 @@
           {
             "iconType": "rockets_he_large",
             "name": "wing_middle_right_rocket_s_24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_5",
@@ -5964,7 +5921,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_005",
               "bullets": 1,
               "external": true,
@@ -6229,19 +6186,6 @@
             }
           },
           {
-            "iconType": "rockets_he_small_group_x7",
-            "name": "container_s3k",
-            "ShowNodes": {
-              "node": "pylon_3"
-            },
-            "Weapon": {
-              "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/apu_14u_s3k.blk",
-              "emitter": "apu_14u_4",
-              "external": true
-            }
-          },
-          {
             "iconType": "nar_large",
             "name": "container_ub_32",
             "ShowNodes": {
@@ -6249,7 +6193,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/ub_32a_24_su_s5k.blk",
+              "blk": "gamedata/weapons/containers/ub_32a_24_ir_kosar.blk",
               "emitter": "ub_32a_24_4",
               "external": true
             }
@@ -6257,13 +6201,13 @@
           {
             "iconType": "nar_ap_large",
             "name": "container_s8ko",
-            "reqModification": "mi_24_s8_block",
+            "reqModification": "ir_fadak_1",
             "ShowNodes": {
               "node": "pylon_3"
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/containers/b8m_s8ko.blk",
+              "blk": "gamedata/weapons/containers/b8m_ir_fadak_1.blk",
               "emitter": "mbd3_u6_68_4",
               "external": true
             }
@@ -6285,7 +6229,7 @@
           {
             "iconType": "rockets_he_large",
             "name": "wing_right_rocket_s24",
-            "reqModification": "il_28sh_s24",
+            "reqModification": "ir_shafagh",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -6294,7 +6238,7 @@
             },
             "Weapon": {
               "trigger": "rockets",
-              "blk": "gamedata/weapons/rocketGuns/su_s_24b_rocket.blk",
+              "blk": "gamedata/weapons/rocketGuns/ir_shafagh.blk",
               "emitter": "apu_68_s24_006",
               "bullets": 1,
               "separate": true,
@@ -6853,19 +6797,19 @@
       "prevModification": "mi_24_fab_500",
       "tier": 4
     },
-    "mi_24_s8_block": {
+    "ir_fadak_1": {
       "deactivationIsAllowed": false,
       "modClass": "weapon",
       "tier": 1
     },
-    "il_28sh_s24": {
-      "reqModification": "mi_24_s8_block",
+    "ir_shafagh": {
+      "reqModification": "ir_fadak_1",
       "deactivationIsAllowed": false,
       "modClass": "weapon",
       "tier": 2
     },
     "su_17_s25": {
-      "reqModification": "il_28sh_s24",
+      "reqModification": "ir_shafagh",
       "deactivationIsAllowed": false,
       "modClass": "weapon",
       "tier": 3

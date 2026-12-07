@@ -2,6 +2,7 @@ from "%scripts/user/profileStates.nut" import isMyUserId
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "matching.errors" import INVALID_ROOM_ID
 from "string" import format
+from "%sqstd/uint64Id.nut" import normalizeLegacyUint64Id
 from "%scripts/dagui_natives.nut" import script_net_assert, connect_to_host_list
 from "%scripts/dagui_library.nut" import *
 from "types" import Table
@@ -18,6 +19,7 @@ let roomState = mkHardPersist("matching.serviceNotifications.mroomsState")("room
   isSelfReady = false
   isLeaving = false
 })
+roomState.roomId = normalizeLegacyUint64Id(roomState.roomId)
 roomState.isLeaving = false 
 
 function cleanupRoomState() {
@@ -97,7 +99,7 @@ function connectToHost() {
   }
 
   connect_to_host_list(serverUrls, roomPub.room_key, me.private.auth_key,
-    (roomPub?.sessionId ?? roomState.roomId))
+    normalizeLegacyUint64Id(roomPub?.sessionId ?? roomState.roomId))
 }
 
 function isNotifyForCurrentRoom(notify) {

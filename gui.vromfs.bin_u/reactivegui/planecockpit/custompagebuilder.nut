@@ -26,6 +26,7 @@ const f35PageInputProps = { click = "handle_page_click", navAnchor = "get_page_n
 let f35MfdProps = freeze({ ...f35PageInputProps, font = Fonts.hud, fontSize = 20, lineWidth = 1.5 })
 let controlsByName = {
   f35Controls = createScriptComponentWithPos(f35InputScript, { drawFunc = "draw_f35_resize_arrows", setupFunc = null, zOrder = 1 })
+  j35Controls = createScriptComponentWithPos(f35InputScript, { drawFunc = "draw_f35_resize_arrows", setupFunc = null, zOrder = 1 })
 }
 
 function wrapWithClip(buildPage) {
@@ -102,19 +103,13 @@ const f35MenuScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Menu.das"
 let f35Menu = createScriptComponentWithPos(f35MenuScript, f35MfdProps)
 inputByPageName.f35Menu <- { scriptPath = f35MenuScript, props = f35MfdProps }
 
-const f35HsdiScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Hsdi.das"
-let f35Hsdi = createScriptComponentWithPos(f35HsdiScript, @() {
-  ...f35MfdProps
-  drawFunc = "draw_radar_hud", setupFunc = "setup_radar_data"
-  planeIcon = Picture($"!ui/gameuiskin#aircraft_icon_mfd.svg")
-  
+function hsdiUnitIcons() { return {
   allyFighter = Picture($"!ui/gameuiskin#def_fighter_radar.svg:64:64")
   allyBomber = Picture($"!ui/gameuiskin#def_bomber_radar.svg:64:64")
   allyHelicopter = Picture($"!ui/gameuiskin#tws_filter_helicopter.svg:64:64")
   enemyFighter = Picture($"!ui/gameuiskin#def_fighter_radar.svg:64:64")
   enemyBomber = Picture($"!ui/gameuiskin#def_bomber_radar.svg:64:64")
   enemyHelicopter = Picture($"!ui/gameuiskin#tws_filter_helicopter.svg:64:64")
-  
   allyTank = Picture($"!ui/gameuiskin#def_nato_ally_tank_radar.svg:64:64")
   allyTankDestroyer = Picture($"!ui/gameuiskin#def_nato_ally_tank_destroyer_radar.svg:64:64")
   allySpaa = Picture($"!ui/gameuiskin#def_nato_ally_spaa_radar.svg:64:64")
@@ -131,7 +126,6 @@ let f35Hsdi = createScriptComponentWithPos(f35HsdiScript, @() {
   enemyMlrs = Picture($"!ui/gameuiskin#def_nato_enemy_mlrs_radar.svg:64:64")
   enemyArtillery = Picture($"!ui/gameuiskin#def_nato_enemy_artillery_radar.svg:64:64")
   enemyTruck = Picture($"!ui/gameuiskin#def_nato_enemy_truck_radar.svg:64:64")
-  
   allyShip = Picture($"!ui/gameuiskin#def_nato_ally_ship_radar.svg:64:64")
   allyBoat = Picture($"!ui/gameuiskin#def_nato_ally_boat_radar.svg:64:64")
   allyDestroyer = Picture($"!ui/gameuiskin#def_nato_ally_destroyer_radar.svg:64:64")
@@ -142,6 +136,13 @@ let f35Hsdi = createScriptComponentWithPos(f35HsdiScript, @() {
   enemyDestroyer = Picture($"!ui/gameuiskin#def_nato_enemy_destroyer_radar.svg:64:64")
   enemyCruiser = Picture($"!ui/gameuiskin#def_nato_enemy_cruiser_radar.svg:64:64")
   enemyBattleship = Picture($"!ui/gameuiskin#def_nato_enemy_battleship_radar.svg:64:64")
+}}
+const f35HsdiScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Hsdi.das"
+let f35Hsdi = createScriptComponentWithPos(f35HsdiScript, @() {
+  ...f35MfdProps
+  ...hsdiUnitIcons()
+  drawFunc = "draw_radar_hud", setupFunc = "setup_radar_data"
+  planeIcon = Picture($"!ui/gameuiskin#aircraft_icon_mfd.svg")
 })
 inputByPageName.f35Hsdi <- { scriptPath = f35HsdiScript, props = f35MfdProps }
 const f35WpnScript = "%rGui/planeCockpit/weaponPage/mfdF35Wpn.das"
@@ -173,6 +174,62 @@ let f35MapRwrInput = const {
 }
 inputByPageName.f35Map <- f35MapRwrInput
 inputByPageName.f35Rwr <- f35MapRwrInput
+
+inputByPageName.j35Radar <- {
+  scriptPath = "%rGui/planeCockpit/radarPage/mfdJ35Radar.das"
+  props = f35PageInputProps
+}
+inputByPageName.j35Rwr <- f35MapRwrInput
+
+const j35MechScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Mech.das"
+let j35Mech = createScriptComponentWithPos(j35MechScript, @() {
+  ...f35MfdProps
+  planeIcon = Picture("!ui/gameuiskin#aircraft_v2_icon_mfd.svg")
+})
+inputByPageName.j35Mech <- { scriptPath = j35MechScript, props = f35MfdProps }
+
+const j35WpnScript = "%rGui/planeCockpit/weaponPage/mfdJ35Wpn.das"
+let j35Wpn = createScriptComponentWithPos(j35WpnScript, @() {
+  ...f35MfdProps
+  planeIcon = Picture("!ui/gameuiskin#aircraft_v2_icon_mfd.svg")
+  aamPic = Picture("!ui/gameuiskin#amraam_icon_mfd.svg:66:510")
+  aim9Pic = Picture("!ui/gameuiskin#aim9_icon_mfd.svg:70:510")
+  bombsPic = Picture("!ui/gameuiskin#bombs.svg")
+  kabPic = Picture("!ui/gameuiskin#jdam_icon_mfd.svg:93:510")
+  gbuPic = Picture("!ui/gameuiskin#gbu_icon_mfd.svg:76:510")
+  rocketsPic = Picture("!ui/gameuiskin#rockets.svg")
+  ptbPic = Picture("!ui/gameuiskin#ptb.svg")
+  sdbPic = Picture("!ui/gameuiskin#gbu_39_53_icon_mfd.svg:93:510")
+})
+inputByPageName.j35Wpn <- { scriptPath = j35WpnScript, props = f35MfdProps }
+
+const j35CompassScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Compass.das"
+let j35Compass = createScriptComponentWithPos(j35CompassScript, f35HorizontProps)
+inputByPageName.j35Compass <- { scriptPath = j35CompassScript, props = f35HorizontProps }
+
+const j35FuelScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Fuel.das"
+let j35Fuel = createScriptComponentWithPos(j35FuelScript, f35MfdProps)
+inputByPageName.j35Fuel <- { scriptPath = j35FuelScript, props = f35MfdProps }
+
+const j35HsdiScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Hsdi.das"
+let j35Hsdi = createScriptComponentWithPos(j35HsdiScript, @() {
+  ...f35MfdProps
+  ...hsdiUnitIcons()
+  drawFunc = "draw_radar_hud", setupFunc = "setup_radar_data"
+  planeIcon = Picture($"!ui/gameuiskin#aircraft_v2_icon_mfd.svg")
+})
+inputByPageName.j35Hsdi <- { scriptPath = j35HsdiScript, props = f35MfdProps }
+
+const j35TopBarScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35TopBar.das"
+let j35TopBar = createScriptComponentWithPos(j35TopBarScript, @() {
+  ...f35TopBarProps
+  planeIcon = Picture("!ui/gameuiskin#aircraft_v2_icon_mfd.svg")
+})
+inputByPageName.j35TopBar <- { scriptPath = j35TopBarScript, props = f35TopBarProps }
+
+const j35MenuScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Menu.das"
+let j35Menu = createScriptComponentWithPos(j35MenuScript, f35MfdProps)
+inputByPageName.j35Menu <- { scriptPath = j35MenuScript, props = f35MfdProps }
 
 let mfdYak130Horizont = createScriptComponentWithPos("%rGui/planeCockpit/instrumentsPage/MfdYak130Horizont.das", @() { fontId = Fonts.ils31, fontSize = 16, horMask = Picture($"!ui/gameuiskin#mfd_horizont_mask_2.avif") })
 let mfdYak130Compass = createScriptComponentWithPos("%rGui/planeCockpit/instrumentsPage/mfdYak130Compass.das", { fontId = Fonts.ils31, fontSize = 16 })
@@ -402,6 +459,7 @@ let pageByName = {
   f35Horizont = wrapWithClip(f35Horizont),
   f35Compass = wrapWithClip(f35Compass),
   f35TopBar,
+  j35TopBar,
   mfdMig29additionalAH,
   m346FaWpn,
   yak130Wpn,
@@ -429,7 +487,13 @@ let pageByName = {
   f35Menu = wrapWithClip(f35Menu),
   f35Wpn = wrapWithClip(f35Wpn),
   f35Hsdi = wrapWithClip(f35Hsdi),
-  j35Horizont,
+  j35Horizont = wrapWithClip(j35Horizont),
+  j35Mech = wrapWithClip(j35Mech),
+  j35Wpn = wrapWithClip(j35Wpn),
+  j35Compass = wrapWithClip(j35Compass),
+  j35Hsdi = wrapWithClip(j35Hsdi),
+  j35Fuel = wrapWithClip(j35Fuel),
+  j35Menu = wrapWithClip(j35Menu),
 }
 
 function customPageSettingsUpd(page_blk) {

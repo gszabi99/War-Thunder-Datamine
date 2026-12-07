@@ -9,11 +9,12 @@ from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import pictureName
 from "%rGui/components/psnIconEmbed.nut" import psnIconToEmbed, mkPsnIconEmbed
 from "%appGlobals/user/nickTools.nut" import PSN_ICON
-from "string" import format
 import "%rGui/style/fontsState.nut" as fontsState
 import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%appGlobals/style/cssColors.nut" as cssColors
 import "%appGlobals/style/cssColorToInt.nut" as cssColorToInt
+import "%rGui/components/userAvatar.nut" as userAvatar
+
 
 let pfPx = @(value) px($"{value}@sf/@pf")
 let dpPx = cssConst("dp")
@@ -27,6 +28,7 @@ let contentMinW = cssConst("contactTooltipContentMinWidth")
 let headerH = pfPx(160)
 let headerBgSize = freeze([pfPx(1184), headerH])
 let nameFontSize = pfPx(28)
+
 
 
 let mkText = @(text, font, color = cssColors.commonTextColor, ovr = {}, boxOvr = {}) text == "" ? null : {
@@ -48,28 +50,10 @@ let toColor = @(color) color.startswith("@") ? cssColorTable?[color.slice(1)] ??
   : cssColorToInt(color)
 
 function mkAvatar(icon, frameImagePath, framesCount) {
-  
-  let frame = (frameImagePath ?? "") == "" ? null : framesCount == null ? frameImagePath : format(frameImagePath, 0)
   return {
     size = avatarFullSize
     margin = [avatarMargin, 0, 0, avatarMargin]
-    children = {
-      size = avatarImgSize
-      hplace = ALIGN_CENTER
-      vplace = ALIGN_CENTER
-      children = [
-        icon == null ? null : { rendObj = ROBJ_IMAGE, size = FLEX, image = Picture(pictureName(icon)) }
-        frame == null ? null : {
-          key = "contactTooltipFrame"
-          rendObj = ROBJ_IMAGE
-          size = pw(120)
-          hplace = ALIGN_CENTER
-          vplace = ALIGN_CENTER
-          keepAspect = KEEP_ASPECT_FIT
-          image = Picture(pictureName(frame))
-        }
-      ]
-    }
+    children = userAvatar(avatarImgSize, icon, frameImagePath, framesCount, "contactTooltipFrame")
   }
 }
 

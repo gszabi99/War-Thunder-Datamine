@@ -31,9 +31,9 @@ let WwReinforcementArmy = class (WwFormation) {
     this.owner = WwArmyOwner(armyBlock.getBlockByName("owner"))
 
     this.morale = armyBlock?.morale ?? -1
-    this.availableAtMillisec = reinforcementBlock?.availableAtMillisec ?? 0
-    this.suppliesEndMillisec = armyBlock?.suppliesEndMillisec ?? 0
-    this.entrenchEndMillisec = armyBlock?.entrenchEndMillisec ?? 0
+    this.availableAtMillisec = reinforcementBlock.getInt("availableAtMillisec", 0)
+    this.suppliesEndMillisec = armyBlock.getInt("suppliesEndMillisec", 0)
+    this.entrenchEndMillisec = armyBlock.getInt("entrenchEndMillisec", 0)
 
     this.unitType = g_ww_unit_type.getUnitTypeByTextCode(armyBlock?.specs.unitType).code
     this.overrideIconId = armyBlock?.iconOverride ?? ""

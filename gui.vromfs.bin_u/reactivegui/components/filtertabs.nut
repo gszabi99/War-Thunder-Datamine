@@ -2,9 +2,12 @@
 
 
 
+
+
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/text.nut" import mkText
+from "%rGui/components/text.nut" import mkText, mkIconPicture
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
 from "%rGui/ctrlsState.nut" import showConsoleButtons
@@ -17,6 +20,9 @@ let font = fontsState.get("normal")
 let padX = cssConst("listboxHPadding")
 let height = cssConst("buttonHeight")
 let lineH = px("2@listboxItemsInterval")
+let iconSize = cssConst("cIco")
+let defImageSize = freeze([iconSize, iconSize])
+let iconGap = cssConst("blockInterval")
 let textOvr = freeze({ vplace = ALIGN_CENTER, margin = [0, padX] })
 
 let selectedBox = freeze({
@@ -41,14 +47,38 @@ function item(it, idx, state, onSelect, p) {
   let textPlace = optionList ? const { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER } : textOvr
   let focusFrame = p?.hasFocusFrame ? mkFocusFrame() : null
   let watch = focusFrame == null ? [state, sf] : [state, sf, showConsoleButtons]
+  let imageSize = p?.imageSize ?? defImageSize
+  let pic = it?.image == null ? null : mkIconPicture(it.image, imageSize[0], imageSize[1])
+  let isDisabled = it?.isDisabled ?? false
+  let isDimmed = isDisabled || (it?.isInactive ?? false)
+  let badge = it?.badge
   return function() {
     let isSelected = state.get() == idx
-    let isHover = (sf.get() & S_HOVER) != 0
+    let isHover = !isDisabled && (sf.get() & S_HOVER) != 0
     let bgColor = optionList && isSelected ? cssColors.listboxSelOptionColor
       : optionList && isHover ? cssColors.listboxHoverOptionColor
       : isSelected || isHover ? 0 : cssColors.listboxBgColor
-    let textColor = isSelected || (isHover && !optionList) ? cssColors.activeTextColor
+    let baseColor = isSelected || (isHover && !optionList) ? cssColors.activeTextColor
       : isHover ? cssColors.textInWhiteBlockColor : cssColors.commonTextColor
+    let textColor = !isDimmed ? baseColor
+      : isSelected ? cssColors.disabledActiveTextColor
+      : cssColors.shopFilterFontColorDisabled
+    let label = pic == null ? mkText(text, font, textColor, textPlace)
+      : {
+          flow = FLOW_HORIZONTAL
+          gap = iconGap
+          valign = ALIGN_CENTER
+          children = [
+            {
+              size = imageSize
+              rendObj = ROBJ_IMAGE
+              image = pic
+              color = isDisabled ? cssColors.fadedImageColor : baseColor
+              keepAspect = KEEP_ASPECT_FIT
+            }
+            text == "" ? null : mkText(text, font, textColor)
+          ]
+        }.__update(textPlace)
     return {
       watch
       key
@@ -58,9 +88,9 @@ function item(it, idx, state, onSelect, p) {
       behavior = Behaviors.Button
       onElemState
       onDetach
-      onDoubleClick = onActivate == null ? null : @() onActivate(idx)
+      onDoubleClick = onActivate == null || isDisabled ? null : @() onActivate(idx)
       function onClick() {
-        if (isSelected)
+        if (isSelected || isDisabled)
           return
         soundWt?.playSound(sound)
         onSelect?(idx)
@@ -71,7 +101,8 @@ function item(it, idx, state, onSelect, p) {
           rendObj = ROBJ_SOLID
           color = isSelected ? cssColors.listboxSelOptionLineColor : cssColors.listboxHoverOptionLineColor
         } : isSelected ? selectedBox : null
-        mkText(text, font, textColor, textPlace)
+        label
+        badge
         isHover && focusFrame != null && showConsoleButtons.get() ? focusFrame : null
       ]
     }

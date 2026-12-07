@@ -7,7 +7,6 @@ import "%scripts/slotbar/swapCrewsDnDHandler.nut" as swapCrewsBegin
 import "%sqStdLibs/helpers/u.nut" as u
 from "%scripts/utils_sa.nut" import getObjIdByPrefix
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
-from "%scripts/crew/crewWndHandler.nut" import CrewHandler, CrewWndModal
 from "%scripts/actionsList.nut" import ActionsList
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
@@ -34,11 +33,12 @@ from "%scripts/slotbar/slotbarCrews.nut" import getForcedCountry as getForcedCou
 from "%scripts/slotbar/slotbarOverride.nut" import selectCountryForCurrentOverrideSlotbar
 from "%scripts/slotbar/slotbarView.nut" import fillUnitSlotTimers, getSlotObjId, getSlotObj, getUnitSlotRankText, getSpareCountText, calcUnitSlotMissionInfoTextsWidth
   , getSlotCrewHint, updateSlotData, getSlotPartIdFromSlotId
-from "%scripts/slotbar/slotbarWidgetView.nut" import getSlotbarSlotParams, getSlotbarCountryView
+from "%scripts/slotbar/slotbarWidgetView.nut" import getSlotbarSlotParams, getSlotbarCountryView, getSlotCrewActions,
+  openSlotCrewWindow
 from "%scripts/firstChoice/firstChoice.nut" import getUnlockedCountries, isCountryAvailable
 from "%scripts/bonusModule.nut" import showAirExpWpBonus
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
-from "%scripts/crew/crew.nut" import getCrewLevel, purchaseNewCrewSlot, getCrewUnit, getCrew, updateCrewSkillsAvailable, isCrewNeedUnseenIcon, gui_modal_crew
+from "%scripts/crew/crew.nut" import getCrewLevel, purchaseNewCrewSlot, getCrewUnit, getCrew, updateCrewSkillsAvailable, isCrewNeedUnseenIcon
 from "%scripts/crew/crewSpecType.nut" import getSpecTypeByCrewAndUnit
 from "%scripts/slotbar/crewsList.nut" import isCrewListOverrided, getCrewsListVersion, getCrewsList, getCrewById
 from "%scripts/utils/genericTooltip.nut" import removeAllGenericTooltip
@@ -49,7 +49,6 @@ from "%scripts/markers/markerUtils.nut" import getCountryMarkersWidth
 from "%scripts/guiBox.nut" import GuiBox
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
 from "%scripts/matchingRooms/sessionLobbyState.nut" import hasSessionInLobby, canChangeCrewUnits
-from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import isHandlerInScene
 from "%scripts/slotbar/slotbarPresets.nut" import setCurrentGameModeByPreset
 from "%scripts/countries/countriesCustomization.nut" import getCountryStyle
 from "%scripts/slotbar/slotbarPresetsState.nut" import isSlotbarPresetsLoading, getCurrentPresetIdx
@@ -71,9 +70,6 @@ let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { initSelectedCrews, selectCrew } = require("%scripts/slotbar/slotbarState.nut")
 let seenList = require("%scripts/seen/seenList.nut").get(SEEN.UNLOCK_MARKERS)
 let { countryDisplayStyle } = require("%scripts/countries/countriesCustomization.nut")
-
-let hasCrewModalWndInScene = @() isHandlerInScene(CrewWndModal)
-  || isHandlerInScene(CrewHandler)
 
 function initSlotbarTopBar(slotbarObj, boxesShow) {
   if (!checkObj(slotbarObj))
@@ -1351,25 +1347,6 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
     .filter(@(obj) obj?.isValid() && isUnitElite(params.unit))
     .each(@(obj) obj.isElite = "yes")
 
-  function onOpenCrewWindow(obj) {
-    let crew = getCrewById(obj.crewId.tointeger())
-    if (crew.isEmpty) {
-      this.msgBox("no_unit_in_slot", loc("msgBox/unitNecessaryForSlot"),
-        [["ok", @() null]], "ok", { cancel_fn = @() null })
-      return
-    }
-
-    if (hasCrewModalWndInScene()) {
-      this.selectCrew(crew.idInCountry)
-      return
-    }
-
-    gui_modal_crew({
-      countryId = crew.idCountry,
-      idInCountry = crew.idInCountry
-    })
-  }
-
   function updateSlots(tblObj, countryData, countryDataCrews) {
     this.guiScene.setUpdatesEnabled(false, false)
     let needSlotsCount = countryDataCrews.len()
@@ -1551,35 +1528,16 @@ let SlotbarWidget = class (BaseGuiHandlerWT) {
     }
     this.crewPopupSlotObj = obj
 
-    let actions = []
     let thisHandler = this
     let crew = getCrewById(obj.crewId.tointeger())
     let hasUnit = (obj?.forcedUnit != null) || !(crew?.isEmpty ?? false)
     let unitForCrewInfo = hasUnit ? getAircraftByName(obj?.forcedUnit ?? crew?.aircraft) : null
-    let isShowDragAndDropIcon = !showConsoleButtons.get()
-
-    if (this.hasActions) {
-      actions.append({
-        actionName   = "swap"
-        action       = @() thisHandler.isValid() ? thisHandler.onSwapCrews(obj) : null
-        text         = loc("slotbar/swapCrewButton")
-        show         = true
-        icon         = "#ui/gameuiskin#slot_change_aircraft.svg"
-        isShowDragAndDropIcon
-        dragAndDropIconHint = isShowDragAndDropIcon ? loc("slotbar/dragCrewHint") : null
-        iconRotation = 90
-      })
-
-      if (!hasCrewModalWndInScene())
-        actions.append({
-          actionName   = "openCrewWnd"
-          action       = @() thisHandler.isValid() ?  thisHandler.onOpenCrewWindow(obj) : null
-          text         = loc("slotInfoPanel/crewButton")
-          show         = true
-          icon         = "#ui/gameuiskin#slot_crew.svg"
-          haveWarning  = isCrewNeedUnseenIcon(crew, unitForCrewInfo)
-        })
-    }
+    let actions = !this.hasActions ? []
+      : getSlotCrewActions(crew, unitForCrewInfo,
+          @() thisHandler.isValid() ? thisHandler.onSwapCrews(obj) : null,
+          @() thisHandler.isValid()
+            ? openSlotCrewWindow(getCrewById(obj.crewId.tointeger()), thisHandler.selectCrew.bindenv(thisHandler))
+            : null)
 
     let params = {
       handler = null

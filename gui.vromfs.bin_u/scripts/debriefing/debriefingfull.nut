@@ -248,6 +248,26 @@ debriefingRows = [
     showByModes = isGameModeVersus
     text = "multiplayer/supplies_escorts"
   }
+  { id = "PassengersDelivery"
+    rowType = "num"
+    showByModes = isGameModeVersus
+    text = "multiplayer/passengers_deliveries"
+  }
+  { id = "ResupplyBoxPlacement"
+    rowType = "num"
+    showByModes = isGameModeVersus
+    text = "multiplayer/resupply_box_placements"
+  }
+  { id = "ResupplyBoxUse"
+    rowType = "num"
+    showByModes = isGameModeVersus
+    text = "multiplayer/resupply_box_uses"
+  }
+  { id = "GarrisonKill"
+    rowType = "num"
+    showByModes = isGameModeVersus
+    text = "multiplayer/garrison_kills"
+  }
   "Landings"
   "Takeoffs"
   { id = "MissileEvade"

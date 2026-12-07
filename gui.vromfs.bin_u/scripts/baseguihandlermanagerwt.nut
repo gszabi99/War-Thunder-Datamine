@@ -13,6 +13,7 @@ from "%scripts/clientState/clientStates.nut" import getFromSettingsBlk
 from "%scripts/sqDagui/daguiUtil.nut" import check_obj
 from "%scripts/options/consoleMode.nut" import showConsoleButtons, getIsConsoleModeEnabled, switchShowConsoleButtons
 from "%scripts/sqDagui/framework/msgBox.nut" import is_active_msg_box_in_scene
+from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
 from "%scripts/contacts/contactsHandlerState.nut" import getContactsHandler
 from "%scripts/hangar/hangarModule.nut" import blurHangar
 from "%scripts/waitScreen/waitScreen.nut" import getCurrentWaitScreen
@@ -22,7 +23,7 @@ from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isPlayerDedicatedSpectator
 from "%appGlobals/style/cssTeamColors.nut" import calcTeamColors
 from "daguiScene" import register_css_block
-from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, add_event_listener
 from "%appGlobals/login/loginState.nut" import hasFullLoginState, isAuthorized
 from "%appGlobals/wndLib/dargModalState.nut" import hasDargModalWindows
 from "controlsMask" import setAllowedControlsMaskDagui
@@ -161,6 +162,30 @@ function calcBattleRoute(base, startParams) {
     args = type(params) == "table" ? params.filter(isPlainValue) : {}
     returnTo = back?.eventbusName ?? back?.handlerName
   }
+}
+
+let isShown = @(scene) scene?.display != "hide"
+let scenesHiddenUnderDargTop = []
+
+const DARG_HOST_MODAL_BLKS = ["%gui/convertExp/convertExp.blk",
+  "%gui/wndLib/dargModalWithGamercard.blk", "%gui/wndLib/modalWithDargBack.blk",
+  "%gui/wndLib/emptySceneWithDarg.blk", "%gui/help/helpDargShell.blk", "%gui/options/dargOptionsModal.blk",
+  "%gui/weaponry/graphCompareBulletsDargShell.blk", "%gui/onlineShop/ingameCurrencyShop.blk"]
+
+
+function hideHostScenesUnderDargTop(lower) {
+  let isLower = @(scene) lower.findvalue(@(s) s.isEqual(scene)) != null
+  
+  foreach (scene in scenesHiddenUnderDargTop)
+    if (scene.isValid() && scene.isEnabled() && !isLower(scene))
+      scene.show(true)
+  scenesHiddenUnderDargTop.replace_with(scenesHiddenUnderDargTop.filter(@(s) s.isValid() && isLower(s)))
+  foreach (scene in lower)
+    if (isShown(scene)) {
+      scene.show(false)
+      if (scenesHiddenUnderDargTop.findvalue(@(s) s.isEqual(scene)) == null)
+        scenesHiddenUnderDargTop.append(scene)
+    }
 }
 
 let traceBattleRoute = @(_) log("battleRoute:", battleRoute.get()?.route, "start", battleRoute.get()?.start,
@@ -375,20 +400,32 @@ handlersManager.__update({
     let widgetsList = []
     local hasActiveDargScene = false
     local hasActiveDargScreen = false
+    let hostScenes = []
+    local dargTopIdx = 0
     
     foreach (wndType in this.handlers.keys().sort())
       foreach (h in this.handlers[wndType])
         if (this.isHandlerValid(h, true) && h.isSceneActive() && h?.getWidgetsList) {
           let wList = h.getWidgetsList()
           widgetsList.extend(wList)
+          let hasScreen = wList.findvalue(@(w) w?.transform == null && w?.screen != null) != null
+          if (wList.len() > 0 && (wndType == handlerType.BASE || wndType == handlerType.MODAL)) {
+            if (wndType == handlerType.MODAL && hasScreen && DARG_HOST_MODAL_BLKS.contains(h?.sceneBlkName))
+              dargTopIdx = hostScenes.len()
+            
+            let host = wndType == handlerType.MODAL ? h.scene.findObject("darg_host") : h.scene
+            if (host != null)
+              hostScenes.append(host)
+          }
           let hasDargModal = h?.hasDargModal ?? false
           if ((hasDargModal || wList.len() > 0) && h.isSceneActiveNoModals()) {
             hasActiveDargScene = true
-            hasActiveDargScreen = hasActiveDargScreen || hasDargModal
-              || wList.findvalue(@(w) w?.transform == null && w?.screen != null) != null
+            hasActiveDargScreen = hasActiveDargScreen || hasDargModal || hasScreen
           }
         }
 
+    
+    hideHostScenesUnderDargTop(isInFlight() ? [] : hostScenes.slice(0, dargTopIdx))
     setSceneActive(hasActiveDargScene)
     
     if (hasActiveDargScreen || hadActiveDargScreen.get()) 
@@ -559,8 +596,14 @@ eventbus_subscribe("gui_start_empty_screen", gui_start_empty_screen)
 
 eventbus_subscribe("gui_start_after_hard_reload", @(_) handlersManager.startMainSceneAfterHardReload())
 
+let updateTopMsgBox = @(_ = null) hasTopDaguiMsgBox.set(is_active_msg_box_in_scene(get_cur_gui_scene(), true))
+foreach (event in ["ActiveHandlersChanged", "WaitBoxCreated", "MsgBoxesCleared"])
+  add_event_listener(event, updateTopMsgBox)
+updateTopMsgBox()
+
 return {
   handlersManager
+  DARG_HOST_MODAL_BLKS
 
   loadHandler = @(handlerClass, params = {}) handlersManager.loadHandler(handlerClass, params)
   

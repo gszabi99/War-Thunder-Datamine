@@ -64,7 +64,7 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/sqDagui/guiBhv/guiBhvUtils.nut" import blendProp
 from "dagor.time" import get_time_msec
-from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitIcon
 from "%scripts/unit/unitStatus.nut" import isUnitInResearch
 from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, sessionLobbyStatus, hasSessionInLobby, getSessionLobbyMissionData
@@ -77,7 +77,7 @@ from "%scripts/onlineShop/onlineShopModel.nut" import launchOnlineShop
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
 from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
 from "%scripts/firstChoice/firstChoice.nut" import isCountryAvailable, unlockCountry
-from "%scripts/missionBuilder/testFlightState.nut" import get_last_called_gui_testflight
+from "%scripts/missionBuilder/testFlightState.nut" import restoreTestFlightCaller
 from "%scripts/myStats.nut" import isNewbieInited, getMissionsComplete, isMeNewbie, markStatsReset
 from "%scripts/items/itemsManagerModule.nut" import findItemByUid, findItemById
 from "%scripts/items/itemsManagerGetters.nut" import getInventoryItemById
@@ -349,9 +349,7 @@ function gui_start_debriefing(_) {
   if (gm == GM_TEST_FLIGHT) {
     setDebriefingResult(null)
     sendFinishTestFlightToBq()
-    if (get_last_called_gui_testflight() != null)
-      handlersManager.callStartFunc(get_last_called_gui_testflight())
-    else
+    if (!restoreTestFlightCaller())
       gui_start_decals()
     updateGamercards()
     return
@@ -1485,7 +1483,7 @@ let DebriefingModal = class (MPStatistics) {
       ...this.getResearchModTooltipIds(unit, mod, diffExp)
       id = $"modifications_{unit.name}"
       title = getUnitName(unit).replace(nbsp, " ")
-      image = image_for_air(unit)
+      image = getUnitIcon(unit)
     }
     if (mod == null) {
       let msg = findAnyNotResearchedMod(unit)

@@ -1,3 +1,4 @@
+from "%globalScripts/decimalId.nut" import replayProfileId
 import "%scripts/replays/spectatorWatchedHero.nut" as spectatorWatchedHero
 import "%scripts/matchingRooms/lobbyStates.nut" as lobbyStates
 from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute
@@ -535,14 +536,16 @@ function getMpTableCell(hdr, player, rowIdx, ctx) {
       nameText = $"{getPlayerName(nameText)}... {colorize(color, getPlayerName(player.invitedName))}"
     }
 
-    let hasTooltipId = hasCustomTooltip && (!player.isBot || (isReplay && player.userId.tointeger() > 0))
+    let profileId = !hasCustomTooltip ? null
+      : isReplay ? replayProfileId(player, player.id)
+      : player.isBot ? null : player.userId
     return {
       text = nameText
       color = textColor
-      tooltipId = hasTooltipId
-        ? getTooltipType(playerTooltipType).getTooltipId(player.userId, { isAlly, isDebriefing })
+      tooltipId = profileId != null
+        ? getTooltipType(playerTooltipType).getTooltipId(profileId, { isAlly, isDebriefing })
         : null
-      tooltip = hasTooltipId ? null : nameText
+      tooltip = profileId != null ? null : nameText
     }
   }
 

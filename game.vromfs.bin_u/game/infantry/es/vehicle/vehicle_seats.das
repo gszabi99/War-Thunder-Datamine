@@ -127,4 +127,4 @@ def on_lock_purchased_vehicle(evt : RequestLockPurchasedVehicle;
 
 [es(tag=gameClient, REQUIRE=(controlledHero, requested_vehicle__accessMode))]
 def cycle_purchased_vehicle_access_es(evt : CmdCyclePurchasedVehicleAccess; eid : EntityId)
-  send_net_event(eid, RequestLockPurchasedVehicle(cycle = true))
+  send_net_event(eid, RequestLockPurchasedVehicle(mode = int(RequestedVehicleAccessMode.Locked), cycle = true))

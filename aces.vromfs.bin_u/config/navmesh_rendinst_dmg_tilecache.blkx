@@ -189118,42 +189118,49 @@
       "physRes": "sovmod_boiler_house_window_a_2800x2800_glassbricks_shutter_destr_phobj"
     },
     "sovmod_sliding_gate_a": {
-      "hp": 75.0,
+      "hp": 300.0,
       "destructionImpulse": 1500.0,
       "impulseThreshold": 15.0,
       "dmPreset": "infantry_default_preset",
-      "fx": "destr_metal_small"
+      "physRes": "sovmod_sliding_gate_a_destr_phobj",
+      "fx": "destr_metal_big"
     },
     "sovmod_sliding_gate_b": {
-      "hp": 75.0,
+      "hp": 300.0,
       "destructionImpulse": 1500.0,
       "impulseThreshold": 15.0,
       "dmPreset": "infantry_default_preset",
-      "fx": "destr_metal_small"
+      "physRes": "sovmod_sliding_gate_b_destr_phobj",
+      "fx": "destr_metal_big"
     },
     "sovmod_sliding_gate_c": {
-      "hp": 75.0,
+      "hp": 300.0,
       "destructionImpulse": 1500.0,
       "impulseThreshold": 15.0,
       "dmPreset": "infantry_default_preset",
-      "fx": "destr_metal_small"
+      "physRes": "sovmod_sliding_gate_c_destr_phobj",
+      "fx": "destr_metal_big"
     },
     "sovmod_sliding_gate_frame_a": {
-      "hp": 75.0,
+      "hp": 400.0,
       "isParent": true,
       "destructionImpulse": 1500.0,
       "impulseThreshold": 15.0,
       "dmPreset": "infantry_default_preset",
-      "fx": "destr_metal_small",
+      "physRes": "sovmod_sliding_gate_frame_a_destr_phobj",
+      "nextRes": "sovmod_sliding_gate_frame_a_dmg",
+      "fx": "destr_metal_big",
       "isObstacle": false
     },
     "sovmod_sliding_gate_frame_b": {
-      "hp": 75.0,
+      "hp": 400.0,
       "isParent": true,
       "destructionImpulse": 1500.0,
       "impulseThreshold": 15.0,
       "dmPreset": "infantry_default_preset",
-      "fx": "destr_metal_small",
+      "physRes": "sovmod_sliding_gate_frame_b_destr_phobj",
+      "nextRes": "sovmod_sliding_gate_frame_b_dmg",
+      "fx": "destr_metal_big",
       "isObstacle": false
     },
     "clothes_jean_jacket_a_bended_a": {
@@ -214690,6 +214697,17 @@
       "hp": 1.0,
       "impulseThreshold": 1.0,
       "fx": "ad_wood_small",
+      "fxScale": 1.0,
+      "material": "wood",
+      "dmPreset": "dural_props",
+      "isParent": true,
+      "destructibleByParent": true
+    },
+    "modern_pallet_a_snow": {
+      "physRes": "modern_pallet_a_destr_phobj",
+      "hp": 1.0,
+      "impulseThreshold": 1.0,
+      "fx": "ad_wood_snow_small",
       "fxScale": 1.0,
       "material": "wood",
       "dmPreset": "dural_props",

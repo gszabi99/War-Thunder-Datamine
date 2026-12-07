@@ -3,7 +3,6 @@ import "%scripts/slotbar/guiStartSelectingCrew.nut" as guiStartSelectingCrew
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/money.nut" import Cost
-from "%sqStdLibs/helpers/handyman.nut" import handyman
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/unit/unitActions.nut" import research, buyUnit
 from "%scripts/unit/unitChecks.nut" import checkForResearch
@@ -21,12 +20,15 @@ from "%scripts/user/balance.nut" import get_balance, get_gui_balance
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
 from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
-from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot, fillUnitSlotTimers
+from "%scripts/slotbar/slotbarView.nut" import getUnitSlotView
 from "%scripts/firstChoice/firstChoice.nut" import isCountryAvailable
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
-from "%scripts/discounts/discountUtils.nut" import showDiscount
+from "%scripts/discounts/discountUtils.nut" import getDiscountByPath
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/convertExp/convertExp.nut" import convertExpWndOpenParams, closeConvertExpModalWnd
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals, resolveColorTags
+from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
+from "%appGlobals/convertExp/convertExpState.nut" import convertExpView, convertExpGoldView
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%sqStdLibs/helpers/u.nut" import isEqual
 from "math" import ceil
@@ -45,11 +47,11 @@ enum windowState {
   noUnit
 }
 
-const tabsWidthStyles = ["normal", "short"]
-
 let ConvertExpHandler = class (BaseGuiHandlerWT) {
   wndType         = handlerType.MODAL
   sceneBlkName    = "%gui/convertExp/convertExp.blk"
+
+  needVoiceChat   = false
 
   expPerGold      = 1
   maxGoldForAir   = 0
@@ -64,7 +66,6 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
   unitReqExp      = 0
 
   country         = ""
-  countries       = null
 
   unitList        = null
   listType        = 0
@@ -74,15 +75,17 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
   isRefreshingAfterConvert = false
   isInProgressChooseResearch = false
 
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "convertExp" }]
+
   function initScreen() {
     if (!this.scene)
       return this.goBack()
 
     this.unitList = []
-    this.unitTypesList = []
-
-    this.initUnitTypes()
-    this.initCountriesList()
+    this.unitTypesList = unitTypes.types
+      .filter(@(t) t.isVisibleInShop())
+      .sortby("visualSortOrder")
+    this.country = profileCountrySq.get()
     this.updateData()
 
     if (this.availableExp < this.expPerGold) {
@@ -91,11 +94,13 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
       return
     }
 
-    if (!this.unit)
-      this.unit = this.getAvailableUnitForConversion()
+    this.selectCountry(shopCountriesList.indexof(this.country) ?? 0)
+  }
 
-    this.listType = getEsUnitType(this.unit)
-    this.updateWindow()
+  function onDestroy() {
+    hideDargTooltip(this, true)
+    convertExpView.set(null)
+    convertExpGoldView.set(null)
   }
 
   function updateData() {
@@ -134,56 +139,13 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
   function getCurExpValue() {
     local expToBuy = (this.curGoldValue - this.minGoldValue) * this.expPerGold
     if ((expToBuy + this.unitExpGranted) > this.unitReqExp && (this.unitReqExp - this.unitExpGranted <= this.availableExp))
-      expToBuy = this.unitReqExp - this.unitExpGranted
+      expToBuy = max(0, this.unitReqExp - this.unitExpGranted)
     return expToBuy
   }
 
   function getCountryResearchUnit(countryName, unitType) {
     let unitName = shop_get_researchable_unit_name(countryName, unitType)
     return getAircraftByName(unitName)
-  }
-
-  
-  function initCountriesList() {
-    local curValue = 0
-    this.country = profileCountrySq.get()
-
-    let view = { items = [] }
-    foreach (idx, countryItem in shopCountriesList) {
-      view.items.append({
-        id = countryItem
-        disabled = !isCountryAvailable(countryItem)
-        image = getCountryIcon(countryItem)
-        imageParams = "isCountryIcon:t='yes'"
-        tooltip = $"#{countryItem}"
-        discountNotification = true
-      })
-
-      if (this.country == countryItem)
-        curValue = idx
-    }
-
-    let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
-    let countriesObj = this.scene.findObject("countries_list")
-    this.guiScene.replaceContentFromText(countriesObj, data, data.len(), this)
-    countriesObj.setValue(curValue)
-
-    foreach (c in shopCountriesList)
-      showDiscount(countriesObj.findObject($"{c}_discount"), "exp_to_gold_rate", c)
-  }
-
-  function fillUnitList() {
-    let isShow = this.unitList.len() > 1
-    let nestObj = this.scene.findObject("choose_unit_list")
-    nestObj.show(isShow)
-    local unitListBlk = []
-    foreach (unitForResearch in this.unitList)
-      unitListBlk.append(buildUnitSlot(unitForResearch.name, unitForResearch))
-    unitListBlk = "".join(unitListBlk)
-    this.guiScene.replaceContentFromText(nestObj, unitListBlk, unitListBlk.len(), this)
-    nestObj.setValue(this.unitList.indexof(this.unit) ?? -1)
-    foreach (unitForResearch in this.unitList)
-      fillUnitSlotTimers(nestObj.findObject(unitForResearch.name), unitForResearch)
   }
 
   function updateWindow() {
@@ -202,199 +164,91 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
       })
 
     this.updateData()
-    this.fillContent()
-    this.updateButtons()
-    this.fillUnitList()
-    this.updateUnitTypesList()
-    this.updateUnitTypesListVisualStyle()
-  }
-
-  function showConversionUnit() {
-    if (!this.unit)
-      return this.goBack()
-
-    let unitBlk = buildUnitSlot(this.unit.name, this.unit)
-    let unitNest = this.scene.findObject("unit_nest")
-    this.guiScene.replaceContentFromText(unitNest, unitBlk, unitBlk.len(), this)
-    fillUnitSlotTimers(unitNest.findObject(this.unit.name), this.unit)
-  }
-
-  function fillFreeExp() {
-    this.scene.findObject("available_exp").setValue(decimalFormat(this.availableExp))
-  }
-
-  function initUnitTypes() {
-    let listObj = this.scene.findObject("unit_types_list")
-    if (!checkObj(listObj))
-      return
-
-    this.unitTypesList = unitTypes.types
-      .filter(@(t) t.isVisibleInShop())
-      .sortby("visualSortOrder")
-
-    let view = { items = [] }
-    foreach (_idx, unitType in this.unitTypesList)
-      view.items.append({
-        id = unitType.armyId
-        text = unitType.getArmyLocName()
-        image = unitType.testFlightIcon
-        tooltip = unitType.canSpendGold() ? null : loc("msgbox/unitTypeRestrictFromSpendGold")
-      })
-
-    let data = handyman.renderCached("%gui/commonParts/shopFilter.tpl", view)
-    this.guiScene.replaceContentFromText(listObj, data, data.len(), this)
-  }
-
-  function updateUnitTypesList() {
-    let listObj = this.scene.findObject("unit_types_list")
-    if (!checkObj(listObj))
-      return
-
-    local curIdx = 0
-    foreach (idx, unitType in this.unitTypesList) {
-      let isShow = isCountryHaveUnitType(this.country, unitType.esUnitType)
-      let selected = isShow && this.listType == unitType.esUnitType
-      if (selected)
-        curIdx = idx
-
-      let btnObj = showObjById(unitType.armyId, isShow, listObj)
-      if (btnObj) {
-        btnObj.inactive = this.getCountryResearchUnit(this.country, unitType.esUnitType) ? "no" : "yes"
-        btnObj.enable(unitType.canSpendGold())
-      }
-    }
-
-    listObj.setValue(curIdx)
-  }
-
-  function isTabsFitInFrameParent(unitTypesListObj) {
-    let unitTypesListWidth = unitTypesListObj.getSize()[0]
-    let frameObj = unitTypesListObj.getParent()
-    let frameObjWidth = frameObj.getSize()[0]
-    let additionalGap = to_pixels("4@blockInterval")
-
-    let isTabsFit = frameObjWidth - unitTypesListWidth - additionalGap >= 0
-    return isTabsFit
-  }
-
-  function updateTabsAppearance(unitTypesListObj, widthStyle) {
-    let tabsCount = unitTypesListObj.childrenCount()
-    let isNormalWidth = widthStyle == "normal"
-    for (local i = 0; i < tabsCount; i++) {
-      let tabObj = unitTypesListObj.getChild(i)
-      let tabId = tabObj.id
-      let tabTextObj = tabObj.findObject($"{tabId}_text")
-      if (!tabTextObj?.isValid())
-        continue
-      tabTextObj.setValue(isNormalWidth ? loc($"mainmenu/{tabId}") : "")
-
-      let tooltipArray = []
-      if (!isNormalWidth)
-        tooltipArray.append(loc($"mainmenu/{tabId}"))
-      if (!unitTypes.getByArmyId(tabId).canSpendGold())
-        tooltipArray.append(loc("msgbox/unitTypeRestrictFromSpendGold"))
-      tabObj.tooltip = "\n".join(tooltipArray)
-    }
-    this.guiScene.applyPendingChanges(false)
-  }
-
-  function updateUnitTypesListVisualStyle() {
-    let unitTypesListObj = this.scene.findObject("unit_types_list")
-    if (!unitTypesListObj?.isValid())
-      return
-    foreach(widthStyle in tabsWidthStyles) {
-      this.updateTabsAppearance(unitTypesListObj, widthStyle)
-      if (this.isTabsFitInFrameParent(unitTypesListObj))
-        return
-    }
-  }
-
-  function fillSlider() {
-    let sliderDivObj = this.scene.findObject("exp_slider_nest")
-    if (!checkObj(sliderDivObj))
-      return
-
-    let is_enough_availExp = this.availableExp > 0
-    let is_need_to_convert = (this.unitReqExp - this.unitExpGranted) > 0
-
-    let showExpSlider = is_enough_availExp && is_need_to_convert
-    sliderDivObj.show(showExpSlider)
-
-    if (showExpSlider) {
-      let sliderObj     = sliderDivObj.findObject("convert_slider")
-      let oldProgressOb = sliderDivObj.findObject("old_exp_progress")
-      let newProgressOb = sliderDivObj.findObject("new_exp_progress")
-
-      let diffExp = this.unitReqExp - this.unitExpGranted
-      let maxGoldDiff = ceil(diffExp.tofloat() / this.expPerGold).tointeger()
-      this.minGoldValue  = (this.unitExpGranted.tofloat() / this.expPerGold).tointeger()
-      this.maxGoldForAir = this.minGoldValue + maxGoldDiff
-
-      let goldLimitByExp  = (this.availableExp >= diffExp) ? maxGoldDiff : (this.availableExp.tofloat() / this.expPerGold).tointeger()
-      this.maxGoldValue = this.minGoldValue + goldLimitByExp
-      this.curGoldValue = this.maxGoldValue
-
-      sliderObj.max     = this.maxGoldForAir
-      oldProgressOb.max = this.maxGoldForAir
-      newProgressOb.max = this.maxGoldForAir
-
-      oldProgressOb.setValue(this.minGoldValue)
-      this.updateSlider()
-    }
-  }
-
-
-  function fillUnitResearchedContent() {
-    let noExpObj = this.scene.findObject("buy_unit_cost")
-    if (!checkObj(noExpObj))
-      return
-
-    let unitCost = wp_get_cost(this.unit.name)
-    noExpObj.setValue(Cost(unitCost).getTextAccordingToBalance())
-  }
-
-
-  function updateSlider() {
-    let sliderObj = this.scene.findObject("convert_slider")
-    let newProgressOb = this.scene.findObject("new_exp_progress")
-    newProgressOb.setValue(this.curGoldValue)
-    sliderObj.setValue(this.curGoldValue)
-
-    this.updateSliderText()
-    this.updateExpTextPosition()
-  }
-
-
-  function fillContent() {
-    this.scene.findObject("exp_slider_nest").show(this.currentState == windowState.research)
-    this.scene.findObject("available_exp_nest").show(this.currentState == windowState.research)
-    this.scene.findObject("cost_holder").show(this.currentState == windowState.research)
-    this.scene.findObject("unit_researched_nest").show(this.currentState == windowState.canBuy)
-    this.scene.findObject("unit_nest").show(this.currentState != windowState.noUnit)
-
-    let noUnitMsgObj = this.scene.findObject("no_unit_nest")
-    let needNoUnitText = this.currentState == windowState.noUnit
-    noUnitMsgObj.show(needNoUnitText)
-    if (needNoUnitText)
-      noUnitMsgObj.setValue(loc(this.getAvailableUnitForConversion() != null ? loc("pr_conversion/no_unit") : loc("pr_conversion/all_units_researched")))
-
     if (this.currentState == windowState.research) {
-      if (this.availableExp > this.expPerGold) {
-        this.fillSlider()
-        this.fillFreeExp()
-        this.fillCostGold()
-        this.showConversionUnit()
-      }
-      else {
+      if (this.availableExp <= this.expPerGold) {
         this.goBack()
         if (!this.isRefreshingAfterConvert)
           this.showNoRPmsgbox()
+        return
       }
+      this.calcGoldLimits()
     }
-    else if (this.currentState == windowState.canBuy) {
-      this.fillUnitResearchedContent()
-      this.showConversionUnit()
+    this.updateView()
+  }
+
+  function getShownUnitTypes() {
+    let { country } = this
+    return this.unitTypesList.filter(@(t) isCountryHaveUnitType(country, t.esUnitType))
+  }
+
+  function calcGoldLimits() {
+    let diffExp = max(0, this.unitReqExp - this.unitExpGranted)
+    let maxGoldDiff = ceil(diffExp.tofloat() / this.expPerGold).tointeger()
+    this.minGoldValue  = (this.unitExpGranted.tofloat() / this.expPerGold).tointeger()
+    this.maxGoldForAir = this.minGoldValue + maxGoldDiff
+
+    let goldLimitByExp  = (this.availableExp >= diffExp) ? maxGoldDiff : (this.availableExp.tofloat() / this.expPerGold).tointeger()
+    this.maxGoldValue = this.minGoldValue + goldLimitByExp
+    this.curGoldValue = this.maxGoldValue
+  }
+
+  function updateView() {
+    let shownTypes = this.getShownUnitTypes()
+    let handler = this
+    let { country, unit, currentState, listType } = this
+    let noUnitLocId = currentState != windowState.noUnit ? null
+      : this.getAvailableUnitForConversion() != null ? "pr_conversion/no_unit"
+      : "pr_conversion/all_units_researched"
+    let units = this.unitList.len() > 1 ? this.unitList.map(@(u) { unitName = u.name, slot = getUnitSlotView(u) }) : []
+    let unitIdx = this.unitList.indexof(unit) ?? -1
+    convertExpView.set({
+      countries = shopCountriesList.map(@(c) { id = $"convertExp_{c}", image = getCountryIcon(c),
+        tooltip = loc(c), isDisabled = !isCountryAvailable(c) })
+      discount = getDiscountByPath(["exp_to_gold_rate", country])
+      countryIdx = shopCountriesList.indexof(country) ?? -1
+      unitTypes = shownTypes.map(@(t) { id = t.armyId, text = t.getArmyLocName(), image = t.testFlightIcon,
+        tooltip = t.canSpendGold() ? null : loc("msgbox/unitTypeRestrictFromSpendGold"),
+        isInactive = handler.getCountryResearchUnit(country, t.esUnitType) == null, isDisabled = !t.canSpendGold() })
+      unitTypeIdx = shownTypes.findindex(@(t) t.esUnitType == listType) ?? 0
+      units
+      unitIdx
+      unitView = currentState == windowState.noUnit ? null
+        : unitIdx >= 0 && unitIdx < units.len() ? units[unitIdx].slot : getUnitSlotView(unit)
+      isResearch = currentState == windowState.research
+      canBuy = currentState == windowState.canBuy
+      noUnitText = noUnitLocId == null ? "" : loc(noUnitLocId)
+      freeExpText = decimalFormat(this.availableExp)
+      hasSlider = currentState == windowState.research && this.unitReqExp > this.unitExpGranted
+      maxGoldForUnit = this.maxGoldForAir
+      minGold = this.minGoldValue
+      buyCostText = currentState != windowState.canBuy ? ""
+        : resolveColorTags(Cost(wp_get_cost(unit.name)).getTextAccordingToBalance())
+    })
+    this.updateGoldView()
+  }
+
+  function updateGoldView() {
+    let isResearch = this.currentState == windowState.research
+    let curGold = this.curGoldValue - this.minGoldValue
+    let canPay = curGold <= this.playersGold
+    local sliderText = ""
+    if (isResearch) {
+      let strGrantedExp = Cost().setRp(this.unitExpGranted).tostring()
+      let strWantToBuyExp = format("<color=@activeTextColor> +%s</color>", Cost().setFrp(this.getCurExpValue()).toStringWithParams({ isFrpAlwaysShown = true }))
+      let strRequiredExp = Cost().setRp(this.unitReqExp).tostring()
+      sliderText = resolveColorTags(format("<color=@commonTextColor>%s%s%s%s</color>", strGrantedExp, strWantToBuyExp, loc("ui/slash"), strRequiredExp))
     }
+    convertExpGoldView.set({
+      curGold = this.curGoldValue
+      isMin = this.curGoldValue == this.minGoldValue
+      isMax = this.curGoldValue == this.maxGoldValue
+      costText = decimalFormat(curGold)
+      sliderText
+      hasApply = isResearch && canPay
+      notEnoughGoldText = !isResearch || canPay || curGold <= 0 ? null
+        : resolveColorTags("".concat(loc("exp/convert/notEnoughGold"), loc("ui/colon"),
+            Cost(0, curGold - this.playersGold).getTextAccordingToBalance()))
+    })
   }
 
   function showNoRPmsgbox() {
@@ -402,132 +256,45 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
       this.msgBox("no_rp_msgbox", loc("msgbox/no_rp"), [["ok", function () {}]], "ok", { cancel_fn = function() {} })
   }
 
-  function updateSliderText() {
-    let sliderTextObj = this.scene.findObject("convert_slider_text")
-    let strGrantedExp = Cost().setRp(this.unitExpGranted).tostring()
-    let expToBuy = this.getCurExpValue()
-    let strWantToBuyExp = format("<color=@activeTextColor> +%s</color>", Cost().setFrp(expToBuy).toStringWithParams({ isFrpAlwaysShown = true }))
-    let strRequiredExp = Cost().setRp(getUnitReqExp(this.unit)).tostring()
-    let sliderText = format("<color=@commonTextColor>%s%s%s%s</color>", strGrantedExp, strWantToBuyExp, loc("ui/slash"), strRequiredExp)
-    sliderTextObj.setValue(sliderText)
-  }
-
-  function fillCostGold() {
-    let costGoldObj = this.scene.findObject("convertion_cost")
-    costGoldObj.setValue(decimalFormat(this.curGoldValue - this.minGoldValue))
-  }
-
-  function updateButtons() {
-    let isMinSet = this.curGoldValue == this.minGoldValue
-    let isMaxSet = this.curGoldValue == this.maxGoldValue
-
-    let curGold = this.curGoldValue - this.minGoldValue
-    let btnApply = showObjById("btn_apply", this.currentState == windowState.research && curGold <= this.playersGold, this.scene)
-    btnApply.inactiveColor = !isMinSet ? "no" : "yes"
-    showObjById("btn_buy_unit", this.currentState == windowState.canBuy, this.scene)
-
-    let isVisibleBuyGoldBtn = this.currentState == windowState.research &&
-      curGold > this.playersGold && curGold > 0
-
-    showObjById("not_enought_gold_holder", isVisibleBuyGoldBtn, this.scene)
-    if (isVisibleBuyGoldBtn) {
-      let loctext = loc("exp/convert/notEnoughGold")
-      let goldText = Cost(0, curGold - this.playersGold).getTextAccordingToBalance()
-      this.scene.findObject("not_enought_gold").setValue($"{loctext}{loc("ui/colon")}{goldText}")
-    }
-
-    this.scene.findObject("buttonDec").enable(!isMinSet)
-    this.scene.findObject("buttonInc").enable(!isMaxSet)
-    this.scene.findObject("btn_max").enable(!isMaxSet)
-  }
-
-  function updateExpTextPosition() {
-    this.guiScene.setUpdatesEnabled(true, true)
-    let textObj     = this.scene.findObject("convert_slider_text")
-    let boxObj      = this.scene.findObject("exp_slider_nest")
-    let textNestObj = this.scene.findObject("slider_button")
-
-    let boxPosX      = boxObj.getPos()[0]
-    let boxSizeX     = boxObj.getSize()[0]
-
-    let textSizeX     = textObj.getSize()[0]
-
-    let textNestPosX  = textNestObj.getPos()[0]
-    let textNestSizeX = textNestObj.getSize()[0]
-
-    let overdraft = (textNestPosX + (textSizeX + textNestSizeX) / 2) - (boxPosX + boxSizeX)
-
-    let leftEdge = textNestPosX - 0.5 * textSizeX
-
-    local newLeft = textObj.base_left
-    if (leftEdge < boxPosX)
-      newLeft = " + ".concat(textObj.base_left, boxPosX - leftEdge)
-    else if (overdraft > 0)
-      newLeft = " - ".concat(textObj.base_left, overdraft)
-
-    textObj.left = newLeft
-  }
-
-  function updateObjects() {
-    this.updateSlider()
-    this.fillCostGold()
-    this.updateButtons()
-  }
-  
-
-  
-  function onCountrySelect() {
-    let c = this.scene.findObject("countries_list").getValue()
-    if (!(c in shopCountriesList))
+  function selectCountry(idx) {
+    let country = shopCountriesList?[idx]
+    if (country == null)
       return
 
-    this.country = shopCountriesList[c]
-
+    this.country = country
     this.unit = this.getAvailableUnitForConversion()
-
     this.listType = getEsUnitType(this.unit)
+    this.loadUnitList(this.listType)
     this.updateWindow()
-
-    
-    this.loadUnitList(getEsUnitType(this.unit))
-    this.fillUnitList()
-
-    showDiscount(this.scene.findObject("convert-discount"), "exp_to_gold_rate", this.country, null, true)
   }
 
-  function onSwitchUnitType(obj) {
-    local value = obj.getValue()
-    if (value < 0 || value >= obj.childrenCount())
-      value = 0
-
-    let selObj = obj.getChild(value)
-
-    let unitType = unitTypes.getByArmyId(selObj?.id)
-    this.updateUnitList(unitType.esUnitType)
+  function selectUnitType(id) {
+    let unitType = unitTypes.getByArmyId(id)
+    if (unitType.canSpendGold())
+      this.updateUnitList(unitType.esUnitType)
   }
 
   function updateUnitList(unitType) {
     this.listType = unitType
     this.unit = this.getCountryResearchUnit(this.country, unitType)
     this.loadUnitList(unitType)
-    this.fillUnitList()
     this.updateWindow()
   }
 
-  function onUnitSelect(obj) {
+  function onUnitSelect(unitName) {
     if (this.isInProgressChooseResearch)
       return
-    let newUnit = this.unitList[obj.getValue()]
+    let newUnit = this.unitList.findvalue(@(u) u.name == unitName)
+    if (newUnit == null)
+      return
     let isNewUnitInResearch = isUnitInResearch(newUnit)
     let isNewUnitResearched = isUnitResearched(newUnit)
     let hasChangedUnit = !isEqual(newUnit, this.unit)
     if (!hasChangedUnit && (isNewUnitInResearch || isNewUnitResearched))
       return
 
-    if (hasChangedUnit && !checkForResearch(newUnit)) {
-      obj.setValue(this.unitList.indexof(this.unit))
+    if (hasChangedUnit && !checkForResearch(newUnit))
       return
-    }
     this.isInProgressChooseResearch = true
 
     let cb = function() {
@@ -563,24 +330,20 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
     return newUnit
   }
 
-  function onConvertChanged(obj) {
-    let value = obj.getValue()
-    if (this.curGoldValue == value)
+  function setGold(value) {
+    let gold = clamp(value, this.minGoldValue, this.maxGoldValue)
+    if (this.curGoldValue == gold)
       return
-    this.curGoldValue = min(max(this.minGoldValue, value), this.maxGoldValue)
-    this.updateObjects()
+    this.curGoldValue = gold
+    this.updateGoldView()
   }
 
   function onButtonDec() {
-    let value = this.curGoldValue - 1
-    this.curGoldValue = min(max(this.minGoldValue, value), this.maxGoldValue)
-    this.updateObjects()
+    this.setGold(this.curGoldValue - 1)
   }
 
   function onButtonInc() {
-    let value = this.curGoldValue + 1
-    this.curGoldValue = min(max(this.minGoldValue, value), this.maxGoldValue)
-    this.updateObjects()
+    this.setGold(this.curGoldValue + 1)
   }
 
   function onOnlineShopEagles() {
@@ -595,8 +358,7 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
   function onMax() {
     if (!this?.isValid())
       return
-    this.curGoldValue = this.maxGoldValue
-    this.updateObjects()
+    this.setGold(this.maxGoldValue)
   }
 
   function onApply() {
@@ -675,7 +437,6 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
     let handler = this
     let config = {
       unit = this.unit
-      unitObj = this.scene.findObject("unit_nest").findObject(unitName)
       cellClass = "slotbarClone"
       isNewUnit = true
       afterCloseFunc = (@(unit) function() { 
@@ -692,12 +453,27 @@ let ConvertExpHandler = class (BaseGuiHandlerWT) {
   }
 
   function onEventOnlineShopPurchaseSuccessful(_params) {
-    this.doWhenActiveOnce("fillContent")
+    this.doWhenActiveOnce("updateView")
   }
-  
 }
 
 register_gui_handler("ConvertExpHandler", ConvertExpHandler)
+
+let ifNoModals = @(method) whenNoModals(@(h, _) h[method]())
+subscribeScreenActions("convertExp.action", ConvertExpHandler, {
+  selectCountry = whenNoModals(@(h, p) h.selectCountry(p.idx))
+  selectUnitType = whenNoModals(@(h, p) h.selectUnitType(p.id))
+  selectUnit = whenNoModals(@(h, p) h.onUnitSelect(p.unitName))
+  setGold = whenNoModals(@(h, p) h.setGold(p.value))
+  dec = ifNoModals("onButtonDec")
+  inc = ifNoModals("onButtonInc")
+  max = ifNoModals("onMax")
+  apply = ifNoModals("onApply")
+  buyUnit = ifNoModals("onBuyUnit")
+  getGold = ifNoModals("onOnlineShopEagles")
+  close = ifNoModals("goBack")
+  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p.rect)
+})
 
 function openConvertExpWnd(unit = null) {
   if (!hasFeature("SpendGold"))

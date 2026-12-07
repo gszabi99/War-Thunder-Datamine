@@ -7,6 +7,7 @@ from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/money.nut" import Cost
 from "%scripts/unit/unitParams.nut" import findUnitNoCase, getEsUnitType
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
+from "%scripts/weaponry/modificationInfo.nut" import getHumanIconAttachments
 from "%scripts/clientState/contentPacks.nut" import havePackage
 from "scriptRespondent" import registerRespondent
 from "blkGetters" import get_ranks_blk
@@ -49,7 +50,15 @@ let getUnitTypeText = @(esUnitType) unitTypes.getByEsUnitType(esUnitType).name
 let getUnitTypeByText = @(typeName, caseSensitive = false) unitTypes.getByName(typeName, caseSensitive).esUnitType
 let isPkgMainExist = havePackage("pkg_main")
 
-function get_unit_icon_by_unit(unit, iconName) {
+function getUnitIcon(unit, overrideMods = null) {
+  if (unit instanceof String)
+    unit = getAircraftByName(unit)
+  if (!unit)
+    return ""
+
+  if (unit.customImage != null)
+    return unit.customImage
+
   if (unit.isHuman()) {
     if (!isPkgMainExist)
       return ""
@@ -61,6 +70,7 @@ function get_unit_icon_by_unit(unit, iconName) {
       height = slSize[1]
       forceRealTimeRenderIcon = forceRealTimeRenderIcon.get()
       renderSettingsPlace = "unit_slot"
+      iconAttachments = getHumanIconAttachments(unit, overrideMods)
     })
     if (templateIcon)
       return templateIcon
@@ -74,17 +84,7 @@ function get_unit_icon_by_unit(unit, iconName) {
       renderSettingsPlace = "unit_slot"
     })
   }
-  let esUnitType = getEsUnitType(unit)
-  let t = unitTypes.getByEsUnitType(esUnitType)
-  return $"{t.uiSkin}{iconName}.ddsx"
-}
-
-function image_for_air(air) {
-  if (air instanceof String)
-    air = getAircraftByName(air)
-  if (!air)
-    return ""
-  return air.customImage ?? get_unit_icon_by_unit(air, air.name)
+  return unit.getDefaultIconPath(unit.name)
 }
 
 function getUnitTypeTextByUnit(unit) {
@@ -281,10 +281,9 @@ return freeze({
   getUnitRealCost
   getUnitCost
   getPrevUnit
-  get_unit_icon_by_unit
+  getUnitIcon
   getUnitTypeText
   getUnitTypeByText
-  image_for_air
   getNumberOfUnitsByYears
   isLoadedModelHighQuality
   getUnitTypesInCountries

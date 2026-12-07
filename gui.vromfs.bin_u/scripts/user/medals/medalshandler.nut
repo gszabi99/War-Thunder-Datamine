@@ -81,10 +81,15 @@ function getMedalDescView(name, withProgress) {
 }
 
 
-function loadMedalSelection() {
+function loadMedalSelection(initCountry = null) {
   let blk = loadLocalAccountSettings(SELECTED_MEDAL_SAVE_ID)
   let selected = blk == null ? {} : copyParamsToTable(blk)
-  selected.country <- selected?.country ?? profileCountrySq.get()
+  if ((initCountry ?? "") != "") {
+    selected.country <- initCountry
+    selected.$rawdelete(initCountry)
+  }
+  else
+    selected.country <- selected?.country ?? profileCountrySq.get()
   return selected
 }
 
@@ -123,21 +128,8 @@ let MedalsHandler = class (BaseGuiHandlerWT) {
 
   function initScreen() {
     this.availableMedals = {}
-    this.selectedMedal = loadMedalSelection()
-    this.applyOpenParams()
+    this.selectedMedal = loadMedalSelection(this.openParams?.initCountry)
     this.updateMedalsList()
-  }
-
-  function applyOpenParams() {
-    if (this.openParams == null)
-      return
-
-    let { initCountry } = this.openParams
-    if (initCountry == "")
-      return
-
-    this.selectedMedal.country = initCountry
-    this.selectedMedal.$rawdelete(initCountry)
   }
 
   function updateMedalsList() {
@@ -303,5 +295,6 @@ return freeze({
   getMedalsByCountry
   getMedalDescView
   loadMedalSelection
+  saveMedalSelection
   chooseMedal
 })

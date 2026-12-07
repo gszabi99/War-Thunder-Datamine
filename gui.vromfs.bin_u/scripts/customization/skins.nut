@@ -15,6 +15,7 @@ from "%scripts/options/optionsExt.nut" import get_option
 from "%scripts/customization/customizationConsts.nut" import TANK_CAMO_ROTATION_SLIDER_FACTOR
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/matchingRooms/sessionLobbyState.nut" import getSessionLobbyRoomId
+from "%globalScripts/decimalId.nut" import idRemainder
 from "%scripts/items/itemsManagerModule.nut" import findItemById
 from "%scripts/customization/prioritySkins.nut" import getPrioritySkin
 from "%sqStdLibs/helpers/u.nut" import find_in_array, isDataBlock
@@ -115,7 +116,7 @@ function getAutoSkin(unitName, overridedLevelPath = null) {
     }
   }
 
-  return list[list.len() - 1 - (getSessionLobbyRoomId() % list.len())]
+  return list[list.len() - 1 - idRemainder(getSessionLobbyRoomId(), list.len())]
 }
 
 let getSkinSaveId = @(unitName) $"skins/{unitName}"
@@ -153,10 +154,6 @@ function setAutoSkin(unitName, needSwitchOn) {
 function setCurSkinToHangar(unitName) {
   if (!isAutoSkinOn(unitName))
     set_last_skin(unitName, getRealSkin(unitName))
-}
-
-function isPreviewingLiveSkin() {
-  return hasFeature("EnableLiveSkins") && previewedLiveSkinIds.len() > 0
 }
 
 function addDownloadableLiveSkins(skins, unit) {
@@ -417,7 +414,6 @@ return {
   getSkinsOption
   getBestSkinsList
   clearLivePreviewParams
-  isPreviewingLiveSkin
   previewedLiveSkinIds
   getCurUnitUserSkins
   getCurUserSkin

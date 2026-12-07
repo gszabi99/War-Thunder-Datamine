@@ -5,6 +5,7 @@
 
 
 from "%rGui/globals/ui_library.nut" import *
+from "%appGlobals/popups/battlePopupsState.nut" import hasDaguiPopup
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import mkText
 from "%rGui/components/tooltip.nut" import withHint
@@ -86,7 +87,7 @@ function editBox(p, state = null, onChangeCb = null, size = null) {
         text.set(v)
       onChangeCb?(id, v)
     }
-    onEscape = onCancel == null ? null : @() onCancel(id)
+    onEscape = onCancel == null ? null : @() hasDaguiPopup.get() ? null : onCancel(id)
     onReturn = @() onReturn?(id)
     onImeFinish = @(_) onReturn?(id)
     imeOnFocus = p?.imeOnFocus ?? false

@@ -1,32 +1,34 @@
 from "dagor.workcycle" import defer
+from "eventbus" import eventbus_send
 import "%scripts/hud/hudActionBarInfo.nut" as actionBarInfo
 import "DataBlock" as DataBlock
 from "%scripts/squads/squadManager.nut" import g_squad_manager
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/weaponry/unitWeaponsHandler.nut" import unitWeaponsHandler
+from "%scripts/respawn/respawnWeapons.nut" import RespawnWeapons
+import "%scripts/weaponry/guiStartWeaponryPresets.nut" as guiStartWeaponryPresets
+from "%scripts/weaponry/shipWeaponsTutor.nut" import checkShowShipWeaponsTutor
 from "%scripts/missionBuilder/changeAircraftForBuilder.nut" import changeAircraftForBuilder
-from "%scripts/genericOptions.nut" import GenericOptions, GenericOptionsModal
+from "%scripts/options/dargOptionsModal.nut" import DargOptionsModal
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals, isDargModalOverShell
+from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getTorpedoAutoUpdateDepthByDiff
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/sqDagui/daguiUtil.nut" import move_mouse_on_obj
 from "%scripts/unit/unitWeaponryInfo.nut" import getCurrentPreset, bombNbr, hasCountermeasures, hasBombDelayExplosion
 from "%scripts/options/optionsManager.nut" import isTripleColorSmokeAvailable
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
-from "%scripts/user/playerCountry.nut" import switchProfileCountry
-from "%scripts/customization/skins.nut" import isPreviewingLiveSkin, setCurSkinToHangar, isAutoSkinOn, getAutoSkin
-from "%scripts/options/optionsExt.nut" import set_option, get_option, create_options_container
+from "%scripts/customization/skins.nut" import setCurSkinToHangar, isAutoSkinOn, getAutoSkin
+from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/missionBuilder/testFlightBQInfo.nut" import sendStartTestFlightToBq
 from "%scripts/unit/unitInfo.nut" import getUnitName, getBattleTypeByUnit
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom
 from "%scripts/langUtils/language.nut" import getLanguageName
-from "%scripts/slotbar/slotbarView.nut" import buildUnitSlot, fillUnitSlotTimers, getUnitSlotRankText
-from "%scripts/slotbar/slotbarState.nut" import getCurSlotbarUnit
-from "%scripts/unit/unitInSlotbarStatus.nut" import isUnitInSlotbar, isUnitAvailableForGM
+from "%scripts/unit/unitInSlotbarStatus.nut" import isUnitAvailableForGM
 from "%scripts/missions/startMissionsList.nut" import guiStartBuilder, guiStartCdOptions
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
-from "%scripts/wishlist/addWishWnd.nut" import tryAddToWishlist, updateWishlistButton
+from "%scripts/wishlist/addWishWnd.nut" import tryAddToWishlist
+from "%scripts/wishlist/wishlistManager.nut" import canAddUnitToWishlist, isWishlistFull
 from "%scripts/weaponry/unitForWeapons.nut" import unitNameForWeapons
 from "%scripts/weaponry/weaponryActions.nut" import enable_current_modifications, updateBulletCountOptions
 from "%scripts/queue/queueManager.nut" import checkQueueAndStart
@@ -34,22 +36,22 @@ from "%scripts/missions/missionsUtils.nut" import getMaxPlayersForGamemode
 from "%scripts/clientState/contentPacks.nut" import checkDiffPkg
 from "%scripts/squads/squadUtils.nut" import canJoinFlightMsgBox
 from "%scripts/unit/unitStatus.nut" import isTestFlightAvailable
+from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
+from "gameplayBinding" import isInFlight
 from "guiOptions" import getCdBaseDifficulty, set_gui_option, get_gui_option
 from "hudActionBar" import getActionBarUnitName
 from "guiMission" import select_training_mission, get_meta_mission_info_by_name
-from "%sqStdLibs/helpers/daguiString.nut" import stripTags
 from "blkGetters" import get_game_settings_blk, get_unittags_blk
-from "%scripts/dagui_natives.nut" import enable_bullets_modifications
+from "%scripts/dagui_natives.nut" import enable_bullets_modifications, is_mouse_last_time_used
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%scripts/options/optionsExtNames.nut" import *
-from "radarOptions" import get_radar_mode_names, set_option_radar_name, get_radar_scan_pattern_names, set_option_radar_scan_pattern_name, get_radar_range_values
+from "radarOptions" import get_radar_mode_names, get_radar_scan_pattern_names, get_radar_range_values
 from "%scripts/options/optionsConsts.nut" import AIR_SPAWN_POINT
 
 let { g_difficulty } = require("%scripts/difficulty.nut")
-let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { missionBuilderVehicleConfigForBlk } = require("%scripts/missionBuilder/testFlightState.nut")
 
 function mergeToBlk(sourceTable, blk) {
@@ -64,149 +66,106 @@ let TF_LEVEL_VARIANTS = freeze({
   }
 })
 
-register_gui_handler("TestFlight", class (GenericOptionsModal) {
-  wndType = handlerType.MODAL
-  sceneBlkName = "%gui/options/genericOptionsModal.blk"
-  sceneNavBlkName = "%gui/navTestflight.blk"
-  multipleInstances = false
+let TestFlight = class (DargOptionsModal) {
+  wndType = handlerType.BASE
+  sceneBlkName = "%gui/options/dargOptionsModal.blk"
+  sceneNavBlkName = null
+  screenModel = testFlightModel
+  needVoiceChat = false
   wndGameMode = GM_TEST_FLIGHT
   wndOptionsMode = OPTIONS_MODE_TRAINING
-  afterCloseFunc = null
   shouldSkipUnitCheck = false
 
+  unitId = null
   unit = null
-  needSlotbar = true
+  source = ""
+  weaponsSelector = null
+  hasStarted = false
+  needWeaponsTutor = true
 
-  weaponsSelectorWeak = null
-  hasMissionBuilder = true
-
-  slobarActions = ["autorefill", "aircraft", "crew", "weapons", "repair"]
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "testFlight" }]
 
   function initScreen() {
-    this.unit = this.unit ?? showedUnit.get()
-    if (!this.unit)
+    this.unit = this.unitId != null ? getAircraftByName(this.unitId) : showedUnit.get()
+    if (this.unit == null)
       return this.goBack()
 
-    GenericOptions.initScreen.bindenv(this)()
-
-    let btnBuilder = showObjById("btn_builder", this.hasMissionBuilder, this.scene)
-    if (this.hasMissionBuilder)
-      btnBuilder.setValue(loc("mainmenu/btnBuilder"))
-    showObjById("btn_select", true, this.scene)
-    updateWishlistButton(this.scene, this.unit)
-    this.needSlotbar = this.needSlotbar && !isPreviewingLiveSkin() && isUnitInSlotbar(this.unit)
-    if (this.needSlotbar) {
-      let frameObj = this.scene.findObject("wnd_frame")
-      frameObj.size = "1@slotbarWidthFull, 1@maxWindowHeightWithSlotbar"
-      frameObj.pos = "50%pw-50%w, 1@battleBtnBottomOffset-h"
-      frameObj.withSlotbar = "yes"
+    testFlightModel.reset()
+    this.optionsContainers = []
+    let unit = this.unit
+    let available = this.isTestFlightAvailableImpl()
+    let fields = {
+      title = " ".concat(unit.unitType.getTestFlightText(), loc("ui/mdash"), getUnitName(unit.name))
+      art = getUnitTooltipImage(unit)
+      available
+      canUseBuilder = this.isBuilderAvailable()
+      reason = available ? "" : this.getCantFlyText(unit)
+      needPadCursor = !is_mouse_last_time_used()
     }
-
-    showObjById("unit_weapons_selector", true, this.scene)
-    this.guiScene.applyPendingChanges(false)
-
-    this.guiScene.setUpdatesEnabled(false, false)
-
-    this.updateAircraft()
-
-    this.guiScene.setUpdatesEnabled(true, true)
-
-    if (this.needSlotbar) {
-      switchProfileCountry(this.unit.shopCountry) 
-      showedUnit.set(this.unit) 
-      this.createSlotbar({
-        modalPreferredSide = "center"
-        canOpenOtherWindows  = true
-      })
-    }
-    else {
-      let unitNestObj = this.scene.findObject("unit_nest")
-      if (checkObj(unitNestObj)) {
-        let airData = buildUnitSlot(this.unit.name, this.unit)
-        this.guiScene.appendWithBlk(unitNestObj, airData, this)
-        fillUnitSlotTimers(unitNestObj.findObject(this.unit.name), this.unit)
-      }
-    }
-
-    move_mouse_on_obj(this.scene.findObject("btn_select"))
-  }
-
-  function onChangeTorpedoDiveDepth(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
+    testFlightModel.screen.mutate(@(s) s.__update(fields))
+    this.updateWishlist()
+    if (!available)
       return
 
-    set_option(option.type, obj.getValue(), option)
+    unitNameForWeapons.set(this.unit.name)
+    set_gui_option(USEROPT_AIRCRAFT, this.unit.name)
+    let diff = get_option(USEROPT_DIFFICULTY)
+    let variant = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)
+    let levels = this.getTestFlightLevelVariants()
+    this.optionsConfig = {
+      diffCode = diff.diffCode[diff.value]
+      isTestFlightOptions = true
+      isWinterLocation = levels != null && variant == "winter"
+      skinLevelPath = levels?[variant]
+    }
+    this.publishOptions(this.getTestFlightOptions(levels != null))
+    this.setDifficultyOption()
+
+    let isUsable = this.unit.isUsable()
+    let isSpecial = isUnitSpecial(this.unit)
+    let optionsWidth = getTestFlightOptionsWidth(to_pixels("1@swOrRwInVr"), to_pixels("1@framePadding"))
+    this.weaponsSelector = RespawnWeapons(this.unit, true, Callback(this.getCurrentEdiff, this),
+      @(weapons) testFlightModel.setField("weapons", weapons),
+      @(chooser) testFlightModel.setField("chooser", chooser), null, {
+        fixedSizeForItem = true
+        canShowPrice = false
+        modsInRow = max(1, optionsWidth / to_pixels("1@modCellWidth")).tointeger()
+        isForcedAvailable = isSpecial && !isUsable
+        forceShowDefaultTorpedoes = !isSpecial && !isUsable
+        openPresets = guiStartWeaponryPresets
+      })
+    this.updateSmokeOptions()
+    this.updateWeaponOptions()
   }
 
-  function onChangeRadarModeSelectedUnit(obj) {
-    set_option_radar_name(unitNameForWeapons.get(), getLastWeapon(unitNameForWeapons.get()), obj.getValue())
+  function onSceneActivate(show) {
+    let { mainGameMode, mainOptionsMode } = this
+    DargOptionsModal.onSceneActivate.call(this, show)
+    this.mainGameMode = mainGameMode
+    this.mainOptionsMode = mainOptionsMode
+  }
 
+  onChangeTorpedoDiveDepth = @(obj) this.setOptionValueByControlObj(obj)
+
+  function onChangeRadarModeSelectedUnit(obj) {
+    this.setOptionValueByControlObj(obj)
     this.updateOption(USEROPT_RADAR_SCAN_PATTERN_SELECTED_UNIT_SELECT)
     this.updateOption(USEROPT_RADAR_SCAN_RANGE_SELECTED_UNIT_SELECT)
   }
 
   function onChangeRadarScanRangeSelectedUnit(obj) {
-    set_option_radar_scan_pattern_name(unitNameForWeapons.get(), getLastWeapon(unitNameForWeapons.get()), obj.getValue())
-
+    this.setOptionValueByControlObj(obj)
     this.updateOption(USEROPT_RADAR_SCAN_RANGE_SELECTED_UNIT_SELECT)
   }
 
-  function updateLinkedOptions() {
-    this.checkBulletsRows()
-    this.updateWeaponOptions()
-    this.updateTripleAerobaticsSmokeOptions()
-  }
-
-  function updateWeaponOptions() {
-    this.checkRocketDisctanceFuseRow()
-    this.checkBombActivationTimeRow()
-    this.checkBombSeriesRow()
-    this.checkDepthChargeActivationTimeRow()
-    this.updateTorpedoDiveDepth()
-    this.updateCountermeasureOptions()
-  }
-
-  function updateCountermeasureOptions() {
-    this.checkCountermeasurePeriodsRow()
-    this.checkCountermeasureSeriesRow()
-    this.checkCountermeasureSeriesPeriodsRow()
-  }
-
-  function checkBulletsRows() {
-    let unitName = unitNameForWeapons.get() ?? ""
-    if (unitName == "")
+  function onWeaponsLayout(p) {
+    let config = this.weaponsSelector?.columnsConfig
+    if (!this.needWeaponsTutor || config == null || p.grid == null)
       return
-    let air = getAircraftByName(unitName)
-    if (!air)
-      return
-
-    let bulletGroups = this.weaponsSelectorWeak?.getBulletsGroups() ?? []
-    foreach (_idx, bulGroup in bulletGroups)
-      this.showOptionRow(bulGroup.getOption(), bulGroup.active)
-  }
-
-  function updateWeaponsSelector(isForceUpdate = false) {
-    if (this.weaponsSelectorWeak) {
-      this.weaponsSelectorWeak.setUnit(this.unit, isForceUpdate)
-      return
-    }
-
-    let weaponryObj = this.scene.findObject("unit_weapons_selector")
-    let isUnitUsable = this.unit.isUsable()
-    let isUntSpecial = isUnitSpecial(this.unit)
-
-    let handler = loadHandler(unitWeaponsHandler, {
-      scene = weaponryObj
-      unit = this.unit
-      isForcedAvailable = isUntSpecial && !isUnitUsable
-      forceShowDefaultTorpedoes = !isUntSpecial && !isUnitUsable
-      getCurrentEdiff = Callback(@() this.getCurrentEdiff(), this)
-      fixedSizeForItem = true
-    })
-
-    this.weaponsSelectorWeak = handler.weakref()
-    this.registerSubHandler(handler)
+    this.needWeaponsTutor = false
+    checkShowShipWeaponsTutor(this.unit, config,
+      @(steps) eventbus_send("testFlight.showTutor", { steps = steps.map(@(s) { text = s.text, boxes = s.obj }) }),
+      p.grid, @(id) p.cells?[id])
   }
 
   function getCantFlyText(checkUnit) {
@@ -222,185 +181,78 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
     return TF_LEVEL_VARIANTS?[level]
   }
 
-  function getTestFlightLocationLevel() {
-    let variant = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)
-    return this.getTestFlightLevelVariants()?[variant]
-  }
+  getTestFlightLocationLevel = @() this.getTestFlightLevelVariants()?[this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)]
 
-  function updateOptionsArray() {
-    let isLocationVariantAvailable = this.getTestFlightLevelVariants() != null
-    if (this.optionsConfig == null) {
-      let diffOpt = get_option(USEROPT_DIFFICULTY)
-      this.optionsConfig = { diffCode = diffOpt.diffCode[diffOpt.value] }
-    }
-    this.optionsConfig.isTestFlightOptions <- true
-    this.optionsConfig.isWinterLocation <- isLocationVariantAvailable
-      && this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT) == "winter"
-    this.optionsConfig.skinLevelPath <- this.getTestFlightLocationLevel()
-    this.options = [
+  function getTestFlightOptions(hasLevelVariants) {
+    let isAir = this.unit.isAir()
+    let flies = isAir || this.unit.isHelicopter()
+    let universal = flies && this.unit.testFlight == ""
+    let hasDepthCharges = isAir || this.unit.isShipOrBoat()
+    let unitName = this.unit.name
+    let weapon = getLastWeapon(unitName)
+    let radarModes = hasFeature("allowRadarModeOptions") ? get_radar_mode_names(unitName, weapon).len() : 0
+    let showRadar = radarModes > 0
+      && (radarModes > 1 || get_radar_scan_pattern_names(unitName, weapon).len() > 1
+        || get_radar_range_values(unitName, weapon).len() > 1)
+    return [
       [USEROPT_DIFFICULTY, "spinner"],
-    ]
-    if (isLocationVariantAvailable)
-      this.options.append([USEROPT_TEST_FLIGHT_LOCATION_VARIANT, "spinner"])
-
-    let isAir = this.unit?.isAir()
-    let isHelicopter = this.unit?.isHelicopter()
-    if ((isAir || isHelicopter) && this.unit.testFlight == "") {
-      this.options.append([USEROPT_TEST_FLIGHT_NAME, "spinner"], [USEROPT_AIR_SPAWN_POINT, "spinner"])
-      if (isAir)
-        this.options.append([USEROPT_TARGET_RANK, "spinner"])
-    }
-
-    if (isAir || isHelicopter) {
-      this.options.append([USEROPT_LIMITED_FUEL, "spinner"])
-      this.options.append([USEROPT_LIMITED_AMMO, "spinner"])
-    }
-
-    let skin_options = [
-      [USEROPT_SKIN, "spinner"]
-    ]
-    if (hasFeature("UserSkins"))
-      skin_options.append([USEROPT_USER_SKIN, "spinner"])
-
-    this.options.extend(skin_options)
-
-    if (isAir)
-      this.options.append(
-        [USEROPT_AEROBATICS_SMOKE_TYPE, "spinner"],
-        [USEROPT_AEROBATICS_SMOKE_LEFT_COLOR, "spinner"],
-        [USEROPT_AEROBATICS_SMOKE_RIGHT_COLOR, "spinner"],
-        [USEROPT_AEROBATICS_SMOKE_TAIL_COLOR, "spinner"]
-      )
-
-    if (isAir || isHelicopter)
-      this.options.append(
-        [USEROPT_GUN_TARGET_DISTANCE, "spinner"],
-        [USEROPT_GUN_VERTICAL_TARGETING, "spinner"],
-        [USEROPT_BOMB_ACTIVATION_TIME, "spinner"],
-        [USEROPT_BOMB_SERIES, "spinner"],
-        [USEROPT_ROCKET_FUSE_DIST, "spinner"],
-        [USEROPT_LOAD_FUEL_AMOUNT, "spinner"],
-        [USEROPT_FUEL_AMOUNT_CUSTOM, "slider"],
-        [USEROPT_COUNTERMEASURES_SERIES_PERIODS, "spinner"],
-        [USEROPT_COUNTERMEASURES_PERIODS, "spinner"],
-        [USEROPT_COUNTERMEASURES_SERIES, "spinner"],
-      )
-
-    if (this.unit?.isShipOrBoat())
-      this.options.append(
-        [USEROPT_DEPTHCHARGE_ACTIVATION_TIME, "spinner"],
-        [USEROPT_ROCKET_FUSE_DIST, "spinner"],
-        [USEROPT_TORPEDO_DIVE_DEPTH, "spinner"]
-      )
-    else if (isAir)
-      this.options.append(
-        [USEROPT_DEPTHCHARGE_ACTIVATION_TIME, "spinner"],
-        [USEROPT_TORPEDO_DIVE_DEPTH, "spinner"]
-      )
-
-    let radarModesCount = get_radar_mode_names(unitNameForWeapons.get(), getLastWeapon(unitNameForWeapons.get())).len()
-
-    if (hasFeature("allowRadarModeOptions") && radarModesCount > 0
-      && (radarModesCount > 1
-        || get_radar_scan_pattern_names(unitNameForWeapons.get(), getLastWeapon(unitNameForWeapons.get())).len() > 1
-        || get_radar_range_values(unitNameForWeapons.get(), getLastWeapon(unitNameForWeapons.get())).len() > 1)) {
-      this.options.append(
-        [USEROPT_RADAR_MODE_SELECTED_UNIT_SELECT, "spinner"],
-        [USEROPT_RADAR_SCAN_PATTERN_SELECTED_UNIT_SELECT, "spinner"],
-        [USEROPT_RADAR_SCAN_RANGE_SELECTED_UNIT_SELECT, "spinner"]
-      )
-    }
-
-    this.options.append(
+      [USEROPT_TEST_FLIGHT_LOCATION_VARIANT, "spinner", hasLevelVariants],
+      [USEROPT_TEST_FLIGHT_NAME, "spinner", universal],
+      [USEROPT_AIR_SPAWN_POINT, "spinner", universal],
+      [USEROPT_TARGET_RANK, "spinner", isAir && universal],
+      [USEROPT_LIMITED_FUEL, "spinner", flies],
+      [USEROPT_LIMITED_AMMO, "spinner", flies],
+      [USEROPT_SKIN, "spinner"],
+      [USEROPT_USER_SKIN, "spinner", hasFeature("UserSkins")],
+      [USEROPT_AEROBATICS_SMOKE_TYPE, "spinner", isAir],
+      [USEROPT_AEROBATICS_SMOKE_LEFT_COLOR, "spinner", isAir],
+      [USEROPT_AEROBATICS_SMOKE_RIGHT_COLOR, "spinner", isAir],
+      [USEROPT_AEROBATICS_SMOKE_TAIL_COLOR, "spinner", isAir],
+      [USEROPT_GUN_TARGET_DISTANCE, "spinner", flies],
+      [USEROPT_GUN_VERTICAL_TARGETING, "spinner", flies],
+      [USEROPT_BOMB_ACTIVATION_TIME, "spinner", flies],
+      [USEROPT_BOMB_SERIES, "spinner", flies],
+      [USEROPT_ROCKET_FUSE_DIST, "spinner", flies || hasDepthCharges],
+      [USEROPT_LOAD_FUEL_AMOUNT, "spinner", flies],
+      [USEROPT_FUEL_AMOUNT_CUSTOM, "slider", flies],
+      [USEROPT_COUNTERMEASURES_SERIES_PERIODS, "spinner", flies],
+      [USEROPT_COUNTERMEASURES_PERIODS, "spinner", flies],
+      [USEROPT_COUNTERMEASURES_SERIES, "spinner", flies],
+      [USEROPT_DEPTHCHARGE_ACTIVATION_TIME, "spinner", hasDepthCharges],
+      [USEROPT_TORPEDO_DIVE_DEPTH, "spinner", hasDepthCharges],
+      [USEROPT_RADAR_MODE_SELECTED_UNIT_SELECT, "spinner", showRadar],
+      [USEROPT_RADAR_SCAN_PATTERN_SELECTED_UNIT_SELECT, "spinner", showRadar],
+      [USEROPT_RADAR_SCAN_RANGE_SELECTED_UNIT_SELECT, "spinner", showRadar],
       [USEROPT_MODIFICATIONS, "spinner"],
       [USEROPT_TIME, "spinner"],
-      [USEROPT_CLIME, "spinner"]
-    )
-    return this.options
+      [USEROPT_CLIME, "spinner"],
+    ]
   }
 
-  function updateAircraft() {
-    this.updateButtons()
-
-    let showOptions = this.isTestFlightAvailableImpl()
-
-    let optListObj = this.scene.findObject("optionslist")
-    let textObj = this.scene.findObject("no_options_textarea")
-    optListObj.show(showOptions)
-    textObj.setValue(showOptions ? "" : this.getCantFlyText(this.unit))
-
-    let hObj = this.scene.findObject("header_name")
-    if (!checkObj(hObj))
-      return
-
-    let headerText = " ".concat(this.unit.unitType.getTestFlightText(), loc("ui/mdash"), getUnitName(this.unit.name))
-    hObj.setValue(headerText)
-
-    if (!showOptions)
-      return
-
-    unitNameForWeapons.set(this.unit.name)
-    this.updateOptionsArray()
-
-    set_gui_option(USEROPT_AIRCRAFT, this.unit.name)
-
-    let container = create_options_container("testflight_options", this.options, true, 0.5, true, this.optionsConfig)
-    this.guiScene.replaceContentFromText(optListObj, container.tbl, container.tbl.len(), this)
-
-    this.optionsContainers = [container.descr]
-    this.updateWeaponsSelector()
-    this.updateLinkedOptions()
-    this.setDifficultyOption()
+  function getSceneOptValue(optionType) {
+    let option = this.findOptionInContainers(optionType) ?? get_option(optionType, this.optionsConfig)
+    return option.values?[this.getControlValue(option.id)] ?? option.values?[option.value]
   }
 
-  function isBuilderAvailable() {
-    return isUnitAvailableForGM(this.unit, GM_BUILDER)
-  }
-
-  function isTestFlightAvailableImpl() {
-    return isTestFlightAvailable(this.unit, this.shouldSkipUnitCheck)
-  }
-
-  function updateButtons() {
-    if (!checkObj(this.scene))
-      return
-
-    this.scene.findObject("btn_builder").inactiveColor = this.isBuilderAvailable() ? "no" : "yes"
-    this.scene.findObject("btn_select").inactiveColor = this.isTestFlightAvailableImpl() ? "no" : "yes"
-  }
+  isBuilderAvailable = @() isUnitAvailableForGM(this.unit, GM_BUILDER)
+  isTestFlightAvailableImpl = @() isTestFlightAvailable(this.unit, this.shouldSkipUnitCheck)
 
   function onMissionBuilder() {
-    if (!canJoinFlightMsgBox({
-        maxSquadSize = getMaxPlayersForGamemode(GM_BUILDER)
-      }))
+    if (!canJoinFlightMsgBox({ maxSquadSize = getMaxPlayersForGamemode(GM_BUILDER) }))
       return
-
-    if (!this.isBuilderAvailable()) {
-      this.saveAircraftOptions()
-
-      if (this.needSlotbar) 
-        this.msgBox("not_available",
-          loc(getCurSlotbarUnit() == null ? "events/empty_crew" : "msg/builderOnlyForAircrafts"),
-          [["ok"]], "ok")
-      else
-        loadHandler(changeAircraftForBuilder, { shopAir = this.unit })
+    let hasBuilderUnit = this.isBuilderAvailable()
+    if (hasBuilderUnit && !this.doApply())
       return
-    }
-
-    this.applyFunc = function(optionsHandler) {
-      optionsHandler.saveAircraftOptions()
-
-      guiStartBuilder()
-      optionsHandler.applyFunc = null
-    }
-    this.applyOptions()
+    this.saveAircraftOptions()
+    if (hasBuilderUnit)
+      guiStartBuilder({ unitId = this.unit.name, needSlotbar = false })
+    else
+      loadHandler(changeAircraftForBuilder, { shopAir = showedUnit.get() })
   }
 
   function onApply(_obj) {
-    if (!!this.weaponsSelectorWeak && !this.weaponsSelectorWeak?.checkChosenBulletsCount())
+    if (this.hasStarted || this.weaponsSelector?.checkChosenBulletsCount(this, null) == false)
       return
-
-    broadcastEvent("BeforeStartTestFlight")
 
     if (g_squad_manager.isNotAloneOnline())
       return this.onMissionBuilder()
@@ -408,39 +260,29 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
     if (!this.isTestFlightAvailableImpl())
       return this.msgBox("not_available", this.getCantFlyText(this.unit), [["ok", function() {} ]], "ok", { cancel_fn = function() {} })
 
-    if (isInArray(this.getSceneOptValue(USEROPT_DIFFICULTY), ["hardcore", "custom"]))
-      if (!checkDiffPkg(g_difficulty.SIMULATOR.diffCode))
-        return
+    let diff = this.getSceneOptValue(USEROPT_DIFFICULTY)
+    if ((diff == "hardcore" || diff == "custom") && !checkDiffPkg(g_difficulty.SIMULATOR.diffCode))
+      return
 
-    if (this.unit)
-      set_gui_option(USEROPT_WEAPONS, getLastWeapon(this.unit.name))
-
+    set_gui_option(USEROPT_WEAPONS, getLastWeapon(this.unit.name))
     if (isInSessionRoom.get())
       return this.goBack()
 
-    checkQueueAndStart(
-      Callback(function() {
-        this.applyFunc = function(optionsHandler) {
-          if (get_gui_option(USEROPT_DIFFICULTY) == "custom") {
-            guiStartCdOptions(optionsHandler.startTestFlight, optionsHandler) 
-            optionsHandler.doWhenActiveOnce("updateSceneDifficulty")
-          }
-          else
-            optionsHandler.startTestFlight()
-          optionsHandler.applyFunc = null
-        }
-        this.applyOptions()
-      }, this)
-      null
-      "isCanNewflight"
-    )
+    checkQueueAndStart(Callback(this.applyFlightOptions, this), null, "isCanNewflight")
   }
 
-  function onEventSquadStatusChanged(_params) {
-    this.updateButtons()
+  function applyFlightOptions() {
+    if (this.hasStarted || !this.doApply())
+      return
+    if (get_gui_option(USEROPT_DIFFICULTY) == "custom")
+      guiStartCdOptions(this.startTestFlight, this)
+    else
+      this.startTestFlight()
   }
 
   function startTestFlight() {
+    if (this.hasStarted)
+      return
     local testFlightName = this.unit.testFlight
     let isAir = this.unit.isAir()
     let isHelicopter = this.unit.isHelicopter()
@@ -454,6 +296,7 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
     if (!misBlkBase)
       return assert(false,$"Error: wrong testflight mission {misName}")
 
+    this.hasStarted = true
     currentCampaignMission.set(misName)
 
     this.saveAircraftOptions()
@@ -498,44 +341,31 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
 
     select_training_mission(misBlk)
     actionBarInfo.cacheActionDescs(getActionBarUnitName())
-    sendStartTestFlightToBq(this.unit.name)
+    sendStartTestFlightToBq(this.unit.name, this.source)
   }
 
-  function getTestFlightMisName(misName) {
-    let lang = getLanguageName()
-    return get_game_settings_blk()?.testFlight_override?[lang]?[misName] ?? misName
-  }
+  getTestFlightMisName = @(name) get_game_settings_blk()?.testFlight_override?[getLanguageName()]?[name] ?? name
 
   function saveAircraftOptions() {
-    if (!this.unit)
-      return
-
-    let dif = get_option(USEROPT_DIFFICULTY)
-    let difValue = dif.values[dif.value]
-
+    let diff = get_option(USEROPT_DIFFICULTY)
     let skin = get_option(USEROPT_SKIN)
-    let skinValue = skin.values[skin.value]
-    let isAirOrHelicopter = this.unit.isAir() || this.unit.isHelicopter()
-
-    let fuelValue = !isAirOrHelicopter ? 0
-      : this.getSceneOptValue(USEROPT_LOAD_FUEL_AMOUNT)
-    let isLimitedFuel = !isAirOrHelicopter ? false
-      : get_option(USEROPT_LIMITED_FUEL).value
-    let isLimitedAmmo = !isAirOrHelicopter ? false
-      : get_option(USEROPT_LIMITED_AMMO).value
+    let flies = this.unit.isAir() || this.unit.isHelicopter()
+    let fuelValue = flies ? this.getSceneOptValue(USEROPT_LOAD_FUEL_AMOUNT) : 0
+    let isLimitedFuel = flies && get_option(USEROPT_LIMITED_FUEL).value
+    let isLimitedAmmo = flies && get_option(USEROPT_LIMITED_AMMO).value
 
     let unitName = this.unit.name
     unitNameForWeapons.set(unitName)
 
-    let bulletGroups = this.weaponsSelectorWeak?.getBulletsGroups() ?? []
+    let bulletGroups = this.weaponsSelector?.getBulletsGroups() ?? []
     updateBulletCountOptions(this.unit, bulletGroups)
 
     enable_bullets_modifications(unitName)
     enable_current_modifications(unitName)
 
     missionBuilderVehicleConfigForBlk.__update({
-        selectedSkin = skinValue
-        difficulty = difValue
+        selectedSkin = skin.values[skin.value]
+        difficulty = diff.values[diff.value]
         isLimitedFuel
         isLimitedAmmo
         fuelAmount = (fuelValue.tofloat() / 1000000.0)
@@ -544,103 +374,64 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
 
   function updateFuelAmount() {
     this.updateOption(USEROPT_LOAD_FUEL_AMOUNT)
-
     this.updateOption(USEROPT_FUEL_AMOUNT_CUSTOM)
-    let fuelSliderObj = this.scene.findObject("adjustable_fuel_quantity")
-    this.updateOptionValueTextByObj(fuelSliderObj)
   }
 
-  function setDifficultyOption(diffOptValue = null) {
-    let diffOptionCont = this.findOptionInContainers(USEROPT_DIFFICULTY)
-    let diffOptValueToSet = diffOptValue ?? diffOptionCont.value
-
-    set_option(USEROPT_DIFFICULTY, diffOptValueToSet, diffOptionCont)
-    this.optionsConfig.diffCode <- diffOptionCont.diffCode[diffOptValueToSet]
+  function onLoadFuelChange(_obj) {
+    if (this.isOptionInUpdate)
+      return
+    let option = this.findOptionInContainers(USEROPT_FUEL_AMOUNT_CUSTOM)
+    if (option != null) {
+      let value = this.getSceneOptValue(USEROPT_LOAD_FUEL_AMOUNT)
+      this.setSceneItemValue(option.id, value)
+      this.updateOptionValueText(option, value)
+    }
   }
 
-  function onDifficultyChange(obj) {
-    this.updateVerticalTargetingOption()
-    this.updateSceneDifficulty()
+  function onLoadFuelCustomChange(obj) {
+    let slider = this.get_option_by_id(obj.id)
+    this.updateOptionValueText(slider, obj.getValue())
+    if (this.isOptionInUpdate)
+      return
+    let fuel = this.findOptionInContainers(USEROPT_LOAD_FUEL_AMOUNT)
+    let idx = fuel.values.len() - 1
+    fuel.values[idx] = obj.getValue()
+    this.setSceneItemValue(fuel.id, idx)
+  }
 
-    this.setDifficultyOption(obj.getValue())
+  function setDifficultyOption() {
+    let option = this.findOptionInContainers(USEROPT_DIFFICULTY)
+    let value = this.getControlValue(option.id)
+    set_option(option.type, value, option)
+    this.optionsConfig.diffCode = option.diffCode[value]
+  }
 
+  function onDifficultyChange(_obj) {
+    this.setDifficultyOption()
+    this.showLinkedOption(USEROPT_GUN_VERTICAL_TARGETING, this.optionsConfig.diffCode != g_difficulty.ARCADE.diffCode)
     this.updateOption(USEROPT_TORPEDO_DIVE_DEPTH)
-    this.updateTorpedoDiveDepth()
-
     this.updateFuelAmount()
     this.updateOption(USEROPT_BOMB_ACTIVATION_TIME)
-    this.updateWeaponsSelector(true)
-  }
-
-  function updateSceneDifficulty() {
-    if (this.getSlotbar())
-      this.getSlotbar().updateDifficulty()
-
-    let unitNestObj = this.unit ? this.scene.findObject("unit_nest") : null
-    if (checkObj(unitNestObj)) {
-      let obj = unitNestObj.findObject("rank_text")
-      if (checkObj(obj))
-        obj.setValue(getUnitSlotRankText(this.unit, null, true, this.getCurrentEdiff()))
-    }
+    this.weaponsSelector?.setUnit(this.unit, true)
+    this.updateWeaponOptions()
   }
 
   function getCurrentEdiff() {
-    let diffValue = this.getSceneOptValue(USEROPT_DIFFICULTY)
-    let difficulty = (diffValue == "custom") ?
-      g_difficulty.getDifficultyByDiffCode(getCdBaseDifficulty()) :
-      g_difficulty.getDifficultyByName(diffValue)
-    if (difficulty.diffCode != -1) {
-      let battleType = getBattleTypeByUnit(this.unit)
-      return difficulty.getEdiff(battleType)
-    }
-    return getCurrentGameModeEdiff()
-  }
-
-  function afterModalDestroy() {
-    if (this.afterCloseFunc)
-      this.afterCloseFunc()
-  }
-
-  function onEventCrewChanged(_p) {
-    this.doWhenActiveOnce("setUnitFromSlotbar")
-  }
-
-  function onEventCountryChanged(_p) {
-    this.doWhenActiveOnce("setUnitFromSlotbar")
-  }
-
-  function setUnitFromSlotbar() {
-    if (!this.needSlotbar)
-      return
-
-    let crewUnit = getCurSlotbarUnit()
-    if (crewUnit == this.unit || crewUnit == null) {
-      this.updateButtons()
-      return
-    }
-
-    this.applyFunc = Callback(function(_) {
-        this.unit = crewUnit
-        this.updateAircraft()
-        this.applyFunc = null
-      },
-      this)
-
-    this.applyOptions()
+    let diff = this.getSceneOptValue(USEROPT_DIFFICULTY)
+    let difficulty = diff == "custom" ? g_difficulty.getDifficultyByDiffCode(getCdBaseDifficulty())
+      : g_difficulty.getDifficultyByName(diff)
+    return difficulty.diffCode == -1 ? getCurrentGameModeEdiff() : difficulty.getEdiff(getBattleTypeByUnit(this.unit))
   }
 
   function onUserModificationsUpdate(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
+    let option = this.get_option_by_id(obj.id)
+    let value = obj.getValue()
+    if (option.value == value)
       return
-
-    if (option.value == obj.getValue())
-      return
-
     defer(function() {
-      if (this == null)
+      if (!(this?.isValid() ?? false) || this.getControlValue(obj.id) != value)
         return
-      set_option(option.type, obj.getValue())
+      set_option(option.type, value)
       this.updateOption(option.type)
       enable_bullets_modifications(this.unit.name)
       enable_current_modifications(this.unit.name)
@@ -649,184 +440,113 @@ register_gui_handler("TestFlight", class (GenericOptionsModal) {
     }.bindenv(this))
   }
 
-  function onMyWeaponOptionUpdate(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
-      return
-
-    set_option(option.type, obj.getValue(), option)
-    if ("hints" in option)
-      obj.tooltip = option.hints[ obj.getValue() ]
-    else if ("hint" in option)
-      obj.tooltip = stripTags(loc(option.hint, ""))
-    this.checkBulletsRows()
-    this.updateWeaponOptions()
-  }
-
   function onTripleAerobaticsSmokeSelected(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
-      return
-
-    set_option(option.type, obj.getValue(), option)
-    this.updateTripleAerobaticsSmokeOptions()
+    this.setOptionValueByControlObj(obj)
+    this.updateSmokeOptions()
   }
 
   function onTestFlightNameChange(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
-      return
-
-    set_option(option.type, obj.getValue(), option)
+    this.setOptionValueByControlObj(obj)
     this.updateOption(USEROPT_AIR_SPAWN_POINT)
   }
 
   function onTestFlightLocationVariantChange(obj) {
-    let option = this.get_option_by_id(obj?.id)
-    if (!option)
-      return
-
-    set_option(option.type, obj.getValue(), option)
-    let variant = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT)
-    this.optionsConfig.isWinterLocation <- variant == "winter"
-    this.optionsConfig.skinLevelPath <- this.getTestFlightLocationLevel()
-    foreach (optType in [USEROPT_CLIME, USEROPT_SKIN]) {
-      let opt = this.findOptionInContainers(optType)
-      if (opt)
-        set_option(opt.type, this.getOptionControlValue(opt), opt)
-      this.updateOption(optType)
+    this.setOptionValueByControlObj(obj)
+    this.optionsConfig.isWinterLocation = this.getSceneOptValue(USEROPT_TEST_FLIGHT_LOCATION_VARIANT) == "winter"
+    this.optionsConfig.skinLevelPath = this.getTestFlightLocationLevel()
+    foreach (typeId in [USEROPT_CLIME, USEROPT_SKIN]) {
+      let option = this.findOptionInContainers(typeId)
+      if (option != null)
+        set_option(typeId, this.getOptionControlValue(option), option)
+      this.updateOption(typeId)
     }
   }
 
-  function checkRocketDisctanceFuseRow() {
-    let option = this.findOptionInContainers(USEROPT_ROCKET_FUSE_DIST)
-    if (!option)
-      return
-
-    this.showOptionRow(option, !!this.unit && (getCurrentPreset(this.unit)?.hasRocketDistanceFuse ?? false))
-  }
-
-  function checkBombActivationTimeRow() {
-    let option = this.findOptionInContainers(USEROPT_BOMB_ACTIVATION_TIME)
-    if (!option)
-      return
-
-    this.showOptionRow(option, hasBombDelayExplosion(this.unit))
-  }
-
-  function checkBombSeriesRow() {
-    let option = this.findOptionInContainers(USEROPT_BOMB_SERIES)
-    if (!option)
-      return
-
-    this.showOptionRow(option, bombNbr(this.unit) > 1)
-
-    this.updateOption(USEROPT_BOMB_SERIES)
-  }
-
-  function checkCountermeasurePeriodsRow() {
-    let option = get_option(USEROPT_COUNTERMEASURES_PERIODS)
-    if (option)
-      this.showOptionRow(option, hasCountermeasures(this.unit))
-  }
-
-  function checkCountermeasureSeriesRow() {
-    let option = get_option(USEROPT_COUNTERMEASURES_SERIES)
-    if (option)
-      this.showOptionRow(option, hasCountermeasures(this.unit))
-  }
-
-  function checkCountermeasureSeriesPeriodsRow() {
-    let option = get_option(USEROPT_COUNTERMEASURES_SERIES_PERIODS)
-    if (option)
-      this.showOptionRow(option, hasCountermeasures(this.unit))
-  }
-
-  function checkDepthChargeActivationTimeRow() {
-    let option = this.findOptionInContainers(USEROPT_DEPTHCHARGE_ACTIVATION_TIME)
-    if (!option)
-      return
-
-    this.showOptionRow(option, this.unit?.isDepthChargeAvailable?()
-      && (getCurrentPreset(this.unit)?.hasDepthCharge ?? false))
-  }
-
-  function updateTripleAerobaticsSmokeOptions() {
-    let aerobaticsSmokeOptions = this.find_options_in_containers([
-      USEROPT_AEROBATICS_SMOKE_LEFT_COLOR,
-      USEROPT_AEROBATICS_SMOKE_RIGHT_COLOR,
-      USEROPT_AEROBATICS_SMOKE_TAIL_COLOR
-    ])
-
-    if (!aerobaticsSmokeOptions.len())
-      return
-
-    let show = isTripleColorSmokeAvailable()
-    foreach (option in aerobaticsSmokeOptions)
+  function showLinkedOption(typeId, show) {
+    let option = this.findOptionInContainers(typeId)
+    if (option != null)
       this.showOptionRow(option, show)
   }
 
-  function updateTorpedoDiveDepth() {
-    let option = this.findOptionInContainers(USEROPT_TORPEDO_DIVE_DEPTH)
-    if (!option)
-      return
-
-    this.showOptionRow(option, !getTorpedoAutoUpdateDepthByDiff(this.getCurrentEdiff())
-      && (getCurrentPreset(this.unit)?.torpedo ?? false))
-
-    let depthOptIdx = this.optionsConfig.diffCode == g_difficulty.ARCADE.diffCode
-      ? (option.values.findindex(@(v) v == option.defaultValue) ?? 0)
-      : option.value
-    set_option(option.type, depthOptIdx, option)
+  function updateSmokeOptions() {
+    let show = isTripleColorSmokeAvailable()
+    foreach (typeId in [USEROPT_AEROBATICS_SMOKE_LEFT_COLOR, USEROPT_AEROBATICS_SMOKE_RIGHT_COLOR, USEROPT_AEROBATICS_SMOKE_TAIL_COLOR])
+      this.showLinkedOption(typeId, show)
   }
 
-  function updateVerticalTargetingOption() {
-    let optList = this.find_options_in_containers([USEROPT_GUN_VERTICAL_TARGETING])
-    if (!optList.len())
-      return
-    let diffName = this.getOptValue(USEROPT_DIFFICULTY, false)
-    if (diffName == null) 
-      return
-
-    foreach (option in optList)
-      this.showOptionRow(option, diffName != g_difficulty.ARCADE.name)
+  function updateCountermeasureOptions() {
+    let show = hasCountermeasures(this.unit)
+    foreach (typeId in [USEROPT_COUNTERMEASURES_PERIODS, USEROPT_COUNTERMEASURES_SERIES, USEROPT_COUNTERMEASURES_SERIES_PERIODS])
+      this.showLinkedOption(typeId, show)
   }
 
-  function onEventUnitWeaponChanged(_p) {
+  function updateWeaponOptions() {
+    let preset = getCurrentPreset(this.unit)
+    this.showLinkedOption(USEROPT_ROCKET_FUSE_DIST, preset?.hasRocketDistanceFuse ?? false)
+    this.showLinkedOption(USEROPT_BOMB_ACTIVATION_TIME, hasBombDelayExplosion(this.unit))
+    this.showLinkedOption(USEROPT_BOMB_SERIES, bombNbr(this.unit) > 1)
+    this.showLinkedOption(USEROPT_DEPTHCHARGE_ACTIVATION_TIME, this.unit.isDepthChargeAvailable?() && (preset?.hasDepthCharge ?? false))
+    this.updateOption(USEROPT_BOMB_SERIES)
+    this.updateCountermeasureOptions()
+
+    let depth = this.findOptionInContainers(USEROPT_TORPEDO_DIVE_DEPTH)
+    if (depth == null)
+      return
+    this.showOptionRow(depth, !getTorpedoAutoUpdateDepthByDiff(this.getCurrentEdiff()) && (preset?.torpedo ?? false))
+    let idx = this.optionsConfig.diffCode == g_difficulty.ARCADE.diffCode
+      ? (depth.values.indexof(depth.defaultValue) ?? 0)
+      : depth.value
+    set_option(depth.type, idx, depth)
+  }
+
+  function onEventUnitWeaponChanged(p) {
+    if (this.weaponsSelector == null || (p?.unitName != null && p.unitName != this.unit.name))
+      return
     this.updateWeaponOptions()
     this.updateFuelAmount()
   }
 
   function onEventModificationChanged(_p) {
-    this.doWhenActiveOnce("updateCountermeasureOptions")
+    if (this.weaponsSelector != null)
+      this.doWhenActiveOnce("updateCountermeasureOptions")
   }
 
-  function onEventModificationPurchased(_p) {
-    this.doWhenActiveOnce("updateCountermeasureOptions")
+  onEventModificationPurchased = @(p) this.onEventModificationChanged(p)
+
+  function updateWishlist() {
+    testFlightModel.setField("canWish", canAddUnitToWishlist(this.unit))
+    testFlightModel.setField("wishlistFull", isWishlistFull())
   }
 
-  onAddToWishlist = @() tryAddToWishlist(this.unit)
+  onEventAddedToWishlist = @(_p) this.updateWishlist()
 
-  function onEventAddedToWishlist(_p) {
-    updateWishlistButton(this.scene, this.unit)
-  }
-
-  function getHandlerRestoreData() {
-    return {
-      openData = {
-        unit = this.unit
-        afterCloseFunc = this.afterCloseFunc
-        shouldSkipUnitCheck = this.shouldSkipUnitCheck
-      }
-    }
-  }
-
-  function saveOptionsBeforeCloseWindow() {
-    this.applyOptions()
+  function onSceneDetach() {
+    DargOptionsModal.onSceneDetach.call(this)
+    this.weaponsSelector?.detach()
+    this.weaponsSelector = null
   }
 
   function onEventBeforeOpenWeaponryPresetsWnd(_) {
-    this.saveOptionsBeforeCloseWindow()
-    handlersManager.requestHandlerRestore(this)
+    this.doApply()
+    if (!isInFlight())
+      this.restoreMainOptions()
   }
-})
+}
+register_gui_handler("TestFlight", TestFlight)
+
+subscribeScreenActions("testFlight.action", TestFlight, {
+  changeValue = @(h, p) h.setControlValue(p.id, p.value)
+  start = @(h, _) h.onApply(null)
+  builder = @(h, _) h.onMissionBuilder()
+  wishlist = @(h, _) tryAddToWishlist(h.unit)
+  back = @(h, _) !isDargModalOverShell() ? h.goBack() : null
+  weaponCell = @(h, p) h.weaponsSelector?.openChooser(p.id)
+  weaponBullets = @(h, p) h.weaponsSelector?.setBulletsCount(p.id, p.value)
+  weaponStep = @(h, p) p?.isPad ? h.weaponsSelector?.stepBullets(p.id, p.diff)
+    : h.weaponsSelector?.changeBulletsCount(p.id, p.diff)
+  ammoReset = @(h, p) h.weaponsSelector?.resetAmmo(p.gunIdx)
+  weaponBoxes = @(h, p) h.onWeaponsLayout(p)
+}.map(whenNoModals).__update({
+  weaponChoose = @(h, p) h.weaponsSelector?.choose(p.idx)
+  weaponChooserClose = @(h, _) h.weaponsSelector?.closeChooser()
+}))

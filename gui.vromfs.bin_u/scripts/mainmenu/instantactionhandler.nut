@@ -1,4 +1,5 @@
 from "dagor.workcycle" import defer
+from "%scripts/sqDagui/framework/msgBox.nut" import destroyMsgBox
 import "%scripts/social/crossplay.nut" as crossplayModule
 import "%scripts/clans/clanVehiclesModal.nut" as clanVehiclesModal
 import "%scripts/penitentiary/antiCheat.nut" as antiCheat
@@ -1001,9 +1002,7 @@ let InstantDomination = class (BaseGuiHandlerWT) {
   }
 
   function restoreQueueParams() {
-    let tMsgBox = this.guiScene["req_tutorial_msgbox"]
-    if (checkObj(tMsgBox))
-      this.guiScene.destroyElement(tMsgBox)
+    destroyMsgBox(this.guiScene["req_tutorial_msgbox"])
   }
 
   function testCurrentUnitForMode(country) {

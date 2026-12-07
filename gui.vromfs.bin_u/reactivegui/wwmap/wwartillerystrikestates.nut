@@ -28,7 +28,7 @@ function updateArtilleryStrikeStates() {
       army
       strikePos = strikeBlk.pos
       radius = strikeBlk.radius
-      nextStrikeTimeMillis = strikeBlk.nextStrikeTimeMillis
+      nextStrikeTimeMillis = strikeBlk.getInt("nextStrikeTimeMillis", 0)
       strikesDone = strikeBlk.strikesDone
       forcedTargetArmyName = strikeBlk.forcedTargetArmyName
     }

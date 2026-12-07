@@ -1,4 +1,4 @@
-from "%scripts/unit/unitInfo.nut" import image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitIcon
 from "%scripts/items/itemsTypeClasses.nut" import registerItemClass
 from "%scripts/dagui_library.nut" import *
 from "%scripts/items/itemsConsts.nut" import itemType
@@ -18,7 +18,7 @@ let ItemVehicle = class (ItemCouponBase) {
     this.unit = getAircraftByName(this.metaBlk?.unit)
   }
 
-  getContentIconData = @() { contentIcon = image_for_air(this.unit?.name ?? ""), contentType = "unit" }
+  getContentIconData = @() { contentIcon = getUnitIcon(this.unit), contentType = "unit" }
   canConsume = @() this.isInventoryItem && !(this.unit?.isBought() ?? true)
   canPreview = @() this.unit ? this.unit.canPreview() : false
   doPreview  = @() this.unit && this.unit.doPreview()

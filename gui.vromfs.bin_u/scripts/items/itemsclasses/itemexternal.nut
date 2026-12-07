@@ -35,6 +35,7 @@ from "guiMission" import select_training_mission, get_meta_mission_info_by_name
 from "%sqstd/string.nut" import utf8ToLower
 from "%sqStdLibs/helpers/daguiString.nut" import stripTags
 from "chard" import get_charserver_time_sec
+import "%scripts/items/setConsumeItemId.nut" as setConsumeItemId
 from "%scripts/dagui_natives.nut" import char_send_blk, inventory_generate_key
 from "%scripts/dagui_library.nut" import *
 from "%scripts/items/itemsConsts.nut" import itemType
@@ -560,7 +561,7 @@ let ItemExternal = class (BaseItem) {
       ? itemAmountByUid
       : 1
     let blk = DataBlock()
-    blk.setInt("itemId", uid.tointeger())
+    setConsumeItemId(blk, uid)
     blk.setInt("quantity", consumeAmount)
     let taskCallback = function() {
       let item = findItemByUid(uid)

@@ -184,7 +184,8 @@ function iconWidget(item, params = {}) {
       continue
     }
 
-    let { animchar = null, slot = -1, scale = itemScale, attachType = null, fadeMainIcon = false
+    
+    let { animchar = null, slot = -1, scale = 1, attachType = null, fadeMainIcon = false
     } = attachment
 
     haveActiveAttachments = haveActiveAttachments || (active && fadeMainIcon)

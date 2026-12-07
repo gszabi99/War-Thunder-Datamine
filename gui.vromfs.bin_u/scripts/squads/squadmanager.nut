@@ -1,3 +1,4 @@
+from "%sqstd/uint64Id.nut" import normalizeLegacyUint64Id
 import "%sqStdLibs/helpers/u.nut" as u
 import "%scripts/squads/squadApplications.nut" as squadApplications
 from "%scripts/chat/squadChatRoom.nut" import joinSquadRoom, leaveSquadRoom, isSquadRoomJoined
@@ -211,7 +212,7 @@ g_squad_manager = {
   getMemberData
   getSquadMemberNameByUid = @(uid) (g_squad_manager.isInSquad() && uid in getSquadData().members) ?
     getSquadData().members[uid].name : ""
-  getSquadRoomId = @() g_squad_manager.getSquadLeaderData()?.sessionRoomId ?? ""
+  getSquadRoomId = @() normalizeLegacyUint64Id(g_squad_manager.getSquadLeaderData()?.sessionRoomId) ?? ""
   isSquadLeaderInLobby = @() g_squad_manager.getSquadRoomId() != ""
   getPresence = @() getByPresenceParams(getSquadData()?.presence ?? {})
 

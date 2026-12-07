@@ -1,4 +1,3 @@
-from "string" import format
 from "%scripts/gamercard/gamercardView.nut" import getGcAvatar, getGcName, getGcRankProgress
 from "%scripts/user/profileAppearance.nut" import getProfileAvatarFrameCfg
 from "%scripts/user/profileShowcase.nut" import getShowcaseTitleView, getShowcaseView, trySetBestShowcaseMode
@@ -12,8 +11,10 @@ from "%scripts/user/userInfoStats.nut" import getPlayerSummary, getProfileSummar
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty
 from "%globalScripts/loc_helpers.nut" import locByVendor
+import "%appGlobals/user/profileWndState.nut" as profileWnd
+from "%scripts/unlocks/favoriteUnlocks.nut" import isUnlockFav, toggleUnlockFav
 from "%scripts/user/medals/medalsHandler.nut" import getMedalsByCountry, getMedalDescView, loadMedalSelection,
-  chooseMedal
+  chooseMedal, saveMedalSelection
 from "%scripts/countries/countriesCustomization.nut" import getCountryOverride
 from "%scripts/user/serviceRecords/serviceRecordsHandler.nut" import convertUnitNameToSearchName, getShownUnits,
   getStatsColumns, defaultStatsSortBy, getStatColumnHeader, getStatsModes, loadSelectedRecordMode, saveSelectedRecordMode
@@ -62,10 +63,12 @@ function mkUserCardTerseInfo(userInfo, stats) {
 
 
 function getProfileHeaderView(player, terseInfo, p = {}) {
-  let { isMyPage = false, ugcAllowed = false, externalIds = null } = p
+  let { isMyPage = false, ugcAllowed = false, externalIds = null, isMenuProfile = false } = p
   let { frameImagePath, framesCount } = getProfileAvatarFrameCfg(terseInfo?.frame ?? "")
   let background = (terseInfo?.background ?? "") == "" ? "profile_header_default" : terseInfo.background
   let pilotIcon = (terseInfo?.pilotIcon ?? "") == "" ? "cardicon_default" : terseInfo.pilotIcon
+  let title = !isMenuProfile ? player.title : !(player?.titles.len() ?? 0) ? "no_titles"
+    : player.title == "" ? "empty_title" : player.title
   let steamName = externalIds?.steamName ?? ""
   let { value, tooltip } = getGcRankProgress(player.rankProgress, player, false)
   let { prestige } = player
@@ -73,12 +76,12 @@ function getProfileHeaderView(player, terseInfo, p = {}) {
     name = getGcName(player.name, player)
     clanTag = isMyPage ? getMyClanTag() : checkClanTagForDirtyWords(player.clanTag)
     clanName = amendUGCText(isMyPage ? getMyClanName() : player.clanName, !ugcAllowed)
-    title = player.title == "" ? "" : getUnlockNameText(UNLOCKABLE_TITLE, player.title)
+    title = title == "" ? "" : getUnlockNameText(UNLOCKABLE_TITLE, title)
     steamName = steamName == "" ? "" : $"{loc("profile/steamName")}{steamName}"
-    avatar = getGcAvatar(pilotIcon)
-    
-    frame = framesCount == null ? frameImagePath : format(frameImagePath, 0)
-    background = $"!ui/images/profile_headers/{background}"
+    avatar = isMenuProfile && terseInfo?.pilotIcon == null ? null : getGcAvatar(pilotIcon)
+    frame = frameImagePath
+    framesCount
+    background = isMenuProfile && terseInfo?.background == null ? null : $"!ui/images/profile_headers/{background}"
     prestige
     prestigeTitle = prestige > 0 ? loc($"rank/prestige{prestige}") : ""
     rank = player.rank
@@ -112,12 +115,17 @@ function getRecordsView(player) {
 }
 
 
-function getMedalsView(player, isOwnStats) {
+function getMedalsView(player, isOwnStats, initialCountry = null) {
   let { medals, totalText } = getMedalsByCountry(player, isOwnStats)
-  let selected = loadMedalSelection()
+  let countries = shopCountriesList.filter(@(c) c in medals)
+  let selected = loadMedalSelection(initialCountry)
+  if ((initialCountry ?? "") != "" && countries.len() > 0) {
+    selected.country = countries.contains(initialCountry) ? initialCountry : countries[0]
+    saveMedalSelection(selected)
+  }
   return {
     totalText
-    countries = shopCountriesList.filter(@(c) c in medals).map(@(country) {
+    countries = countries.map(@(country) {
       id = country
       text = loc(getCountryOverride(country))
       medals = medals[country].map(@(m) { id = m.id, image = m.image, unlocked = m.unlocked,
@@ -176,7 +184,7 @@ function getUserCardView(player, terseInfo, p = {}) {
     showcaseTitle = terseInfo == null ? null : getShowcaseTitleView(terseInfo, scaleParams)
     showcase = terseInfo == null ? null : getShowcaseView(player, terseInfo, scaleParams)
     scale = scaleParams.scale
-    records = getRecordsView(player)
+    records = p?.records ?? getRecordsView(player)
     leaderboardUserId = to_integer_safe(player?.uid, -1, false)
   }
 }
@@ -185,12 +193,21 @@ eventbus_subscribe("userCardWnd.mode", @(p) setCurrentWndDifficulty(p.diffCode))
 
 
 eventbus_subscribe("userCardWnd.medal", function(p) {
-  let { openId, country, id, needDesc = false, isChoice = false } = p
+  let { openId, country, id, needDesc = false, isChoice = false, favorite = false } = p
+  let profile = profileWnd.get()
+  let ownMedal = profile != null && profile.openId == openId && profile.sheet == "Medal"
+  if (favorite && (!ownMedal || profile.inputBlocked))
+    return
   if (isChoice)
     chooseMedal(country, id)
-  let desc = needDesc ? getMedalDescView(id, false) : null
-  if (desc != null)
-    eventbus_send("userCardWnd.medalDesc", { openId, id, desc })
+  if (!needDesc && !favorite)
+    return
+  let desc = getMedalDescView(id, ownMedal)
+  if (desc == null)
+    return
+  if (ownMedal)
+    desc.isFav <- favorite ? toggleUnlockFav(id) : isUnlockFav(id)
+  eventbus_send("userCardWnd.medalDesc", { openId, id, desc })
 })
 
 return freeze({

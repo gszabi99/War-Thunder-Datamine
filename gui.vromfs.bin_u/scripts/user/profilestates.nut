@@ -1,5 +1,6 @@
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "auth_wt" import get_player_tags
+from "deep" import is_relaxed_equal
 from "%scripts/dagui_library.nut" import *
 from "types" import String
 
@@ -23,7 +24,7 @@ let updateGuestLogin = @() isGuestLogin.set(havePlayerTag("guestlogin"))
 function isMyUserId(userId) {
   if (userId instanceof String)
     return userId == userIdStr.get()
-  return userId == userIdInt64.get()
+  return is_relaxed_equal(userId, userIdInt64.get())
 }
 
 addListenersWithoutEnv({

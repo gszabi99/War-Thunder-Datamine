@@ -348,6 +348,16 @@
           "async": true,
           "preload": false,
           "optional": true
+        },
+        "showroom": {
+          "async": true,
+          "preload": false,
+          "optional": true
+        },
+        "showroom.assets": {
+          "async": true,
+          "preload": false,
+          "optional": true
         }
       },
       "infantry": {
@@ -3005,6 +3015,94 @@
       "eventBack": "engine05_f404_WEP_ai",
       "eventSurround": "",
       "eventLod1": "engine05_f404_WEP_ai",
+      "rpmSmooth": 0.014,
+      "loadScale": 6.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9,
+      "distScaleOnNotHero": 1.0
+    },
+    "cockpit": {
+      "path": "aircraft/engines",
+      "event_cockpit_l": "engine05_cockpit_l",
+      "event_cockpit_r": "engine05_cockpit_r",
+      "leftPos": [
+        0.5,
+        1.0,
+        5.0
+      ],
+      "rightPos": [
+        0.5,
+        1.0,
+        -5.0
+      ],
+      "rpmSmooth": 0.02,
+      "loadScale": 6.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9
+    }
+  },
+  "engine05_f135_ai": {
+    "effects": {
+      "path": "aircraft/engines",
+      "wep": "engine_wep",
+      "overheatOutside": "engine_overheat_camera",
+      "overheatCockpit": "engine_overheat_cockpit",
+      "dive": "engine_dive",
+      "timeFallingDown": 2.0,
+      "engineVolumeOnOverheat": 0.8,
+      "eventStart": "engine_jet_ai_start",
+      "eventStop": "engine_jet_ai_stop"
+    },
+    "outside": {
+      "path": "aircraft/engines",
+      "eventFront": "",
+      "eventBack": "engine05_f135_ai",
+      "eventSurround": "",
+      "eventLod1": "engine05_f135_ai",
+      "rpmSmooth": 0.014,
+      "loadScale": 6.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9,
+      "distScaleOnNotHero": 1.0
+    },
+    "cockpit": {
+      "path": "aircraft/engines",
+      "event_cockpit_l": "engine05_cockpit_l",
+      "event_cockpit_r": "engine05_cockpit_r",
+      "leftPos": [
+        0.5,
+        1.0,
+        5.0
+      ],
+      "rightPos": [
+        0.5,
+        1.0,
+        -5.0
+      ],
+      "rpmSmooth": 0.02,
+      "loadScale": 6.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9
+    }
+  },
+  "engine05_j35_ai": {
+    "effects": {
+      "path": "aircraft/engines",
+      "wep": "engine_wep",
+      "overheatOutside": "engine_overheat_camera",
+      "overheatCockpit": "engine_overheat_cockpit",
+      "dive": "engine_dive",
+      "timeFallingDown": 2.0,
+      "engineVolumeOnOverheat": 0.8,
+      "eventStart": "engine_jet_ai_start",
+      "eventStop": "engine_jet_ai_stop"
+    },
+    "outside": {
+      "path": "aircraft/engines",
+      "eventFront": "",
+      "eventBack": "engine05_j35_ai",
+      "eventSurround": "",
+      "eventLod1": "engine05_j35_ai",
       "rpmSmooth": 0.014,
       "loadScale": 6.0,
       "loadSmooth": 0.05,
@@ -9892,6 +9990,112 @@
       "event_start_cockpit_r": "engine05_f404_start_cockpit_r",
       "event_stop_cockpit_l": "engine05_f404_stop_cockpit_l",
       "event_stop_cockpit_r": "engine05_f404_stop_cockpit_r",
+      "leftPos": [
+        -0.5,
+        1.0,
+        5.0
+      ],
+      "rightPos": [
+        -0.5,
+        1.0,
+        -5.0
+      ],
+      "rpmSmooth": 0.01,
+      "loadScale": 1.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9
+    }
+  },
+  "engine05_f135": {
+    "startTimeout": 13.0,
+    "stopTimeout": 0.1,
+    "effects": {
+      "path": "aircraft/engines",
+      "wep": "engine_wep",
+      "overheatOutside": "engine_overheat_camera",
+      "overheatCockpit": "engine_overheat_cockpit",
+      "dive": "engine_dive",
+      "timeFallingDown": 2.0,
+      "engineVolumeOnOverheat": 0.8,
+      "eventStart": "engine05_f135_start",
+      "eventStop": "engine05_f135_stop"
+    },
+    "outside": {
+      "path": "aircraft/engines",
+      "eventFront": "",
+      "eventBack": "engine05_f135",
+      "eventSurround": "",
+      "eventLod1": "engine05_f135",
+      "rpmType": "jetTrue",
+      "rpmBias": -2473.0,
+      "rpmScale": 4667.0,
+      "rpmSmooth": 0.01,
+      "loadScale": 1.0,
+      "loadSmooth": 0.005,
+      "distSmooth": 0.9,
+      "distScaleOnNotHero": 0.8
+    },
+    "cockpit": {
+      "path": "aircraft/engines",
+      "event_cockpit_l": "engine05_f135_cockpit_l",
+      "event_cockpit_r": "engine05_f135_cockpit_r",
+      "event_start_cockpit_l": "engine05_f135_start_cockpit_l",
+      "event_start_cockpit_r": "engine05_f135_start_cockpit_r",
+      "event_stop_cockpit_l": "engine05_f135_stop_cockpit_l",
+      "event_stop_cockpit_r": "engine05_f135_stop_cockpit_r",
+      "leftPos": [
+        -0.5,
+        1.0,
+        5.0
+      ],
+      "rightPos": [
+        -0.5,
+        1.0,
+        -5.0
+      ],
+      "rpmSmooth": 0.01,
+      "loadScale": 1.0,
+      "loadSmooth": 0.05,
+      "distSmooth": 0.9
+    }
+  },
+  "engine05_j35": {
+    "startTimeout": 13.0,
+    "stopTimeout": 0.1,
+    "effects": {
+      "path": "aircraft/engines",
+      "wep": "engine_wep",
+      "overheatOutside": "engine_overheat_camera",
+      "overheatCockpit": "engine_overheat_cockpit",
+      "dive": "engine_dive",
+      "timeFallingDown": 2.0,
+      "engineVolumeOnOverheat": 0.8,
+      "eventStart": "engine05_j35_start",
+      "eventStop": "engine05_j35_stop"
+    },
+    "outside": {
+      "path": "aircraft/engines",
+      "eventFront": "",
+      "eventBack": "engine05_j35",
+      "eventSurround": "",
+      "eventLod1": "engine05_j35",
+      "rpmType": "jetTrue",
+      "rpmBias": -2473.0,
+      "rpmScale": 4667.0,
+      "rpmSmooth": 0.01,
+      "loadScale": 1.0,
+      "loadSmooth": 0.005,
+      "distSmooth": 0.9,
+      "distScaleOnNotHero": 0.8
+    },
+    "cockpit": {
+      "path": "aircraft/engines",
+      "event_cockpit_l": "engine05_j35_cockpit_l",
+      "event_cockpit_r": "engine05_j35_cockpit_r",
+      "event_start_cockpit_l": "engine05_j35_start_cockpit_l",
+      "event_start_cockpit_r": "engine05_j35_start_cockpit_r",
+      "event_stop_cockpit_l": "engine05_j35_stop_cockpit_l",
+      "event_stop_cockpit_r": "engine05_j35_stop_cockpit_r",
       "leftPos": [
         -0.5,
         1.0,

@@ -376,6 +376,11 @@ let GenericOptions = class (BaseGuiHandlerWT) {
     this.setOptionValueByControlObj(obj)
   }
 
+  function onInstantSliderApply(obj) {
+    this.setOptionValueByControlObj(obj)
+    this.updateOptionValueTextByObj(obj)
+  }
+
   function onChangedPartHudVisible(_obj) {
     broadcastEvent("ChangedPartHudVisible")
   }

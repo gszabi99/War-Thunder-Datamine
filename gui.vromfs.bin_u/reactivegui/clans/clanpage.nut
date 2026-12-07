@@ -1,9 +1,3 @@
-
-
-
-
-
-
 from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_send
 from "%rGui/dagui/units.nut" import cssConst, px, objPx, roundPx
@@ -16,15 +10,18 @@ from "%rGui/clans/clanMembersTable.nut" import mkClanMembersTable
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%appGlobals/clans/clanPageState.nut" import clanPageView
+from "%appGlobals/clans/squadronsState.nut" import CLAN_DETAIL_SCREEN
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
-from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
+import "%rGui/chat/battleVoiceChat.nut" as battleVoiceChat
+from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle, hasTopDaguiMsgBox
 import "%rGui/components/button.nut" as button
 import "%rGui/components/filterTabs.nut" as filterTabs
 import "%rGui/style/teamColors.nut" as teamColors
 import "%rGui/components/switchBox.nut" as switchBox
 import "%rGui/components/scrollBox.nut" as scrollBox
 import "%rGui/components/spinner.nut" as mkSpinner
+import "%rGui/clans/clanHelp.nut" as mkClanHelp
 import "%rGui/control/gui_buttons.nut" as JB
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
@@ -127,7 +124,7 @@ let mkModeTabs = @(tabsW, tabIdxW, onSelect) @() {
 }
 
 function mkStatsTable(stats) {
-  let mkHeaderCell = @(h, i) mkHintCell($"clanStatsHeader{i}", h.tooltip).__merge({
+  let mkHeaderCell = @(h) mkHintCell($"clanStatsHeader_{h.id}", h.tooltip).__merge({
     size = FLEX
     children = { size = cIco, hplace = ALIGN_CENTER, vplace = ALIGN_CENTER, rendObj = ROBJ_IMAGE,
       keepAspect = KEEP_ASPECT_FIT, image = mkIconPicture(h.image, cIco) }
@@ -139,7 +136,8 @@ function mkStatsTable(stats) {
     flow = FLOW_HORIZONTAL
     children = [{ size = [pw(25), FLEX] }].extend(stats.header.map(mkHeaderCell))
   }
-  let mkRow = @(row) {
+  let mkRow = @(row, idx) {
+    key = $"clanStatsRow{idx}"
     size = [FLEX, rowH]
     flow = FLOW_HORIZONTAL
     children = [{ size = [pw(25), FLEX], padding = [0, tablePad],
@@ -164,8 +162,8 @@ let mkCardValue = @(key, tooltip, view) mkHintCell(key, tooltip).__merge({
   ]
 })
 
-function mkClanPageWnd(send) {
-  let field = @(name, def = null) Computed(@() clanPageView.get()?[name] ?? def)
+function mkClanPageParts(send, viewW, height, showInfoTitle = false) {
+  let field = @(name, def = null) Computed(@() viewW.get()?[name] ?? def)
   let headerTextW = field("headerText", "")
   let isLoadingW = field("isLoading", true)
   let infoW_ = field("info")
@@ -198,6 +196,7 @@ function mkClanPageWnd(send) {
 
   let headerText = @() {
     watch = headerTextW
+    key = "clan_page_header_text"
     margin = [0, 0, 0, headerTextPad]
     children = fitTextArea(headerTextW.get(), fontMedium, cssColors.titleTextColor)
   }
@@ -220,15 +219,21 @@ function mkClanPageWnd(send) {
   let lockImg = mkHintCell("img_lock_clan_req", loc("clan/closed_for_new_req")).__merge({ size = lockImgSize,
     rendObj = ROBJ_IMAGE, keepAspect = KEEP_ASPECT_FIT, image = pics.lockedImg })
   let lockRow = @() {
-    watch = visibleW
+    watch = showInfoTitle ? [visibleW, infoW_] : visibleW
     size = FLEX_H
+    flow = FLOW_HORIZONTAL
     valign = ALIGN_CENTER
-    children = isVisible(visibleW.get(), "btn_lock_clan_req") ? lockBtn
-      : isVisible(visibleW.get(), "img_lock_clan_req") ? lockImg
-      : null
+    children = [
+      isVisible(visibleW.get(), "btn_lock_clan_req") ? lockBtn
+        : isVisible(visibleW.get(), "img_lock_clan_req") ? lockImg : null
+      showInfoTitle ? { key = "clan-title", size = FLEX_H,
+        children = textArea(infoW_.get()?.titleText ?? "", fontMedium, cssColors.activeTextColor) } : null
+    ]
   }
-  let region = mkScrollText(regionW, fontSmall, cssColors.commonTextColor, infoTextW, regionMaxH)
-  let clanIcon = { size = clanIconSize, rendObj = ROBJ_IMAGE, image = pics.clanIcon, keepAspect = KEEP_ASPECT_FIT }
+  let region = { key = "clan-region",
+    children = mkScrollText(regionW, fontSmall, cssColors.commonTextColor, infoTextW, regionMaxH) }
+  let clanIcon = { key = "clan_icon", size = clanIconSize, rendObj = ROBJ_IMAGE,
+    image = pics.clanIcon, keepAspect = KEEP_ASPECT_FIT }
   let psnEmbed = mkPsnIconEmbed(fontSmall)
   let infoBlock = function() {
     let { membersText = "", lastChangesText = "", requirementsText = "" } = infoW_.get() ?? {}
@@ -252,7 +257,7 @@ function mkClanPageWnd(send) {
           flow = FLOW_VERTICAL
           children = [
             lockRow
-            textArea(membersText, fontNormal, cssColors.commonTextColor)
+            textArea(membersText, fontNormal, cssColors.commonTextColor, const { key = "clan-memberCount-date" })
             lastChangesText == "" ? null
               : textArea(lastChangesText, fontSmall, cssColors.commonTextColor, changerOvr)
             region
@@ -341,10 +346,10 @@ function mkClanPageWnd(send) {
     h
     members = mkClanMembersTable({ viewW = membersW, selectedW, size = [contentW, h], onAction = send,
       scrollOffsY = membersScrollW })
-    ww = { padding = [blockInterval, 0, 0, 0], children = mkLbTable({ viewW = wwW, selectedW,
+    ww = { key = "clan_ww_table", padding = [blockInterval, 0, 0, 0], children = mkLbTable({ viewW = wwW, selectedW,
       size = [contentW, h - blockInterval], onSelect = @(idx) send("select", { idx }),
       onHover = @(idx, isHover) send("hover", { idx, isHover }), onDblClick = @(idx) send("userCard", { idx }),
-      onRClick = @(idx) send("menu", { idx }), onCategory = @(_id) null, scrollOffsY = wwScrollW }) }
+      onRClick = @(idx) send("menu", { idx }), onCategory = @(id) send("sort", { id }), scrollOffsY = wwScrollW }) }
   }
   let tableArea = @() {
     watch = [isWwW, membersW, tablesW]
@@ -417,7 +422,7 @@ function mkClanPageWnd(send) {
 
   let spinner = { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER, children = mkSpinner({ height = waitIconH }) }
   let content = {
-    size = [contentW, contentH]
+    size = [contentW, height]
     children = [
       {
         size = FLEX
@@ -428,6 +433,22 @@ function mkClanPageWnd(send) {
     ]
   }
 
+  let helpItems = @() [
+    { targetKey = "clan_activity", text = loc("clan/squadron_activity") }
+    { targetKey = "clan_elo", text = loc("clan/squadron_rating") }
+    ...(statsW.get()?.header ?? []).map(@(h) { targetKey = $"clanStatsHeader_{h.id}", text = h.tooltip })
+    { targetKey = "clanMembersHeader_activity", text = loc("clan/membership_activity") }
+  ]
+  return { headerText, adminSwitchBox, navLeft, navRight, content, helpItems }
+}
+
+let battleClanVoiceChat = battleVoiceChat.__merge({ key = "battleClanVoiceChat" })
+
+function mkClanPageWnd(send, options = {}) {
+  let { viewW = clanPageView, isBattle = true } = options
+  let { headerText, adminSwitchBox, navLeft, navRight, content, helpItems } = mkClanPageParts(send, viewW, contentH)
+  let close = @() send("close")
+  let closeKeys = mkBattleCloseKeys(close, isBattle ? hasDaguiModalOverBattle : hasTopDaguiMsgBox)
   return {
     size = FLEX
     children = [
@@ -438,15 +459,17 @@ function mkClanPageWnd(send) {
         navBarH
         headerLeft = headerText
         headerRight = [adminSwitchBox]
-        onClose = @() send("close")
+        onClose = close
         closeHotkey = ""
         content
         navLeft = [navLeft]
         navRight = [navRight]
       })
-      @() mkGamercardTop()
-      @() mkGamercardBottom()
-      mkBattleCloseKeys(@() send("close"))
+      @() mkGamercardTop({ onBack = isBattle ? null : close })
+      @() mkGamercardBottom({ showVoiceChat = !isBattle })
+      isBattle ? battleClanVoiceChat : null
+      isBattle ? null : @() { watch = hasTopDaguiMsgBox, children = hasTopDaguiMsgBox.get() ? null : closeKeys }
+      isBattle ? closeKeys : mkClanHelp(CLAN_DETAIL_SCREEN, helpItems, @() send("help"))
     ]
   }
 }
@@ -463,4 +486,4 @@ clanPageView.subscribe(function(view) {
       children = mkClanPageWnd(sendAction) })
 })
 
-return freeze({ mkClanPageWnd })
+return freeze({ mkClanPageWnd, mkClanPageParts })

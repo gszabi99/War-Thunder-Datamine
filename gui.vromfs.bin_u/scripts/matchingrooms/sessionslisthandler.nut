@@ -180,7 +180,7 @@ let SessionsList = class (BaseGuiHandlerWT) {
     if (!room)
       return this.msgBox("no_room_selected", loc("ui/nothing_selected"), [["ok"]], "ok")
 
-    let roomId = to_integer_safe(room.roomId, -1, false)
+    let roomId = room.roomId.tostring()
     if (g_squad_manager.getSquadRoomId() != roomId
       && !canJoinFlightMsgBox(
           {

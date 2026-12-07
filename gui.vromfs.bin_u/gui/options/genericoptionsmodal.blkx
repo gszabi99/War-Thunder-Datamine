@@ -39,49 +39,39 @@
           "height": "ph",
           "width": "fw",
           "flow": "vertical",
-          "div": [
-            {
-              "id": "search_container",
-              "width": "pw-0.15@sf",
-              "padding": "2@blockInterval",
-              "pos": "50%pw-50%w, 0",
+          "div": {
+            "id": "search_container",
+            "width": "pw-0.15@sf",
+            "padding": "2@blockInterval",
+            "pos": "50%pw-50%w, 0",
+            "position": "relative",
+            "display": "hide",
+            "EditBox": {
+              "id": "filter_edit_box",
+              "pos": "0, ph/2-h/2",
               "position": "relative",
-              "display": "hide",
-              "EditBox": {
-                "id": "filter_edit_box",
-                "pos": "0, ph/2-h/2",
-                "position": "relative",
-                "width": "fw",
-                "on_activate": "onFilterEditBoxActivate",
-                "on_change_value": "onFilterEditBoxChangeValue",
-                "on_cancel_edit": "onFilterEditBoxCancel",
-                "text": "",
-                "edit-hint": "#contacts/search_placeholder"
-              },
-              "Button_text": {
-                "id": "filter_edit_cancel_btn",
-                "pos": "0, ph/2-h/2",
-                "position": "relative",
-                "class": "image",
-                "showConsoleImage": "no",
-                "noMargin": "yes",
-                "tooltip": "#mainmenu/btnReset",
-                "on_click": "onFilterEditBoxCancel",
-                "display": "hide",
-                "img": {
-                  "background-image": "#ui/gameuiskin#btn_close.svg"
-                }
-              }
+              "width": "fw",
+              "on_activate": "onFilterEditBoxActivate",
+              "on_change_value": "onFilterEditBoxChangeValue",
+              "on_cancel_edit": "onFilterEditBoxCancel",
+              "text": "",
+              "edit-hint": "#contacts/search_placeholder"
             },
-            {
-              "id": "unit_weapons_selector",
-              "width": "pw",
-              "pos": "50%pw-50%w, 0",
+            "Button_text": {
+              "id": "filter_edit_cancel_btn",
+              "pos": "0, ph/2-h/2",
               "position": "relative",
-              "margin": "0, 1@blockInterval",
-              "display": "hide"
+              "class": "image",
+              "showConsoleImage": "no",
+              "noMargin": "yes",
+              "tooltip": "#mainmenu/btnReset",
+              "on_click": "onFilterEditBoxCancel",
+              "display": "hide",
+              "img": {
+                "background-image": "#ui/gameuiskin#btn_close.svg"
+              }
             }
-          ],
+          },
           "optionsBoxRightScroll": {
             "width": "pw",
             "flow": "vertical",

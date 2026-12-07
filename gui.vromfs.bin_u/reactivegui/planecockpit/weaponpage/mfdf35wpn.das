@@ -115,6 +115,7 @@ def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Render
   let iconW = iconH * 0.855
   let iconX = pos.x + (size.x - iconW) * 0.55
   let iconY = pos.y
+  let iconCenterX = iconX + iconW * 0.5
 
   if isCompact
     ctx |> set_viewport(pos.x, pos.y, pos.x + size.x, pos.y + size.y)
@@ -123,7 +124,7 @@ def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Render
     render_picture(ctx, data.planeIcon, float2(iconX, iconY), float2(iconW, iconH), white)
 
   if !isCompact
-    draw_header(ctx, pos, size, data, fctx, fmw)
+    draw_header(ctx, pos, size, data, fctx, fmw, iconCenterX)
 
   var slots : array<int>
   var curAmmo : array<int>
@@ -182,11 +183,11 @@ def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Render
   if isCompact
     ctx |> restore_viewport()
   else
-    draw_countermeasures(ctx, pos, size, data, fctx, hero)
+    draw_countermeasures(ctx, pos, size, data, fctx, hero, iconCenterX)
     draw_door_status(ctx, pos, size, data, lw, fctx, fmw)
 
 
-def draw_header(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; fctx : StdGuiFontContext; fmw : FlightModelWrap?)
+def draw_header(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; fctx : StdGuiFontContext; fmw : FlightModelWrap?; icon_center_x : float)
   ctx |> set_color(green)
   ctx |> goto_xy(pos.x + size.x * 0.02, pos.y + float(data.fontSize) * 1.2)
   ctx |> draw_str_scaled(1.0, "SMS", 3)
@@ -198,7 +199,7 @@ def draw_header(var ctx : GuiContext&; pos : float2; size : float2; data : Canva
   let safeCol = isArmed ? green : white
   ctx |> set_color(safeCol)
   let safeBox = get_str_bbox(safeStr, safeStr |> length(), fctx)
-  ctx |> goto_xy(pos.x + size.x * 0.51 - safeBox.width.x * 0.5, pos.y + size.y * 0.05 + float(data.fontSize) * 1.2)
+  ctx |> goto_xy(icon_center_x - safeBox.width.x * 0.5, pos.y + size.y * 0.05 + float(data.fontSize) * 1.2)
   ctx |> draw_str_scaled(1.0, safeStr, safeStr |> length())
 
 
@@ -267,7 +268,7 @@ def draw_weapon_at_slot(var ctx : GuiContext&; sPos : float2; data : CanvasParam
     ctx |> draw_str_scaled(1.0, ammoStr, ammoStr |> length())
 
 
-def draw_countermeasures(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; fctx : StdGuiFontContext; hero : Unit?)
+def draw_countermeasures(var ctx : GuiContext&; pos : float2; size : float2; data : CanvasParams&; fctx : StdGuiFontContext; hero : Unit?; icon_center_x : float)
   if hero == null
     return
   let wc = hero.weap
@@ -277,17 +278,16 @@ def draw_countermeasures(var ctx : GuiContext&; pos : float2; size : float2; dat
   var chaffCount = 0
   if int((*wc).numCountermeasureGuns) > 0
     *wc->calcNumCountermeasureBullet(flareCount, chaffCount)
-  let centerX = pos.x + size.x * 0.5
   let cy = pos.y + size.y * 0.81
 
   ctx |> set_color(green)
   let chaffStr = "CHAFF  {fmt(":02d", chaffCount)}"
   let chaffBox = get_str_bbox(chaffStr, chaffStr |> length(), fctx)
-  ctx |> goto_xy(centerX - chaffBox.width.x * 0.5, cy)
+  ctx |> goto_xy(icon_center_x - chaffBox.width.x * 0.5, cy)
   ctx |> draw_str_scaled(1.0, chaffStr, chaffStr |> length())
   let flareStr = "FLARE  {fmt(":02d", flareCount)}"
   let flareBox = get_str_bbox(flareStr, flareStr |> length(), fctx)
-  ctx |> goto_xy(centerX - flareBox.width.x * 0.5, cy + float(data.fontSize) * 1.2)
+  ctx |> goto_xy(icon_center_x - flareBox.width.x * 0.5, cy + float(data.fontSize) * 1.2)
   ctx |> draw_str_scaled(1.0, flareStr, flareStr |> length())
 
 

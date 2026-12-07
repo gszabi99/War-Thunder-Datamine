@@ -31,8 +31,8 @@ function sendInvitation(xuid) {
     return
   }
   let squadId = getCurSquadId()
-  send_invitations(squadId, [xuid.tointeger()], true, function(success) {
-    logX($"Invitation sent: {success}, squadId {squadId}, xuid {xuid.tointeger()}")
+  send_invitations(squadId, [xuid], true, function(success) {
+    logX($"Invitation sent: {success}, squadId {squadId}, xuid {xuid}")
   })
 }
 

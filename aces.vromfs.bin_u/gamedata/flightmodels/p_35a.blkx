@@ -2035,43 +2035,50 @@
   },
   "cockpit": {
     "headPos": [
-      -0.57,
-      0.865,
+      -0.58,
+      0.902,
       0.0
     ],
     "headPosOnShooting": [
       -0.57,
-      0.865,
+      0.902,
       0.0
     ],
     "lightPos": [
-      -0.06,
-      0.5,
+      -0.164,
+      0.55,
       0.0
     ],
     "lightColor": [
       0.05,
-      0.2,
+      0.15,
       0.1
     ],
-    "lightRadius": 0.4,
+    "lightRadius": 0.25,
     "lightPos1": [
-      -0.06,
-      0.5,
-      0.0
+      -0.235,
+      0.192,
+      -0.432
     ],
     "lightColor1": [
-      0.5,
-      0.2,
-      0.05
+      0.05,
+      0.15,
+      0.1
     ],
-    "lightRadius1": 0.32,
+    "lightRadius1": 0.22,
+    "lightPos2": [
+      -0.4,
+      0.338,
+      0.334
+    ],
+    "lightColor2": [
+      0.15,
+      0.15,
+      0.1
+    ],
+    "lightRadius2": 0.42,
     "devices": {
       "stick_ailerons": [
-        -1.0,
-        1.0
-      ],
-      "stick_ailerons1": [
         -1.0,
         1.0
       ],
@@ -2079,12 +2086,16 @@
         -1.0,
         1.0
       ],
+      "stick_elevator1": [
+        -1.0,
+        1.0
+      ],
       "weapon1": [
         0.0,
         1.0
       ],
-      "weapon2": [
-        0.0,
+      "pedals": [
+        -1.0,
         1.0
       ],
       "pedals1": [
@@ -2107,15 +2118,23 @@
         -1.0,
         1.0
       ],
-      "pedals6": [
-        -1.0,
-        1.0
-      ],
       "throttle": [
         0.0,
         1.0
       ],
-      "throttle1": [
+      "throttle_1": [
+        0.0,
+        1.0
+      ],
+      "prop_pitch": [
+        0.0,
+        1.0
+      ],
+      "prop_pitch_1": [
+        0.0,
+        1.0
+      ],
+      "prop_pitch_2": [
         0.0,
         1.0
       ],
@@ -2123,7 +2142,7 @@
         0.0,
         1.0
       ],
-      "mixture1": [
+      "mixture_1": [
         0.0,
         1.0
       ],
@@ -2131,12 +2150,37 @@
         0.0,
         1.0
       ],
-      "supercharger1": [
+      "supercharger_1": [
         0.0,
         1.0
       ],
       "trimmer": [
         -1.0,
+        1.0
+      ],
+      "trimmer_indicator": [
+        -1.0,
+        1.0
+      ],
+      "gears": [
+        0.0,
+        1.0
+      ],
+      "gear_fixed": false,
+      "gear_l_indicator": [
+        0.0,
+        1.0
+      ],
+      "gear_c_indicator": [
+        0.0,
+        1.0
+      ],
+      "flaps": [
+        0.0,
+        1.0
+      ],
+      "flaps_indicator": [
+        0.0,
         1.0
       ],
       "speed": [
@@ -2147,11 +2191,11 @@
         -10.16,
         10.16
       ],
-      "vario1": [
-        -20.32,
-        20.32
-      ],
       "altitude_10k": [
+        0.0,
+        100000.0
+      ],
+      "altitude1_10k": [
         0.0,
         100000.0
       ],
@@ -2164,6 +2208,14 @@
         1000.0
       ],
       "altitude_koef": 3.28,
+      "aviahorizon_pitch": [
+        -45.0,
+        45.0
+      ],
+      "aviahorizon_roll": [
+        -180.0,
+        180.0
+      ],
       "turn": [
         -0.23562,
         0.23562
@@ -2177,6 +2229,10 @@
         8.0
       ],
       "compass": [
+        0.0,
+        360.0
+      ],
+      "compass1": [
         0.0,
         360.0
       ],
@@ -2194,11 +2250,11 @@
       ],
       "manifold_pressure": [
         0.3342,
-        2.507
+        1.6711
       ],
       "rpm": [
         0.0,
-        3500.0
+        4000.0
       ],
       "oil_temperature": [
         0.0,
@@ -2206,64 +2262,51 @@
       ],
       "oil_pressure": [
         0.0,
-        200.0
+        150.0
       ],
       "fuel_pressure": [
         0.0,
-        25.0
+        15.0
       ],
       "fuel": [
         0.0,
-        757.082
-      ],
-      "fuel_consume": [
-        0.0,
-        15.0
+        545.0
       ],
       "head_temperature": [
         0.0,
         350.0
       ],
       "carb_temperature": [
-        -40.0,
+        -30.0,
         50.0
       ],
-      "gears": [
-        0.0,
-        1.0
-      ],
-      "gear_fixed": true,
-      "gears_indicator": [
-        0.0,
-        1.0
-      ],
-      "gear_c_indicator": [
-        0.0,
-        1.0
-      ],
-      "flaps": [
-        0.0,
-        1.0
-      ],
-      "flaps_indicator": [
-        0.0,
-        1.0
+      "carb_temperature1": [
+        -30.0,
+        50.0
       ],
       "ammo_counter1": [
-        1000.0,
-        0.0
+        0.0,
+        1000.0
       ],
       "ammo_counter2": [
-        1000.0,
-        0.0
+        0.0,
+        100.0
       ],
       "ammo_counter3": [
-        1000.0,
-        0.0
+        0.0,
+        10.0
       ],
       "ammo_counter4": [
-        1000.0,
-        0.0
+        0.0,
+        1000.0
+      ],
+      "ammo_counter5": [
+        0.0,
+        100.0
+      ],
+      "ammo_counter6": [
+        0.0,
+        10.0
       ]
     },
     "parts_holes_dmg": {
@@ -2291,7 +2334,8 @@
         "spread": 1.0,
         "counterIndex": [
           1,
-          2
+          2,
+          3
         ]
       },
       {
@@ -2304,8 +2348,9 @@
         "light": true,
         "spread": 1.0,
         "counterIndex": [
-          3,
-          4
+          4,
+          5,
+          6
         ]
       },
       {

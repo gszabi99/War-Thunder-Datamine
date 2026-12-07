@@ -1,3 +1,4 @@
+import "%rGui/components/discountMarkers.nut" as mkDiscountMarkers
 from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_send
 from "math" import ceil
@@ -8,6 +9,8 @@ from "%rGui/components/text.nut" import mkText, mkIconPicture, pictureName, text
 from "%rGui/components/wndFrame.nut" import frameHeader, frameW
 from "%rGui/components/popupFilter.nut" import mkPopupFilter
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
+from "%rGui/components/tooltipCard.nut" import mkTaskTooltip
+from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame, focusFrameAnimLayer
@@ -66,14 +69,7 @@ function progressSegments(completed, total) {
       children = solid(FLEX, cssColor(i < completed ? "cardProgressFGColor" : "cardProgressBGColor")) }) }
 }
 
-function tooltipHover(tooltipId, key) {
-  local isShown = false
-  function show(on) {
-    isShown = on
-    sendAction("tooltip", on ? { tooltipId, rect = gui_scene.getCompAABBbyKey(key) } : {})
-  }
-  return { onHover = show, onDetach = @() isShown ? show(false) : null }
-}
+let withRewardTooltip = mkTaskTooltip(@() !hasTopDaguiMsgBox.get(), "specEvents/")
 
 let cardPos = [centerPx(step, slotW), 0]
 
@@ -292,9 +288,8 @@ function rewardSlot(r, w, pics) {
     { size = FLEX, children = [
       isBig ? { size = FLEX, rendObj = ROBJ_IMAGE, image = pics.bigBg } : null
       { size = FLEX, flow = FLOW_VERTICAL, children = [
-        { key = icoKey, size = FLEX, behavior = Behaviors.Button, skipDirPadNav = true }.__update(
-          tooltipHover(tooltipId, icoKey), {
-          children ={ size = icoSize, pos = [centerPx(innerW, icoSize), centerPx(icoNestH, icoSize)],
+        withRewardTooltip(tooltipId, icoKey, { size = FLEX,
+          children = { size = icoSize, pos = [centerPx(innerW, icoSize), centerPx(icoNestH, icoSize)],
             children = mkMarkupIcon(icon.markup, [icoSize, icoSize], pics.effects?[icon.effect]) } })
         { size = [FLEX, cIco], margin = [blockInterval, 0, 0, 0], children = [marksNest,
           canPreview ? hoverIconButton($"preview_{unlockId}", "#ui/gameuiskin#btn_preview.svg", loc("mainmenu/btnPreview"),
@@ -334,21 +329,9 @@ const orderColor = cssColor("bottomBarBackgroundColor")
 const orderHoverColor = cssColor("buttonColor")
 const orderSelectedColor = cssColor("listboxSelOptionColor")
 let [statusPad, orderBarShift] = [8, 10].map(@(v) px($"{v}@sf/@pf"))
-let [markerW, markerH] = [cssConst("referenceMarkerWidth"), roundPx(px("0.02@sf"))]
 
 let markupText = @(text, color) { rendObj = ROBJ_TEXTAREA, behavior = Behaviors.TextArea, preformatted = FMT_NO_WRAP,
   vplace = ALIGN_CENTER, font = fontNormal, color, colorTable = cssColorTable, text }
-
-function discountMarkers(id, markers, markersTooltip, pic) {
-  let [key, sf] = [$"order_markers_{id}", Watched(0)]
-  let nestH = orderBarH + 4 * blockInterval
-  return { key, size = [FLEX, nestH], pos = [0, -4 * blockInterval], behavior = Behaviors.Button, skipDirPadNav = true,
-    onElemState = withHint(sf, key, @() markersTooltip), onDetach = tooltipDetach(sf, key),
-    children = markers.map(@(m) { size = [markerW, markerH], rendObj = ROBJ_IMAGE, image = pic,
-      pos = [roundPx(m.markerPosition * orderBarW - markerW / 2.0), nestH - markerH + 8 * dpPx],
-      children = mkText(m.markerText, fontNormal, commonColor, { hplace = ALIGN_CENTER,
-        pos = [0, 4 * dpPx - calc_str_box("A", { font = fontNormal })[1]] }) }) }
-}
 
 
 function orderCard(o, w, sf, selectedW, pics) {
@@ -371,7 +354,7 @@ function orderCard(o, w, sf, selectedW, pics) {
     textArea(mainCondText, fontNormal, commonColor)
     progress == null ? null : solid([orderBarW, orderBarH], cssColor("cardProgressBGColor"),
       { margin = [barTop - orderBarShift, 0, 0, 0], children = [solid([pw(progress / 10.0), FLEX], cssColor("cardProgressFGColor")),
-        markers.len() == 0 ? null : discountMarkers(unlockId, markers, markersTooltip, pics.marker)] })
+        markers.len() == 0 ? null : pics.markers($"order_markers_{unlockId}", markers, markersTooltip, orderBarW, orderBarH)] })
   ] }
   let hoverButtons = { vplace = ALIGN_BOTTOM, flow = FLOW_HORIZONTAL, children = [favButton, buyButton] }
   let textColumn = @() { watch = [sf, selectedW], size = [w - 2 * orderPad, FLEX], margin = [0, 0, 0, orderPad],
@@ -418,8 +401,8 @@ function mkOrdersView() {
     check = mkIconPicture("#ui/gameuiskin#reward_check.svg", roundPx(1.1 * cIco)),
     lockBig = mkIconPicture("#ui/gameuiskin#locked.svg", roundPx(1.1 * cIco)),
     effects = { desaturated = { color = cssColor("gray"), picSaturate = 0.0 }, darkened = { color = cssColor("lockedDecal") } },
-    cardFrame = commonBg({ image = "#ui/gameuiskin#item_selection", repeat = "expand", position = "8", bgcolor = lineColor }),
-    marker = mkIconPicture("#ui/gameuiskin#slider_thumb.svg", markerW, markerH) }
+    markers = mkDiscountMarkers()
+    cardFrame = commonBg({ image = "#ui/gameuiskin#item_selection", repeat = "expand", position = "8", bgcolor = lineColor }), }
   let containerW = Computed(@() 11 * rewardW + (rewardsW.get().len() + 1) * dpPx)
   let rowsH = Computed(@() ((ordersW.get()?.len() ?? 0) + 1) / 2 * (orderH + 2 * blockInterval) - 2 * blockInterval)
   let sfs = {}

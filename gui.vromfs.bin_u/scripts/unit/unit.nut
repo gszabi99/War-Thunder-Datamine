@@ -3,7 +3,7 @@ import "%scripts/shop/shopSearchCore.nut" as shopSearchCore
 import "%sqStdLibs/helpers/u.nut" as u
 import "%sqstd/math.nut" as stdMath
 import "%scripts/time.nut" as time
-from "%scripts/unit/unitInfo.nut" import get_unit_icon_by_unit, getUnitCountry, getUnitExp
+from "%scripts/unit/unitInfo.nut" import getUnitCountry, getUnitExp
 from "%scripts/langUtils/harmonized.nut" import is_harmonized_unit_image_required
 from "%scripts/money.nut" import Cost
 from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened
@@ -276,6 +276,7 @@ local Unit = class {
   }
 
   getRareFieldNames = @() rareFieldDefaults.keys()
+  getDefaultIconPath = @(img) $"{this.unitType.uiSkin}{img}.ddsx"
 
   
   constructor(unitTbl, sharedValues = null) {
@@ -374,7 +375,7 @@ local Unit = class {
     if (!this.customImage && is_harmonized_unit_image_required(this))
       this.customImage = get_tomoe_unit_icon(this.name)
     if (this.customImage && !isInArray(this.customImage.slice(0, 1), ["#", "!"]))
-      this.customImage = get_unit_icon_by_unit(this, this.customImage)
+      this.customImage = this.getDefaultIconPath(this.customImage)
     shopSearchCore.cacheUnitSearchTokens(this)
     return
   }

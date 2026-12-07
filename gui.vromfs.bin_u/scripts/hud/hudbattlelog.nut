@@ -2,7 +2,7 @@ import "%scripts/time.nut" as time
 import "regexp2" as regexp2
 from "%appGlobals/debriefing/debriefLogFilters.nut" import BATTLE_LOG_FILTER, getDebriefLogFilters
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_HUD_SHOW_NAMES_IN_KILLLOG, USEROPT_HUD_SHOW_AMMO_TYPE_IN_KILLLOG, USEROPT_HUD_SHOW_SQUADRON_NAMES_IN_KILLLOG, USEROPT_HUD_SHOW_DEATH_REASON_IN_SHIP_KILLLOG, USEROPT_HUD_VISIBLE_KILLLOG
-from "%scripts/user/profileStates.nut" import userName, userIdInt64
+from "%scripts/user/profileStates.nut" import userName
 from "%scripts/missions/missionType.nut" import isShipBattle, isHumanMission
 from "%scripts/streaks.nut" import getLocForStreak
 from "%scripts/options/options.nut" import get_gui_option_in_mode
@@ -434,8 +434,8 @@ function getUnitNameEx(playerId, unitNameLoc = "", teamId = 0, player = null, wi
 
 function msgMultiplayerDmgToText(msg, iconic = false, player = null, victimPlayer = null) {
   let what = iconic ? getActionTextIconic(msg) : getActionTextVerbal(msg)
-  let who = getUnitNameEx(msg?.playerId ?? userIdInt64.get(), msg?.unitNameLoc ?? userName.get(), msg?.team ?? Team.A, player)
-  let whom = getUnitNameEx(msg?.victimPlayerId ?? userIdInt64.get(),
+  let who = getUnitNameEx(msg?.playerId ?? -1, msg?.unitNameLoc ?? userName.get(), msg?.team ?? Team.A, player)
+  let whom = getUnitNameEx(msg?.victimPlayerId ?? -1,
     msg?.victimUnitNameLoc ?? userName.get(), msg?.victimTeam ?? Team.B, victimPlayer, msg?.withVictimPlayerName ?? true)
 
   let msgAction = msg?.action ?? "kill"
@@ -522,8 +522,8 @@ function onHudMessage(msg) {
   }
 
   if (msg.type == HUD_MSG_MULTIPLAYER_DMG) { 
-    let p1 = get_mplayer_by_id(msg?.playerId ?? userIdInt64.get())
-    let p2 = get_mplayer_by_id(msg?.victimPlayerId ?? userIdInt64.get())
+    let p1 = get_mplayer_by_id(msg?.playerId ?? -1)
+    let p2 = get_mplayer_by_id(msg?.victimPlayerId ?? -1)
     let t1Friendly = is_team_friendly(msg?.team ?? Team.A)
     let t2Friendly = is_team_friendly(msg?.victimTeam ?? Team.B)
 
@@ -542,7 +542,7 @@ function onHudMessage(msg) {
     message = $"{timestamp}{colorize("userlogColoredText", text)}"
   }
   else {
-    let player = get_mplayer_by_id(msg?.playerId ?? userIdInt64.get())
+    let player = get_mplayer_by_id(msg?.playerId ?? -1)
     let localPlayer = get_local_mplayer()
     if (msg.text.indexof("\x1B011") != null || player?.isLocal)
       filters = filters | BATTLE_LOG_FILTER.HERO

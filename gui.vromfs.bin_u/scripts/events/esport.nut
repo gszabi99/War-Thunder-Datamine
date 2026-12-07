@@ -3,7 +3,6 @@ from "%scripts/events/eventsManager.nut" import events
 from "%scripts/time.nut" import buildTimeStr, buildDateStrShort, isInTimerangeByUtcStrings, getTimestampFromStringUtc
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/items/itemsManagerModule.nut" import getInventoryList
-from "%appGlobals/timeLoc.nut" import secondsToString
 from "%sqstd/datablock.nut" import eachBlock, eachParam
 from "%sqstd/time.nut" import secondsToDays
 from "%sqstd/string.nut" import trim, utf8ToUpper
@@ -70,7 +69,6 @@ function getTourParams(tour) {
     dayNum      = dayNum
     sesIdx      = -1
     sesTime     = -1
-    sesLen      = 0
     isTraining  = false
     isSesActive = false
     isMyTournament = false
@@ -84,7 +82,6 @@ function getTourParams(tour) {
   local sTime
   local trainingTime
   local isTraining
-  res.sesLen = sList.len()
   
   foreach (idx, inst in sList) {
     trainingTime = getTimestampFromStringUtc(inst.train.end) - now
@@ -131,10 +128,9 @@ let getSessionTimeIntervalStr = @(schedule) "".concat(
 
 function getSessionsView(curSesIdx, scheduler) {
   if (curSesIdx < 0 || scheduler.len() == 0)
-    return ""
+    return []
 
   return scheduler.map(@(v, idx) {
-    sesId = $"session_{idx}"
     sesNum = $" {idx + 1} "
     isSelected = idx == curSesIdx
     trainingTime = getSessionTimeIntervalStr(v.train)
@@ -191,27 +187,17 @@ function fetchLbData(event, cb, context) {
     }, this)
 }
 
-function getTourCommonViewParams(tour, tourParams, reverseCountries = false) {
+function getTourCommonViewParams(tour, tourParams) {
   let cType = tour.competitive_type
   let teamSizes = cType.split("x")
   let armyId = tour.armyId
-  let { dayNum, sesIdx, sesTime, isSesActive, isTraining, isMyTournament } = tourParams
+  let { dayNum, sesIdx, isSesActive, isTraining, isMyTournament } = tourParams
   let isTourWndAvailable = isTournamentWndAvailable(dayNum)
   let isNext = dayNum == DAY.NEXT
   let isFinished = dayNum == DAY.FINISH
   let isSoon = dayNum == DAY.SOON
   let day = isNext ? 0 : dayNum
-  let cNames = tour.country.split(",")
-  let countries = []
-  for (local i = 0; i < cNames.len() ; i++) {
-    
-    let idx = reverseCountries ? cNames.len() - 1 - i : i
-    countries.append({
-      icon = getCountryIcon($"{trim(cNames[idx])}_round")
-      xPos = idx
-      halfLen = 0.5 * cNames.len()
-    })
-  }
+  let countries = tour.country.split(",").map(@(name) { icon = getCountryIcon($"{trim(name)}_round") })
   return {
     armyId
     countries
@@ -236,7 +222,6 @@ function getTourCommonViewParams(tour, tourParams, reverseCountries = false) {
       ? (getBattlesNum(getEventByDay(tour.id, dayNum, isTraining)) ?? tour.tickets[day].battleLimit)
       : ""
     sessions = getSessionsView(sesIdx, tour.scheduler?[day] ?? [])
-    curSesTime = sesTime <  0 ? null : secondsToString(sesTime)
     curTrainingTime = sesIdx < 0 ? null
       : getSessionTimeIntervalStr(tour.scheduler[day][sesIdx].train)
     curStartTime = sesIdx < 0 ? null
@@ -253,16 +238,6 @@ function isTourStateChanged(prevState, tourParams) {
       || prevState.isSesActive != isSesActive
       || prevState.dayNum != dayNum
       || prevState.isMyTournament != isMyTournament)
-}
-
-function setSchedulerTimeColor(nestObj, isTraining, txtColor) {
-  let tTimeObj = nestObj.findObject("training_time")
-  if (tTimeObj?.isValid())
-    tTimeObj.overlayTextColor = isTraining ? txtColor : ""
-
-  let sTimeObj = nestObj.findObject("start_time")
-  if (sTimeObj?.isValid())
-    sTimeObj.overlayTextColor = isTraining ? "" : txtColor
 }
 
 function removeItemFromList(value, list) {
@@ -390,11 +365,9 @@ return {
   hasAnyTickets
   getEventByDay
   getTourActiveTicket
-  getOverlayTextColor
   getEventMission
   isRewardsAvailable
   isTournamentWndAvailable
-  setSchedulerTimeColor
   getSharedTourNameByEvent
   fetchLbData
 }

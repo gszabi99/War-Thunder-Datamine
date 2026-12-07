@@ -161,6 +161,7 @@ function updateSteamContactsGroup(steamContactsGroupV) {
     return
 
   addContactGroup(EPLX_STEAM)
+  contactsByGroups[EPLX_STEAM].clear()
   foreach(steamId, contact in steamContactsGroupV)
     contactsByGroups[EPLX_STEAM][steamId] <- contact
   if (!isDisableContactsBroadcastEvents)

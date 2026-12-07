@@ -62,9 +62,6 @@
   "canReloadNonGuns": true,
   "depthTraceWarningDepth": 5.0,
   "depthTraceCriticalDepth": 2.0,
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress.ddsx",
-  "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
   "hideNodesInDmg": {
     "node": "flag"
   },
@@ -3666,6 +3663,15 @@
       },
       {
         "part": "armor_cit_07_dm",
+        "effect": {
+          "conditionDamageType": "hydroShock",
+          "conditionDamage": 800.0,
+          "kill": true,
+          "killEffect": "destruction"
+        }
+      },
+      {
+        "part": "armor_cit_08_dm",
         "effect": {
           "conditionDamageType": "hydroShock",
           "conditionDamage": 800.0,

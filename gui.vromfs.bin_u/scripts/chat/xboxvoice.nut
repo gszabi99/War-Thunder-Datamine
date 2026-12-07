@@ -1,3 +1,4 @@
+from "%sqstd/uint64Id.nut" import canonicalVoiceUserId
 from "%scripts/gdk/voice.nut" import subscribe_to_state_update, add_voice_chat_member, remove_voice_chat_member, restore_voice_chat_members, update_voice_chat_member_friendship, is_voice_chat_member_muted
 from "%scripts/user/externalIdsService.nut" import reqPlayerExternalIDsByUserId
 from "%scripts/user/profileStates.nut" import userIdStr
@@ -26,7 +27,7 @@ function force_update_state_for_uid(uid) {
     let muted_by_game = isPlayerInContacts(uid, EPL_BLOCKLIST)
     let muted_result = muted_by_platform || muted_by_game
     log($"Mute state change for <{uid}>: {muted_by_platform} + {muted_by_game} -> {muted_result}")
-    gchat_voice_mute_peer_by_uid(muted_result, uid.tointeger())
+    gchat_voice_mute_peer_by_uid(muted_result, canonicalVoiceUserId(uid))
   }
 }
 

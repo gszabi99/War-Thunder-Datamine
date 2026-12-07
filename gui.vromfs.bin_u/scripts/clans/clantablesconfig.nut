@@ -1,4 +1,5 @@
 import "DataBlock" as DataBlock
+from "%appGlobals/clans/squadronsState.nut" import SEARCH, STANDINGS
 from "%scripts/clans/clanTextInfo.nut" import getClanRequirementsText
 from "%scripts/clans/clanInfoTable.nut" import ranked_column_prefix
 from "%scripts/clans/clanSeasons.nut" import getShowInSquadronStatistics
@@ -21,7 +22,7 @@ function isFitsRequirements(clanData) {
 }
 
 let clanTableFieldsByPage = {
-  clans_search = [
+  [SEARCH] = [
     { id = "fits_requirements", icon = "#ui/gameuiskin#lb_fits_requirements.svg",
       type = lbDataType.TEXT, sort = false, byDifficulty = false
       getCellImage = @(clanData) isFitsRequirements(clanData) ? "#ui/gameuiskin#favorite"
@@ -40,8 +41,8 @@ let clanTableFieldsByPage = {
       tooltip = "#clan/dr_era/desc", byDifficulty = false, diffCode = DIFFICULTY_REALISTIC }
     { id = "slogan", icon = "", tooltip = "", text = "#clan/clan_slogan", byDifficulty = false, sort = false,
       type = lbDataType.TEXT, width = "0.4@sf", autoScrollText = "hoverOrSelect" }
-  ]
-  clans_leaderboards = [
+  ],
+  [STANDINGS] = [
     { id = ranked_column_prefix, tooltip = "#clan/dr_era/desc"
       getIcon = @(diffCode) g_difficulty.getDifficultyByDiffCode(diffCode).clanRatingImage }
     { id = "members_cnt", sort = false, byDifficulty = false }
@@ -70,40 +71,17 @@ foreach (page in clanTableFieldsByPage)
       category.getIcon <- @(_diffCode) this.icon
   }
 
-let helpLinksByPage = {
-  clans_search = [
-    { obj = "img_fits_requirements"
-      msgId = "hint_fits_requirements" }
-    { obj = "img_activity"
-      msgId = "hint_activity" }
-    { obj = "img_members_cnt"
-      msgId = "hint_members_cnt_search" }
-    { obj = [$"txt_{ranked_column_prefix}_arc"]
-      msgId = "hint_dr_era_column_header_arc" }
-    { obj = [$"txt_{ranked_column_prefix}_hist"]
-      msgId = "hint_dr_era_column_header_hist" }
-  ]
-  clans_leaderboards = [
-    { obj = [$"img_{ranked_column_prefix}"]
-      msgId = "hint_dr_era_column_header" }
-    { obj = "img_members_cnt"
-      msgId = "hint_members_cnt" }
-    { obj = "img_air_kills"
-      msgId = "hint_air_kills" }
-    { obj = "img_ground_kills"
-      msgId = "hint_ground_kills" }
-    { obj = "img_deaths"
-      msgId = "hint_deaths" }
-    { obj = "img_time_pvp_played"
-      msgId = "hint_time_pvp_played" }
-  ]
-}
-
-function getClanTableSortFields() {
-  return {
-    clans_leaderboards = clanTableFieldsByPage.clans_leaderboards.findvalue(@(f) f.id == ranked_column_prefix)
-    clans_search = clanTableFieldsByPage.clans_search.findvalue(@(f) f.id == "activity")
-  }
+let helpLocIds = {
+  fits_requirements = "clan/fits_requirements/desc"
+  activity = "multiplayer/activity/squadron"
+  members_cnt = "multiplayer/members_cnt",
+  [$"{ranked_column_prefix}_arc"] = "multiplayer/dr_era_arc",
+  [$"{ranked_column_prefix}_hist"] = "multiplayer/dr_era_hist",
+  [ranked_column_prefix] = "multiplayer/dr_era1",
+  air_kills = "multiplayer/air_kills"
+  ground_kills = "multiplayer/ground_kills"
+  deaths = "multiplayer/deaths"
+  time_pvp_played = "multiplayer/time_pvp_played"
 }
 
 function getClanTableFieldsByPage(page) {
@@ -111,12 +89,14 @@ function getClanTableFieldsByPage(page) {
     || getShowInSquadronStatistics(g_difficulty.getDifficultyByDiffCode(f.diffCode)))
 }
 
-function getClanTableHelpLinksByPage(page) {
-  return helpLinksByPage[page]
-}
+let defaultSortIds = freeze({ [STANDINGS] = ranked_column_prefix, [SEARCH] = "activity" })
+let getClanTableSortField = @(page, id) getClanTableFieldsByPage(page).findvalue(@(f) f.sort && f.id == id)
+let getClanTableSortFields = @(ids = null) defaultSortIds.map(@(id, page)
+  getClanTableSortField(page, ids?[page]) ?? getClanTableSortField(page, id))
 
 return freeze({
   getClanTableSortFields
+  getClanTableSortField
   getClanTableFieldsByPage
-  getClanTableHelpLinksByPage
+  getClanTableHelpText = @(id) id in helpLocIds ? loc(helpLocIds[id]) : null
 })

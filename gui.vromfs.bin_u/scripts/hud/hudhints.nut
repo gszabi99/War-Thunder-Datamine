@@ -1218,7 +1218,7 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
           continue
 
         
-        let icon = $"#ui/gameuiskin#{participant.image}"
+        let icon = $"#ui/gameuiskin#{participant.image}.avif"
         let color = $"@{get_mplayer_color(participantPlayer)}"
         let pStr = this.makeSmallImageStr(icon, color)
         if (playerTeam == participantPlayer.team) {

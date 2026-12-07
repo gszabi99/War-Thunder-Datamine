@@ -340,7 +340,6 @@ function moneyButton(p) {
 
 let gcBtnLine = freeze({ size = [headerSepW, headerBtnH / 2], pos = [headerSepX, 0], hplace = ALIGN_RIGHT,
   vplace = ALIGN_CENTER, rendObj = ROBJ_SOLID, color = SEPARATOR_COLOR })
-
 let chapterSeparator = freeze({ size = [dpPx, headerBtnH], pos = [dpPx, 0], hplace = ALIGN_RIGHT, rendObj = ROBJ_SOLID,
   color = cssColors.separatorBlockColor })
 
@@ -693,7 +692,8 @@ function mkClanTalkList() {
 }
 
 function mkGamercardBottom(p = {}) {
-  let { width = bottomGcW, navPlace = null, presetsPlace = null, isClanOnly = false, skipDirPadNav = false } = p
+  let { width = bottomGcW, navPlace = null, presetsPlace = null, isClanOnly = false,
+    showVoiceChat = true, skipDirPadNav = false } = p
   let versionW = Computed(@() gamercardView.get()?.versionText ?? "")
   let stripX = roundPx((screenW - 2 * bwVr - width) / 2.0)
   let parts = [
@@ -706,7 +706,8 @@ function mkGamercardBottom(p = {}) {
         { pos = [0, bottomPanelH], size = [FLEX, bhPx], rendObj = ROBJ_SOLID, color = cssColors.gameModeColor }
         mkShadeLine([0, bottomPanelH])
         
-        isClanOnly ? null : { pos = [stripX, 0], size = [voiceChatW, 0], valign = ALIGN_BOTTOM, children = voiceChat }
+        !showVoiceChat || isClanOnly ? null
+          : { pos = [stripX, 0], size = [voiceChatW, 0], valign = ALIGN_BOTTOM, children = voiceChat }
         {
           pos = [stripX, 0]
           size = [width, FLEX]
@@ -720,7 +721,7 @@ function mkGamercardBottom(p = {}) {
               children = [{ size = FLEX, padding = [0, gcH, 0, 0], children = navPlace },
                 presetsPlace == null ? null : { size = FLEX, children = presetsPlace }]
             }
-            isClanOnly ? mkClanTalkList() : null
+            showVoiceChat && isClanOnly ? mkClanTalkList() : null
             {
               size = [SIZE_TO_CONTENT, gcH]
               pos = [0, roundPx(0.5 * (bottomPanelH - gcH))]

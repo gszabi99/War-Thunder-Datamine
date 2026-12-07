@@ -223,7 +223,10 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
       $"{textSpendExp} {loc("currency/researchPoints/sign")}",
       $"{textSpendExp} {loc("currency/researchPoints/sign/colored")}")
 
-    this.airName = unitNameForWeapons.get()
+    if (this.airName == "")
+      this.airName = unitNameForWeapons.get()
+    else
+      unitNameForWeapons.set(this.airName)
     this.air = getAircraftByName(this.airName)
     this.initMainParams()
 
@@ -2316,6 +2319,7 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     if (this.shouldBeRestoredOnMainMenu)
       return {}
     let openData = {
+      airName = this.airName
       curEdiff = this.curEdiff
       needHideSlotbar = this.needHideSlotbar
     }

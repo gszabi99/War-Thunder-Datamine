@@ -2,7 +2,7 @@ from "dagor.workcycle" import defer, setTimeout, clearTimer
 import "%sqStdLibs/helpers/u.nut" as u
 from "gameplayBinding" import isInFlight
 from "eventbus" import eventbus_subscribe
-from "%appGlobals/popups/battlePopupsState.nut" import battlePopupsState
+from "%appGlobals/popups/battlePopupsState.nut" import battlePopupsState, hasDaguiPopup
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 from "%scripts/g_listener_priority.nut" import DEFAULT_HANDLER
 from "%scripts/gamercard/gamercardHelpers.nut" import getActiveGamercardPopupNestObj
@@ -43,7 +43,10 @@ let suspendedPopupsList = []
 let dargPopups = []
 local lastDargUid = 0
 
+let updateDaguiPopupState = @() hasDaguiPopup.set(popupsList.findvalue(@(p) !p.isDarg) != null)
+
 battlePopupsState.set(null)
+updateDaguiPopupState()
 local lastPerformDelayedCallTime = 0
 
 class DaguiPopupAnchor {
@@ -153,6 +156,7 @@ function removePopup(popup) {
       break
     }
   }
+  updateDaguiPopupState()
 }
 
 function performDelayedFlushPopupsIfCan() {
@@ -167,9 +171,6 @@ function performDelayedFlushPopupsIfCan() {
       lastPerformDelayedCallTime = 0
 
       removeInvalidPopups()
-      if (suspendedPopupsList.len() == 0)
-        return
-
       for (local i = suspendedPopupsList.len() - 1; i >= 0; --i) {
         let popup = suspendedPopupsList[i]
         if (canShowPopup()) {
@@ -190,6 +191,7 @@ function performDelayedFlushPopupsIfCan() {
             popupsList.remove(0).destroy(true)
         }
       }
+      updateDaguiPopupState()
     }
   )
 }

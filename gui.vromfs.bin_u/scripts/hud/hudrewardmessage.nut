@@ -310,6 +310,34 @@ enumsAddTypes(g_hud_reward_message, {
     priority = REWARD_PRIORITY.hit
   }
 
+  PASSENGERS_DELIVERY = {
+    code = EXP_EVENT_PASSENGERS_DELIVERY
+    locId = "exp_reasons/passengers_delivery"
+    viewClass = "kill"
+    priority = REWARD_PRIORITY.hit
+  }
+
+  RESUPPLY_BOX_PLACEMENT = {
+    code = EXP_EVENT_RESUPPLY_BOX_PLACEMENT
+    locId = "exp_reasons/resupply_box_placement"
+    viewClass = "kill"
+    priority = REWARD_PRIORITY.hit
+  }
+
+  RESUPPLY_BOX_USE = {
+    code = EXP_EVENT_RESUPPLY_BOX_USE
+    locId = "exp_reasons/resupply_box_use"
+    viewClass = "kill"
+    priority = REWARD_PRIORITY.hit
+  }
+
+  GARRISON_KILL = {
+    code = EXP_EVENT_GARRISON_KILL
+    locId = "exp_reasons/garrison_kill"
+    viewClass = "kill"
+    priority = REWARD_PRIORITY.hit
+  }
+
 })
 
 return {

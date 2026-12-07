@@ -1,5 +1,7 @@
 
 import "sony.social" as psnSocial
+import "%gdkLib/toXuid.nut" as toXuid
+from "%sqstd/uint64Id.nut" import toUint64Id
 from "%scripts/social/crossplay.nut" import canInteractCrossConsole
 from "%sqstd/platform.nut" import isSony, isXbox
 from "%appGlobals/clientState/platform.nut" import isXBoxPlayerName, isPlayerFromPS4
@@ -38,8 +40,8 @@ function getUserCardButtons(player, externalIds, isMyPage = false) {
     btn_complain = !isMe
     btn_friendChangeNick = hasFeature("CustomNicks") && !isMe
     btn_achievements_url = !isMe && hasFeature("AchievementsUrl") && hasFeature("AllowExternalLink")
-    btn_xbox_profile = isXbox && showExternalProfile && (externalIds?.xboxId ?? "") != ""
-    btn_psn_profile = isSony && showExternalProfile && psnSocial?.open_player_profile != null && (externalIds?.psnId ?? "") != ""
+    btn_xbox_profile = isXbox && showExternalProfile && toXuid(externalIds?.xboxId) != null
+    btn_psn_profile = isSony && showExternalProfile && psnSocial?.open_player_profile != null && toUint64Id(externalIds?.psnId) != null
   }
 }
 
@@ -62,13 +64,12 @@ let userCardActions = {
   btn_achievements_url = @(player, _) openUrl(getCurCircuitOverride("achievementsURL", loc("url/achievements"))
     .subst({ appId = APP_ID, name = encode_uri_component(player.name) }), false, false, "profile_page")
   function btn_xbox_profile(_, externalIds) {
-    if (externalIds?.xboxId)
-      show_profile_card(externalIds.xboxId.tointeger(), null)
+    show_profile_card(externalIds?.xboxId, null)
   }
   function btn_psn_profile(_, externalIds) {
-    let psnId = externalIds?.psnId ?? ""
-    if (psnId != "")
-      psnSocial?.open_player_profile(psnId.tointeger(), psnSocial.PlayerAction.DISPLAY, "", {})
+    let psnId = toUint64Id(externalIds?.psnId)
+    if (psnId != null)
+      psnSocial?.open_player_profile(psnId, psnSocial.PlayerAction.DISPLAY, "", {})
   }
 }
 

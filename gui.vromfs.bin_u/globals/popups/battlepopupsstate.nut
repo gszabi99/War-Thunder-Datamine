@@ -4,4 +4,6 @@ from "frp" import Watched
 
 let battlePopupsState = Watched(null)
 
-return freeze({ battlePopupsState })
+let hasDaguiPopup = Watched(false)
+
+return freeze({ battlePopupsState, hasDaguiPopup })

@@ -16,7 +16,7 @@ let WwAirfieldCooldownFormation = class (WwAirfieldFormation) {
     this.units = wwActionsWithUnitsList.loadUnitsFromBlk(blk.getBlockByName("units"))
     this.morale = airfield.createArmyMorale
     if ("cooldownFinishedMillis" in blk)
-      this.cooldownFinishedMillis = blk.cooldownFinishedMillis
+      this.cooldownFinishedMillis = blk.getInt("cooldownFinishedMillis", 0)
   }
 
   function clear() {

@@ -1,3 +1,4 @@
+import "%scripts/items/setConsumeItemId.nut" as setConsumeItemId
 import "DataBlock" as DataBlock
 from "%scripts/tasker.nut" import addTask, TASK_CB_TYPE
 from "%scripts/userstat/userstat.nut" import getUserstatItemRewardData
@@ -97,7 +98,7 @@ function getItemsBlkForMultiAutoConsume(list) {
         break
       let amountToConsume = min(amount, MAX_ITEMS_TO_MULTICONSUME_PER_REQUEST - counter)
       let itemBlk = itemsBlk.addNewBlock("item")
-      itemBlk.setInt("itemId", uid.tointeger())
+      setConsumeItemId(itemBlk, uid)
       itemBlk.setInt("quantity", amountToConsume)
       counter+=amountToConsume
     }

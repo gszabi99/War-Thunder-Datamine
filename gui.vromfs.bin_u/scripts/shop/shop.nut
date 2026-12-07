@@ -2167,6 +2167,40 @@ let ShopMenuHandler = class (BaseGuiHandlerWT) {
     unitToShowInShop.set(null)
   }
 
+  function getTreeViewState() {
+    return {
+      unitName = this.getCurAircraft(true, true)?.name ?? this.curAirName
+      country = this.curCountry
+      armyId = this.curPage
+      scrollY = this.getObj("shop_items_visible_div")?.getScrollY() ?? 0
+      groupOpen = checkObj(this.groupChooseObj)
+      focused = this.getCurListObj()?.isFocused() ?? false
+    }
+  }
+
+  function restoreTreeViewState(state) {
+    let country = profileCountrySq.get()
+    let sameCountry = country == state.country
+    this.curAirName = sameCountry ? state.unitName : ""
+    this.curCountry = country
+    this.forceUnitType = unitTypes.getByArmyId(state.armyId)
+    this.fillPagesListBoxNoOpenGroup()
+    let reopenGroup = sameCountry && this.selectCellByUnitName(state.unitName) && state?.groupOpen
+    this.guiScene.performDelayed(this, function() {
+      if (!this.isSceneActive())
+        return
+      if (state.focused && !reopenGroup)
+        this.getTableObj()?.select()
+      this.getObj("shop_items_visible_div")?.scrollToY(sameCountry ? state.scrollY : 0)
+      if (reopenGroup) {
+        this.guiScene.applyPendingChanges(false)
+        this.checkSelectAirGroup(this.getCurAircraft(false), state.unitName)
+        if (state.focused)
+          this.getCurListObj()?.select()
+      }
+    })
+  }
+
   function selectCellByUnitName(unitName) {
     if (!unitName || unitName == "")
       return false

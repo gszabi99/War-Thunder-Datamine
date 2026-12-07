@@ -5,7 +5,7 @@ from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdif
 from "%scripts/ranks.nut" import maxCountryRank
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/user/playerCountry.nut" import profileCountrySq
-from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitIcon
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "string" import format
 from "%scripts/dagui_library.nut" import *
@@ -117,7 +117,7 @@ sightUnitOptions.addTypes({
         .map(@(v) {
           value = v.unit.name
           text  = format("[%.1f] %s", v.br, getUnitName(v.unit.name))
-          image = image_for_air(v.unit)
+          image = getUnitIcon(v.unit)
           tooltipObj = { id = getTooltipType("UNIT").getTooltipId(v.unit.name, { showLocalState = false }) }
         })
 

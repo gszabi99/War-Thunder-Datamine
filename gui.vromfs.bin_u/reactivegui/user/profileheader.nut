@@ -1,11 +1,18 @@
 
 
+
 from "%rGui/globals/ui_library.nut" import *
-from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/text.nut" import mkText, fitTextArea, pictureName, mkIconPicture
+from "%rGui/dagui/units.nut" import cssConst, px, roundPx
+from "%rGui/components/text.nut" import mkText, fitTextArea, mkIconPicture
 from "%rGui/components/tooltip.nut" import hoverHint
+from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
+from "%rGui/components/unseenIcon.nut" import mkUnseenIcon
+from "%rGui/ctrlsState.nut" import showConsoleButtons
+from "%rGui/components/gamepadImgByKey.nut" import mkImageCompByDargKey
+import "%rGui/components/button.nut" as button
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
+import "%rGui/components/userAvatar.nut" as userAvatar
 
 let fontSmall = fontsState.get("small")
 let fontNormal = fontsState.get("normal")
@@ -20,26 +27,98 @@ let separatorMargin = px("14@sf/@pf")
 let nameColumnW = prestigeBoxSize + px2 + 2 * separatorMargin + progressColumnW
 let headerBgH = cssConst("maxAccountHeaderHeight")
 
+
+let editIcon = "!#ui/images/profile/ic_change.svg"
+let [editBigSize, editShadowBigSize, editSize, px4, px5] = [32, 34, 24, 4, 5].map(@(v) px($"{v}@sf/@pf"))
+let dpPx = cssConst("dp")
+let hintH = cssConst("buttonIconHeight")
+let titleBtnMinW = roundPx(0.5 * cssConst("buttonWidth"))
+let titlePadW = cssConst("buttonTextPadding")
+let avatarBgBySf = freeze({ [0] = "ui/gameuiskin#header_button_", [S_HOVER] = "ui/gameuiskin#header_button_hover",
+  [S_ACTIVE] = "ui/gameuiskin#header_button_active" })
+
+
+let mkEditMark = @(size, shadowSize, pos, shadowPos) [
+  { size = shadowSize, pos = shadowPos, rendObj = ROBJ_IMAGE, color = 0xFF000000,
+    image = mkIconPicture(editIcon, shadowSize) }
+  { size, pos, rendObj = ROBJ_IMAGE, image = mkIconPicture(editIcon, size) }
+]
+
 function mkAvatar(header) {
-  let { avatar, frame = null } = header
+  let { avatar, frame = null, framesCount = null } = header
   return {
     size = avatarSize
     rendObj = ROBJ_IMAGE
     image = Picture("ui/gameuiskin#header_button_")
+    children = userAvatar(avatarSize, avatar?.image, frame, framesCount)
+  }
+}
+
+function mkAvatarButton(header, onClick) {
+  let { avatar, frame = null, framesCount = null, isEditMode = false, unseenAvatars = 0 } = header
+  let focusFrame = mkFocusFrame()
+  let hotkeys = [["^J:X"]]
+  let pictures = avatarBgBySf.map(@(path) Picture(path))
+  let avatarComp = userAvatar(avatarSize, avatar?.image, frame, framesCount)
+  let editMark = !isEditMode ? null
+    : mkEditMark(editBigSize, editShadowBigSize, [avatarSize - editBigSize - px5, px5],
+        [avatarSize - editShadowBigSize - px4, px4])
+  let unseen = mkUnseenIcon(unseenAvatars, { pos = [4 * dpPx, 4 * dpPx] })
+  return watchElemState(function(s) {
+    let frameColor = (s & S_ACTIVE) != 0 ? cssColors.buttonBorderColorPushed
+      : (s & S_HOVER) != 0 ? cssColors.buttonBorderColorHover
+      : null
+    return {
+      watch = showConsoleButtons
+      key = "profileAvatarButton"
+      size = avatarSize
+      behavior = Behaviors.Button
+      onClick
+      hotkeys
+      sound = const { click = "click" }
+      rendObj = ROBJ_IMAGE
+      image = pictures[(s & S_ACTIVE) != 0 ? S_ACTIVE : s & S_HOVER]
+      children = [
+        avatarComp
+        ...editMark
+        showConsoleButtons.get()
+          ? mkImageCompByDargKey("J:X", s, { height = hintH, hplace = ALIGN_RIGHT, vplace = ALIGN_BOTTOM,
+              pos = [-4 * dpPx, -4 * dpPx] })
+          : null
+        unseen
+        showConsoleButtons.get() && (s & S_HOVER) != 0 ? focusFrame : null
+        frameColor == null ? null
+          : { size = avatarSize + 2 * dpPx, pos = [-dpPx, -dpPx], rendObj = ROBJ_FRAME,
+              borderWidth = dpPx, color = frameColor }
+      ]
+    }
+  })
+}
+
+function mkTitleButton(header, onClick) {
+  let { title = "", isEditMode = false, unseenTitles = 0 } = header
+  let label = mkText(title, fontNormal, cssColors.activeTextColor, const { vplace = ALIGN_CENTER })
+  let titleBtn = button({ id = "profileTitleButton", content = @(_, __, ___) label, visualStyle = "noBgr", hotkey = "J:Y",
+    minWidth = titleBtnMinW, margin = 0, hasFocusFrame = true, contentLeft = true }, onClick)
+  return {
+    margin = [px4, 0, 0, 0]
+    flow = FLOW_HORIZONTAL
     children = [
-      avatar == null ? null : {
-        size = FLEX
-        rendObj = ROBJ_IMAGE
-        keepAspect = KEEP_ASPECT_NONE
-        image = Picture(pictureName(avatar.image))
+      @() {
+        watch = showConsoleButtons
+        transform = { translate = [showConsoleButtons.get() ? 0 : -titlePadW, 0] }
+        children = titleBtn
       }
-      frame == null ? null : {
-        size = (1.2 * avatarSize).tointeger()
-        hplace = ALIGN_CENTER
+      {
         vplace = ALIGN_CENTER
-        rendObj = ROBJ_IMAGE
-        keepAspect = KEEP_ASPECT_FIT
-        image = Picture(pictureName(frame))
+        pos = [0, -px2]
+        flow = FLOW_HORIZONTAL
+        valign = ALIGN_CENTER
+        children = [
+          mkUnseenIcon(unseenTitles, { margin = cssConst("blockInterval") })
+          isEditMode ? { size = editSize, vplace = ALIGN_CENTER, rendObj = ROBJ_IMAGE, behavior = Behaviors.Button,
+            onClick, skipDirPadNav = true, image = mkIconPicture(editIcon, editSize) } : null
+        ]
       }
     ]
   }
@@ -99,7 +178,7 @@ function mkProgress(header) {
   }
 }
 
-function mkNameColumn(header) {
+function mkNameColumn(header, onTitle) {
   let { name, clanTag = "", clanName = "", title = "", steamName = "" } = header
   return {
     size = [nameColumnW, avatarSize]
@@ -119,7 +198,8 @@ function mkNameColumn(header) {
               fitTextArea(name, fontBigBold, cssColors.activeTextColor)
             ]
           }
-          title == "" ? null : {
+          onTitle != null ? mkTitleButton(header, onTitle)
+          : title == "" ? null : {
             size = [SIZE_TO_CONTENT, cssConst("buttonHeight")]
             margin = [px("4@sf/@pf"), 0, 0, 0]
             valign = ALIGN_CENTER
@@ -133,14 +213,14 @@ function mkNameColumn(header) {
   }
 }
 
-let mkProfileHeader = @(header) {
+let mkProfileHeader = @(header, actions = null) {
   hplace = ALIGN_CENTER
   padding = [cssConst("profileHeaderTopPadding"), cssConst("profileHeaderPadding"),
     cssConst("profileHeaderBottomPadding"), cssConst("profileHeaderPadding")]
   flow = FLOW_HORIZONTAL
   children = [
-    mkAvatar(header)
-    mkNameColumn(header)
+    actions?.onAvatar == null ? mkAvatar(header) : mkAvatarButton(header, actions.onAvatar)
+    mkNameColumn(header, actions?.onTitle)
   ]
 }
 
@@ -156,7 +236,7 @@ let mkProfileHeaderBg = @(header, hasHeader) [
       hplace = ALIGN_CENTER
       rendObj = ROBJ_IMAGE
       keepAspect = KEEP_ASPECT_FIT
-      image = Picture(header.background)
+      image = header.background == null ? null : Picture(header.background)
     }
   }
   {

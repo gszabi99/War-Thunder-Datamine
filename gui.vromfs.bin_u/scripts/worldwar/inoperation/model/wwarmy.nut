@@ -775,9 +775,9 @@ WwArmy = class(WwFormation) {
     this.transportType = transportTypeByTextCode?[blk?.specs.transportInfo.type ?? "TT_NONE"] ?? TT_NONE
     if (this.isTransport())
       this.loadedArmyType = blk?.loadedArmyType ?? wwGetLoadedArmyType(armyName, false)
-    this.suppliesEndMillisec = (blk?.suppliesEndMillisec ?? 0)
-    this.entrenchEndMillisec = (blk?.entrenchEndMillisec ?? 0)
-    this.stoppedAtMillisec = (blk?.stoppedAtMillisec ?? 0)
+    this.suppliesEndMillisec = blk.getInt("suppliesEndMillisec", 0)
+    this.entrenchEndMillisec = blk.getInt("entrenchEndMillisec", 0)
+    this.stoppedAtMillisec = blk.getInt("stoppedAtMillisec", 0)
     this.overrideIconId = (blk?.iconOverride ?? "")
     this.hasArtilleryAbility = blk?.specs.canArtilleryFire ?? false
     this.isSAM = this.overrideIconId == "sam_site"

@@ -16,7 +16,7 @@ function addTooltipCardView(ttype, getView) {
 
 eventbus_subscribe("tooltipCard.request", function(p) {
   let { key = null, tooltipId = "", requestId = null } = p
-  let params = parse_json(tooltipId)
+  let params = tooltipId == null ? null : parse_json(tooltipId)
   if (params != null && (p?.respawnGraph ?? false))
     params.respawnGraph <- true
   if (params != null && (p?.respawnUnitHold ?? false)) {

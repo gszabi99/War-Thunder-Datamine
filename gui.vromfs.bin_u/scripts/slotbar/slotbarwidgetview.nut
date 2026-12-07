@@ -10,6 +10,10 @@ from "%scripts/countries/countriesCustomization.nut" import getCountryOverride, 
 from "%scripts/invalid_user_id.nut" import INVALID_USER_ID
 from "%scripts/dagui_natives.nut" import shop_get_first_win_wp_rate, is_first_win_reward_earned, shop_get_first_win_xp_rate
 from "gameplayBinding" import isInFlight
+from "%scripts/options/consoleMode.nut" import showConsoleButtons
+from "%scripts/crew/crew.nut" import isCrewNeedUnseenIcon, gui_modal_crew
+from "%scripts/crew/crewWndHandler.nut" import CrewHandler, CrewWndModal
+from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import isHandlerInScene
 
 function getSlotbarSlotParams(slotbar, countryData, crewData, slotObjId) {
   let crew = crewData.crew
@@ -91,7 +95,41 @@ function getSlotbarCountryView(countryData, customViewCountryData) {
   }
 }
 
+let hasCrewModalWndInScene = @() isHandlerInScene(CrewWndModal) || isHandlerInScene(CrewHandler)
+
+function getSlotCrewActions(crew, unit, onSwap, onOpenCrewWnd) {
+  let isShowDragAndDropIcon = !showConsoleButtons.get()
+  let actions = [{
+    actionName   = "swap"
+    action       = onSwap
+    text         = loc("slotbar/swapCrewButton")
+    icon         = "#ui/gameuiskin#slot_change_aircraft.svg"
+    isShowDragAndDropIcon
+    dragAndDropIconHint = isShowDragAndDropIcon ? loc("slotbar/dragCrewHint") : null
+    iconRotation = 90
+  }]
+  if (!hasCrewModalWndInScene())
+    actions.append({
+      actionName   = "openCrewWnd"
+      action       = onOpenCrewWnd
+      text         = loc("slotInfoPanel/crewButton")
+      icon         = "#ui/gameuiskin#slot_crew.svg"
+      haveWarning  = isCrewNeedUnseenIcon(crew, unit)
+    })
+  return actions
+}
+
+function openSlotCrewWindow(crew, selectCrew) {
+  if (crew.isEmpty)
+    return showInfoMsgBox(loc("msgBox/unitNecessaryForSlot"), "no_unit_in_slot", true)
+  if (hasCrewModalWndInScene())
+    return selectCrew(crew.idInCountry)
+  gui_modal_crew({ countryId = crew.idCountry, idInCountry = crew.idInCountry })
+}
+
 return freeze({
   getSlotbarSlotParams
   getSlotbarCountryView
+  getSlotCrewActions
+  openSlotCrewWindow
 })

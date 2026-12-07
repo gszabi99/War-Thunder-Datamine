@@ -42,9 +42,7 @@ function isCollectionPrize(decorator) {
 }
 
 function isCollectionItem(decorator) {
-  return decorator != null
-    ? getCollectionsList().findindex(@(c) c.findDecoratorById(decorator.id).decorator != null) != null
-    : false
+  return decorator != null && getCollectionsList().findindex(@(c) c.findDecoratorById(decorator.id) != null) != null
 }
 
 let hasAvailableCollections = @() hasFeature("Collection") && getCollectionsList().len() > 0

@@ -3,6 +3,7 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
@@ -27,8 +28,9 @@ let iconBlockH = cssConst("itemIconBlockHeight")
 
 let iconBoxSizes = freeze({ plain = [iconSize, iconSize], double = [iconBlockW, iconBlockH],
   wide = [iconBlockW, iconSize], doubleWide = [tipSize[0], iconBlockH] })
+let underListTop = px("12@sf/@pf")
 
-let underDivTop = blockInterval + px("12@sf/@pf")
+let underDivTop = blockInterval + underListTop
 let boughtIconStyle = freeze({ opacity = 0.85, picSaturate = 0.0 })
 
 let mkText = @(text, font, color, ovr = {}) text == "" ? null : textArea(text, font, color, ovr)
@@ -63,9 +65,50 @@ function mkTypeHelp(typeHelp, sf, image) {
   }
 }
 
+
+function mkChanceLegend(chances, font, top) {
+  if (chances.len() == 0)
+    return null
+  let [icoSize] = tooltipPrizeSizes.chanceIcoSize
+  return {
+    size = FLEX_H
+    margin = [top, 0, 0, 0]
+    flow = FLOW_VERTICAL
+    children = [
+      {
+        size = FLEX_H
+        rendObj = ROBJ_SOLID
+        color = cssColors.separatorBlockColor
+        padding = blockInterval
+        children = textArea(loc("item/chance"), font, cssColors.commonTextColor, const { halign = ALIGN_CENTER })
+      }
+      {
+        size = FLEX_H
+        flow = FLOW_HORIZONTAL
+        halign = ALIGN_CENTER
+        children = chances.map(@(chance) {
+          size = const [pw(33), SIZE_TO_CONTENT]
+          children = {
+            hplace = ALIGN_CENTER
+            margin = [blockInterval, 0, 0, 0]
+            flow = FLOW_HORIZONTAL
+            gap = 2 * blockInterval
+            valign = ALIGN_CENTER
+            children = [
+              fitTextArea(chance.chanceName, font, cssColors.commonTextColor)
+              { size = icoSize, rendObj = ROBJ_IMAGE, image = mkIconPicture(chance.chanceIcon, icoSize),
+                color = cssColors.gray }
+            ]
+          }
+        })
+      }
+    ]
+  }
+}
+
 function mkItemDesc(view, size, font, helpSf, helpPicture = null) {
   let { title, underTitle, typeHelp, text, aboveTable, underTable, icon, isTextUnderDiv = false,
-    isPrizeUnitBought = false, prizes = [] } = view
+    isPrizeUnitBought = false, prizes = [], chanceLegend = [] } = view
   let iconBoxSize = getIconSize(view)
   let descText = mkText(text, font, cssColors.commonTextColor)
   return {
@@ -92,14 +135,18 @@ function mkItemDesc(view, size, font, helpSf, helpPicture = null) {
       }
       isTextUnderDiv ? null : descText
       ...prizes.map(@(list, idx) mkPrizesList(list, null, { keyPrefix = $"card_prize_{idx}", sizes = tooltipPrizeSizes }))
-      isTextUnderDiv && descText != null ? { size = FLEX_H, margin = [underDivTop, 0, 0, 0], children = descText } : null
-      aboveTable == "" && underTable == "" && view?.rows == null ? null : {
+      isTextUnderDiv && descText != null
+        ? { size = FLEX_H, margin = [prizes.len() > 0 ? underListTop : underDivTop, 0, 0, 0], children = descText }
+        : null
+      aboveTable == "" && underTable == "" && view?.rows == null && chanceLegend.len() == 0 ? null : {
         size = FLEX_H
         margin = [tableTop, 0, 0, 0]
         flow = FLOW_VERTICAL
         gap = aboveTable != "" ? aboveTableGap : 0
         children = [mkText(aboveTable, font, cssColors.commonTextColor),
           ...(view?.rows ?? []).map(@(row) mkText(row, font, cssColors.commonTextColor)),
+          
+          mkChanceLegend(chanceLegend, font, aboveTable == "" ? aboveTableGap : 0),
           mkText(underTable, font, cssColors.commonTextColor)]
       }
     ]

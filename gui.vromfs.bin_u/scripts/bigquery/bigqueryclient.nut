@@ -8,7 +8,7 @@ from "%sqstd/platform.nut" import platformId
 from "dagor.time" import get_local_unixtime, ref_time_ticks
 from "dagor.random" import rnd, get_rnd_seed, set_rnd_seed
 from "string" import format
-from "json" import object_to_json_string
+import "%globalScripts/encodeSignedIdField.nut" as encodeSignedIdField
 from "auth_wt" import getDistr
 from "sysinfo" import get_user_system_info
 from "blkGetters" import get_settings_blk, get_common_local_settings_blk
@@ -68,7 +68,7 @@ function add_user_info(table) {
     table.steam <- true
 
     let steamId = steam_get_my_id()
-    if (steamId > 0)
+    if (steamId != "0")
       table.steamId <- steamId
   }
 
@@ -86,7 +86,7 @@ function add_user_info(table) {
 function bq_client_no_auth(event, uniqueId, table) {
   add_user_info(table)
 
-  let params = object_to_json_string(table, false)
+  let params = encodeSignedIdField(table, "steamId")
   let request =
   {
     action = "noa_bigquery_client_noauth"
@@ -169,9 +169,7 @@ function bqSendLoginState(table) {
     table.auto <- true
 
   add_user_info(table)
-  let params = object_to_json_string(table)
-
-  sendBqEvent("CLIENT_LOGIN_2", "login_state", table)
+  let params = sendBqEvent("CLIENT_LOGIN_2", "login_state", table, @(data) encodeSignedIdField(data, "steamId"))
   log($"BQ CLIENT login_state {params}")
 }
 

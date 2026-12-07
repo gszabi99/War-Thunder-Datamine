@@ -55,15 +55,8 @@ function matching_rpc_call(cmd, params = null, cb = null) {
 }
 
 function translateMatchingParams(params) {
-  if (params == null)
-    return params
-  foreach (key, value in params) {
-    if (value instanceof String) {
-      if (key == "userId" || key == "roomId") {
-        params[key] = value.tointeger()
-      }
-    }
-  }
+  if (params?.userId instanceof String)
+    params.userId = params.userId.tointeger()
   return params
 }
 

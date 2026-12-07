@@ -2,85 +2,54 @@ from "dagor.workcycle" import defer
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/daguiUtil.nut" import countSizeInItems
 from "%scripts/weaponry/weaponryVisual.nut" import updateModItem, createModItemLayout, updateItemBulletsSlider
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/weaponry/shipWeaponsTutor.nut" import checkShowShipWeaponsTutor
 from "%scripts/guiTutorial.nut" import gui_modal_tutor
 from "%scripts/weaponry/unitWeaponsLayout.nut" import WEAPON_ITEM_ID, getBulletsItemId, getBulletGroupIdxByItemId, needShowWeaponsItem
   , getWeaponsColumns, getWeaponsGrid, findCurWeapon, hasWeaponChoice, getAmmoStatusGroups, getAmmoStatusView
-  , openWeaponryChooser, stepBulletsCount, warnLowBulletsCount
-from "gameplayBinding" import isInFlight
+  , openWeaponryChooser, stepBulletsCount
+from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/dagui_library.nut" import *
 from "%scripts/weaponry/weaponryConsts.nut" import weaponsItem
 
 let UnitBulletsManager = require("%scripts/weaponry/unitBulletsManager.nut")
 
-
 let unitWeaponsHandler = class (BaseGuiHandlerWT) {
   wndType = handlerType.CUSTOM
 
   unit = null
-  canShowPrice = false
-  canChangeWeaponry = true
-
   bulletsManager = null
-  modsInRow = 3
-  needRecountWidth = true
-
-  isForcedAvailable = false
-  forceShowDefaultTorpedoes = false
-
   needCheckTutor = true
 
-  getCurrentEdiff = null
-
-  fixedSizeForItem = false
-  isTooltipOnIcon = false
-
   function initScreen() {
-    this.bulletsManager = UnitBulletsManager(this.unit, { isForcedAvailable = this.isForcedAvailable })
+    this.bulletsManager = UnitBulletsManager(this.unit)
     this.setUnit(this.unit, true)
   }
 
-  function checkInitWidth() {
-    if (!this.needRecountWidth || !this.scene.isVisible() || this.scene.getSize()[0] <= 0)
-      return
-
-    let sizes = countSizeInItems(this.scene, "@modCellWidth", "@modCellHeight", 0, 0)
-    this.modsInRow = sizes.itemsCountX
-    this.scene.width =$"{this.modsInRow}@modCellWidth"
-    this.needRecountWidth = false
-  }
-
   getShowItemParams = @() {
-    canShowPrice = this.canShowPrice
+    canShowPrice = false
     canShowStatusImage = false
     needSliderButtons = true
     hasMenu = false
     needTotalSpawnScoreCost = false
-    isForceHidePlayerInfo = this.isForcedAvailable || this.forceShowDefaultTorpedoes
-    curEdiff = this.getCurrentEdiff?()
-    isTooltipOnIcon = this.isTooltipOnIcon
+    curEdiff = getCurrentGameModeEdiff()
+    isTooltipOnIcon = true
   }
-
-  getShowSelectorItemParams = @()
-    this.getShowItemParams().__update({needTotalSpawnScoreCost = this.canShowPrice && isInFlight()})
 
   getShowItemParamsForBullets = @() this.getShowItemParams().__update({
     bulletsManager = this.bulletsManager
-    selectBulletsByManager = this.canChangeWeaponry ? this.bulletsManager : null
+    selectBulletsByManager = this.bulletsManager
   })
 
   function setUnit(newUnit, forceUpdate = false) {
     if (!forceUpdate && this.unit == newUnit)
       return
 
-    this.checkInitWidth()
     this.unit = newUnit
     this.bulletsManager.setUnit(this.unit, forceUpdate)
 
-    let columnsConfig = getWeaponsColumns(this.unit, this.bulletsManager, this.modsInRow, this.fixedSizeForItem)
+    let columnsConfig = getWeaponsColumns(this.unit, this.bulletsManager, 3, true)
     if (!columnsConfig) {
       this.clearScene()
       return
@@ -117,8 +86,7 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
         items.append(createModItemLayout(cell.id, this.unit, item, cell.itemType, { ...params, posX, posY }))
     }
     this.scene.height = $"{height}@modCellHeight"
-    if (!this.needRecountWidth)
-      this.scene.width = $"{width}@modCellWidth"
+    this.scene.width = $"{width}@modCellWidth"
     let data = handyman.renderCached("%gui/weaponry/weaponry.tpl", { bgBlocks, weaponryList = "".join(items) })
     this.guiScene.replaceContentFromText(this.scene, data, data.len(), this)
   }
@@ -128,9 +96,9 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
     this.guiScene.replaceContentFromText(this.scene, "", 0, this)
   }
 
-  getCurWeapon = @() findCurWeapon(this.unit, this.isForcedAvailable, this.forceShowDefaultTorpedoes)
+  getCurWeapon = @() findCurWeapon(this.unit, false, false)
 
-  hasWeaponsToChooseFrom = @() hasWeaponChoice(this.unit, this.isForcedAvailable, this.forceShowDefaultTorpedoes)
+  hasWeaponsToChooseFrom = @() hasWeaponChoice(this.unit, false, false)
 
   getBulletsGroups = @() this.bulletsManager.getBulletsGroups()
 
@@ -157,7 +125,7 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
       return
 
     let showItemParams = this.getShowItemParams().__update({
-      hasMenu = this.canChangeWeaponry && this.hasWeaponsToChooseFrom() })
+      hasMenu = this.hasWeaponsToChooseFrom() })
     updateModItem(this.unit, curWeapon, itemObj, false, this, showItemParams)
   }
 
@@ -170,7 +138,7 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
         continue
 
       showItemParams.visualDisabled <- !bulGroup.active
-      showItemParams.hasMenu <- this.canChangeWeaponry && bulGroup.canChangeBullet()
+      showItemParams.hasMenu <- bulGroup.canChangeBullet()
       updateModItem(this.unit, bulGroup.getSelBullet(), itemObj, false, this, showItemParams)
     }
     this.updateAmmoHeaders()
@@ -195,7 +163,7 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
       let statusTextObj = statusObj.findObject("ammo_status_text")
       statusTextObj.setValue(view.statusText)
       statusTextObj.tooltip = view.hasShellsText ? view.tooltip : view.tooltipWithShells
-      let ammoResetBtn = showObjById("ammo_reset_btn", view.canReset && this.canChangeWeaponry, statusObj)
+      let ammoResetBtn = showObjById("ammo_reset_btn", view.canReset, statusObj)
       ammoResetBtn.gunIdx = g.gunInfo.gunIdx.tostring()
       shownHeaders.append({ nameObj = headerObj.findObject("ammo_gun_name"), shellsObj, statusObj, statusTextObj, view })
     }
@@ -230,8 +198,6 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
   }
 
   function onAmmoResetToRecommended(obj) {
-    if (!this.canChangeWeaponry)
-      return
     let gunIdx = obj?.gunIdx ?? ""
     this.bulletsManager.resetToRecommended(gunIdx != "" ? gunIdx.tointeger() : null)
   }
@@ -279,12 +245,8 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
   }
 
   function openChangeWeaponryMenu(obj) {
-    if (this.canChangeWeaponry && checkObj(obj))
-      openWeaponryChooser(this.unit, this.bulletsManager, obj.holderId, obj, {
-        itemParams = this.getShowSelectorItemParams()
-        isForcedAvailable = this.isForcedAvailable
-        forceShowDefaultTorpedoes = this.forceShowDefaultTorpedoes
-      })
+    if (checkObj(obj))
+      openWeaponryChooser(this.unit, this.bulletsManager, obj.holderId, obj, { itemParams = this.getShowItemParams() })
   }
 
   function onModItemClick(obj) {
@@ -335,8 +297,6 @@ let unitWeaponsHandler = class (BaseGuiHandlerWT) {
 
   function onModDecreaseBullets(obj) { this.onModChangeBullets(obj, -1) }
   function onModIncreaseBullets(obj) { this.onModChangeBullets(obj, 1) }
-
-  checkChosenBulletsCount = @(applyFunc = null) warnLowBulletsCount(this.unit, this.bulletsManager, this, applyFunc)
 }
 register_gui_handler("unitWeaponsHandler", unitWeaponsHandler)
 

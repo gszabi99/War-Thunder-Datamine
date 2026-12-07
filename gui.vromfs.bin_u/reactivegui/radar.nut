@@ -137,6 +137,7 @@ let customPages = {
   lightningRadar = "%rGui/planeCockpit/radarPage/mfdLightningRadar.das"
   mfdF15exRadar = "%rGui/planeCockpit/radarPage/mfdF15exRadar.das"
   mfdF35Radar = "%rGui/planeCockpit/radarPage/mfdF35Radar.das"
+  mfdJ35Radar = "%rGui/planeCockpit/radarPage/mfdJ35Radar.das"
   mfdSu15Radar = "%rGui/planeCockpit/radarPage/mfdSu15Radar.das"
   mfdF3h2Radar = "%rGui/planeCockpit/radarPage/mfdF3h2Radar.das"
   f101Radar = "%rGui/planeCockpit/radarPage/F101Radar.das"

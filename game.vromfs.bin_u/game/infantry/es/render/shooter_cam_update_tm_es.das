@@ -6,6 +6,7 @@ require math.base
 require Dacoll
 require Unit
 require app
+require GuiOptions
 
 let REPLAY_CAMERA_MOVE_DT = 100.
 
@@ -226,3 +227,11 @@ def shooter_cam_update_tm_es(info : UpdateStageInfoAct;
         camera__accuratePos.y = double(minHeight)
 
     camera_transform[3] = float3(camera__accuratePos)
+
+[es(tag=gameClient, on_appear, REQUIRE_NOT=replay_camera__tpsFree)]
+def infantry_camera_fov_from_option_es(evt : Event;
+                                       camera__fovSettingsPath : string;
+                                       fovLimits : float2;
+                                       var fovSettings : float&)
+  let fov = guioptions_getInt("OPTIONS_MODE_GAMEPLAY", camera__fovSettingsPath, int(fovSettings))
+  fovSettings = clamp(float(fov), fovLimits.x, fovLimits.y)

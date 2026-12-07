@@ -1,99 +1,74 @@
-import "%scripts/time.nut" as time
-import "%scripts/user/externalIdsService.nut" as externalIDsService
+from "%scripts/shop/shopCountryInfo.nut" import getShopCountry
+from "%scripts/shop/shopCountriesList.nut" import shopCountriesList
 import "%scripts/seen/seenList.nut" as seenList
-import "%scripts/utils/getNavigationImagesText.nut" as getNavigationImagesText
+import "%scripts/seen/seenListEvents.nut" as seenListEvents
+import "%appGlobals/user/profileWndState.nut" as profileWndView
+import "%scripts/user/profileImagePicker.nut" as mkImagePicker
 import "%sqStdLibs/helpers/u.nut" as u
-from "%scripts/unit/selectUnitModal.nut" import openSelectUnitWnd
+from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler, get_gui_handler
+from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
+from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/user/userCard/openUserCard.nut" import openOwnProfileCard, forgetCard
+from "%scripts/user/userCard/userCardView.nut" import getUserCardView
 from "%scripts/user/chooseTitle.nut" import ChooseTitle
 from "%scripts/leaderboard/leaderboard.nut" import LeaderboardWindow
-from "%scripts/user/userCard/userCard.nut" import UserCardHandler
-from "%appGlobals/clientState/localProfile.nut" import saveLocalSharedSettings, loadLocalAccountSettings
-from "%sqStdLibs/helpers/handyman.nut" import handyman
-from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/clientState/clientStates.nut" import isInMenu
-from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
-from "%scripts/unlocks/unlocksCache.nut" import getAllUnlocksWithBlkOrder, getUnlocksByTypeInBlkOrder, getUnlockById
-from "%sqstd/platform.nut" import is_gdk, isPC, isSony
-from "%appGlobals/clientState/platform.nut" import isMeXBOXPlayer, isMePS4Player
-from "%scripts/onlineShop/url.nut" import openUrl
-from "%scripts/login/logout.nut" import startLogout
-from "%scripts/user/viralAcquisition.nut" import getViralAcquisitionDesc, showViralAcquisitionWnd
-from "%scripts/user/userInfoStats.nut" import fillProfileSummary, getProfileInfo, getPlayerSummary
-from "%scripts/seen/bhvUnseen.nut" import makeConfigStrByList
-from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
-from "%scripts/user/suggestionEmailRegistration.nut" import launchEmailRegistration, canEmailRegistration, emailRegistrationTooltip, needShowGuestEmailRegistration
-from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, isUnlockVisible
-from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY
-from "%scripts/user/profileStates.nut" import userIdStr, userIdInt64, havePlayerTag, isGuestLogin
-from "%scripts/myStats.nut" import getStats, clearStats
-from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
-from "%scripts/tasker.nut" import addTask
-from "%scripts/user/profileShowcase.nut" import getEditViewData, getShowcaseTypeBoxData, saveShowcase, getDiffByIndex, fillStatsValuesOfTerseInfo, getGameModeBoxIndex, getShowcaseByTerseInfo
-  , getShowcaseIndexByTerseName, saveUnitToTerseInfo, trySetBestShowcaseMode, writeGameModeToTerseInfo, getShowcaseUnitsFilter, getShowcaseGameModeByIndex, getShowcaseByIndex
-  , defaultTitleIcon
-from "%scripts/gamercard/fillGamercard.nut" import fillGamercard
-from "%scripts/gamercard/gamercardHelpers.nut" import addGamercardScene
-from "%scripts/user/profileShowcasesData.nut" import generateShowcaseInfo
-from "%scripts/unit/unitShopInfo.nut" import isUnitBought
-from "%scripts/user/usersInfoManager.nut" import getUserInfo
-from "%scripts/onlineShop/browserWndHelpers.nut" import is_builtin_browser_active
-from "%scripts/shop/shopCountryInfo.nut" import getShopCountry
-from "%scripts/chooseImage.nut" import gui_choose_image
-from "%scripts/collections/collectionsHandler.nut" import openCollectionsPage
+from "%scripts/user/skins/skinsPagePublisher.nut" import setSkinsOpenParams
+from "%scripts/user/decals/decalsPagePublisher.nut" import setDecalsOpenParams
+from "%scripts/user/achievements/profileAchievements.nut" import mkProfileAchievements
 from "%scripts/collections/collections.nut" import hasAvailableCollections
-from "%scripts/user/skins/skinsHandler.nut" import openSkinsPage
-from "%scripts/user/decals/decalsHandler.nut" import openDecalsPage
-from "%scripts/user/achievements/achievementsHandler.nut" import openAchievementsPage
-from "%scripts/user/avatars.nut" import getAvatarIconIdByUserInfo
+from "%scripts/gamercard/gamercardHelpers.nut" import addGamercardScene
+from "%scripts/breadcrumb.nut" import getBackSceneName, setBreadcrumbGoBackParams
+from "%scripts/unlocks/unlocksCache.nut" import getAllUnlocksWithBlkOrder, getUnlockById, getUnlocksByTypeInBlkOrder
+from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, isUnlockVisible
 from "%scripts/unlocks/specEventsState.nut" import getSpecEventKeyByAchievementsGroup, getSpecEventKeyByUnlockId
-from "%scripts/clans/clanTextInfo.nut" import checkUGCAllowed
+from "%scripts/user/profileStates.nut" import userIdInt64, havePlayerTag, isGuestLogin
+from "%scripts/user/profileShowcase.nut" import getShowcaseEditor, getShowcaseByIndex, getShowcaseByTerseInfo,
+  getShowcaseGameModeByIndex, writeGameModeToTerseInfo, trySetBestShowcaseMode, getShowcaseUnitsFilter,
+  saveUnitToTerseInfo, getDiffByIndex, saveShowcase
+from "%scripts/user/profileShowcasesData.nut" import generateShowcaseInfo
+from "%scripts/user/profileAppearance.nut" import saveProfileAppearance, getProfileHeaderBackgrounds
+from "%scripts/myStats.nut" import getStats, clearStats
+from "%scripts/tasker.nut" import addTask
+from "%scripts/user/userInfoStats.nut" import getProfileInfo
 from "%scripts/money.nut" import Cost
+from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
 from "%scripts/unlocks/unlocksAction.nut" import buyUnlock
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
-from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
+from "%scripts/user/viralAcquisition.nut" import getViralAcquisitionDesc, showViralAcquisitionWnd
+from "%scripts/user/suggestionEmailRegistration.nut" import launchEmailRegistration, canEmailRegistration,
+  emailRegistrationTooltip, needShowGuestEmailRegistration
+from "%scripts/login/logout.nut" import startLogout
+from "%scripts/onlineShop/url.nut" import openUrl
+from "%scripts/onlineShop/browserWndHelpers.nut" import is_builtin_browser_active
+from "%scripts/unit/selectUnitModal.nut" import openSelectUnitWnd
+from "%scripts/unit/unitShopInfo.nut" import isUnitBought
+from "%appGlobals/clientState/localProfile.nut" import saveLocalSharedSettings, loadLocalAccountSettings
+from "%appGlobals/login/loginConsts.nut" import USE_STEAM_LOGIN_AUTO_SETTING_ID
+from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
-from "dagor.workcycle" import defer, setTimeout, clearTimer
-from "string" import format
-from "guiOptions" import setGuiOptionsMode, getGuiOptionsMode
-from "auth_wt" import getPlayerSsoShortTokenAsync
-from "blkGetters" import get_gui_regional_blk
-from "steam" import steam_is_running, steam_is_overlay_active
+from "%scripts/clientState/clientStates.nut" import isInMenu
+from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
+from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY
+from "%scripts/seen/seenIds.nut" import SEEN
+from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%globalScripts/unlockConsts.nut" import *
 from "%scripts/dagui_natives.nut" import get_unlock_type, select_current_title, get_name_by_unlock_type
-from "%globalScripts/loc_helpers.nut" import locByVendor
-from "%scripts/dagui_library.nut" import *
-from "%globalScripts/battleMetaConsts.nut" import *
-from "%appGlobals/login/loginConsts.nut" import USE_STEAM_LOGIN_AUTO_SETTING_ID
-from "%scripts/seen/seenIds.nut" import SEEN
-from "%scripts/utils_sa.nut" import buildTableRowNoPad
+from "%sqstd/platform.nut" import is_gdk, isPC, isSony
+from "%appGlobals/clientState/platform.nut" import isMeXBOXPlayer, isMePS4Player
+from "blkGetters" import get_gui_regional_blk
+from "guiOptions" import setGuiOptionsMode, getGuiOptionsMode
+from "auth_wt" import getPlayerSsoShortTokenAsync
 from "app" import APP_ID, isAppActive
-from "%scripts/user/profileAppearance.nut" import saveProfileAppearance as saveProfileAppearanceImpl, getProfileHeaderBackgrounds
+from "steam" import steam_is_running, steam_is_overlay_active
+from "dagor.workcycle" import defer, setInterval, clearTimer
+from "eventbus" import eventbus_send
+from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-let unitTypes = require("%scripts/unit/unitTypesList.nut")
-let { shopCountriesList } = require("%scripts/shop/shopCountriesList.nut")
 let { selectUnitWndFilters } = require("%scripts/user/showcase/showcaseValues.nut")
 let gfn = require_optional("gfn")
-
-let seenUnlockMarkers = seenList.get(SEEN.UNLOCK_MARKERS)
-let seenManualUnlocks = seenList.get(SEEN.MANUAL_UNLOCKS)
-
-function getSkinCountry(skinName) {
-  let len0 = skinName.indexof("/")
-  return len0 ? getShopCountry(skinName.slice(0, len0)) : ""
-}
-
-function getUnlockFiltersList(uType, getCategoryFunc) {
-  let categories = []
-  let unlocks = getUnlocksByTypeInBlkOrder(uType)
-  foreach (unlock in unlocks)
-    if (isUnlockVisible(unlock))
-      u.appendOnce(getCategoryFunc(unlock), categories, true)
-
-  return categories
-}
 
 function guiStartProfile(params = {}) {
   local loadHandlerFunc = @() loadHandler(get_gui_handler("Profile"), params)
@@ -114,814 +89,582 @@ function guiStartProfile(params = {}) {
   loadHandlerFunc()
 }
 
-let Profile = class (UserCardHandler) {
+
+const pageIds = ["UserCard", "Records", "Statistics", "Medal", "UnlockAchievement", "UnlockSkin", "UnlockDecal", "Collections"]
+let achievementLists = [SEEN.UNLOCK_MARKERS, SEEN.MANUAL_UNLOCKS].map(seenList.get)
+let hasNewAchievements = @() achievementLists.findvalue(@(list) list.hasUnseenItems()) != null
+function updateAchievementsBadge() {
+  let view = profileWndView.get()
+  if (view == null)
+    return
+  let hasNew = hasNewAchievements()
+  if (view.achievementsNew != hasNew)
+    profileWndView.mutate(@(v) v.achievementsNew = hasNew)
+}
+foreach (list in achievementLists)
+  seenListEvents.subscribe(list.id, null, Callback(updateAchievementsBadge))
+
+let headerBadgeLists = { unseenAvatars = seenList.get(SEEN.AVATARS), unseenTitles = seenList.get(SEEN.TITLES) }
+foreach (field, list in headerBadgeLists)
+  seenListEvents.subscribe(list.id, null, Callback(function() {
+    let card = profileWndView.get()?.card
+    if (card == null)
+      return
+    let count = list.getNewCount()
+    if (card.header[field] != count)
+      profileWndView.mutate(@(v) v.card = card.__merge({ header = card.header.__merge({ [field] = count }) }))
+  }))
+
+let tabUnlockTypes = [UNLOCKABLE_ACHIEVEMENT, UNLOCKABLE_CHALLENGE, UNLOCKABLE_TROPHY, UNLOCKABLE_TROPHY_PSN,
+  UNLOCKABLE_TROPHY_XBOXONE, UNLOCKABLE_TROPHY_STEAM, UNLOCKABLE_SKIN, UNLOCKABLE_DECAL, UNLOCKABLE_MEDAL]
+
+function getSheets() {
+  let titles = {}
+  let custom = []
+  let regional = get_gui_regional_blk()?.customProfileMenuTab
+  local hasMedals = false
+  local hasUnlocks = false
+  foreach (blk in getAllUnlocksWithBlkOrder()) {
+    let unlockType = get_unlock_type(blk?.type ?? "")
+    if (!tabUnlockTypes.contains(unlockType) || !isUnlockVisible(blk))
+      continue
+    hasUnlocks = true
+    hasMedals = hasMedals || unlockType == UNLOCKABLE_MEDAL
+    let name = blk?.customMenuTab
+    if (name == null || name.tolower() in titles)
+      continue
+    custom.append(name.tolower())
+    titles[name.tolower()] <- regional?[name].title ?? name
+  }
+  let ids = pageIds.filter(@(id) id == "Medal" ? hasMedals && hasFeature("ProfileMedals")
+    : id == "UnlockAchievement" ? hasUnlocks : id != "Collections" || hasAvailableCollections()).extend(custom)
+  let hasSkinCountry = getUnlocksByTypeInBlkOrder("skin").findvalue(function(unlock) {
+    let id = unlock.getStr("id", "")
+    let slash = id.indexof("/")
+    return slash && isUnlockVisible(unlock) && shopCountriesList.contains(getShopCountry(id.slice(0, slash)))
+  }) != null
+  return ids.map(@(id) { id, locId = $"mainmenu/btn{titles?[id] ?? id}",
+    page = (id == "UnlockSkin" && !hasSkinCountry) || id in titles ? "UnlockAchievement" : id })
+}
+
+
+function getAppearanceChanges(draft, info, pending) {
+  return draft.appearance.filter(function(value, key) {
+    let saved = pending?[key][key] ?? info?[key]
+    return value != (key == "background" && saved == "" ? "profile_header_default" : (saved ?? ""))
+  })
+}
+
+let Profile = class (BaseGuiHandlerWT) {
   wndType = handlerType.MODAL
-  sceneTplName = "%gui/profile/profile.tpl"
+  sceneBlkName = "%gui/wndLib/dargModalWithGamercard.blk"
   initialSheet = ""
   initialUnlockId = ""
-  curDifficulty = "any"
-  curPlayerMode = 0
-  curSubFilter = -1
-
-  statsType = ETTI_VALUE_INHISORY
-
-  pending_logout = false
-  currentShowcaseName = ""
-
-  presetSheetList = ["UserCard", "Records", "Statistics", "Medal", "UnlockAchievement", "UnlockSkin", "UnlockDecal", "Collections"]
-
-  tabImageNameTemplate = "#ui/gameuiskin#sh_%s.svg"
-  defaultTabImageName = "unlockachievement"
-
-  sheetsList = null
-  customMenuTabs = null
-  applyFilterTimer = null
-  profileHeaderBackground = null
-  selectedSheet = ""
-  needSkipSheetListEvents = false
-  isMyPage = true
-
-  unlockTypesToShow = [
-    UNLOCKABLE_ACHIEVEMENT,
-    UNLOCKABLE_CHALLENGE,
-    UNLOCKABLE_TROPHY,
-    UNLOCKABLE_TROPHY_PSN,
-    UNLOCKABLE_TROPHY_XBOXONE,
-    UNLOCKABLE_TROPHY_STEAM
-  ]
-
-  unlocksPages = [
-    UNLOCKABLE_ACHIEVEMENT
-    UNLOCKABLE_SKIN
-    UNLOCKABLE_DECAL
-    UNLOCKABLE_MEDAL
-  ]
-
   curAchievementGroupName = ""
   filterUnitTag = ""
   filterCountryName = ""
   filterGroupName = ""
   initSkinId = ""
-  isEditModeEnabled = false
-  editModeTempData = null
-  curUnitImageIdx = -1
-
-  chosenIconsList = null
-  purchaseCostGoldTotal = 0
-  itemsCanBuy = null
-  itemsCanNotBuy = null
-
-  unlockFilters = {
-    UnlockAchievement = null
-    UnlockChallenge = null
-    UnlockSkin = []
-  }
-
-  filterTable = {
-    Medal = "country"
-    UnlockSkin = "airCountry"
-  }
-
   selectedDecoratorId = null
-  skinsPageHandlerWeak = null
-  decalsPageHandlerWeak = null
-  achievementsPageHandlerWeak = null
+  openId = null
+  sheets = null
+  sheet = ""
+  player = null
+  records = null
+  info = null
+  ugcAllowed = false
+  draft = null
+  pendingSaves = null
+  imagePicker = null
+  headerPicker = false
+  achievements = null
+  pageStateReady = false
+  logoutTimer = null
+  collectionJump = 0
+
+  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "profile" }]
 
   function initScreen() {
-    let callback = Callback(function(isUgcAllowed) {
-      this.ugcAllowed = isUgcAllowed
-      this.actualInitScreen()
-    }, this)
-    checkUGCAllowed(callback)
-  }
-
-  function actualInitScreen() {
-    this.editModeTempData = {}
-    this.chosenIconsList = {}
-    this.itemsCanBuy = []
-    this.itemsCanNotBuy = []
-
-    setBreadcrumbGoBackParams(this)
-    if (!this.scene)
-      return this.goBack()
-
-    addGamercardScene(this.scene) 
-
-    this.isOwnStats = true
-    this.scene.findObject("profile_update").setUserData(this)
-
-    let needShortSeparators = to_pixels("sw") > to_pixels("1@maxProfileFrameWidth + 2@framePadding")
-    let frame = this.scene.findObject("wnd_frame")
-    frame.needShortSeparators = needShortSeparators ? "yes" : "no"
-
-    
+    this.pendingSaves = {}
+    this.sheets = getSheets()
+    this.sheet = this.findSheet(this.initialSheet)?.id ?? this.sheets[0].id
     this.mainOptionsMode = getGuiOptionsMode()
     setGuiOptionsMode(OPTIONS_MODE_GAMEPLAY)
-
-    
-    let skinCountries = getUnlockFiltersList("skin", function(unlock) {
-      let country = getSkinCountry(unlock.getStr("id", ""))
-      return (country != "") ? country : null
-    })
-    this.unlockFilters.UnlockSkin = shopCountriesList.filter(@(c) isInArray(c, skinCountries))
-
-    this.initStatsParams()
-    this.updateCurrentStatsMode(this.curMode)
-    this.initSheetsList()
-    this.initTabs()
-    let bntGetLinkObj = this.scene.findObject("btn_getLink")
-    if (checkObj(bntGetLinkObj))
-      bntGetLinkObj.tooltip = getViralAcquisitionDesc(false)
-
-    this.initShortcuts()
-    this.updateProfileAppearance()
-    this.updateApplyButtonView()
-  }
-
-  function initSheetsList() {
-    this.customMenuTabs = {}
-    this.sheetsList = clone this.presetSheetList
-    local hasAnyUnlocks = false
-    local hasAnyMedals = false 
-
-    let customCategoryConfig = get_gui_regional_blk()?.customProfileMenuTab
-    local tabImage = null
-    local tabText = null
-
-    foreach (cb in getAllUnlocksWithBlkOrder()) {
-      let unlockType = cb?.type ?? ""
-      let unlockTypeId = get_unlock_type(unlockType)
-
-      if (!this.unlockTypesToShow.contains(unlockTypeId) && !this.unlocksPages.contains(unlockTypeId))
-        continue
-      if (!isUnlockVisible(cb))
-        continue
-
-      hasAnyUnlocks = true
-      if (unlockTypeId == UNLOCKABLE_MEDAL)
-        hasAnyMedals = true
-
-      if (cb?.customMenuTab == null)
-        continue
-
-      let lowerCaseTab = cb.customMenuTab.tolower()
-      if (lowerCaseTab in this.customMenuTabs)
-        continue
-
-      this.sheetsList.append(lowerCaseTab)
-      this.unlockFilters[lowerCaseTab] <- null
-
-      let defaultImage = format(this.tabImageNameTemplate, this.defaultTabImageName)
-
-      if (cb.customMenuTab in customCategoryConfig) {
-        tabImage = customCategoryConfig[cb.customMenuTab]?.image ?? defaultImage
-        tabText = this.getTabLocText(customCategoryConfig[cb.customMenuTab]?.title ?? cb.customMenuTab)
+    setBreadcrumbGoBackParams(this)
+    addGamercardScene(this.scene)
+    this.openId = openOwnProfileCard(Callback(function(id, player, info, ugcAllowed) {
+      this.openId = id
+      if (this.player != player)
+        this.records = null
+      this.player = player
+      this.info = info
+      this.ugcAllowed = ugcAllowed
+      if (!this.pageStateReady) {
+        this.pageStateReady = true
+        setSkinsOpenParams(this.openId, { initCountry = this.filterCountryName, initUnitType = this.filterUnitTag,
+          initSkinId = this.initSkinId })
+        setDecalsOpenParams(this.openId, this.filterGroupName)
+        this.showAchievements()
       }
-      else {
-        tabImage = defaultImage
-        tabText = this.getTabLocText(cb.customMenuTab)
-      }
-      this.customMenuTabs[lowerCaseTab] <- {
-        image = tabImage
-        title = tabText
-      }
-    }
-
-    let sheetsToHide = []
-    if (!hasAnyMedals)
-      sheetsToHide.append("Medal")
-    if (!hasAnyUnlocks)
-      sheetsToHide.append("UnlockAchievement")
-    foreach (sheetName in sheetsToHide) {
-      let idx = this.sheetsList.indexof(sheetName)
-      if (idx != null)
-        this.sheetsList.remove(idx)
-    }
+      this.publish()
+    }, this))
   }
 
-  function initTabs() {
-    let view = { tabs = [] }
-    local curSheetIdx = 0
-    local tabText = null
+  findSheet = @(id) this.sheets.findvalue(@(s) s.id == id)
+  getSheetPage = @() this.findSheet(this.sheet)?.page
 
-    foreach (idx, sheet in this.sheetsList) {
-      if (sheet in this.customMenuTabs)
-        tabText = this.customMenuTabs[sheet].title
-      else
-        tabText = this.getTabLocText(sheet)
-
-      view.tabs.append({
-        id = sheet
-        tabName = tabText
-        unseenIcon = sheet == "UnlockAchievement"
-          ? makeConfigStrByList([seenUnlockMarkers.id, seenManualUnlocks.id])
-          : null
-        navImagesText = getNavigationImagesText(idx, this.sheetsList.len())
-        hidden = !this.isSheetVisible(sheet)
-      })
-
-      if (this.initialSheet == sheet)
-        curSheetIdx = idx
-    }
-
-    view.hasBottomLine <- true
-    let data = handyman.renderCached("%gui/frameHeaderTabs.tpl", view)
-    let sheetsListObj = this.getSheetList()
-    this.guiScene.replaceContentFromText(sheetsListObj, data, data.len(), this)
-    sheetsListObj.setValue(curSheetIdx)
-  }
-
-  getSheetList = @() this.scene.findObject("profile_sheet_list")
-
-  function isSheetVisible(sheetName) {
-    if (sheetName == "Medal")
-      return hasFeature("ProfileMedals")
-    else if (sheetName == "Collections")
-      return hasAvailableCollections()
-    return true
-  }
-
-  function initShortcuts() {
-    local obj = this.scene.findObject("btn_profile_icon")
-    if (checkObj(obj))
-      obj.btnName = "X"
-    obj = this.scene.findObject("profile_currentUser_btn_title")
-    if (checkObj(obj))
-      obj.btnName = "Y"
-    this.scene.findObject("unseen_titles").setValue(SEEN.TITLES)
-    this.scene.findObject("unseen_avatar").setValue(SEEN.AVATARS)
-  }
-
-  function updateButtons() {
-    let isProfileOpened = this.selectedSheet == "UserCard"
-    let needHideChangeAccountBtn = (steam_is_running() && loadLocalAccountSettings("disabledReloginSteamAccount", false)) || gfn?.is_running()
-    let buttonsList = {
-      btn_changeAccount = isInMenu.get() && isProfileOpened && !isSony && !is_gdk && !needHideChangeAccountBtn && !this.isEditModeEnabled
-      btn_changeName = isInMenu.get() && isProfileOpened && !isMeXBOXPlayer() && !isMePS4Player() && !this.isEditModeEnabled
-      btn_editPage = isInMenu.get() && isProfileOpened && !this.isEditModeEnabled
-      btn_cancelEditPage = isInMenu.get() && isProfileOpened && this.isEditModeEnabled
-      btn_applyEditPage = isInMenu.get() && isProfileOpened && this.isEditModeEnabled
-      btn_getLink = !is_in_loading_screen() && isProfileOpened && hasFeature("Invites") && !isGuestLogin.get() && !this.isEditModeEnabled
-      btn_codeApp = isPC && !is_gdk && hasFeature("AllowExternalLink") &&
-        !havePlayerTag("gjpass") && isInMenu.get() && isProfileOpened && !this.isEditModeEnabled
-      btn_EmailRegistration = isProfileOpened && (canEmailRegistration() || needShowGuestEmailRegistration()) && !this.isEditModeEnabled
-      wnd_paginator_place = this.selectedSheet == "Statistics"
-      btn_achievements_url = (this.selectedSheet == "UnlockAchievement") && hasFeature("AchievementsUrl")
-        && hasFeature("AllowExternalLink")
-      btn_SkinPreview = isInMenu.get() && this.selectedSheet == "UnlockSkin"
-      btn_leaderboard = this.selectedSheet == "Records"
-    }
-
-    showObjectsByTable(this.scene, buttonsList)
-
-    if (buttonsList.btn_EmailRegistration)
-      this.scene.findObject("btn_EmailRegistration").tooltip = needShowGuestEmailRegistration()
-        ? loc("mainmenu/guestEmailRegistration/desc")
-        : emailRegistrationTooltip
-
-    if (buttonsList.btn_codeApp)
-      setDoubleTextToButton(this.scene, "btn_codeApp",
-        loc("mainmenu/2step/getPass", { passName = getCurCircuitOverride("passName", "Gaijin Pass") }))
-    if (buttonsList.btn_achievements_url)
-      setDoubleTextToButton(this.scene, "btn_achievements_url",
-        loc("mainmenu/showAchievements", {
-          name = getCurCircuitOverride("operatorName", "Gaijin.Net") }))
-
-    this.updateEditProfileButtons()
-  }
-
-  function updateEditProfileButtons() {
-    let root = this.scene.findObject("root-box")
-    if (!root)
+  function showAchievements() {
+    if (this.getSheetPage() == "Collections")
+      require("%scripts/collections/collectionsPagePublisher.nut")
+    if (this.getSheetPage() != "UnlockAchievement")
       return
-    root.isEditModeEnabled = this.isEditModeEnabled ? "yes" : "no"
+    if (this.achievements == null)
+      this.achievements = mkProfileAchievements(this, this.curAchievementGroupName, this.initialUnlockId)
+    this.achievements.show()
   }
 
-  function onProfileEditBtn() {
-    if (this.isEditModeEnabled)
+  function publish(keepCard = false) {
+    if (this.player == null)
       return
-
-    this.setEditMode(true)
-  }
-
-  function onProfileTitleSelect(titleName, handler) {
-    handler.fillTitleName(titleName, false)
-    if (handler.isEditModeEnabled)
-      handler.editModeTempData.title <- titleName
-    else
-      handler.saveProfileTitle(titleName)
-  }
-
-  
-  function onProfileEditCancelBtn() {
-    this.setEditMode(!this.isEditModeEnabled)
-    if (this.editModeTempData?.title) {
-      let stats = getStats()
-      this.fillTitleName(stats.titles.len() > 0 ? stats.title : "no_titles", false)
+    let draft = this.draft
+    let info = clone (this.info ?? {})
+    foreach (key, fields in this.pendingSaves)
+      info[key] <- fields[key]
+    if (draft?.showcase != null)
+      info.__update({ schType = draft.showcase.schType, showcase = draft.showcase.showcase })
+    info.__update(draft?.appearance ?? {})
+    let title = draft?.title ?? this.pendingSaves?.title.title
+    let player = title == null ? this.player : this.player.__merge({ title })
+    let oldCard = keepCard == true ? profileWndView.get()?.card : null
+    let view = oldCard ?? getUserCardView(player, info, { isMyPage = true, isOwnProfile = true,
+      isMenuProfile = true, ugcAllowed = this.ugcAllowed, records = this.records })
+    this.records = view.records
+    let edit = draft != null
+    view.header.isEditMode <- edit
+    foreach (field, list in headerBadgeLists)
+      view.header[field] <- list.getNewCount()
+    let data = {
+      openId = this.openId, sheets = this.sheets, sheet = this.sheet, card = view, backName = getBackSceneName()
+      inputBlocked = !this.isSceneActiveNoModals(), medalCountry = this.filterCountryName
+      editor = !edit ? null : getShowcaseEditor(info).__update({ allAceUnits = draft?.allAceUnits ?? false })
+      buttons = this.getButtons()
+      achievementsNew = hasNewAchievements()
+      backgrounds = !this.headerPicker ? null : getProfileHeaderBackgrounds()
+      selectedBg = info?.background == "" ? "profile_header_default" : info?.background
+      imagePicker = this.imagePicker?.getView()
+      selectedDecoratorId = this.selectedDecoratorId
+      collectionJump = this.collectionJump
     }
-
-    if (this.editModeTempData?.terseInfo)
-      this.fillShowcase(this.terseInfo, getStats())
-
-    this.resetHeaderBackgroundImage()
-    this.resetAvatarFrameImage()
-    this.resetAvatarImage()
-    this.clearUnpurchasedItems()
+    profileWndView.set(data)
   }
 
-  function saveProfileTitle(title) {
-    addTask(select_current_title(title),
-      {},
-      function() {
-        clearStats()
-        getStats()
-      }
-    )
-  }
-
-  function setEditMode(val) {
-    if (val && !isInMenu.get())
-      return
-
-    this.isEditModeEnabled = val
-    this.updateButtons()
-    if (val) {
-      this.editModeTempData = {}
-      this.chosenIconsList = {}
-    }
-    else {
-      this.onHeaderBackgroundListHide()
-      this.hideChooseImageWnd()
-      this.restoreSheetListFocus()
-    }
-    let showcase = getShowcaseByTerseInfo(this.terseInfo)
-    if (showcase?.onChangeEditMode)
-      showcase.onChangeEditMode(val, this.terseInfo, this.scene)
-  }
-
-  function calculateIconAndFrameCost() {
-    if (this.chosenIconsList == null)
-      return
-    this.purchaseCostGoldTotal = 0
-    this.itemsCanBuy.clear()
-    this.itemsCanNotBuy.clear()
-    foreach (tempDataKey, data in this.chosenIconsList) {
-      if (data.enabled)
-        continue
-      let cost = getUnlockCost(data.unlockId)
-      let canBuy = !data.enabled && cost.gold != 0
-
-      let realId = data?.unlockId ?? data?.id ?? ""
-      let unlockBlk = getUnlockById(realId)
-      let uType = unlockBlk?.type != null ? get_unlock_type(unlockBlk.type) : -1
-      let unlockName = locByVendor($"unlocks/{get_name_by_unlock_type(uType)}")
-      let unlockItem = { unlockId = realId, unlockName, tempDataKey }
-      if (canBuy) {
-        this.purchaseCostGoldTotal = this.purchaseCostGoldTotal + cost.gold
-        this.itemsCanBuy.append(unlockItem)
-      }
-      else {
-        this.itemsCanNotBuy.append(unlockItem)
-      }
+  function getButtons() {
+    let main = this.sheet == "UserCard"
+    let edit = this.draft != null
+    let read = main && !edit
+    let menu = isInMenu.get()
+    let hideAccount = (steam_is_running() && loadLocalAccountSettings("disabledReloginSteamAccount", false)) || gfn?.is_running()
+    return {
+      btn_changeAccount = { shown = read && menu && !isSony && !is_gdk && !hideAccount }
+      btn_changeName = { shown = read && menu && !isMeXBOXPlayer() && !isMePS4Player() }
+      btn_editPage = { shown = read && menu }
+      btn_cancelEditPage = { shown = main && edit && menu }
+      btn_applyEditPage = { shown = main && edit && menu, value = this.applyLabel() }
+      btn_getLink = { shown = read && !is_in_loading_screen() && hasFeature("Invites") && !isGuestLogin.get(),
+        tooltip = getViralAcquisitionDesc(false) }
+      btn_codeApp = { shown = read && menu && isPC && !is_gdk && hasFeature("AllowExternalLink") && !havePlayerTag("gjpass") }
+      btn_EmailRegistration = { shown = read && (canEmailRegistration() || needShowGuestEmailRegistration()),
+        tooltip = needShowGuestEmailRegistration() ? loc("mainmenu/guestEmailRegistration/desc") : emailRegistrationTooltip }
+      btn_achievements_url = { shown = this.sheet == "UnlockAchievement" && hasFeature("AchievementsUrl") && hasFeature("AllowExternalLink") }
+      btn_leaderboard = { shown = this.sheet == "Records" }
     }
   }
 
-  function updateApplyButtonView() {
-    this.calculateIconAndFrameCost()
-
-    let applyBtnObj = this.scene.findObject("btn_applyEditPage")
-    if (!applyBtnObj?.isValid())
+  function changeSheet(sheet) {
+    if (sheet == this.sheet || this.findSheet(sheet) == null)
       return
-
-    let isBalanceEnough = checkBalanceMsgBox(Cost(0, this.purchaseCostGoldTotal), null, true)
-    let isApplyActive = this.itemsCanNotBuy.len() == 0 && isBalanceEnough
-    let isApplyFree = this.purchaseCostGoldTotal == 0
-
-    let msgText = isApplyFree ? loc("msgbox/btn_apply") : loc("mainmenu/btnOrder")
-    local msgTextWithPrice = msgText
-    local msgTextWithPriceColored = null
-    if (!isApplyFree) {
-      let msgPrice = Cost(0, this.purchaseCostGoldTotal).getUncoloredText()
-      msgTextWithPrice = "".concat(msgText, loc("ui/parentheses/space", { text = msgPrice }))
-      msgTextWithPriceColored = "".concat(msgText, loc("ui/parentheses/space", {
-        text = colorize(isBalanceEnough ? "activeTextColor" : "badTextColor", msgPrice)
-      }))
-    }
-    setDoubleTextToButton(this.scene, "btn_applyEditPage", msgTextWithPrice, msgTextWithPriceColored)
-    applyBtnObj.visualStyle = isApplyFree ? "" : "purchase"
-    applyBtnObj.inactiveColor = !isApplyActive ? "yes" : "no"
+    if (this.hasChanges())
+      return this.askAboutChanges(Callback(@() this.changeSheet(sheet), this))
+    let keepCard = this.draft == null
+    this.dropEdit()
+    this.achievements?.hide()
+    this.sheet = sheet
+    this.showAchievements()
+    this.publish(keepCard)
   }
 
-  function onIconChoosen(imageType, data) {
-    let tempDataKey = imageType == "pilotIcon" ? "pilotIcon"
-      : imageType == "frame" ? "avatarFrameId"
-      : imageType
-
-    this.chosenIconsList[tempDataKey] <- data
-
-    if (this.isEditModeEnabled)
-      this.editModeTempData[tempDataKey] <- data?.id ?? data.unlockId
-
-    this.fillSelectedItems(imageType, data)
-
-    this.updateApplyButtonView()
+  function getHandlerRestoreData() {
+    return { openData = { initialSheet = this.sheet, filterUnitTag = this.filterUnitTag,
+      selectedDecoratorId = this.sheet == "Collections"
+        ? require("%appGlobals/user/collectionsPageState.nut").get()?.selectedId ?? this.selectedDecoratorId : this.selectedDecoratorId } }
   }
 
-  function fillProfileIcon(icon) {
-    if (!checkObj(this.scene))
-      return
-
-    this.changeAvatarImage(icon)
-  }
-
-  function fillProfileAvatarFrame(data) {
-    if (!checkObj(this.scene))
-      return
-    this.changeFrameImage(data.id)
-  }
-
-  function hasEditProfileChanges() {
-    if (!this.isEditModeEnabled)
-      return false
-
-    if (this.editModeTempData?.title && this.editModeTempData?.title != getStats().title)
-      return true
-
-    if (this.editModeTempData?.terseInfo)
-      return true
-
-    if (this.editModeTempData?.headerBackgroundId && this.editModeTempData.headerBackgroundId != this.currentHeaderBackgroundId)
-      return true
-
-    if (this.editModeTempData?.avatarFrameId && this.editModeTempData.avatarFrameId != this.currentAvatarFrameId)
-      return true
-
-    if (this.editModeTempData?.pilotIcon && this.editModeTempData.pilotIcon != this.currentAvatarId)
-      return true
-
-    return false
-  }
-
-  function askAboutSaveProfile(cb) {
-    this.msgBox("safe_unfinished", loc("msgbox/has_unsaved_items"),
-    [
-      ["apply", Callback(function() {
-        if (this.hasUnpurchasedItems()) {
-          this.notifyUserAboutUnpurchasedItems()
-          return
-        }
-        let canSaveShowcase = this.editModeTempData?.terseInfo && this.canSaveShowcase()
-        if (canSaveShowcase || this.chosenIconsList.len()) {
-          this.onProfileEditApplyBtn()
-          cb()
-          return
-        }
-        let selectedSheetIdx = this.getListIndexBySheet(this.selectedSheet)
-        if (selectedSheetIdx == -1)
-          return
-        this.needSkipSheetListEvents = true
-        this.getSheetList().setValue(selectedSheetIdx)
-        this.needSkipSheetListEvents = false
-      }, this)],
-      ["#mainmenu/btnBack", @() null],
-      ["#mainmenu/btnClose", Callback(function() {
-        this.onProfileEditCancelBtn()
-        cb()
-      }, this)]
-    ], "#mainmenu/btnBack")
-  }
-
-  function switchToCollectionSheet() {
-    let obj = this.getSheetList()
-    let count = obj.childrenCount()
-    for (local i = 0; i < count; i++) {
-      if (obj.getChild(i).id == "Collections") {
-        obj.setValue(i)
-        return
-      }
-    }
+  function onEventBeforeStartShowroom(_) {
+    handlersManager.requestHandlerRestore(this, get_gui_handler("MainMenu"))
   }
 
   function onEventGotoCollection(id) {
     this.selectedDecoratorId = id
-    this.switchToCollectionSheet()
+    this.collectionJump++
+    if (this.sheet == "Collections")
+      this.publish()
+    else
+      this.changeSheet("Collections")
   }
 
-  function changeSheet(sheet) {
-    if (this.hasEditProfileChanges()) {
-      this.askAboutSaveProfile(@() this.changeSheet(sheet))
+  function startEdit() {
+    if (!isInMenu.get() || this.draft != null)
       return
-    }
-    if (this.isEditModeEnabled)
-      this.setEditMode(false)
+    this.draft = { appearance = {}, choices = {} }
+    this.publish()
+  }
 
-    this.selectedSheet = sheet
+  function closePickers() {
+    this.imagePicker?.markPage()
+    this.imagePicker = null
+    this.headerPicker = false
+  }
 
-    foreach (btn in ["btn_top_place", "btn_pagePrev", "btn_pageNext", "checkbox_only_for_bought"])
-      showObjById(btn, false, this.scene)
+  function dropEdit() {
+    this.closePickers()
+    this.draft = null
+  }
 
-    let pageHasProfileHeader = this.isPageHasProfileHandler(sheet)
-    showObjById("profile_header", pageHasProfileHeader, this.scene)
+  function onBackground(id) {
+    if (this.draft == null || !this.headerPicker || getProfileHeaderBackgrounds().findvalue(@(item) item.id == id) == null)
+      return
+    this.draft.appearance.background <- id
+    this.publish()
+  }
 
-    let accountImage = this.scene.findObject("profile_header_picture")
-    accountImage.height = pageHasProfileHeader ? "1@maxAccountHeaderHeight" : "1@minAccountHeaderHeight"
+  function pickTitle() {
+    ChooseTitle.open({ curTitle = this.draft?.title ?? "", onCompleteFunc = Callback(function(title) {
+      if (this.draft == null)
+        this.saveProfileTitle(title)
+      else {
+        this.draft.title <- title
+        this.publish()
+      }
+    }, this) })
+  }
 
-    if (!this.isProfileInited) {
-      fillGamercard(getProfileInfo(), "profile-", this.scene)
-      if (pageHasProfileHeader)
-        this.updateStats()
-    }
+  function pickAvatar() {
+    this.startEdit()
+    if (this.draft == null)
+      return
+    this.headerPicker = false
+    this.imagePicker = this.imagePicker ?? mkImagePicker()
+    this.publish()
+  }
 
-    if (sheet == "UserCard") {
-      this.showSheetDiv("usercard")
+  function imageAction(p) {
+    let picker = this.imagePicker
+    if (picker == null || this.draft == null)
+      return
+    if (p.op == "capacity")
+      picker.setCapacity(p.count)
+    else if (p.op == "tab")
+      picker.setTab(p.idx)
+    else if (p.op == "page")
+      picker.setPage(p.idx)
+    else if (p.op == "select")
+      picker.select(p.idx)
+    else if (p.op == "choose" || p.op == "activate") {
+      if (picker.select(p.idx))
+        picker.applyOption(this, p.op == "activate")
     }
-    else if (sheet == "Statistics") {
-      this.showServiceRecordsSheet()
+    else if (p.op == "footer")
+      picker.applyOption(this, false, true)
+    profileWndView.mutate(@(v) v.imagePicker = picker.getView())
+  }
+
+  function onIconChosen(draft, imageType, item) {
+    if (draft == null || this.draft != draft)
+      return
+    draft.appearance[imageType] <- item?.id ?? item.unlockId
+    draft.choices[imageType] <- item
+    this.publish()
+  }
+
+  function editShowcase() {
+    if (this.draft == null)
+      return null
+    if (this.draft?.showcase == null && this.info != null)
+      this.draft.showcase <- u.copy(this.info)
+    return this.draft?.showcase
+  }
+
+  function setShowcase(idx) {
+    if (this.draft == null)
+      return
+    let showcase = getShowcaseByIndex(idx)
+    if (showcase == null)
+      return
+    if (showcase?.isDisabled())
+      return showInfoMsgBox("".concat(loc("msgbox/showcase_unavailable"), "\n", showcase.textForDisabled()))
+    let info = generateShowcaseInfo(showcase.terseName)
+    if (info == null)
+      return
+    this.draft.showcase <- (this.info ?? {}).__merge(u.copy(info))
+    this.draft.allAceUnits <- false
+    trySetBestShowcaseMode(getStats(), this.draft.showcase)
+    this.publish()
+  }
+
+  function setShowcaseMode(idx) {
+    let info = this.editShowcase()
+    let mode = info == null ? null : getShowcaseGameModeByIndex(idx, info)
+    if (mode == null)
+      return
+    writeGameModeToTerseInfo(info, mode.mode)
+    this.publish()
+  }
+
+  function chooseUnit(idx, remove) {
+    if (this.draft == null)
+      return this.startEdit()
+    let info = this.draft?.showcase ?? this.info
+    if (info == null)
+      return
+    let accept = Callback(function(unit) {
+      saveUnitToTerseInfo(this.editShowcase(), unit, idx)
+      this.publish()
+    }, this)
+    if (remove)
+      return accept(null)
+    let filter = getShowcaseUnitsFilter(info, idx)
+    openSelectUnitWnd({ unitsFilter = @(unit) isUnitBought(unit) && unit.isVisibleInShop() && filter(unit),
+      userstat = getStats()?.userstat, onUnitSelectFunction = accept,
+      diffsForSort = getShowcaseByTerseInfo(info)?.getDiffsForUnitsSort(info), showRecordsTableUnits = true,
+      filtersData = selectUnitWndFilters })
+  }
+
+  function customizeShowcase(p) {
+    let info = this.editShowcase()
+    if (info == null)
+      return
+    let showcase = getShowcaseByTerseInfo(info)
+    if (p.op == "difficulty") {
+      info.showcase.difficulty <- getDiffByIndex(p.idx)
+      this.publish()
     }
-    else if (sheet == "Records") {
-      this.showSheetDiv("stats")
-      this.fillModeListBox(this.scene.findObject("stats-container"), this.curMode)
+    else {
+      if (p?.id == "all_checkbox")
+        this.draft.allAceUnits <- p.value
+      showcase?.editSlot?(p, info, getStats(), Callback(this.publish, this))
     }
-    else if (sheet == "UnlockDecal") {
-      this.showDecalsSheet()
-    }
-    else if (sheet == "Medal") {
-      this.showMedalsSheet()
-    }
-    else if (sheet in this.unlockFilters) {
-      if (!this.unlockFilters[sheet] || (this.unlockFilters[sheet].len() < 1)) {
-        this.showAchievementsSheet()
+  }
+
+  function costs() {
+    let purchasable = []
+    let locked = []
+    local gold = 0
+    foreach (key, item in this.draft?.choices ?? {}) {
+      if (item.enabled)
+        continue
+      let price = getUnlockCost(item.unlockId).gold
+      let unlockType = get_unlock_type(getUnlockById(item.unlockId)?.type ?? "")
+      let data = { key, id = item.unlockId, name = locByVendor($"unlocks/{get_name_by_unlock_type(unlockType)}") }
+      if (price > 0) {
+        gold += price
+        purchasable.append(data)
       }
       else
-        this.showSkinsSheet()
+        locked.append(data)
     }
-    else if (sheet == "Collections") {
-      this.showCollectionsSheet()
+    return { purchasable, locked, gold }
+  }
+
+  function applyLabel() {
+    let { gold } = this.costs()
+    return gold == 0 ? loc("msgbox/btn_apply")
+      : "".concat(loc("mainmenu/btnOrder"), loc("ui/parentheses/space", { text = Cost(0, gold).getUncoloredText() }))
+  }
+
+  function hasChanges() {
+    if (this.draft == null)
+      return false
+    return this.draft?.showcase != null || (this.draft?.title ?? this.player.title) != this.player.title
+      || getAppearanceChanges(this.draft, this.info, this.pendingSaves).len() != 0
+  }
+
+  function askAboutChanges(after) {
+    this.msgBox("safe_unfinished", loc("msgbox/has_unsaved_items"), [
+      ["apply", Callback(@() this.applyEdit(after, true), this)],
+      ["#mainmenu/btnBack", @() null],
+      ["#mainmenu/btnClose", Callback(function() { this.dropEdit(); this.publish(); after() }, this)]
+    ], "#mainmenu/btnBack")
+  }
+
+  function applyEdit(after = @() null, fromLeave = false) {
+    let draft = this.draft
+    if (draft == null)
+      return
+    let { purchasable, locked, gold } = this.costs()
+    if (locked.len()) {
+      let text = loc("msgbox/has_items_can_not_buy", { items = colorize("unlockHeaderColor", "\n".join(locked.map(@(i) i.name))) })
+      return this.msgBox("hasItemsCanNotBuy", text, fromLeave ? [
+        ["#mainmenu/btnClose", Callback(function() {
+          foreach (item in locked) {
+            draft.choices.$rawdelete(item.key)
+            draft.appearance.$rawdelete(item.key)
+          }
+          this.publish()
+        }, this)], ["#mainmenu/btnBack", @() null]] : [["ok", @() null]], fromLeave ? "#mainmenu/btnBack" : "ok")
+    }
+    if (draft?.showcase != null) {
+      let showcase = getShowcaseByTerseInfo(draft.showcase)
+      if (showcase?.canBeSaved && !showcase.canBeSaved(draft.showcase))
+        return
+    }
+    if (purchasable.len()) {
+      let cost = Cost(0, gold)
+      if (!checkBalanceMsgBox(cost))
+        return
+      let buy = Callback(function next() {
+        if (this.draft != draft)
+          return
+        if (purchasable.len() == 0)
+          return this.saveEdit(after)
+        let item = purchasable.pop()
+        buyUnlock(item.id, Callback(next, this))
+      }, this)
+      let text = loc("msgbox/has_items_to_buy_before",
+        { items = colorize("unlockHeaderColor", "\n".join(purchasable.map(@(item) item.name))), price = cost })
+      return purchaseConfirmation({ id = fromLeave ? "hasItemsCanBuy" : "needBuyItemsBefore", text, callbackYes = buy }, cost)
+    }
+    this.saveEdit(after)
+  }
+
+  function saveEdit(after) {
+    let draft = this.draft
+    let changes = getAppearanceChanges(draft, this.info, this.pendingSaves)
+    if (changes.len()) {
+      let cb = this.previewSave(changes)
+      saveProfileAppearance(changes, cb.success, cb.error)
+    }
+    if (draft?.title != null && draft.title != (getStats()?.title ?? ""))
+      this.saveProfileTitle(draft.title)
+    if (draft?.showcase != null) {
+      let { schType, showcase } = draft.showcase
+      let cb = this.previewSave({ schType, showcase })
+      saveShowcase(draft.showcase, cb.success, cb.error)
+    }
+    this.dropEdit()
+    this.publish()
+    after()
+  }
+
+  function previewSave(fields) {
+    let pending = this.pendingSaves
+    foreach (key, _ in fields)
+      pending[key] <- fields
+    let finish = Callback(function(saved) {
+      let current = fields.filter(@(_, key) pending?[key] == fields)
+      foreach (key, _ in current)
+        pending.$rawdelete(key)
+      if (saved && "title" in current)
+        this.player = this.player.__merge(current)
+      else if (saved && current.len())
+        this.info = (this.info ?? {}).__merge(current)
+      this.publish()
+    }, this)
+    return { success = @() finish(true), error = @() finish(false) }
+  }
+
+  function goBack() {
+    if (this.hasChanges())
+      return this.askAboutChanges(Callback(this.goBack, this))
+    BaseGuiHandlerWT.goBack.call(this)
+  }
+
+  function backKey() {
+    if (this.imagePicker != null || this.headerPicker) {
+      this.closePickers()
+      this.publish()
+    }
+    else if (this.hasChanges())
+      this.askAboutChanges(@() null)
+    else if (this.draft != null) {
+      this.dropEdit()
+      this.publish()
     }
     else
-      this.showSheetDiv("")
-
-    this.updateButtons()
+      this.goBack()
   }
 
-  function onSheetChange(obj) {
-    if (this.needSkipSheetListEvents)
+  function onEventActiveHandlersChanged(_) {
+    let v = profileWndView.get()
+    if (v == null || v.openId != this.openId)
       return
-    let sheetName = this.getSheetByListObj(obj)
-    this.changeSheet(sheetName)
+    let inputBlocked = !this.isSceneActiveNoModals()
+    if (v.inputBlocked != inputBlocked)
+      profileWndView.set(v.__merge({ inputBlocked }))
+  }
+  onEventWaitBoxCreated = @(p) this.onEventActiveHandlersChanged(p)
+
+  function onEventProfileUpdated(_) {
+    this.imagePicker?.refreshUnlocks()
+    this.publish()
   }
 
-  function showSheetDiv(name, pages = false, subPages = false) {
-    local show = false
-    local showed_div = null
-    foreach (div in ["usercard", "records", "achievements", "skins", "stats", "medals", "decals", "collections"]) {
-      show = div == name
-      let divObj = this.scene.findObject($"{div}-container")
-      if (checkObj(divObj)) {
-        divObj.show(show)
-        divObj.enable(show)
-        if (show) {
-          this.updateDifficultySwitch(divObj)
-          showed_div = divObj
-        }
-      }
+  function refreshUnlocks(refreshMedals) {
+    this.achievements?.refresh()
+    if (refreshMedals && this.sheet == "Medal" && this.player != null)
+      eventbus_send("userCardWnd.medals", { openId = this.openId })
+  }
+  onEventUnlocksCacheInvalidate = @(_) this.refreshUnlocks(isProfileReceived.get())
+  onEventRegionalUnlocksChanged = @(_) this.refreshUnlocks(true)
+  onEventUnlockMarkersCacheInvalidate = @(_) this.achievements?.refresh()
+  onEventInventoryUpdate = @(_) this.achievements?.refresh()
+  updateButtons = @() this.publish()
+  onLeaderboard = @() loadHandler(LeaderboardWindow, { userId = userIdInt64.get() })
+
+  function onDestroy() {
+    this.imagePicker?.markPage()
+    clearTimer(this.logoutTimer)
+    this.achievements?.hide()
+    if (profileWndView.get()?.openId == this.openId) {
+      profileWndView.set(null)
+      setSkinsOpenParams(null, null)
+      setDecalsOpenParams(null, "")
     }
-    showObjById("pages_list", pages, this.scene)
-    showObjById("unit_type_list", subPages, this.scene)
-    return showed_div
+    forgetCard(this.openId)
   }
 
-  function onPageChange(_obj) {
-    local pageIdx = 0
-    if ((this.selectedSheet not in this.unlockFilters) || !this.unlockFilters[this.selectedSheet])
-      return
-
-    pageIdx = this.scene.findObject("pages_list").getValue()
-    if (pageIdx < 0 || pageIdx >= this.unlockFilters[this.selectedSheet].len())
-      return
+  function afterModalDestroy() {
+    this.restoreMainOptions()
   }
 
-  function onSubPageChange(_obj = null) {
-    let subSwitch = this.getObj("unit_type_list")
-    if (subSwitch?.isValid()) {
-      let value = subSwitch.getValue()
-      let unitType = unitTypes.getByEsUnitType(value)
-      this.curSubFilter = unitType.esUnitType
-      this.filterUnitTag = unitType.tag
-    }
-  }
-
-  function onOnlyForBoughtCheck(_obj) {
-    this.onSubPageChange()
-  }
-
-  function onCodeAppClick(_obj) {
-    openUrl(getCurCircuitOverride("twoStepCodeAppURL", loc("url/2step/codeApp")))
-  }
-
-  function getHandlerRestoreData() {
-    let data = {
-     openData = {
-        initialSheet = this.selectedSheet
-        filterUnitTag = this.filterUnitTag
-      }
-    }
-    return data
-  }
-
-  function onEventBeforeStartShowroom(_p) {
-    handlersManager.requestHandlerRestore(this, get_gui_handler("MainMenu"))
-  }
-
-  function getListIndexBySheet(sheet) {
-    let sheetListObj = this.getSheetList()
-    let childsCount = sheetListObj.childrenCount()
-    for (local i = 0; i < childsCount; i++) {
-      let child = sheetListObj.getChild(i)
-      if (child.id == sheet)
-        return i
-    }
-    return -1
-  }
-
-  function getSheetListSelectedIndex(sheetListObj) {
-    let sheetIdx = sheetListObj.getValue()
-    if (sheetIdx >= sheetListObj.childrenCount() || sheetIdx < 0)
-      return -1
-    return sheetIdx
-  }
-
-  function getSheetByListObj(sheetListObj) {
-    let sheetIdx = this.getSheetListSelectedIndex(sheetListObj)
-    return sheetIdx == -1 ? "" : sheetListObj.getChild(sheetIdx).id
-  }
-
-  function calcStat(func, diff, mode, fm_idx = null) {
-    local value = 0
-
-    for (local idx = 0; idx < 3; idx++) 
-      if (idx == diff || diff < 0)
-
-        for (local pm = 0; pm < 2; pm++)  
-          if (mode == pm || mode < 0)
-
-            if (fm_idx != null)
-              value += func(idx, fm_idx, pm)
-            else
-              value += func(idx, pm)
-
-    return value
-  }
-
-  function getStatRowData(name, func, mode, fm_idx = null, timeFormat = false) {
-    let row = [{ text = name, tdalign = "left" }]
-    for (local diff = 0; diff < 3; diff++) {
-      local value = 0
-      if (fm_idx == null || fm_idx >= 0)
-        value = this.calcStat(func, diff, mode, fm_idx)
-      else
-        for (local i = 0; i < 3; i++)
-          value += this.calcStat(func, diff, mode, i)
-
-      let s = timeFormat ? time.secondsToString(value) : value
-      let tooltip = ["#mainmenu/arcadeInstantAction", "#mainmenu/instantAction", "#mainmenu/fullRealInstantAction"][diff]
-      row.append({ id = diff.tostring(), text = s.tostring(), tooltip = tooltip })
-    }
-    return buildTableRowNoPad("", row)
-  }
-
-  function updateUnpurchasedItems() {
-    let itemsToRestoreView = []
-    if (this.itemsCanBuy.len())
-      itemsToRestoreView.extend(this.itemsCanBuy)
-    if (this.itemsCanNotBuy.len())
-      itemsToRestoreView.extend(this.itemsCanNotBuy)
-    foreach(uItem in itemsToRestoreView) {
-      let { unlockId } = uItem
-      let uType = this.chosenIconsList.findindex(@(v) v?.unlockId == unlockId || v?.id == unlockId)
-      if (uType == null)
-        continue
-      let data = this.chosenIconsList[uType]
-      this.fillSelectedItems(uType, data)
-    }
-  }
-
-  function updateStats() {
-    let myStats = getStats()
-    if (!myStats || !checkObj(this.scene))
-      return
-    let needFrequentRequestShowcase = !this.isProfileInited
-    this.isProfileInited = true
-    this.fillProfileStats(myStats)
-    this.updateShowcase(needFrequentRequestShowcase)
-    this.updateUnpurchasedItems()
-  }
-
-  function openChooseTitleWnd(_obj) {
-    let cachedHandler = this
-    let curTitle = this.editModeTempData?.title ?? ""
-    ChooseTitle.open({
-      onCompleteFunc = @(titleName) cachedHandler.onProfileTitleSelect(titleName, cachedHandler)
-      curTitle
-    })
-  }
-
-  function showCollectionsSheet(decoratorId = null) {
-    let collectionsDiv = this.showSheetDiv("collections", true)
-    openCollectionsPage({
-      scene = collectionsDiv
-      parent = this
-      selectedDecoratorId = decoratorId ?? this.selectedDecoratorId
-    })
-  }
-
-  function showSkinsSheet() {
-    let holder = this.showSheetDiv("skins", true)
-    if (this.skinsPageHandlerWeak != null)
-      return
-
-    let skinsPageHandler = openSkinsPage({
-      scene = holder
-      parent = this
-      openParams = {
-        initCountry = this.filterCountryName
-        initUnitType = this.filterUnitTag
-        initSkinId = this.initSkinId
-      }
-    })
-    this.registerSubHandler(skinsPageHandler)
-    this.skinsPageHandlerWeak = skinsPageHandler.weakref()
-  }
-
-  function showDecalsSheet() {
-    let holder = this.showSheetDiv("decals", true)
-    if (this.decalsPageHandlerWeak != null)
-      return
-
-    let decalsPageHandler = openDecalsPage({
-      scene = holder
-      parent = this
-      openParams = {
-        initCategory = this.filterGroupName
-      }
-    })
-    this.registerSubHandler(decalsPageHandler)
-    this.decalsPageHandlerWeak = decalsPageHandler.weakref()
-  }
-
-  function showAchievementsSheet() {
-    let holder = this.showSheetDiv("achievements", true)
-    if (this.achievementsPageHandlerWeak != null)
-      return
-    let achievementsPageHandler = openAchievementsPage({
-      scene = holder
-      parent = this
-      openParams = {
-        initCategory = this.curAchievementGroupName
-        initialUnlockId = this.initialUnlockId
-      }
-    })
-    this.registerSubHandler(achievementsPageHandler)
-    this.achievementsPageHandlerWeak = achievementsPageHandler.weakref()
-  }
-
-  function fillProfileStats(stats) {
-    this.fillTitleName(stats.titles.len() > 0 ? stats.title : "no_titles")
-    if ("uid" in stats && stats.uid != userIdStr.get())
-      externalIDsService.reqPlayerExternalIDsByUserId(stats.uid)
-    this.fillClanInfo(getProfileInfo())
-    this.scene.findObject("profile_loading").show(false)
-  }
-
-  function onProfileStatsModeChange(obj) {
-    if (!checkObj(this.scene))
-      return
-    let myStats = getStats()
-    if (!myStats)
-      return
-
-    this.curMode = obj.getValue()
-
-    this.setCurrentWndDifficulty(this.curMode)
-    this.updateCurrentStatsMode(this.curMode)
-    fillProfileSummary(this.scene.findObject("stats_table"), getPlayerSummary(myStats), this.curMode)
-  }
-
-  function onUpdate(_obj, _dt) {
-    if (this.pending_logout && isAppActive() && !steam_is_overlay_active() && !is_builtin_browser_active()) {
-      this.pending_logout = false
-      defer(function() {
-        startLogout()
-      })
-    }
+  function saveProfileTitle(title) {
+    let cb = this.previewSave({ title })
+    let started = addTask(select_current_title(title),
+      {},
+      function() {
+        clearStats()
+        getStats()
+        cb.success()
+      },
+      cb.error
+    )
+    if (!started)
+      cb.error()
+    else if (this.draft == null)
+      this.publish()
   }
 
   function onChangeName() {
     local textLocId = "mainmenu/questionChangeName"
     local afterOkFunc = @() defer(function() {
-      if (this == null)
+      if (!this?.isValid() || this.logoutTimer != null)
         return
-      this.pending_logout = true
+      this.logoutTimer = setInterval(0.25, function() {
+        if (isAppActive() && !steam_is_overlay_active() && !is_builtin_browser_active()) {
+          clearTimer(this.logoutTimer)
+          this.logoutTimer = null
+          startLogout()
+        }
+      }.bindenv(this))
     }.bindenv(this))
 
     if (steam_is_running() && !hasFeature("AllowSteamAccountLinking")) {
@@ -950,62 +693,6 @@ let Profile = class (UserCardHandler) {
       ], "no", { cancel_fn = @() null })
   }
 
-  function afterModalDestroy() {
-    this.restoreMainOptions()
-  }
-
-  function onChangePilotIcon() {
-    if (!this.isValid())
-      return
-    if (this.isEditModeEnabled == false) {
-      this.onProfileEditBtn()
-      if (!this.isEditModeEnabled)
-        return
-    }
-
-    let chooseImageScene = showObjById("chooseImage", true)
-    if (chooseImageScene.findObject("wnd_frame")?.isVisible()) {
-      chooseImageScene.findObject("image_types")?.select()
-      return
-    }
-    gui_choose_image(this.onIconChoosen, this, chooseImageScene, Callback(this.restoreSheetListFocus, this))
-    this.onHeaderBackgroundListHide()
-  }
-
-  function openViralAcquisitionWnd() {
-    showViralAcquisitionWnd()
-  }
-
-  function onEventProfileUpdated(_params) {
-    fillGamercard(getProfileInfo(), "profile-", this.scene)
-  }
-
-  function fillSelectedItems(imageType, data) {
-    if (imageType == "pilotIcon")
-      this.fillProfileIcon(data.unlockId)
-    else if (imageType == "frame")
-      this.fillProfileAvatarFrame(data)
-  }
-
-  function onEventMyStatsUpdated(_params) {
-    let sheet = this.selectedSheet
-    if (sheet == "Statistics")
-      this.showServiceRecordsSheet()
-
-    if (this.isPageHasProfileHandler(sheet))
-      this.updateStats()
-    else
-      this.isProfileInited = false
-  }
-
-  function onEventClanInfoUpdate(_params) {
-    this.fillClanInfo(getProfileInfo())
-  }
-
-  function getPlayerStats() {
-    return getStats()
-  }
-
   function onBindEmail() {
     if (needShowGuestEmailRegistration())
       getPlayerSsoShortTokenAsync("onGetStokenForGuestEmail")
@@ -1020,550 +707,46 @@ let Profile = class (UserCardHandler) {
       false, false, "profile_page")
   }
 
-  
-  function onCloseOrCancelEditMode() {
-    if (!this.scene.isValid())
-      return
-    if (this.hasEditProfileChanges()) {
-      this.askAboutSaveProfile(@() null)
-      return
-    }
-
-    if (this.isEditModeEnabled) {
-      this.setEditMode(false)
-      this.resetHeaderBackgroundImage()
-      this.resetAvatarFrameImage()
-      this.resetAvatarImage()
-      return
-    }
-
-    UserCardHandler.goBack.call(this)
-  }
-
-  
-  function goBack() {
-    if (!this.scene.isValid())
-      return
-    if (this.hasEditProfileChanges()) {
-      this.askAboutSaveProfile(@() this.isEditModeEnabled ? null : this.goBack())
-      return
-    }
-
-    UserCardHandler.goBack.call(this)
-  }
-
-  onLeaderboard = @() loadHandler(LeaderboardWindow, { userId = userIdInt64.get() })
-
-  function onShowcaseSelect(obj) {
-    if (!this.isEditModeEnabled)
-      return
-
-    let selectedShowcase = getShowcaseByIndex(obj.getValue())
-    if (selectedShowcase == null)
-      return
-    if (selectedShowcase?.isDisabled()) {
-      let prevValue = getShowcaseIndexByTerseName(this.currentShowcaseName)
-      obj.setValue(prevValue)
-      showInfoMsgBox("".concat(loc("msgbox/showcase_unavailable"), "\n", selectedShowcase.textForDisabled()))
-      return
-    }
-
-    this.currentShowcaseName = selectedShowcase.terseName
-    this.editModeTempData.terseInfo <- generateShowcaseInfo(this.currentShowcaseName)
-    let userStats = getStats()
-    trySetBestShowcaseMode(userStats, this.editModeTempData.terseInfo)
-    this.fillShowcase(this.editModeTempData.terseInfo, userStats, false)
-    this.fillShowcaseGameModes(selectedShowcase, this.editModeTempData.terseInfo)
-    this.updateEditModeSecondTitle(this.editModeTempData.terseInfo)
-  }
-
-  function setEditModeSecondTitle(text) {
-    let hasTitle = (text ?? "") != ""
-    let secondTitleObj = showObjById("edit_second_title", hasTitle, this.scene)
-    if (secondTitleObj && hasTitle) {
-      let textObj = secondTitleObj.findObject("edit_second_title_text")
-      textObj.setValue(text)
-    }
-  }
-
-  function updateTitleIconsInEditMode(showcase) {
-    let titleIcon = showcase?.titleIcon ?? defaultTitleIcon
-    let titleIconRight = showcase?.titleIconRight ?? titleIcon
-    let secondTitleObj = this.scene.findObject("edit_second_title")
-    if (!secondTitleObj?.isValid())
-      return
-    let leftIcon = secondTitleObj.findObject("left_title_icon")
-    if (leftIcon?.isValid())
-      leftIcon["background-image"] = titleIcon
-    let rightIcon = secondTitleObj.findObject("right_title_icon")
-    if (rightIcon?.isValid())
-      rightIcon["background-image"] = titleIconRight
-  }
-
-  function updateEditModeSecondTitle(terseInfo) {
-    let showcase = getShowcaseByTerseInfo(terseInfo)
-    this.setEditModeSecondTitle(
-      showcase?.hasSecondTitleInEditMode
-        ? showcase.getSecondTitle(terseInfo)
-        : ""
-    )
-    this.updateTitleIconsInEditMode(showcase)
-  }
-
-  function fillShowcaseEdit(terseInfo) {
-    let data = getEditViewData(terseInfo, this.getScaleParams())
-    let nest = this.scene.findObject("showcase_edit");
-    this.guiScene.replaceContentFromText(nest, data, data.len(), this)
-
-    let showcase = getShowcaseByTerseInfo(terseInfo)
-    this.fillShowcaseGameModes(showcase, terseInfo)
-    this.updateEditModeSecondTitle(terseInfo)
-  }
-
-  function fillShowcaseGameModes(showcase, terseInfo) {
-    let showcaseTypesBox = showObjById("showcase_gamemodes", showcase?.hasGameMode, this.scene)
-    if (!showcase?.hasGameMode)
-      return
-
-    let data = getShowcaseTypeBoxData(terseInfo, this.getScaleParams())
-    this.guiScene.replaceContentFromText(showcaseTypesBox, data, data.len(), this)
-
-    let index = getGameModeBoxIndex(terseInfo)
-    if (index >= 0)
-      showcaseTypesBox.setValue(index)
-  }
-
-  function canSaveShowcase() {
-    let { terseInfo = null } = this.editModeTempData
-    if (terseInfo == null)
-      return false
-
-    let showcaseData = getShowcaseByTerseInfo(terseInfo)
-    if (showcaseData?.canBeSaved && !showcaseData.canBeSaved(terseInfo))
-      return false
-
-    return true
-  }
-
-  function purchaseChosenItems(callback = @() null) {
-    if (this.itemsCanBuy.len() == 0) {
-      callback()
-      return
-    }
-
-    let { unlockId } = this.itemsCanBuy[this.itemsCanBuy.len() - 1]
-    let onSuccess = Callback(function() {
-      this.itemsCanBuy.pop()
-      this.purchaseChosenItems(callback)
-    }, this)
-    buyUnlock(unlockId, onSuccess)
-  }
-
-  function getCanNotBuyItemsList() {
-    let canNotBuyItemsList = colorize("unlockHeaderColor", "\n".join(this.itemsCanNotBuy.map(@(i) i.unlockName)))
-    return loc("msgbox/has_items_can_not_buy", { items = canNotBuyItemsList })
-  }
-
-  function getCanBuyItemsList() {
-    let canBuyItemsList = colorize("unlockHeaderColor","\n".join(this.itemsCanBuy.map(@(i) i.unlockName)))
-    return loc("msgbox/has_items_to_buy_before", {
-        items = canBuyItemsList, price = Cost(0, this.purchaseCostGoldTotal)
-      })
-  }
-
-  function resetUnsavedIconAndFrame() {
-    this.chosenIconsList = {}
-    this.purchaseCostGoldTotal = 0
-    this.clearUnpurchasedItems()
-    this.updateApplyButtonView()
-    if (this.editModeTempData?.len())
-      return
-    this.onProfileEditCancelBtn()
-  }
-
-  function notifyUserAboutUnpurchasedItems() {
-    let onPurchase = Callback(function() {
-      let callback = function() {
-        this.profileEditApplyImpl()
-        this.clearUnpurchasedItems()
-      }
-      this.purchaseChosenItems(callback)
-    }, this)
-    if (this.itemsCanNotBuy.len()) {
-      this.msgBox(
-        "hasItemsCanNotBuy",
-        this.getCanNotBuyItemsList(),
-        [
-          ["#mainmenu/btnClose", Callback(@() this.resetUnsavedIconAndFrame(), this)],
-          ["#mainmenu/btnBack", @() null]
-        ],
-        "#mainmenu/btnBack"
-      )
-      return
-    }
-    let cost = Cost(0, this.purchaseCostGoldTotal)
-    if (this.itemsCanBuy.len() && checkBalanceMsgBox(cost)) {
-      let text = this.getCanBuyItemsList()
-      purchaseConfirmation({ id = "hasItemsCanBuy", text, callbackYes = onPurchase }, cost)
-      return
-    }
-  }
-
-  function proceedToPurchaseChosenItems() {
-    if (this.itemsCanNotBuy.len()) {
-      this.msgBox(
-        "hasItemsCanNotBuy",
-        this.getCanNotBuyItemsList(),
-        [
-          ["ok", @() null]
-        ],
-        "ok"
-      )
-      return
-    }
-    let cost = Cost(0, this.purchaseCostGoldTotal)
-    if (!(this.itemsCanBuy.len() && checkBalanceMsgBox(cost)))
-      return
-    let text = this.getCanBuyItemsList()
-    let callbackYes = Callback(@() this.purchaseChosenItems(this.profileEditApplyImpl), this)
-    purchaseConfirmation({ id = "needBuyItemsBefore", text, callbackYes }, cost)
-  }
-
-  function clearUnpurchasedItems() {
-    this.clearItemsToBuy(this.itemsCanBuy)
-    this.clearItemsToBuy(this.itemsCanNotBuy)
-  }
-
-  function clearItemsToBuy(arr) {
-    foreach(item in arr) {
-      let { tempDataKey } = item
-      if (tempDataKey == "pilotIcon")
-        this.resetAvatarImage()
-      if (tempDataKey == "avatarFrameId")
-        this.resetAvatarFrameImage()
-      if (tempDataKey in this.editModeTempData)
-        this.editModeTempData.$rawdelete(tempDataKey)
-    }
-    arr.clear()
-  }
-
-  function hasUnpurchasedItems() {
-    return this.itemsCanBuy.len() || this.itemsCanNotBuy.len()
-  }
-
-  function onProfileEditApplyBtn() {
-    if (this.hasUnpurchasedItems()) {
-      this.proceedToPurchaseChosenItems()
-      return
-    }
-    this.profileEditApplyImpl()
-  }
-
-  function profileEditApplyImpl() {
-    this.saveProfileAppearance()
-
-    if (this.editModeTempData?.title && this.editModeTempData?.title != getStats().title)
-      this.saveProfileTitle(this.editModeTempData.title)
-
-    if (this.editModeTempData?.terseInfo) {
-      if (!this.canSaveShowcase())
-        return
-      let handler = this
-      let showcaseToSave = this.editModeTempData.terseInfo
-      let showcaseOnError = this.terseInfo
-      saveShowcase(showcaseToSave,
-        @() handler?.isValid() ? handler.onSaveShowcaseComplete(showcaseToSave) : null,
-        @() handler?.isValid() ? handler.onSaveShowcaseError(showcaseOnError) : null
-      )
-    }
-    this.setEditMode(!this.isEditModeEnabled)
-    this.updateApplyButtonView()
-  }
-
-  function onSaveShowcaseComplete(savedShowcase) {
-    this.terseInfo = savedShowcase
-    this.fillShowcase(savedShowcase, getStats())
-  }
-
-  function onSaveShowcaseError(showcaseForRestore) {
-    this.terseInfo = showcaseForRestore
-    this.currentShowcaseName = this.terseInfo.schType
-    this.fillShowcase(showcaseForRestore, getStats())
-  }
-
-  function tryCreateTerseInfoForEdit() {
-    if (this.editModeTempData?.terseInfo != null)
-      return
-    this.editModeTempData.terseInfo <- clone this.terseInfo
-    this.editModeTempData.terseInfo.showcase <- clone this.terseInfo.showcase
-  }
-
-  function onShowcaseGameModeSelect(obj) {
-    if (!this.isEditModeEnabled)
-      return
-    let gameMode = getShowcaseGameModeByIndex(obj.getValue(), this.editModeTempData?.terseInfo ?? this.terseInfo)
-    if (!gameMode)
-      return
-    this.tryCreateTerseInfoForEdit()
-    writeGameModeToTerseInfo(this.editModeTempData.terseInfo, gameMode.mode)
-    this.fillShowcase(this.editModeTempData.terseInfo, getStats(), false)
-  }
-
-  function getPageProfileStats() {
-    return getStats()
-  }
-
-  function fillShowcase(terseInfo, userStats, needFillEdit = true) {
-    this.fillShowcaseTitle(terseInfo)
-    this.fillShowcaseMid(terseInfo, userStats)
-    if (needFillEdit)
-      this.fillShowcaseEdit(terseInfo)
-  }
-
-  function updateShowcase(needFrequentRequest = false) {
-    let userStats = this.getPageProfileStats()
-    if (userStats == null)
-      return
-
-    this.terseInfo = this.terseInfo ?? generateShowcaseInfo(this.currentShowcaseName, needFrequentRequest)
-    let terseInfo = this.editModeTempData?.terseInfo ?? this.terseInfo
-    if (terseInfo == null)
-      return
-
-    trySetBestShowcaseMode(userStats, terseInfo)
-    this.fillShowcase(terseInfo, userStats)
-  }
-
-  function onEventAllShowcasesDataUpdated(_data) {
-    if (this.isEditModeEnabled)
-      return
-    this.terseInfo = generateShowcaseInfo(this.currentShowcaseName)
-    if (!this.terseInfo)
-      return
-    let userStats = this.getPageProfileStats()
-    if (userStats == null)
-      return
-    trySetBestShowcaseMode(userStats, this.terseInfo)
-    this.fillShowcase(this.terseInfo, userStats)
-  }
-
-  function onUnitSelect(unit) {
-    this.tryCreateTerseInfoForEdit()
-    saveUnitToTerseInfo(this.editModeTempData.terseInfo, unit, this.curUnitImageIdx)
-    this.fillShowcaseMid(this.editModeTempData.terseInfo, this.getPageProfileStats())
-    this.updateEditModeSecondTitle(this.editModeTempData.terseInfo)
-  }
-
-  function onShowcaseCustomFunc(obj) {
-    this.tryCreateTerseInfoForEdit()
-    let terseInfo = this?.editModeTempData.terseInfo
-    getShowcaseByTerseInfo(terseInfo)?.onClickFunction(obj, terseInfo, this.getPlayerStats(), this.scene)
-  }
-
-  function onUnitImageClick(obj) {
-    if (this.isEditModeEnabled == false) {
-      this.setEditMode(true)
-      return
-    }
-    this.curUnitImageIdx = obj?.imageIdx ? to_integer_safe(obj.imageIdx) : 0
-    let handler = this
-    let terseInfo = this?.editModeTempData.terseInfo ?? this.terseInfo
-    let additionalUnitsFilter = getShowcaseUnitsFilter(terseInfo, this.curUnitImageIdx)
-    let showcase = getShowcaseByTerseInfo(terseInfo)
-
-    openSelectUnitWnd({
-      unitsFilter = @(unit) isUnitBought(unit) && unit.isVisibleInShop()
-        && additionalUnitsFilter(unit),
-      userstat = this.getPageProfileStats()?.userstat,
-      onUnitSelectFunction = @(unit) handler.onUnitSelect(unit),
-      diffsForSort = showcase?.getDiffsForUnitsSort(terseInfo)
-      showRecordsTableUnits = true
-      filtersData = selectUnitWndFilters
-    })
-  }
-
-  function onDeleteUnitClick(obj) {
-    this.curUnitImageIdx = obj?.imageIdx ? to_integer_safe(obj.imageIdx) : -1
-    this.onUnitSelect(null)
-  }
-
-  function onSelectFavUnitDiff(obj) {
-    let diff = getDiffByIndex(obj.getValue())
-    this.tryCreateTerseInfoForEdit()
-    this.editModeTempData.terseInfo.showcase.difficulty <- diff
-    fillStatsValuesOfTerseInfo(this.scene, this.editModeTempData.terseInfo, getStats())
-  }
-
-  function saveProfileAppearance() {
-    let params = {}
-
-    if (this.editModeTempData?.avatarFrameId != null && this.editModeTempData.avatarFrameId != this.currentAvatarFrameId)
-      params.frame <- this.editModeTempData.avatarFrameId
-
-    if (this.editModeTempData?.headerBackgroundId != null && this.editModeTempData.headerBackgroundId != this.currentHeaderBackgroundId)
-      params.background <- this.editModeTempData.headerBackgroundId
-
-    if (this.editModeTempData?.pilotIcon != null && this.editModeTempData.pilotIcon != this.currentAvatarId)
-      params.pilotIcon <- this.editModeTempData.pilotIcon
-
-    if (params.len() == 0)
-      return
-
-    let cbError = Callback(function() {
-      this.setCurrentHeaderBackground()
-      this.setCurrentAvatarFrame()
-      this.setCurrentAvatar()
-    }, this)
-
-    saveProfileAppearanceImpl(params, null, cbError)
-  }
-
-  function updateHeaderBackgroundsListSelection() {
-    let listObj = this.scene.findObject("header_backgrounds_list")
-    for (local i = 0; i < listObj.childrenCount(); i++) {
-      if (listObj.getChild(i).id == (this.editModeTempData?.headerBackgroundId ?? this.currentHeaderBackgroundId)) {
-        listObj.setValue(i)
-        break
-      }
-    }
-  }
-
-  function updateProfileAppearance() {
-    let userInfo = getUserInfo(userIdStr.get())
-    if (userInfo == null)
-      return
-
-    let headerBackgroundId = userInfo.background != "" ? userInfo.background : "profile_header_default"
-    if (headerBackgroundId != this.currentHeaderBackgroundId) {
-      this.currentHeaderBackgroundId = headerBackgroundId
-      if (!this.isEditModeEnabled || this.editModeTempData?.headerBackgroundId == null)
-        this.setCurrentHeaderBackground()
-    }
-
-    let avatarFrameId = userInfo.frame != "" ? userInfo.frame : ""
-    if (avatarFrameId != this.currentAvatarFrameId) {
-      this.currentAvatarFrameId = avatarFrameId
-      if (!this.isEditModeEnabled || this.editModeTempData?.avatarFrameId == null)
-        this.setCurrentAvatarFrame()
-    }
-
-    let avatarId = getAvatarIconIdByUserInfo(userInfo)
-    if (avatarId != this.currentAvatarId) {
-      this.currentAvatarId = avatarId
-      if (!this.isEditModeEnabled || this.editModeTempData?.avatarId == null)
-        this.setCurrentAvatar()
-    }
-  }
-
-  function onEventUserInfoManagerDataUpdated(param) {
-    if (userIdStr.get() not in param.usersInfo)
-      return
-    this.updateProfileAppearance()
-  }
-
-  function fillHeaderBackgroundsList(filterText = "") {
-    if (this.profileHeaderBackground == null)
-      this.profileHeaderBackground = getProfileHeaderBackgrounds()
-
-    local items = null
-    if (filterText == "")
-      items = this.profileHeaderBackground
-    else {
-      let searchString = filterText.tolower()
-      items = this.profileHeaderBackground.filter(@(unlock)(unlock.searchName.contains(searchString)))
-    }
-
-    let data = handyman.renderCached("%gui/profile/headerBackgroundItems.tpl", { items })
-    let listObj = this.scene.findObject("header_backgrounds_list")
-    this.guiScene.replaceContentFromText(listObj, data, data.len(), this)
-    this.updateHeaderBackgroundsListSelection()
-  }
-
-  function onHeaderBackgroundSelect(obj) {
-    if (!this.isEditModeEnabled)
-      return
-
-    let index = obj.getValue()
-    if (index < 0)
-      return
-    let item = obj.getChild(index)
-    this.editModeTempData.headerBackgroundId <- item["id"]
-    this.changeHeaderBackgroundImage(this.editModeTempData.headerBackgroundId)
-  }
-
-  function onHeaderBackgroundListSwitch() {
-    let backgroundListObj = this.scene.findObject("background_edit")
-    let isVisible = backgroundListObj.isVisible()
-    backgroundListObj.show(!isVisible)
-    if (isVisible)
-      return
-
-    this.hideChooseImageWnd()
-    this.restoreSheetListFocus()
-
-    let filterObj = this.getHeaderBackgroundsFilterObj()
-    if (filterObj.getValue() == "")
-      this.fillHeaderBackgroundsList()
-    else {
-      this.resetHeaderBackgroundsFilter()
-      this.updateHeaderBackgroundsListSelection()
-    }
-  }
-
-  function onHeaderBackgroundListHide() {
-    this.scene.findObject("background_edit").show(false)
-  }
-
-  function hideChooseImageWnd() {
-    this.scene.findObject("chooseImage").show(false)
-  }
-
-  function restoreSheetListFocus() {
-    let sheetList = this.getSheetList()
-    if (sheetList?.isValid())
-      sheetList.select()
-  }
-
-  function resetHeaderBackgroundImage() {
-    this.setCurrentHeaderBackground()
-    this.editModeTempData.headerBackgroundId <- null
-  }
-
-  function resetAvatarFrameImage() {
-    this.setCurrentAvatarFrame()
-    this.editModeTempData.avatarFrameId <- null
-  }
-
-  function resetAvatarImage() {
-    this.setCurrentAvatar()
-    this.editModeTempData.pilotIcon <- null
-  }
-
-  getHeaderBackgroundsFilterObj = @() this.scene.findObject("filter_header")
-  resetHeaderBackgroundsFilter = @() this.getHeaderBackgroundsFilterObj().setValue("")
-
-  function onFilterCancel(filterObj) {
-    if (filterObj.getValue() != "")
-      filterObj.setValue("")
-    else
-      this.onHeaderBackgroundListHide()
-  }
-
-  function applyFilterBackground(obj) {
-    clearTimer(this.applyFilterTimer)
-    let filterText = obj.getValue()
-    if (filterText == "") {
-      this.fillHeaderBackgroundsList()
-      return
-    }
-
-    let applyCallback = Callback(@() this.fillHeaderBackgroundsList(filterText), this)
-    this.applyFilterTimer = setTimeout(0.5, @() applyCallback())
-  }
 }
 register_gui_handler("Profile", Profile)
 
-return freeze({
-  Profile
-  guiStartProfile
-})
+let onNav = {
+  btn_changeName = @(h) h.onChangeName()
+  btn_changeAccount = @(h) h.onChangeAccount()
+  btn_editPage = @(h) h.startEdit()
+  btn_cancelEditPage = function(h) { h.dropEdit(); h.publish() }
+  btn_applyEditPage = @(h) h.applyEdit()
+  btn_getLink = @(_) showViralAcquisitionWnd()
+  btn_codeApp = @(_) openUrl(getCurCircuitOverride("twoStepCodeAppURL", loc("url/2step/codeApp")))
+  btn_EmailRegistration = @(h) h.onBindEmail()
+  btn_leaderboard = @(h) h.onLeaderboard()
+  btn_achievements_url = @(h) h.onOpenAchievementsUrl()
+}
+let actions = {
+  back = @(h, _) h.backKey()
+  close = @(h, _) h.goBack()
+  sheet = @(h, p) h.changeSheet(p.id)
+  nav = @(h, p) h.getButtons()?[p.id].shown ? onNav?[p.id]?(h) : null
+  title = @(h, _) h.pickTitle()
+  avatar = @(h, _) h.pickAvatar()
+  image = @(h, p) h.imageAction(p)
+  pickBackground = function(h, _) {
+    if (h.draft == null)
+      return
+    h.imagePicker?.markPage()
+    h.imagePicker = null
+    h.headerPicker = !h.headerPicker
+    h.publish()
+  }
+  background = @(h, p) h.onBackground(p.id)
+  closePicker = function(h, _) { h.closePickers(); h.publish() }
+  showcase = @(h, p) h.setShowcase(p.idx)
+  mode = @(h, p) h.setShowcaseMode(p.idx)
+  unit = @(h, p) h.chooseUnit(p.idx, p?.remove ?? false)
+  custom = @(h, p) h.customizeShowcase(p)
+  achievement = @(h, p) h.achievements?.act(p)
+}
+subscribeScreenActions("profileWnd.action", Profile, actions.map(@(act) whenNoModals(
+  @(h, p) h.openId == p?.openId ? act(h, p) : null)))
+
+return freeze({ Profile, guiStartProfile })

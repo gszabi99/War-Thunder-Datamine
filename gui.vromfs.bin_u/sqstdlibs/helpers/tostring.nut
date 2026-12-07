@@ -7,7 +7,6 @@ from "types" import String, Integer, Float, Bool, Array, Table, Function
 
 let DaGuiObject = require_optional("daguiScene")?.DaGuiObject
 
-const hexNumbers = "0123456789abcdef"
 local toString 
 
 function tableKeyToString(k) {
@@ -214,20 +213,7 @@ toString = function (val, recursion = 1, addStr = "") {
   return isArray ? ($"[ {str} ]") : "".concat("{ ", str, " }")
 }
 
-function intToHexString(number) {
-  if (number == 0)
-    return "0"
-  local res = ""
-  while (number != 0) {
-    let index = number & 0xF
-    res = "".concat(hexNumbers.slice(index, index + 1), res)
-    number = number >>> 4
-  }
-  return res
-}
-
 return freeze({
   debugTableData
   toString
-  intToHexString
 })

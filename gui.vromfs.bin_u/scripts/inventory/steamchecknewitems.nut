@@ -8,6 +8,7 @@ from "%scripts/unlocks/showUnlockWnd.nut" import showUnlockWnd
 from "%scripts/queue/queueState.nut" import isAnyQueuesActive
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "console" import register_command
+from "%scripts/inventory/steamItemKeys.nut" import unqueuedItems
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -69,8 +70,7 @@ function tryShowSteamItemsNotificationOnUpdate(items = []) {
 
 function steamCheckNewItems() {
   let newItems = []
-  foreach (sItem in steamNewItems.get()) {
-    let steamItem = sItem
+  foreach (steamItem in unqueuedItems(steamNewItems.get(), inqueueSteamItems.get())) {
     let { itemDef, itemId } = steamItem
     let inventoryItemId = steamItemdefidToInventoryItemdefid?[itemDef] ?? itemDef
     let item = getInventoryItemById(inventoryItemId)
@@ -78,11 +78,6 @@ function steamCheckNewItems() {
       if (inventoryItemId not in unknownSteamNewItems.get())
         unknownSteamNewItems.mutate(@(v) v[inventoryItemId] <- steamItem)
       logS($"Not found inventory item by steam itemDef {itemDef}", steamItem)
-      continue
-    }
-
-    if (itemId in inqueueSteamItems.get()) {
-      logS($"Try to show duplicate {itemDef}. Ignore")
       continue
     }
 
@@ -131,7 +126,7 @@ register_command(function(itemId = 20366) {
     return
   showSteamItemNotification({
     item
-    steamItemId = 4495219818634627298
+    steamItemId = "4495219818634627298"
   })
 }, "debug.showSteamItemNotification")
 

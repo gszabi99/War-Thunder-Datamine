@@ -17,9 +17,9 @@ let updateExternalIDsTable = function(request) {
   let table = {}
 
   if (eIDtable?[EPL_STEAM]?.id && steam_is_running()) {
-    let steamIdInt = blk.externalIds[EPL_STEAM].id.tointeger()
-    table.steamName <- steam_get_name_by_id(steamIdInt)
-    table.steamId <- steamIdInt
+    let steamId = eIDtable[EPL_STEAM].id.tostring()
+    table.steamName <- steam_get_name_by_id(steamId)
+    table.steamId <- steamId
   }
 
 
@@ -56,7 +56,7 @@ function getSelfExternalIds() {
 
   let steamId = get_my_external_id(EPL_STEAM)
   if (steamId != null)
-    table.steamName <- steam_get_name_by_id(steamId.tointeger())
+    table.steamName <- steam_get_name_by_id(steamId)
 
 
   let psnId = get_my_external_id(EPL_PSN)

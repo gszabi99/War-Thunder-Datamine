@@ -14,7 +14,11 @@ function buildShowcaseUnitProps(unitName) {
   let unit = getAircraftByName(unitName)
   let props = { unit = unitName }
   let canBuyNotResearchedUnit = canBuyNotResearched(unit)
-  if (canBuyUnitOnline(unit))
+  if (unit.isBought())
+    props.route <- "owned"
+  else if (unit.isRented())
+    props.route <- "rented"
+  else if (canBuyUnitOnline(unit))
     props.route <- "shop"
   else if (canBuyUnit(unit) || canBuyNotResearchedUnit) {
     props.route <- "gold"

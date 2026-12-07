@@ -2,10 +2,10 @@
 
 
 
-
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import fitTextArea, mkIconPicture
+from "%rGui/components/prizesList.nut" import mkPrizesList
 import "%rGui/components/unlockProgress.nut" as unlockProgress
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
@@ -58,6 +58,7 @@ function mkDecorationTooltip(view) {
       line(desc, gap, small)
       line(price, gap, normal)
       conditions == null ? null : mkConditions(conditions)
+      view?.prizes == null ? null : mkPrizesList(view.prizes, null)
       line(disclaimer, 2 * gap, small, cssColors.minorTextColor)
     ]
   }

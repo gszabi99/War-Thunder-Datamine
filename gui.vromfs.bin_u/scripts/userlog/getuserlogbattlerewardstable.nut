@@ -90,6 +90,22 @@ let visibleRewards = [
     locId = "expEventScore/suppliesEscort"
   }
   {
+    id = "eventPassengersDelivery"
+    locId = "expEventScore/passengersDelivery"
+  }
+  {
+    id = "eventResupplyBoxPlacement"
+    locId = "expEventScore/resupplyBoxPlacement"
+  }
+  {
+    id = "eventResupplyBoxUse"
+    locId = "expEventScore/resupplyBoxUse"
+  }
+  {
+    id = "eventGarrisonKill"
+    locId = "expEventScore/garrisonKill"
+  }
+  {
     id = "eventDestroyZone"
     locId = "expEventScore/destroyZone"
   }

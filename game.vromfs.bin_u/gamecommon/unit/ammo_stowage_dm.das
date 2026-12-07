@@ -16,6 +16,7 @@ require WTDamageModel
 require IGroundModel
 require %gameLibs.das.math.base
 require %game.utils.utils_common
+require %game.utils.net_utils
 require %game.utils.component_bundle_macro
 require %game.dm.fire_system_events
 require %game.unit.unit_events
@@ -212,7 +213,7 @@ def public apply_ammo_slot_effect(var unit : Unit?; stowage_id : int; cluster_id
           need_start_reload = false
     if need_start_reload
       let ammo_type_remap = v.ammo_stowage__ammoTypeRemap[slot_ammo_type]
-      send_net_event(unit.eid, CmdAmmoStowageForceReloadGun(stowageId = ammo_type_remap.x))
+      send_net_event(unit.eid, CmdAmmoStowageForceReloadGun(stowageId = ammo_type_remap.x), target_entity_conn(unit.eid))
 
     set_flag(v.ammo_stowages__state[stowage_id], AmmoStowageState.NEED_SYNC_BULLET_COUNT, true)
 

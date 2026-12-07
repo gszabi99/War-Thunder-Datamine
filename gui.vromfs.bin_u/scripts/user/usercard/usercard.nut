@@ -605,6 +605,6 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
     defer(@() get_cur_gui_scene().discardUnusedPicture())
   }
 }
-register_gui_handler("UserCardHandler", UserCardHandler)
+register_gui_handler("UserCardHandler", class (UserCardHandler) { multipleInstances = true })
 
 return freeze({ UserCardHandler })

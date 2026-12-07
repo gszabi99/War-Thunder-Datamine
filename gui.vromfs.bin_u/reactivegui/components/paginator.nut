@@ -10,6 +10,7 @@ from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%rGui/components/gamepadImgByKey.nut" import mkImageCompByDargKey
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
+from "%rGui/components/unseenIcon.nut" import mkUnseenIcon
 import "%rGui/components/button.nut" as button
 import "%rGui/style/teamColors.nut" as teamColors
 import "%rGui/style/fontsState.nut" as fontsState
@@ -85,6 +86,11 @@ function mkPaginator(pageW, onPage) {
   let prevArrow = mkArrow("paginatorPrev", "J:LB", 270, { pos = [-btnH, 0] }, @() onStep(-1))
   let nextArrow = mkArrow("paginatorNext", "J:RB", 90, { pos = [btnH, 0], hplace = ALIGN_RIGHT }, @() onStep(1))
 
+  let badgeOffset = btnH + cssConst("blockInterval")
+  let arrowBadge = @(count, right) count <= 0 ? null : {
+    size = [0, FLEX], pos = [right ? badgeOffset : -badgeOffset, 0], hplace = right ? ALIGN_RIGHT : ALIGN_LEFT,
+    children = mkUnseenIcon(count, { hplace = right ? ALIGN_LEFT : ALIGN_RIGHT, vplace = ALIGN_CENTER })
+  }
   let mkPageButton = @(page, isMy) function() {
     let { sf } = stateW.get().page == page ? stateW.get() : noState
     let stateColor = (sf & S_ACTIVE) != 0 ? cssColors.pushedMenuButtonColor
@@ -113,7 +119,7 @@ function mkPaginator(pageW, onPage) {
   }
 
   return function() {
-    let { cur = 0, last = 0, my = null } = pageW.get()
+    let { cur = 0, last = 0, my = null, prevUnseen = 0, nextUnseen = 0 } = pageW.get()
     if (last < 1)
       return { watch = pageW }
     let heroColor = teamColors.get().hudColorHero
@@ -144,6 +150,8 @@ function mkPaginator(pageW, onPage) {
         }
         cur > 0 ? prevArrow : null
         last > cur ? nextArrow : null
+        arrowBadge(prevUnseen, false)
+        arrowBadge(nextUnseen, true)
       ]
     }
   }

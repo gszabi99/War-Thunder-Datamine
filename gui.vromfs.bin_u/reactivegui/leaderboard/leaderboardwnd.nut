@@ -1,7 +1,3 @@
-
-
-
-
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/globalState.nut" import isInFlight
 from "eventbus" import eventbus_send
@@ -11,7 +7,7 @@ from "%rGui/components/paginator.nut" import mkPaginator
 from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/leaderboard/lbTable.nut" import mkLbTable
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
-from "%appGlobals/leaderboard/leaderboardWndState.nut" import leaderboardWndView
+from "%appGlobals/leaderboard/leaderboardWndState.nut" import leaderboardWndView, leaderboardRowSelection, getLbRowsInPage
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
 import "%rGui/components/comboBox.nut" as comboBox
 import "%rGui/components/button.nut" as button
@@ -28,8 +24,7 @@ let navBarH = cssConst("frameFooterHeight")
 
 let framePos = [(sw(100) - frameW) / 2, objPx("1@centeredWndTopPosUnderLogo", { h = frameH })]
 let tableSize = [frameW - 2 * framePadding, frameH - cssConst("frameTopPadding") - navBarH]
-
-let rowsInPage = max((tableSize[1] - cssConst("leaderboardHeaderHeight")) / cssConst("rows16height") - 2, 19)
+let rowsInPage = getLbRowsInPage(px)
 let fontNormal = fontsState.get("normal")
 let comboSize = [px("0.3@sf"), px("@baseTrHeight - 4@dp")]
 
@@ -40,21 +35,23 @@ let closeBtnH = cssConst("buttonCloseHeight")
 let checkPos = [0, roundPx((closeBtnH - cssConst("checkboxSize")) / 2.0)]
 
 let sendAction = @(action, params = {}) eventbus_send("leaderboardWnd.action", params.__merge({ action }))
-isInFlight.subscribe(@(v) v ? null : sendAction("close"))
 
-function mkWindow(modes) {
-  let selectedW = Watched(null)
+
+let selectedW = Computed(function() {
+  let selection = leaderboardRowSelection.get()
+  return selection?.view == leaderboardWndView.get() ? selection?.idx : null
+})
+
+function mkWindow(modes, closeHotkey = null) {
   let pageW = Computed(@() leaderboardWndView.get()?.page)
   let modeIdxW = Computed(@() leaderboardWndView.get()?.modeIdx ?? 0)
   let monthW = Computed(@() leaderboardWndView.get()?.isMonth ?? false)
   let userCardTextW = Computed(@() leaderboardWndView.get()?.userCardText ?? "")
-  
-  let resetSelection = @(_) selectedW.set(null)
   let close = @() sendAction("close")
   let table = mkLbTable({
     viewW = leaderboardWndView
     selectedW
-    onSelect = @(idx) selectedW.set(idx)
+    onSelect = @(idx) leaderboardRowSelection.set({ idx, view = leaderboardWndView.get() })
     onDblClick = @(idx) sendAction("userCard", { idx })
     onRClick = @(idx) sendAction("rowMenu", { idx })
     onCategory = @(id) sendAction("category", { id })
@@ -70,8 +67,6 @@ function mkWindow(modes) {
     @() selectedW.get() == null ? null : sendAction("userCard", { idx = selectedW.get() }))
   return {
     size = FLEX
-    onAttach = @() leaderboardWndView.subscribe(resetSelection)
-    onDetach = @() leaderboardWndView.unsubscribe(resetSelection)
     children = [
       wndNavFrame({
         width = frameW
@@ -81,6 +76,7 @@ function mkWindow(modes) {
         headerLeft = modesCombo
         headerRight = [monthCheck]
         onClose = close
+        closeHotkey
         content = table
         navMiddle = [mkPaginator(pageW, @(page) sendAction("page", { page }))]
         navRight = [@() { watch = selectedW, children = selectedW.get() == null ? null : userCardBtn }]
@@ -91,18 +87,28 @@ function mkWindow(modes) {
   }
 }
 
-local isShown = false
-leaderboardWndView.subscribe(function(view) {
-  if ((view != null) == isShown)
-    return
-  isShown = view != null
-  if (!isShown)
-    removeModalWindow(WND_KEY)
-  else
-    addModalWindow({ key = WND_KEY, onClick = @() null, hotkeys = null, blockControls = true,
-      children = mkWindow(view.modes) })
+let modalKey = @(depth) depth == 1 ? WND_KEY : $"{WND_KEY}_{depth}"
+let battleDepth = Computed(function() {
+  let view = leaderboardWndView.get()
+  return (view?.isBattle ?? false) ? (view?.battleDepth ?? 1) : 0
 })
+local shownDepth = 0
+battleDepth.subscribe(function(depth) {
+  while (shownDepth > depth)
+    removeModalWindow(modalKey(shownDepth--))
+  while (shownDepth < depth) {
+    let layer = ++shownDepth
+    let window = mkWindow(leaderboardWndView.get().modes)
+    addModalWindow({ key = modalKey(layer), onClick = @() null, hotkeys = null, blockControls = true,
+      children = @() { watch = battleDepth, size = FLEX, children = layer == battleDepth.get() ? window : null } })
+  }
+})
+isInFlight.subscribe(@(v) (v || !shownDepth) ? null : sendAction("closeBattleViews"))
+
+let hostModes = Computed(@() leaderboardWndView.get()?.isBattle == false ? leaderboardWndView.get().modes : null)
+let leaderboardScreen = @() { watch = hostModes, size = FLEX, children = hostModes.get() == null ? null
+  : mkWindow(hostModes.get(), $"^Esc | {JB.B}") } 
 
 let openLeaderboardWnd = @(p = {}) sendAction("open", { userId = p?.userId, rowsInPage })
 
-return freeze({ openLeaderboardWnd, rowsInPage })
+return freeze({ openLeaderboardWnd, leaderboardScreen })

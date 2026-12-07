@@ -2,7 +2,7 @@ from "%scripts/unit/unitsData.nut" import getAllUnits
 from "%scripts/langUtils/language.nut" import getGameLocalizationInfo
 from "%scripts/langUtils/langJobs.nut" import registerLangJob, startLangJob, isLangJobRunning, setReloadUnsafeWork
 from "%scripts/missions/missionsText.nut" import getCombineLocNameMission
-from "%scripts/unit/unitInfo.nut" import getUnitName, image_for_air
+from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitIcon
 from "%scripts/unit/unitInfoRoles.nut" import getUnitBasicRole
 from "%scripts/unit/unitInfoTexts.nut" import getUnitTooltipImage, getUnitClassIco
 from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
@@ -271,8 +271,8 @@ class ExporterForTss {
       restrict = unit.hideBrForVehicle || unit.showShortestUnitInfo || unit.isSlave()
       modsIds = unit.getModifications().map(@(mod) mod.name)
       images = {
-        fullImage = getUnitTooltipImage(unit)
-        treeImage = image_for_air(unit)
+        fullImage = getUnitTooltipImage(unit, [])
+        treeImage = getUnitIcon(unit, [])
         svgIcon = getUnitClassIco(unit)
       }
     }

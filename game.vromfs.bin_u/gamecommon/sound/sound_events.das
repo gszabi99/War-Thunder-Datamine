@@ -31,6 +31,10 @@ struct CmdEngineStealSound
 struct CmdEngineUnstealSound
 {}
 
+[cpp_event(broadcast, with_scheme)]
+struct EventWarningSystemsSfxReload
+{}
+
 [cpp_event(unicast)]
 struct CmdGmReinitSound
   modelBlk : DataBlock?

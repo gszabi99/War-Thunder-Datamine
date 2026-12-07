@@ -2,7 +2,7 @@ import "%scripts/worldWar/handler/wwRewards.nut" as wwRewards
 import "%sqStdLibs/helpers/u.nut" as u
 import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
-from "%scripts/leaderboard/leaderboard.nut" import LeaderboardWindow
+from "%scripts/leaderboard/leaderboard.nut" import ContextLeaderboardWindow as LeaderboardWindow
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/social/crossplay.nut" import getSeparateLeaderboardPlatformName, getSeparateLeaderboardPlatformValue
 from "%scripts/leaderboard/leaderboardView.nut" import addClanTagToNameInLeaderbord
