@@ -133,6 +133,9 @@ local currentOpen = null
 local openCategory = ""
 
 function publish() {
+  if (page == null)
+    return
+
   if (page.selectedRow != null)
     saveDecalSelection(page.selectedCategory, page.selectedDecal)
   decalsPageView.set(getDecalsPageView(page))

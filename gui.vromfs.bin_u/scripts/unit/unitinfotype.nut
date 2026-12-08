@@ -8,7 +8,7 @@ from "%scripts/options/optionsMeasureUnits.nut" import countMeasure
 from "%scripts/weaponry/weaponryDescription.nut" import getWeaponInfoText, makeWeaponInfoData
 from "%scripts/weaponry/modificationInfo.nut" import getModificationByName
 from "%scripts/weaponry/bulletsInfo.nut" import isBullets, getModificationInfo, getModificationName, isAntiRadarGuidance
-from "%scripts/weaponry/weaponryInfo.nut" import getWeaponNameByBlkPath
+from "%scripts/weaponry/weaponryInfo.nut" import getWeaponNameByBlkPath, getRcsRangeText
 from "%scripts/unit/unitWeaponryInfo.nut" import getUnitMassPerSecValue, getUnitWeaponPresetsCount
 from "%scripts/unit/unitInfo.nut" import getUnitIcon, getUnitName, getUnitCost
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
@@ -19,7 +19,7 @@ from "string" import format
 from "%sqstd/datablock.nut" import eachBlock, blkOptFromPath
 from "%sqstd/math.nut" import PI, round, roundToDigits
 from "blkGetters" import get_wpcost_blk, get_warpoints_blk, get_ranks_blk, get_unittags_blk
-from "%scripts/dagui_natives.nut" import is_default_aircraft
+from "%scripts/dagui_natives.nut" import is_default_aircraft, shop_get_air_rcs
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/difficultyConsts.nut" import *
 from "%scripts/gameModes/gameModeConsts.nut" import BATTLE_TYPES
@@ -53,6 +53,7 @@ enum UNIT_INFO_ORDER{
   MAX_ALTITUDE,
   TURN_TIME,
   CLIMB_SPEED,
+  RCS,
   AIRFIELD_LEN,
   WEAPON_PRESETS,
   MASS_PER_SEC,
@@ -1119,6 +1120,23 @@ enumsAddTypes(g_unit_info_type, [
     addToExportDataBlock = function(blk, unit, unitConfiguration) {
       let item = { id = "climbSpeed", id2 = "climb", prepareTextFunc = @(value) countMeasure(3, value) }
       this.addToBlkFromParams(blk, unit, item, unitConfiguration)
+    }
+  }
+  {
+    id = "rcs"
+    order = UNIT_INFO_ORDER.RCS
+    compare = COMPARE_LESS_BETTER
+    headerLocId = "shop/rcs"
+    infoArmyType = UNIT_INFO_ARMY_TYPE.AIR_HELICOPTER
+
+    addToExportDataBlock = function(blk, unit, _unitConfiguration) {
+      let valueText = getRcsRangeText(unit)
+      if (valueText == null) {
+        blk.hide = true
+        return
+      }
+      let airRcs = shop_get_air_rcs(unit.name)
+      this.addSingleValue(blk, unit, airRcs.max, valueText)
     }
   }
   {

@@ -22,7 +22,9 @@
   "support_unit_class": "structures/ussr_152mm_d1",
   "support_unit_tag": "artillery",
   "useSimpleDeathConditionsAndEffects": false,
+  "autoSightDistanceCorrection": true,
   "subclass": "heavyVehicle",
+  "onRadarAs": "tracked",
   "moveType": "vehicle",
   "maxFwdSpeed": 75.0,
   "maxRevSpeed": 10.0,
@@ -119,9 +121,6 @@
       "turret_bottom_dm": {
         "armorThickness": 12.7
       },
-      "turret_02_side_dm": {
-        "armorThickness": 12.7
-      },
       "turret_01_top_dm": {
         "armorThickness": 12.7
       },
@@ -150,7 +149,7 @@
         "armorThickness": 10.0
       },
       "turret_back_dm": {
-        "armorThickness": 555.0
+        "armorThickness": 10.0
       },
       "turret_side_dm": {
         "armorThickness": 12.7
@@ -412,7 +411,8 @@
       },
       "power_system_dm": {
         "hp": 60.0,
-        "armorThrough": 15.0
+        "armorThrough": 15.0,
+        "fireParamsPreset": "powersystem_internal"
       },
       "power_system_01_dm": {
         "hp": 60.0,
@@ -733,6 +733,17 @@
         "armorThrough": 20.0,
         "armorThickness": 10.0,
         "hp": 20.0
+      }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
       }
     }
   },
@@ -1574,6 +1585,75 @@
             }
           }
         ]
+      },
+      {
+        "name": "power_system_dm",
+        "onHit": [
+          {
+            "damageType": "cumulative",
+            "fire": 0.2,
+            "damage": 75.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": "explosion",
+            "fire": 0.3,
+            "damage": 30.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "fire": 0.05,
+            "damage": 20.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "fire": 0.1,
+            "damage": 70.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "fire": 0.3,
+            "damage": 200.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "fire": 0.4,
+            "damage": 300.0,
+            "fHitCritical": true
+          },
+          {
+            "damageType": "fire",
+            "fire": 0.01
+          }
+        ],
+        "onKill": {
+          "fire": 1.0,
+          "fHitCritical": true,
+          "action": {
+            "kill": true,
+            "type": "secondaryDamage",
+            "part": [
+              "electronic_equipment_dm",
+              "fire_control_system_dm"
+            ]
+          }
+        }
       }
     ]
   },
@@ -1596,6 +1676,11 @@
       "dmPart": "commander_dm",
       "role": "commander"
     }
+  },
+  "gunConvergence": {
+    "defaultDistance": 800.0,
+    "vertical": true,
+    "horizontal": true
   },
   "MetaParts": {
     "closed_fightning_compartment": {
@@ -1890,10 +1975,17 @@
       "blk": "gamedata/Weapons/groundModels_weapons/75mm_admag_user_cannon.blk",
       "emitter": "bone_gun_barrel",
       "flash": "emtr_gun_flame",
+      "stabilizerDmPart": [
+        "fire_control_system_dm",
+        "power_system_dm",
+        "fire_control_system_01_dm",
+        "power_system_01_dm"
+      ],
       "defaultYaw": 0.0,
       "defaultPitch": 0.0,
       "barrelDP": "gun_barrel_dm",
       "breechDP": "cannon_breech_dm",
+      "autoLoader": true,
       "speedYaw": 60.0,
       "speedPitch": 60.0,
       "fireConeAngle": 1.0,
@@ -1915,7 +2007,17 @@
         "gun": "bone_gun",
         "barrel": "bone_gun_barrel",
         "gunnerDm": "gunner_dm",
-        "secondGunnerDm": "commander_dm"
+        "secondGunnerDm": "commander_dm",
+        "verDriveDm": [
+          "drive_turret_v_dm",
+          "turret_hydraulics_dm",
+          "turret_hydraulics_01_dm"
+        ],
+        "horDriveDm": [
+          "drive_turret_h_dm",
+          "turret_hydraulics_dm",
+          "turret_hydraulics_01_dm"
+        ]
       },
       "limits": {
         "yaw": [
@@ -2103,6 +2205,18 @@
       "wheel_r_top_03": 0.16324,
       "wheel_r_top_04": 0.16324
     }
+  },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": false,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_diesel_start",
+    "sfxRun": "apu_diesel",
+    "sfxStop": "apu_diesel_stop"
   },
   "ammo": {
     "combustionTime": 10.0,
@@ -2935,6 +3049,9 @@
     ],
     "detectionHeight": 3.5734
   },
+  "optics": {
+    "driverReticule": "car_driver_optics"
+  },
   "ammoStowages": {
     "ammo1": {
       "removeLoadedAmmo": true,
@@ -2946,6 +3063,7 @@
       "shells": [
         {
           "autoLoad": true,
+          "autoloader": "autoloader_dm",
           "ammo_turret_06_dm": {
             "count": 1
           },

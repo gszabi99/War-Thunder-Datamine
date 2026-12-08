@@ -10,7 +10,7 @@ def dead_cleanup_es(evt : EventEntityDied;
                     bodyCleanupTime : float)
   sendEvent(eid, CmdBodyCleanup(time = bodyCleanupTime))
 
-[es(tag=server, REQUIRE_NOT=playerUnit)]
+[es(tag=server, REQUIRE_NOT=(playerUnit, keepBodyOnDeath))]
 def bodies_cleanup(evt : CmdBodyCleanup;
                    eid : EntityId;
                    var entity_destroyer__destroyAtTime : float?)

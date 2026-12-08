@@ -16,7 +16,7 @@ const URL_REFRESH_SEC = 300.0
 
 local class qrWindow (BaseGuiHandler) {
   wndType = handlerType.MODAL
-  sceneBlkName = "%gui/empty.blk"
+  sceneBlkName = "%gui/wndLib/emptySceneWithDarg.blk"
 
   headerText = ""
   qrCodesData = null

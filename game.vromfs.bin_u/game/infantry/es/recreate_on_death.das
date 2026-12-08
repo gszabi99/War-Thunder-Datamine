@@ -7,9 +7,9 @@ require %appGame.wt_events
 
 def private do_recreation(eid : EntityId;
                           entity__recreateToOnDeath : string;
-                          entity__playerEntityrecreateSubTemplate : string;
+                          entity__keptEntityRecreateSubTemplate : string;
                           hasUnitCrewSquadSpawner : bool;
-                          hasPlayerUnit : bool)
+                          isKept : bool)
   
   let sourceFullTemplate = getEntityFutureTemplateName(eid)
   let sourceTemplates <- split_template(sourceFullTemplate)
@@ -18,8 +18,8 @@ def private do_recreation(eid : EntityId;
     let baseTemplate = hasUnitCrewSquadSpawner ? "{sourceTemplates[0]}+{sourceTemplates[1]}" : sourceTemplates[0]
     let subTemlates = replace(sourceFullTemplate, "{baseTemplate}+", "")
     destTemplate = "{entity__recreateToOnDeath}+{subTemlates}"
-  if hasPlayerUnit && entity__playerEntityrecreateSubTemplate != ""
-    destTemplate = add_sub_template_name(destTemplate, entity__playerEntityrecreateSubTemplate)
+  if isKept && entity__keptEntityRecreateSubTemplate != ""
+    destTemplate = add_sub_template_name(destTemplate, entity__keptEntityRecreateSubTemplate)
   reCreateEntityFrom(eid, destTemplate)
 
 
@@ -33,11 +33,13 @@ def recreate_on_death(evt : ParallelUpdateFrameDelayed)
                                                   isAlive : bool;
                                                   reanimation__available : bool;
                                                   entity__recreateToOnDeath : string;
-                                                  entity__playerEntityrecreateSubTemplate : string = "";
+                                                  entity__keptEntityRecreateSubTemplate : string = "";
                                                   unit_crew__squadSpawner : Tag const?;
-                                                  playerUnit : Tag const?)
+                                                  playerUnit : Tag const?;
+                                                  keepUnitOnDeath : Tag const?)
     if (!isAlive && !reanimation__available)
-      do_recreation(eid, entity__recreateToOnDeath, entity__playerEntityrecreateSubTemplate, unit_crew__squadSpawner != null, playerUnit != null)
+      do_recreation(eid, entity__recreateToOnDeath, entity__keptEntityRecreateSubTemplate, unit_crew__squadSpawner != null,
+                    playerUnit != null || keepUnitOnDeath != null)
       return --counter == 0
     return false
 
@@ -47,14 +49,16 @@ def recreate_on_real_death_es(evt : EventDiedNotReanimated;
                               eid : EntityId;
                               isAlive : bool;
                               entity__recreateToOnDeath : string;
-                              entity__playerEntityrecreateSubTemplate : string = "";
+                              entity__keptEntityRecreateSubTemplate : string = "";
                               unit_crew__squadSpawner : Tag const?;
-                              playerUnit : Tag const?)
+                              playerUnit : Tag const?;
+                              keepUnitOnDeath : Tag const?)
   if !isAlive
-    do_recreation(eid, entity__recreateToOnDeath, entity__playerEntityrecreateSubTemplate, unit_crew__squadSpawner != null, playerUnit != null)
+    do_recreation(eid, entity__recreateToOnDeath, entity__keptEntityRecreateSubTemplate, unit_crew__squadSpawner != null,
+                  playerUnit != null || keepUnitOnDeath != null)
 
-[es(on_appear, REQUIRE_NOT=playerUnit, REQUIRE=(deadEntity, player_human_unit))] 
-def remove_player_dead_entity_sub_template(evt : Event;
-                                           eid : EntityId;
-                                           entity__playerEntityrecreateSubTemplate : string)
-  removeSubTemplate(eid, entity__playerEntityrecreateSubTemplate)
+[es(on_appear, REQUIRE_NOT=(playerUnit, keepUnitOnDeath), REQUIRE=(deadEntity, kept_human_unit))]
+def remove_kept_dead_entity_sub_template(evt : Event;
+                                         eid : EntityId;
+                                         entity__keptEntityRecreateSubTemplate : string)
+  removeSubTemplate(eid, entity__keptEntityRecreateSubTemplate)

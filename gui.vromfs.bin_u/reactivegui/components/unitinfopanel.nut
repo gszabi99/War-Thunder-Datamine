@@ -64,6 +64,7 @@ const ROWS = [
   { id = "aircraft-altitude-tr", locId = "shop/max_altitude", value = "altitude", isLink = true }
   { id = "aircraft-turnTime-tr", locId = "shop/turn_time", value = "turnTime", isLink = true, hasMods = true }
   { id = "aircraft-climbSpeed-tr", locId = "shop/max_climbSpeed", value = "climbSpeed", isLink = true, hasMods = true }
+  { id = "aircraft-rcs-tr", locId = "shop/rcs", value = "rcs", isLink = true, hasMods = true }
   { id = "aircraft-airfieldLen-tr", locId = "shop/airfieldLen", value = "airfieldLen" }
   { id = "aircraft-wingLoading-tr", locId = "shop/wing_loading", value = "wingLoading", isLink = true }
   { id = "aircraft-powerToWeightRatio-tr", locId = "shop/power_to_weight_ratio", value = "powerToWeightRatio" }

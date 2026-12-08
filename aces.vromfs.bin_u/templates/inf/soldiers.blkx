@@ -1807,8 +1807,9 @@
       "base_human_anim",
       "soldier_mm_component"
     ],
+    "unit__reCreateOnRespawnFromMission": true,
     "entity__recreateToOnDeath": "dead_base_equipped_soldier",
-    "entity__playerEntityrecreateSubTemplate": "player_human_unit",
+    "entity__keptEntityRecreateSubTemplate": "kept_human_unit",
     "transform": [
       [
         1.0,
@@ -1962,7 +1963,7 @@
       "segmented_physics_anim_mapping"
     ],
     "entity__recreateToOnDeath": "dead_base_equipped_soldier",
-    "entity__playerEntityrecreateSubTemplate": "player_human_unit",
+    "entity__keptEntityRecreateSubTemplate": "kept_human_unit",
     "human__friendlyImpulseToDamageMul": 0.0,
     "human_segments__template": "%gameBase/gamedata/units/humans/humanPhysics/segments_default.blk",
     "footstep__maxDistanceFromCameraToUpdate": 30.0,
@@ -1998,9 +1999,9 @@
     "visual_hit__edgeColorValMax": 0.3,
     "visual_hit__edgeColorValAddOnHit": 0.3
   },
-  "player_human_unit": {
+  "kept_human_unit": {
     "_use": "human",
-    "player_human_unit:tag": {}
+    "kept_human_unit:tag": {}
   },
   "player_visibility_tracer": {
     "_tags": "render",

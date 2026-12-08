@@ -899,6 +899,14 @@ return [
     checkAssign = false
   }
   {
+    id = "ID_INC_MFD_BRIGHTNESS"
+    checkAssign = false
+  }
+  {
+    id = "ID_DEC_MFD_BRIGHTNESS"
+    checkAssign = false
+  }
+  {
     id = "ID_PLANE_NIGHT_VISION"
     checkAssign = false
     needShowInHelp = true

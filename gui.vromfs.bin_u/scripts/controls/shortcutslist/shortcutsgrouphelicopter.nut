@@ -719,6 +719,14 @@ return [
     checkAssign = false
   }
   {
+    id = "ID_INC_MFD_BRIGHTNESS_HELI"
+    checkAssign = false
+  }
+  {
+    id = "ID_DEC_MFD_BRIGHTNESS_HELI"
+    checkAssign = false
+  }
+  {
     id = "ID_HELI_GUNNER_NIGHT_VISION"
     checkAssign = false
   }

@@ -3427,12 +3427,11 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "mica_ir_slot1",
-            "reqModification": "fr_mica_ir",
             "Weapon": {
               "trigger": "aam",
               "external": true,
               "separate": true,
-              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir_default.blk",
               "emitter": "rocket_mica_001",
               "bullets": 1
             }
@@ -3443,24 +3442,45 @@
         "index": 2,
         "tier": 11,
         "order": 3,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air_midrange",
-          "name": "mica_em_slot2_default",
-          "ShowNodes": {
-            "node": [
-              "pylon_rafale_mica_aux_001",
-              "pylon_rafale_mica_aux_rail_001"
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air_midrange",
+            "name": "mica_em_slot2_default",
+            "ShowNodes": {
+              "node": [
+                "pylon_rafale_mica_aux_001",
+                "pylon_rafale_mica_aux_rail_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_em_default.blk",
+              "emitter": "rocket_mica_002",
+              "bullets": 1
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/fr_mica_em_default.blk",
-            "emitter": "rocket_mica_002",
-            "bullets": 1
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot2",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": [
+                "pylon_rafale_mica_aux_001",
+                "pylon_rafale_mica_aux_rail_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "emitter": "rocket_mica_002",
+              "bullets": 1
+            }
           }
-        }
+        ]
       },
       {
         "index": 3,
@@ -3479,6 +3499,22 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_003",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot3",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": "pylon_rafale_mica_001"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
               "emitter": "rocket_mica_003",
               "bullets": 1
             }
@@ -3765,22 +3801,40 @@
         "tier": 8,
         "order": 9,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air_midrange",
-          "name": "mica_em_slot5",
-          "reqModification": "fr_mica_em",
-          "ShowNodes": {
-            "node": "pylon_rafale_fuse_mica_001"
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air_midrange",
+            "name": "mica_em_slot5",
+            "reqModification": "fr_mica_em",
+            "ShowNodes": {
+              "node": "pylon_rafale_fuse_mica_001"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_004",
+              "bullets": 1
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
-            "emitter": "rocket_mica_004",
-            "bullets": 1
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot5",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": "pylon_rafale_fuse_mica_001"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "emitter": "rocket_mica_004",
+              "bullets": 1
+            }
           }
-        }
+        ]
       },
       {
         "index": 6,
@@ -3877,22 +3931,40 @@
         "tier": 4,
         "order": 10,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air_midrange",
-          "name": "mica_em_slot8",
-          "reqModification": "fr_mica_em",
-          "ShowNodes": {
-            "node": "pylon_rafale_fuse_mica_002"
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air_midrange",
+            "name": "mica_em_slot8",
+            "reqModification": "fr_mica_em",
+            "ShowNodes": {
+              "node": "pylon_rafale_fuse_mica_002"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_005",
+              "bullets": 1
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
-            "emitter": "rocket_mica_005",
-            "bullets": 1
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot8",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": "pylon_rafale_fuse_mica_002"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "emitter": "rocket_mica_005",
+              "bullets": 1
+            }
           }
-        }
+        ]
       },
       {
         "index": 9,
@@ -3942,6 +4014,22 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/fr_mica_em.blk",
+              "emitter": "rocket_mica_006",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot10",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": "pylon_rafale_mica_002"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
               "emitter": "rocket_mica_006",
               "bullets": 1
             }
@@ -4196,24 +4284,45 @@
         "index": 11,
         "tier": 1,
         "order": 4,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air_midrange",
-          "name": "mica_em_slot11_default",
-          "ShowNodes": {
-            "node": [
-              "pylon_rafale_mica_aux_002",
-              "pylon_rafale_mica_aux_rail_002"
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air_midrange",
+            "name": "mica_em_slot11_default",
+            "ShowNodes": {
+              "node": [
+                "pylon_rafale_mica_aux_002",
+                "pylon_rafale_mica_aux_rail_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_em_default.blk",
+              "emitter": "rocket_mica_007",
+              "bullets": 1
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/fr_mica_em_default.blk",
-            "emitter": "rocket_mica_007",
-            "bullets": 1
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "mica_ir_slot11",
+            "reqModification": "fr_mica_ir",
+            "ShowNodes": {
+              "node": [
+                "pylon_rafale_mica_aux_002",
+                "pylon_rafale_mica_aux_rail_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "emitter": "rocket_mica_007",
+              "bullets": 1
+            }
           }
-        }
+        ]
       },
       {
         "index": 12,
@@ -4248,12 +4357,11 @@
           {
             "iconType": "missile_type_c_air_to_air",
             "name": "mica_ir_slot12",
-            "reqModification": "fr_mica_ir",
             "Weapon": {
               "trigger": "aam",
               "external": true,
               "separate": true,
-              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir.blk",
+              "blk": "gamedata/weapons/rocketGuns/fr_mica_ir_default.blk",
               "emitter": "rocket_mica_008",
               "bullets": 1
             }

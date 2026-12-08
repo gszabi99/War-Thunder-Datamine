@@ -17,10 +17,6 @@
   "laserDesignator": true,
   "hasAimingPointsMemory": true,
   "hasPointOfInterestMemory": true,
-  "hasAutomaticBayDoor0": true,
-  "hasAutomaticBayDoor1": true,
-  "hasAutomaticBayDoor2": true,
-  "hasAutomaticBayDoor3": true,
   "hmdHmdsGen3": true,
   "hasHelmetDesignator": true,
   "ilsVHud": true,
@@ -69,9 +65,6 @@
     0.09
   ],
   "paratrooper": "usa_irvin_5000_ejection_para",
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress.ddsx",
-  "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
   "radarCrossSectionAspectMultFront": 0.006923,
   "radarCrossSectionAspectMultSide": 0.01384,
   "radarCrossSectionAspectMultRear": 0.069,
@@ -3803,6 +3796,10 @@
         "blk": "gamedata/flightModels/weaponPresets/f_35a_aim_120d.blk"
       },
       {
+        "name": "f_35a_aim_120c_beast_mode",
+        "blk": "gamedata/flightModels/weaponPresets/f_35a_aim_120c_beast_mode.blk"
+      },
+      {
         "name": "f_35a_aim_120d_beast_mode",
         "blk": "gamedata/flightModels/weaponPresets/f_35a_aim_120d_beast_mode.blk"
       },
@@ -3958,7 +3955,7 @@
               "trigger": "countermeasures",
               "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_maw.blk",
               "emitter": "emtr_flare1",
-              "bullets": 30,
+              "bullets": 48,
               "bayDoorIndex": 3,
               "separate": true,
               "bulletsCartridge": 1
@@ -3967,7 +3964,7 @@
               "trigger": "countermeasures",
               "blk": "gamedata/weapons/rocketGuns/countermeasure_split_launcher_jet_maw.blk",
               "emitter": "emtr_flare2",
-              "bullets": 30,
+              "bullets": 48,
               "bayDoorIndex": 3,
               "separate": true,
               "bulletsCartridge": 1
@@ -4011,6 +4008,22 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/f_35_adapter_aim_120d_dual_left.blk",
+              "emitter": "adapter_aim_120_dual_1",
+              "external": true,
+              "separate": true,
+              "rcs": 0.025
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air_midrange_group",
+            "name": "aim_120c_x2_slot2",
+            "reqModification": "us_aim_120c",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/f_35_adapter_aim_120c_dual_left.blk",
               "emitter": "adapter_aim_120_dual_1",
               "external": true,
               "separate": true,
@@ -4282,6 +4295,22 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/f_35_adapter_aim_120d_dual_left.blk",
+              "emitter": "adapter_aim_120_dual_2",
+              "external": true,
+              "separate": true,
+              "rcs": 0.025
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air_midrange_group",
+            "name": "aim_120c_x2_slot3",
+            "reqModification": "us_aim_120c",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/f_35_adapter_aim_120c_dual_left.blk",
               "emitter": "adapter_aim_120_dual_2",
               "external": true,
               "separate": true,
@@ -5189,6 +5218,22 @@
             }
           },
           {
+            "iconType": "missile_type_f_air_to_air_midrange_group",
+            "name": "aim_120c_x2_slot8",
+            "reqModification": "us_aim_120c",
+            "ShowNodes": {
+              "node": "pylon4"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/f_35_adapter_aim_120c_dual_right.blk",
+              "emitter": "adapter_aim_120_dual_3",
+              "external": true,
+              "separate": true,
+              "rcs": 0.025
+            }
+          },
+          {
             "iconType": "guided_bomb_small_laser",
             "name": "us_gbu_12",
             "reqModification": "us_gbu_laser",
@@ -5470,6 +5515,22 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/f_35_adapter_aim_120d_dual_right.blk",
+              "emitter": "adapter_aim_120_dual_4",
+              "external": true,
+              "separate": true,
+              "rcs": 0.025
+            }
+          },
+          {
+            "iconType": "missile_type_f_air_to_air_midrange_group",
+            "name": "aim_120c_x2_slot9",
+            "reqModification": "us_aim_120c",
+            "ShowNodes": {
+              "node": "pylon5"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/f_35_adapter_aim_120c_dual_right.blk",
               "emitter": "adapter_aim_120_dual_4",
               "external": true,
               "separate": true,
@@ -6368,41 +6429,41 @@
   },
   "AfterBurner0": {
     "volumetricAfterBurner": {
-      "name": "_jet_f_15e_pw_229",
+      "name": "_jet_f_35a_f135",
       "maxHeight": 11.0,
       "minHeight": 8.0,
       "heightNoiseStrength": 0.0,
       "heightNoiseSpeed": 20.0,
-      "maxRadius": 0.32,
-      "minRadius": 0.35,
-      "maxBaseRadius": 0.4,
-      "minBaseRadius": 0.35,
+      "maxRadius": 0.4,
+      "minRadius": 0.32,
+      "maxBaseRadius": 0.45,
+      "minBaseRadius": 0.38,
       "relativeCylinderHeightMax": 0.36,
       "relativeCylinderHeightMin": 0.36,
-      "outerCylinderAbsorptionMax": 0.5,
+      "outerCylinderAbsorptionMax": 1.0,
       "outerCylinderAbsorptionMin": 0.7,
-      "outerCylinderHeightFadeMax": 7.5,
+      "outerCylinderHeightFadeMax": 6.0,
       "outerCylinderHeightFadeMin": 5.0,
       "tailHeightFadeMax": 2.0,
-      "tailHeightFadeMin": 0.2,
+      "tailHeightFadeMin": 3.0,
       "outerCylinderHeightFadeNoiseStrength": 2.0,
       "outerCylinderHeightFadeNoiseSpeed": 10.0,
       "headHeightFadeMax": 0.0,
       "headHeightFadeMin": 0.0,
       "minOuterCylinderRadius": 0.4,
-      "maxOuterCylinderRadius": 0.45,
-      "absorption": 1.0,
+      "maxOuterCylinderRadius": 0.5,
+      "absorption": 0.63,
       "colorIntensityMax": 10.0,
       "colorIntensityMin": 2.0,
       "colorOverHeightMult": 0.5,
-      "colorOverDepthMult": 2.0,
+      "colorOverDepthMult": 1.5,
       "colorOverRadiusMult": 4.0,
       "colorOverRadiusFadeOverHeight": 2.0,
       "maxRingOffset": 0.0,
       "minRingOffset": 20.0,
       "ringAbsorption": 1.2,
-      "maxRingCount": 17,
-      "minRingCount": 14,
+      "maxRingCount": 14,
+      "minRingCount": 10,
       "minStartingRingHeight": 1.7,
       "maxStartingRingHeight": 1.7,
       "ringIntensityMin": 0.0,
@@ -6411,10 +6472,10 @@
       "ringIntensityNoiseSpeed": 1.0,
       "ringOffsetNoiseStrength": 1.0,
       "ringOffsetNoiseSpeed": 20.0,
-      "rampTextureOffset": 0,
+      "rampTextureOffset": 5,
       "radiusNoiseStrength": 0.1,
-      "radiusNoiseSpeed": 10.0,
-      "shakeNoiseStrength": 0.02,
+      "radiusNoiseSpeed": 5.0,
+      "shakeNoiseStrength": 0.08,
       "shakeNoiseSpeed": 20.0,
       "ringAngleFadeMult": 0.7,
       "colorOverHeightNoiseStrength": 0.1,
@@ -6423,7 +6484,7 @@
       "colorOverRadiusNoiseSpeed": 10.0,
       "colorOverDepthNoiseStrength": 0.03,
       "colorOverDepthNoiseSpeed": 10.0,
-      "colorIntensityNoiseStrength": 2.0,
+      "colorIntensityNoiseStrength": 3.0,
       "colorIntensityNoiseSpeed": 30.0,
       "minAoABendingMult": 0.0,
       "maxAoABendingMult": 1.4,
@@ -6447,8 +6508,8 @@
       "lightProperties": {
         "color": [
           1.0,
-          0.431373,
-          0.392157
+          0.419694,
+          0.210784
         ],
         "angle": 1.0,
         "brightness": 20.0,
@@ -6456,33 +6517,33 @@
         "attenuation": 1.0,
         "brightnessNoiseStrength": 3.0,
         "brightnessNoiseSpeed": 6.0,
-        "ignitionTextureIntensityMin": 0.002,
-        "ignitionTextureIntensityMax": 0.002,
+        "ignitionTextureIntensityMin": 0.001,
+        "ignitionTextureIntensityMax": 0.001,
         "ignitionBrightnessNoiseStrength": 0.002,
         "ignitionBrightnessNoiseSpeed": 16.0
       },
       "NozzleFlames": {
         "amountOfFlames": 8,
-        "radiusMult": 1.5,
-        "startOffset": -0.6,
+        "radiusMult": 1.3,
+        "startOffset": -0.23,
         "endOffsetAddition": 1.8,
-        "intensityMult": 5.0,
+        "intensityMult": 10.0,
         "innerCircleNoiseScale": 0.5,
-        "innerCircleNoiseStrength": 0.3,
+        "innerCircleNoiseStrength": 0.46,
         "maskNoiseScale": 0.0,
         "maskNoiseStrength": 0.0,
-        "minInnerCircleParamMult": 1.5,
-        "maxInnerCircleParamMult": 1.0,
+        "minInnerCircleParamMult": 1.6,
+        "maxInnerCircleParamMult": 1.3,
         "lengthNoiseSpeed": 20.0,
-        "lengthNoiseStrength": 0.3,
+        "lengthNoiseStrength": 1.5,
         "uvNoiseMaskScale": 0.1,
         "uvNoiseMaskStrength": 0.1,
         "FlameMaskTextureOffset": {
           "maskTextureOffset": [
-            16,
-            17,
-            18,
-            19,
+            22,
+            23,
+            23,
+            20,
             20,
             21,
             21,
@@ -6491,14 +6552,14 @@
         },
         "FlameRampTextureOffset": {
           "rampTextureOffset": [
-            23,
-            23,
-            23,
-            23,
-            30,
-            30,
-            35,
-            36
+            19,
+            21,
+            21,
+            22,
+            22,
+            22,
+            22,
+            22
           ]
         }
       }

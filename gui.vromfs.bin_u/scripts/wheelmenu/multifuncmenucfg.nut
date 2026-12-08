@@ -23,6 +23,7 @@ from "vehicleModel" import hasBayDoor, hasSchraegeMusik, hasThrustReverse, hasEx
   , hasPrimaryWeapons, hasAiGunners, hasGunStabilizer, hasAlternativeShotFrequency, getWeaponsTriggerGroupsMask, hasCockpit, hasGunners
   , hasBombview, hasOpticsFps, hasTvOpticalGuidance, hasMissionBombingZones, getEnginesCount, hasFeatheringControl, canUseManualEngineControl
   , getEngineControlBitMask, hasSpecialWeaponAdditionalSight, hasSensorsControl, isGearsExtended, isMouseAimRollOverride, hasMfdZoomLevels
+  , hasBrightnessAdjustableDisplays
 from "weaponSelector" import has_secondary_weapons
 from "hudActionBarConst" import EII_ARTILLERY_TARGET, EII_SPECIAL_UNIT
 from "mission" import get_mission_time
@@ -596,6 +597,8 @@ let cfg = {
       { shortcut = [ "ID_MFD_4_PAGE" ],
         enable = @(_unitId) is_bit_set(getDisplaysWithTogglablePagesBitMask(), 3) }
       null
+      { shortcut = [ "ID_INC_MFD_BRIGHTNESS", "ID_INC_MFD_BRIGHTNESS_HELI" ], enable = @(_unitId) hasBrightnessAdjustableDisplays() }
+      { shortcut = [ "ID_DEC_MFD_BRIGHTNESS", "ID_DEC_MFD_BRIGHTNESS_HELI" ], enable = @(_unitId) hasBrightnessAdjustableDisplays() }
     ]
   },
 

@@ -3,7 +3,7 @@ import "%sqStdLibs/helpers/enums.nut" as enums
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentShopDifficulty
 from "%scripts/difficulty.nut" import get_difficulty_by_ediff
 from "%scripts/options/optionsMeasureUnits.nut" import countMeasure
-from "%scripts/weaponry/weaponryInfo.nut" import KGF_TO_NEWTON, getScoutScoreMuliplierWithUavByDiff
+from "%scripts/weaponry/weaponryInfo.nut" import KGF_TO_NEWTON, getScoutScoreMuliplierWithUavByDiff, isRcsShown
 from "string" import format
 from "%sqstd/string.nut" import floatToStringRounded
 from "%sqstd/math.nut" import round_by_value, PI, fabs
@@ -219,6 +219,7 @@ enums.addTypes(effectsType, [
     validateValue = @(value) value / KGF_TO_NEWTON
   }
   { id = "cdParasite",             measureType = "kgf", isInverted = true, presize = 0.00001 }
+  { id = "rcs",                    measureType = "m2", isInverted = true, presize = 0.01, canShowForUnit = isRcsShown }
   { id = "speed",                  preset = "SPEED" }
   { id = "climb",                  preset = "CLIMB_SPEED" }
   { id = "roll",                   measureType = "deg_per_sec", measureSeparate = "", presize = 0.1 }
@@ -341,6 +342,8 @@ function getEffectsStackFunc(unit, effectsConfig, modeId) {
 
 function getEffectsToArrayFunc(unit, effectsConfig, modeId) {
   return function(res, eType) {
+    if (!eType.canShowForUnit(unit))
+      return res
     let value = eType.getValue(unit, effectsConfig, modeId)
     if (value) {
       res.append({

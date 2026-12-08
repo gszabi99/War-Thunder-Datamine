@@ -142,6 +142,17 @@ let objectsWithTooltip = {
       return getTooltipType("UNIT_SIMPLE_TOOLTIP").getTooltipId(id, params)
     }
   }
+  rcs = {
+    showForTypes = anyAirVehicle
+    getTooltipId = function(id, _params) {
+      let params = {
+        unitId = id
+        value = "rcs"
+      }
+
+      return getTooltipType("UNIT_SIMPLE_TOOLTIP").getTooltipId(id, params)
+    }
+  }
 }
 
 

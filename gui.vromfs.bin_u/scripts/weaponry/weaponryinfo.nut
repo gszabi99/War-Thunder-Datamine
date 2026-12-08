@@ -31,7 +31,7 @@ from "guiOptions" import set_unit_option
 from "%sqstd/string.nut" import lastIndexOf, INVALID_INDEX, endsWith
 from "chardResearch" import shopIsModificationPurchased
 from "gameplayBinding" import isInFlight
-from "%scripts/dagui_natives.nut" import shop_is_weapon_purchased, shop_is_weapon_available
+from "%scripts/dagui_natives.nut" import shop_is_weapon_purchased, shop_is_weapon_available, shop_get_air_rcs
 from "%globalScripts/unitTypeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "weaponryOptions" import get_option_torpedo_dive_depth, get_option_torpedo_dive_depth_auto
@@ -1675,6 +1675,19 @@ function get_weapon_icons_text(unitName, weaponName) {
   return colorize("weaponPresetColor", "".join(weaponIconsText))
 }
 
+function isRcsShown(unit) {
+  return (unit?.rank ?? 0) >= 6
+}
+
+function getRcsRangeText(unit) {
+  if (!isRcsShown(unit))
+    return null
+  let airRcs = shop_get_air_rcs(unit.name)
+  if (airRcs.max <= 0.0)
+    return null
+  return format("%.2f - %.2f %s", airRcs.min, airRcs.max, loc("measureUnits/m2"))
+}
+
 return freeze({
   KGF_TO_NEWTON
   TRIGGER_TYPE
@@ -1737,4 +1750,6 @@ return freeze({
   additionalMarkupByType
   getAdditionalWeaponMarkupTypes
   getAdditionalBulletMarkupTypes
+  isRcsShown
+  getRcsRangeText
 })

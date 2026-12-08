@@ -253,10 +253,10 @@ function fillUnitInfo(unit, show, holderObj = null, handler = null, params = nul
       if (row.topValue != null)
         holderObj.findObject($"aircraft-{id}-topValue").setValue(row.topValue)
     }
+    if ("weaponmod" in row)
+      holderObj.findObject($"aircraft-weaponmod-{id}")?.setValue(row.weaponmod)
     if ("progress" not in row)
       continue
-
-    holderObj.findObject($"aircraft-weaponmod-{id}")?.setValue(row.weaponmod)
     let { vMin, vMax, cur, refer } = row.progress
     let progressObj = holderObj.findObject($"aircraft-progress-{id}")
     setReferenceMarker(progressObj, vMin, vMax, refer, difficulty.crewSkillName)

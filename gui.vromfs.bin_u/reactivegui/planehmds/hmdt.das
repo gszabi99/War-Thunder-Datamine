@@ -17,6 +17,8 @@ require DagorMathUtils
 require strings
 require GuidanceLock
 require Plane
+require FlightControl
+require WTCamera
 require Localization
 
 let rangeScaleMaxDefault = 10.0
@@ -49,6 +51,10 @@ class Component : Canvas
   launchDistMin : float = 0.0
   launchDistMax : float = 0.0
   inLaunchZone : bool = false
+
+  hasPointOfInterest : bool = false
+  poiOnScreen : bool = false
+  poiAbsPos : float2
 
   weaponName : string = ""
 
@@ -98,6 +104,17 @@ class Component : Canvas
       lockedTargetAbsPos = hasLockedTarget ? get_hmd_aam_tracker_pos() : trackedTargetAbsPos
       isLockAfterLaunch = aamLockState == GuidanceLockState.RESULT_LOCK_AFTER_LAUNCH
 
+    var poiWorldPos : float3
+    if get_point_of_interest(poiWorldPos)
+      let camDir = get_camera_orig_dir()
+      let camPos = get_camera_orig_pos()
+      if dot(camDir, normalize(poiWorldPos - camPos)) > 0.0
+        hasPointOfInterest = true
+        var hmdPos : float2
+        if world_to_hmd_screen(poiWorldPos, hmdPos)
+          poiOnScreen = true
+          poiAbsPos = hmdPos
+
     let hudWpnName = get_hud_cur_weapon_name()
     if hudWpnName != ""
       weaponName = loc(hudWpnName)
@@ -114,7 +131,7 @@ class Component : Canvas
     let baseCol = *fmw.cockpit |> getPageColor(MfdPageType.MFD_PLANE_ILS)
     let dimCol = E3DCOLOR(Color4(float4(Color4(baseCol)) * 0.5))
     setColor(dimCol)
-    baseLineW = max(floor(3.0 * fmw.cockpit.ilsLineWidthScale) - 1.0, 1.0)
+    baseLineW = max(floor(3.0 * fmw.cockpit.ilsLineWidthScale), 2.0)
     setLineWidth(baseLineW)
     setFont(props.fontId)
     setScale(float2(canvasSize.y))
@@ -357,6 +374,33 @@ class Component : Canvas
       let lineEnd = lineStart + dir * lineLen
       drawLine(lineStart, lineEnd)
 
+  def drawPointOfInterest()
+    if !hasPointOfInterest
+      return
+    if !poiOnScreen
+      return
+    let pos = toRelPos(poiAbsPos)
+    let halfX = canvasSize.x * 0.5 / axesScale.x
+    let halfY = canvasSize.y * 0.5 / axesScale.y
+    let border = 0.15
+    let innerX = halfX * (1.0 - border)
+    let innerY = halfY * (1.0 - border)
+    let isInner = abs(pos.x) < innerX && abs(pos.y) < innerY
+    let sz = 0.020
+    let leg = sz * 0.5
+    let dirs = fixed_array(float2(-1.0, -1.0), float2(1.0, -1.0), float2(-1.0, 1.0), float2(1.0, 1.0))
+    for dir in dirs
+      let corner = pos + float2(dir.x * sz, dir.y * sz)
+      drawLine(corner, corner + float2(dir.x * -leg, 0.0))
+      drawLine(corner, corner + float2(0.0, dir.y * -leg))
+    if isInner
+      let dotSz = 0.003
+      drawFilledPoly(to_array_move(fixed_array(
+        float2(pos.x - dotSz, pos.y),
+        float2(pos.x, pos.y - dotSz),
+        float2(pos.x + dotSz, pos.y),
+        float2(pos.x, pos.y + dotSz))))
+
   def drawWeaponType()
     if weaponName == ""
       return
@@ -412,6 +456,7 @@ class Component : Canvas
     drawPitchDial()
     drawTargetMark()
     drawLockedTargetMark()
+    drawPointOfInterest()
     restoreViewport()
     popAxes()
 

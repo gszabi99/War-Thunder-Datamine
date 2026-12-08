@@ -23,6 +23,7 @@
   "support_unit_tag": "artillery",
   "useSimpleDeathConditionsAndEffects": false,
   "subclass": "heavyVehicle",
+  "onRadarAs": "tracked",
   "moveType": "vehicle",
   "maxFwdSpeed": 75.0,
   "maxRevSpeed": 30.0,
@@ -34,11 +35,11 @@
   "maxAngAccel": 100.0,
   "groundNormSmoothViscosity": 0.1,
   "minDistBetween": 10.0,
-  "expClass": "exp_tank",
+  "expClass": "exp_tank_destroyer",
   "mass": 50000.0,
   "destroysRendInstances": true,
   "destroysTrees": true,
-  "type": "typeLightTank",
+  "type": "typeTankDestroyer",
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
@@ -394,6 +395,14 @@
       "turret_01_bottom_dm": {},
       "turret_01_back_dm": {},
       "turret_front_dm": {}
+    },
+    "body_side_screens": {
+      "armorClass": "t_90_rubber_fabric_screens",
+      "hp": 100.0,
+      "hidableInViewer": true,
+      "armorThickness": 5.0,
+      "createSecondaryShatters": false,
+      "ex_decor_01_dm": {}
     },
     "glass": {
       "armorClass": "glass",
@@ -2151,13 +2160,19 @@
       "emitterGenFmt": "bone_rocket_%02d",
       "ammoDpGenFmt": "ammo_turret_%02d_dm",
       "recoilMultiplier": 0.1,
+      "stopForFire": true,
+      "maxSpeedForFire": 5.0,
+      "readyToFireVar": "mmpm_action",
+      "readyToFireTime": 5.0,
+      "battlePositionSpeed": 8.0,
+      "lagStopForFireTime": 1.0,
       "defaultYaw": 0.0,
       "defaultPitch": 0.0,
       "barrelDP": "gun_barrel_dm",
       "createGunEffects": true,
       "parkForReload": true,
       "autoLoader": true,
-      "speedYaw": 0.0,
+      "speedYaw": 85.0,
       "speedPitch": 40.0,
       "fireConeAngle": [
         1.0,
@@ -2201,12 +2216,12 @@
       },
       "limits": {
         "yaw": [
-          -180.0,
-          180.0
+          -90.0,
+          90.0
         ],
         "pitch": [
-          -10.0,
-          80.0
+          0.0,
+          0.0
         ]
       },
       "targetPriority": [
@@ -2600,6 +2615,21 @@
           "priority": 50
         }
       ]
+    },
+    "animatedBones": {
+      "node": [
+        "bone_gun",
+        "bone_roll_01",
+        "bone_roll_03",
+        "bone_roll_04",
+        "bone_roll_05",
+        "bone_roll_06",
+        "bone_roll_07",
+        "bone_roll_08",
+        "bone_roll_09",
+        "bone_turret_01",
+        "bone_turret_02"
+      ]
     }
   },
   "weapon_presets": {
@@ -2620,7 +2650,7 @@
       ],
       "CenterOfGravity": [
         0.12,
-        1.4,
+        0.4,
         0.0
       ],
       "CenterOfGravityClampY": [
@@ -4120,8 +4150,10 @@
     }
   },
   "cockpit": {
-    "zoomOutFov": 40.0,
-    "zoomInFov": 21.0,
+    "zoomOutFov": 37.5,
+    "zoomInFov": 9.21,
+    "sightFov": 16.9,
+    "sightName": "m504",
     "headPos": [
       0.0,
       4.2,
@@ -4153,8 +4185,6 @@
     "tank_medical_kit_expendable": {
       "image": "!#ui/gameuiskin#tank_reinforcement_jp.avif"
     },
-    "airstrike": {},
-    "improved_optics": {},
     "140mm_mpm_mr": {}
   },
   "user_skin": {

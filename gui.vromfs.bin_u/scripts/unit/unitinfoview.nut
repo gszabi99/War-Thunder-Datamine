@@ -42,7 +42,7 @@ from "%scripts/unit/unitEngine.nut" import getUnitEngineView
 from "%scripts/unit/unitSecondaryWeapon.nut" import getSelectedPresetView
 from "%scripts/unit/unitWeaponryInfo.nut" import getUnitMassPerSecValue, isUnitHaveSecondaryWeapons, getWeaponUsedMods
 from "%scripts/weaponry/weaponryDescription.nut" import makeWeaponInfoData, getWeaponInfoView, getAdditionalWeaponInfoView
-from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getUnitAdditionWeaponry
+from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getUnitAdditionWeaponry, getRcsRangeText
 from "%scripts/weaponry/weaponryVisual.nut" import getWeaponModsInfoIcons
 from "%scripts/weaponry/infantryWeapons.nut" import getModsWndPresetByName, getHumanWeaponIcons, INF_WEAPON_EMPTY
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
@@ -446,6 +446,7 @@ function getUnitInfoView(unit, decoded, ediff) {
     ["aircraft-wingPlaneStrengthMne-tr"]     = [ ES_UNIT_TYPE_AIRCRAFT ],
     ["aircraft-gearDestructionIndSpeed-tr"]  = [ ES_UNIT_TYPE_AIRCRAFT ],
     ["aircraft-flapsDestructionIndSpeed-tr"] = [ ES_UNIT_TYPE_AIRCRAFT ],
+    ["aircraft-rcs-tr"]                      = [],
 
     ["unit-bullet_caliber-tr"]               = [ ES_UNIT_TYPE_HUMAN ],
     ["unit-bullet_speed-tr"]                 = [ ES_UNIT_TYPE_HUMAN ],
@@ -513,6 +514,22 @@ function getUnitInfoView(unit, decoded, ediff) {
     if (hasFlapsDestructionIndSpeed)
       rows.flapsDestructionIndSpeed <- { value = measureType.SPEED.getMeasureUnitsText(flapsDestructionIndSpeed / 3.6) }
     rowsShown["aircraft-flapsDestructionIndSpeed-tr"] = hasFlapsDestructionIndSpeed
+  }
+
+  if (anyAirVehicle.contains(unitType)) {
+    let rcsRangeText = getRcsRangeText(unit)
+    let hasRcs = rcsRangeText != null
+    if (hasRcs) {
+      let rcsRow = { value = rcsRangeText }
+      if (hasModificators) {
+        let weaponRcs = unit?.secondaryWeaponMods.effect[crewSkillName].rcs ?? 0
+        rcsRow.weaponmod <- weaponRcs > 0.0
+          ? format("<color=@badTextColor> +%.2f %s</color>", weaponRcs, loc("measureUnits/m2"))
+          : ""
+      }
+      rows.rcs <- rcsRow
+    }
+    rowsShown["aircraft-rcs-tr"] = hasRcs
   }
 
   let modificators = hasModificators ? "modificators" : "modificatorsBase"

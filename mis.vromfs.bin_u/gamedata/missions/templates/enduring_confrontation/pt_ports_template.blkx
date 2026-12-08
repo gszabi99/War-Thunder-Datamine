@@ -564,7 +564,7 @@
             },
             {
               "value": "port_",
-              "var": "pt_generate_spawns_sub_squad_name"
+              "var": "pt_generate_spawns_submarines_squad_name"
             },
             {
               "value": "missions/",
@@ -576,7 +576,7 @@
             },
             {
               "value": "missions/",
-              "var": "pt_generate_spawn_sub_loc_string"
+              "var": "pt_generate_spawn_submarines_loc_string"
             },
             {
               "value": "port_",
@@ -658,12 +658,12 @@
             {
               "value": "@pt_generate_spawns_cur_idx",
               "digits": 2,
-              "var": "pt_generate_spawns_sub_squad_name"
+              "var": "pt_generate_spawns_submarines_squad_name"
             },
             {
-              "value": "_player_sub_spawns_squad",
+              "value": "_player_submarines_spawns_squad",
               "digits": 0,
-              "var": "pt_generate_spawns_sub_squad_name"
+              "var": "pt_generate_spawns_submarines_squad_name"
             },
             {
               "value": "",
@@ -690,13 +690,13 @@
             {
               "value": "",
               "digits": 0,
-              "var": "pt_generate_spawn_sub_loc_string",
+              "var": "pt_generate_spawn_submarines_loc_string",
               "input_var": "@pt_generate_spawns_port_var_name"
             },
             {
               "value": "_submarines",
               "digits": 0,
-              "var": "pt_generate_spawn_sub_loc_string"
+              "var": "pt_generate_spawn_submarines_loc_string"
             },
             {
               "value": "_t1_rearm_area",
@@ -1047,7 +1047,7 @@
         },
         "conditions": {
           "objectExists": {
-            "target": "@pt_generate_spawns_sub_squad_name",
+            "target": "@pt_generate_spawns_submarines_squad_name",
             "type": "squad"
           },
           "varCompareBool": {
@@ -1061,48 +1061,13 @@
             "value": "est' skvad dlya podvodnyh lodok"
           },
           "triggerEnable": {
-            "target": "pt_generate_spawns_submarines_posible"
+            "target": "pt_generate_spawns_submarines_place"
           }
         },
         "else_actions": {
           "comment": {
             "value": "net spavna dlya podvodnyh lodok - srazu idem na zonu zahvata"
           },
-          "triggerEnable": {
-            "target": "pt_generate_spawns_capture_zone_set"
-          }
-        }
-      },
-      "pt_generate_spawns_submarines_posible": {
-        "is_enabled": false,
-        "comments": "",
-        "props": {
-          "actionsType": "PERFORM_ONE_BY_ONE",
-          "conditionsType": "ALL",
-          "enableAfterComplete": false
-        },
-        "events": {
-          "periodicEvent": {
-            "time": 0.0
-          }
-        },
-        "conditions": {
-          "objectExists": {
-            "target": "is_subs_play",
-            "type": "var"
-          },
-          "varCompareBool": {
-            "var_value": "is_subs_play",
-            "value": true,
-            "comparasion_func": "equal"
-          }
-        },
-        "actions": {
-          "triggerEnable": {
-            "target": "pt_generate_spawns_submarines_place"
-          }
-        },
-        "else_actions": {
           "triggerEnable": {
             "target": "pt_generate_spawns_capture_zone_set"
           }
@@ -1138,10 +1103,10 @@
             }
           ],
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_generate_spawn_sub_loc_string",
+            "loc_name": "@pt_generate_spawn_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_generate_spawns_sub_squad_name",
+            "target": "@pt_generate_spawns_submarines_squad_name",
             "team": "A",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -1187,10 +1152,10 @@
             }
           ],
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_generate_spawn_sub_loc_string",
+            "loc_name": "@pt_generate_spawn_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_generate_spawns_sub_squad_name",
+            "target": "@pt_generate_spawns_submarines_squad_name",
             "team": "B",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -1822,11 +1787,11 @@
             },
             {
               "value": "port_",
-              "var": "pt_turning_spawns_sub_squad_name"
+              "var": "pt_turning_spawns_submarines_squad_name"
             },
             {
               "value": "missions/",
-              "var": "pt_turning_spawns_sub_loc_string"
+              "var": "pt_turning_spawns_submarines_loc_string"
             },
             {
               "value": "pt_port_",
@@ -1934,23 +1899,23 @@
             {
               "value": "@pt_turning_spawns_cur_idx",
               "digits": 2,
-              "var": "pt_turning_spawns_sub_squad_name"
+              "var": "pt_turning_spawns_submarines_squad_name"
             },
             {
-              "value": "_player_sub_spawns_squad",
+              "value": "_player_submarines_spawns_squad",
               "digits": 0,
-              "var": "pt_turning_spawns_sub_squad_name"
+              "var": "pt_turning_spawns_submarines_squad_name"
             },
             {
               "value": "",
               "digits": 0,
-              "var": "pt_turning_spawns_sub_loc_string",
+              "var": "pt_turning_spawns_submarines_loc_string",
               "input_var": "@pt_turning_spawns_port_var_name"
             },
             {
               "value": "_submarines",
               "digits": 0,
-              "var": "pt_turning_spawns_sub_loc_string"
+              "var": "pt_turning_spawns_submarines_loc_string"
             },
             {
               "value": "@pt_turning_spawns_cur_idx",
@@ -2596,7 +2561,7 @@
         },
         "conditions": {
           "objectExists": {
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "type": "squad"
           }
         },
@@ -2605,10 +2570,10 @@
             "value": "est' spavn podvodnyh lodok, ubivaem ego"
           },
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "loc_name": "@pt_turning_spawns_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "team": "A",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -2818,7 +2783,7 @@
         },
         "conditions": {
           "objectExists": {
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "type": "squad"
           }
         },
@@ -2827,10 +2792,10 @@
             "value": "est' spavn podvodnyh lodok, ubivaem ego"
           },
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "loc_name": "@pt_turning_spawns_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "team": "B",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -3049,20 +3014,9 @@
           }
         },
         "conditions": {
-          "objectExists": [
-            {
-              "target": "is_subs_play",
-              "type": "var"
-            },
-            {
-              "target": "@pt_turning_spawns_sub_squad_name",
-              "type": "squad"
-            }
-          ],
-          "varCompareBool": {
-            "var_value": "is_subs_play",
-            "value": true,
-            "comparasion_func": "equal"
+          "objectExists": {
+            "target": "@pt_turning_spawns_submarines_squad_name",
+            "type": "squad"
           }
         },
         "actions": {
@@ -3070,10 +3024,10 @@
             "value": "est' spavn podvodnyh lodok, vklyuchaem ego"
           },
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "loc_name": "@pt_turning_spawns_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "team": "A",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -3299,20 +3253,9 @@
           }
         },
         "conditions": {
-          "objectExists": [
-            {
-              "target": "is_subs_play",
-              "type": "var"
-            },
-            {
-              "target": "@pt_turning_spawns_sub_squad_name",
-              "type": "squad"
-            }
-          ],
-          "varCompareBool": {
-            "var_value": "is_subs_play",
-            "value": true,
-            "comparasion_func": "equal"
+          "objectExists": {
+            "target": "@pt_turning_spawns_submarines_squad_name",
+            "type": "squad"
           }
         },
         "actions": {
@@ -3320,10 +3263,10 @@
             "value": "est' spavn podvodnyh lodok, vklyuchaem ego"
           },
           "missionMarkAsRespawnPoint": {
-            "loc_name": "@pt_turning_spawns_sub_loc_string",
+            "loc_name": "@pt_turning_spawns_submarines_loc_string",
             "spawnEffect": false,
             "radius": -1.0,
-            "target": "@pt_turning_spawns_sub_squad_name",
+            "target": "@pt_turning_spawns_submarines_squad_name",
             "team": "B",
             "isStrictSpawn": false,
             "resetStrictSpawnIndex": false,
@@ -7722,7 +7665,7 @@
             },
             {
               "value": "port_",
-              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t1_submarines_spawns_squad_name"
             },
             {
               "value": "missions/",
@@ -7738,7 +7681,7 @@
             },
             {
               "value": "missions/",
-              "var": "pt_capture_port_t1_sub_loc_string"
+              "var": "pt_capture_port_t1_submarines_loc_string"
             },
             {
               "value": "port_",
@@ -7798,12 +7741,12 @@
             {
               "value": "@pt_capture_port_cur_idx",
               "digits": 2,
-              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t1_submarines_spawns_squad_name"
             },
             {
-              "value": "_player_sub_spawns_squad",
+              "value": "_player_submarines_spawns_squad",
               "digits": 0,
-              "var": "pt_attack_port_capture_t1_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t1_submarines_spawns_squad_name"
             },
             {
               "value": "",
@@ -7836,13 +7779,13 @@
             {
               "value": "",
               "digits": 0,
-              "var": "pt_capture_port_t1_sub_loc_string",
+              "var": "pt_capture_port_t1_submarines_loc_string",
               "input_var": "pt_attack_port_capture_t1_port_var_name"
             },
             {
               "value": "_submarines",
               "digits": 0,
-              "var": "pt_capture_port_t1_sub_loc_string"
+              "var": "pt_capture_port_t1_submarines_loc_string"
             },
             {
               "value": "@pt_capture_port_cur_idx",
@@ -8243,7 +8186,7 @@
         },
         "conditions": {
           "objectExists": {
-            "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+            "target": "@pt_attack_port_capture_t1_submarines_spawns_squad_name",
             "type": "squad"
           }
         },
@@ -8271,22 +8214,11 @@
           }
         },
         "conditions": {
-          "objectExists": {
-            "target": "is_subs_play",
-            "type": "var"
-          },
-          "varCompareBool": [
-            {
-              "var_value": "is_subs_play",
-              "value": true,
-              "comparasion_func": "equal"
-            },
-            {
-              "var_value": "pt_ship_spawn_enable",
-              "value": true,
-              "comparasion_func": "equal"
-            }
-          ]
+          "varCompareBool": {
+            "var_value": "pt_ship_spawn_enable",
+            "value": true,
+            "comparasion_func": "equal"
+          }
         },
         "actions": {
           "comment": {
@@ -8294,10 +8226,10 @@
           },
           "missionMarkAsRespawnPoint": [
             {
-              "loc_name": "@pt_capture_port_t1_sub_loc_string",
+              "loc_name": "@pt_capture_port_t1_submarines_loc_string",
               "spawnEffect": false,
               "radius": -1.0,
-              "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+              "target": "@pt_attack_port_capture_t1_submarines_spawns_squad_name",
               "team": "B",
               "isStrictSpawn": false,
               "resetStrictSpawnIndex": false,
@@ -8317,10 +8249,10 @@
               }
             },
             {
-              "loc_name": "@pt_capture_port_t1_sub_loc_string",
+              "loc_name": "@pt_capture_port_t1_submarines_loc_string",
               "spawnEffect": false,
               "radius": -1.0,
-              "target": "@pt_attack_port_capture_t1_sub_spawns_squad_name",
+              "target": "@pt_attack_port_capture_t1_submarines_spawns_squad_name",
               "team": "A",
               "isStrictSpawn": false,
               "resetStrictSpawnIndex": false,
@@ -8731,7 +8663,7 @@
             },
             {
               "value": "port_",
-              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t2_submarines_spawns_squad_name"
             },
             {
               "value": "missions/",
@@ -8747,7 +8679,7 @@
             },
             {
               "value": "missions/",
-              "var": "pt_capture_port_t2_sub_loc_string"
+              "var": "pt_capture_port_t2_submarines_loc_string"
             },
             {
               "value": "port_",
@@ -8807,12 +8739,12 @@
             {
               "value": "@pt_capture_port_cur_idx",
               "digits": 2,
-              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t2_submarines_spawns_squad_name"
             },
             {
-              "value": "_player_sub_spawns_squad",
+              "value": "_player_submarines_spawns_squad",
               "digits": 0,
-              "var": "pt_attack_port_capture_t2_sub_spawns_squad_name"
+              "var": "pt_attack_port_capture_t2_submarines_spawns_squad_name"
             },
             {
               "value": "",
@@ -8845,13 +8777,13 @@
             {
               "value": "",
               "digits": 0,
-              "var": "pt_capture_port_t2_sub_loc_string",
+              "var": "pt_capture_port_t2_submarines_loc_string",
               "input_var": "pt_attack_port_capture_t2_port_var_name"
             },
             {
               "value": "_submarines",
               "digits": 0,
-              "var": "pt_capture_port_t2_sub_loc_string"
+              "var": "pt_capture_port_t2_submarines_loc_string"
             },
             {
               "value": "@pt_capture_port_cur_idx",
@@ -9252,7 +9184,7 @@
         },
         "conditions": {
           "objectExists": {
-            "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+            "target": "@pt_attack_port_capture_t2_submarines_spawns_squad_name",
             "type": "squad"
           }
         },
@@ -9280,22 +9212,11 @@
           }
         },
         "conditions": {
-          "objectExists": {
-            "target": "is_subs_play",
-            "type": "var"
-          },
-          "varCompareBool": [
-            {
-              "var_value": "is_subs_play",
-              "value": true,
-              "comparasion_func": "equal"
-            },
-            {
-              "var_value": "pt_ship_spawn_enable",
-              "value": true,
-              "comparasion_func": "equal"
-            }
-          ]
+          "varCompareBool": {
+            "var_value": "pt_ship_spawn_enable",
+            "value": true,
+            "comparasion_func": "equal"
+          }
         },
         "actions": {
           "comment": {
@@ -9303,10 +9224,10 @@
           },
           "missionMarkAsRespawnPoint": [
             {
-              "loc_name": "@pt_capture_port_t2_sub_loc_string",
+              "loc_name": "@pt_capture_port_t2_submarines_loc_string",
               "spawnEffect": false,
               "radius": -1.0,
-              "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+              "target": "@pt_attack_port_capture_t2_submarines_spawns_squad_name",
               "team": "A",
               "isStrictSpawn": false,
               "resetStrictSpawnIndex": false,
@@ -9326,10 +9247,10 @@
               }
             },
             {
-              "loc_name": "@pt_capture_port_t2_sub_loc_string",
+              "loc_name": "@pt_capture_port_t2_submarines_loc_string",
               "spawnEffect": false,
               "radius": -1.0,
-              "target": "@pt_attack_port_capture_t2_sub_spawns_squad_name",
+              "target": "@pt_attack_port_capture_t2_submarines_spawns_squad_name",
               "team": "B",
               "isStrictSpawn": false,
               "resetStrictSpawnIndex": false,
@@ -9868,30 +9789,30 @@
     "pt_port_frontline_army_idx": 0,
     "pt_generate_spawns_cruisers_squad_name": "",
     "pt_generate_spawns_destroyers_squad_name": "",
-    "pt_generate_spawns_sub_squad_name": "",
+    "pt_generate_spawns_submarines_squad_name": "",
     "pt_turning_spawns_cruisers_squad_name": "",
     "pt_turning_spawns_destroyers_squad_name": "",
-    "pt_turning_spawns_sub_squad_name": "",
+    "pt_turning_spawns_submarines_squad_name": "",
     "pt_generate_spawn_cruisers_loc_string": "",
     "pt_generate_spawn_destroyers_loc_string": "",
-    "pt_generate_spawn_sub_loc_string": "",
+    "pt_generate_spawn_submarines_loc_string": "",
     "pt_turning_spawns_cruisers_loc_string": "",
     "pt_turning_spawns_destroyers_loc_string": "",
-    "pt_turning_spawns_sub_loc_string": "",
+    "pt_turning_spawns_submarines_loc_string": "",
     "pt_attack_port_capture_t1_cruisers_spawns_squad_name": "",
     "pt_attack_port_capture_t1_destroyers_spawns_squad_name": "",
-    "pt_attack_port_capture_t1_sub_spawns_squad_name": "",
+    "pt_attack_port_capture_t1_submarines_spawns_squad_name": "",
     "pt_attack_port_capture_t2_cruisers_spawns_squad_name": "",
     "pt_attack_port_capture_t2_destroyers_spawns_squad_name": "",
-    "pt_attack_port_capture_t2_sub_spawns_squad_name": "",
+    "pt_attack_port_capture_t2_submarines_spawns_squad_name": "",
     "pt_capture_port_t1_loc_string": "",
     "pt_capture_port_t1_cruisers_loc_string": "",
     "pt_capture_port_t1_destroyers_loc_string": "",
-    "pt_capture_port_t1_sub_loc_string": "",
+    "pt_capture_port_t1_submarines_loc_string": "",
     "pt_capture_port_t2_loc_string": "",
     "pt_capture_port_t2_cruisers_loc_string": "",
     "pt_capture_port_t2_destroyers_loc_string": "",
-    "pt_capture_port_t2_sub_loc_string": "",
+    "pt_capture_port_t2_submarines_loc_string": "",
     "pt_generate_rearm_t1_area_name": "",
     "pt_generate_rearm_t2_area_name": "",
     "pt_capture_port_rearm_t1_area_name": "",
