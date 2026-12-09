@@ -159,14 +159,19 @@ function getDecoratorDescriptionView(decoratorType, decorator, params = {}) {
   return view
 }
 
-function updateDecoratorDescription(obj, decoratorType, decorator, params) {
-  let { imageBox, header, desc, disclaimer, price, conditions } = getDecoratorDescriptionView(decoratorType, decorator, params)
+function applyDecoratorDescriptionView(obj, handler, view) {
+  obj.getScene().replaceContent(obj, "%gui/customization/decalTooltip.blk", handler)
+  let { imageBox, header, desc, disclaimer, price, conditions } = view
   let iObj = obj.findObject("image")
   if (imageBox == null)
     iObj.getParent().show(false)
   else {
-    let { image, size, textTop, textMinWidth } = imageBox
+    let { image, size, textTop, textMinWidth, imagePos = null } = imageBox
     iObj["background-image"] = image
+    if (imagePos != null) {
+      iObj["background-repeat"] = "part"
+      iObj["background-position"] = imagePos
+    }
     if (size != null) {
       let iDivObj = iObj.getParent()
       iDivObj.height = size[1]
@@ -243,9 +248,7 @@ addTooltipTypes({
       if (found == null)
         return false
 
-      obj.getScene().replaceContent(obj, "%gui/customization/decalTooltip.blk", handler)
-
-      updateDecoratorDescription(obj, found.decoratorType, found.decorator, params)
+      applyDecoratorDescriptionView(obj, handler, getDecoratorDescriptionView(found.decoratorType, found.decorator, params))
       return true
     }
   }
@@ -253,4 +256,5 @@ addTooltipTypes({
 
 return freeze({
   getDecoratorDescriptionView
+  applyDecoratorDescriptionView
 })

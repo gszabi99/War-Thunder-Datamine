@@ -44,7 +44,13 @@ imgButton {
       width:t='pw';
       pos:t='50%pw-50%w, 50%ph-50%h';
       position:t='relative';
+      <<#imagePos>>
+      background-repeat:t='part'
+      background-position:t='<<imagePos>>'
+      <</imagePos>>
+      <<^imagePos>>
       background-repeat:t='aspect-ratio';
+      <</imagePos>>
       background-svg-size:t='pw, ph'
     }
     <</image>>

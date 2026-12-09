@@ -8,6 +8,7 @@ require DagorMath
 [es(tag=input, REQUIRE=hero, after=human_input_es, before=before_net_phys_sync)]
 def check_hold_breath_stamina_therhold_es(evt : UpdateStageUpdateInput;
                                           human_net_phys__minStaminaLevelToHoldBreath : float;
+                                          var human_input__forceHoldBreath : bool?;
                                           var human_net_phys : HumanActor)
   let stamina = human_net_phys.phys.currentState.stamina
   let maxStamina = human_net_phys.phys.maxStamina
@@ -20,4 +21,6 @@ def check_hold_breath_stamina_therhold_es(evt : UpdateStageUpdateInput;
       !isSprinting &&
       !is_hold_breath(human_net_phys.phys.currentState))
     human_control_state_set_control_bit(human_net_phys.phys.producedCT, HumanPhysControlType.HCT_SPRINT, false)
+    if human_input__forceHoldBreath != null
+      *human_input__forceHoldBreath = false
     return

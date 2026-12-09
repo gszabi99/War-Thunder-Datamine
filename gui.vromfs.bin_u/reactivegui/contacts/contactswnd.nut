@@ -343,7 +343,7 @@ function mkConsoleSelectHint() {
   let padImg = mkImageCompByDargKey("J:A", null, { height = cIco })
   return @() {
     watch = [showConsoleButtons, hoverKind]
-    size = FLEX_H
+    size = [FLEX, showConsoleButtons.get() ? btnH : 0]
     children = !showConsoleButtons.get() || hoverKind.get() == null ? null : {
       size = [SIZE_TO_CONTENT, btnH]
       margin = [blockInterval, 0, 0, 0]

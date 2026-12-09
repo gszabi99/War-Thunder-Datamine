@@ -1,5 +1,6 @@
 import "%rGui/interopGen.nut" as interopGen
 from "hudState" import NUM_ENGINES_MAX
+from "%sqstd/underscore.nut" import isEqual
 from "%rGui/globals/ui_library.nut" import *
 
 let { interop } = require("%rGui/globals/interop.nut")
@@ -267,6 +268,7 @@ let IsIlsEnabled = Watched(false)
 let IsMfdSightHudVisible = Watched(false)
 let RwrForMfd = Watched(false)
 let RwrPosSize = Watched([0, 0, 20, 20])
+let RwrMfdPlacements = Watched([])
 let MlwsLwsForMfd = Watched(false)
 let MfdSightPosSize = Watched([0, 0, 0, 0])
 let MfdFontScale = Watched(-1.0)
@@ -573,6 +575,7 @@ let helicopterState = {
   IsMfdSightHudVisible,
   RwrForMfd,
   RwrPosSize,
+  RwrMfdPlacements,
   MlwsLwsForMfd,
   MfdSightPosSize,
   MfdFontScale,
@@ -663,10 +666,12 @@ interop.updateRockets <- @(tb) RocketsState.set(tb)
 
 interop.updateTorpedoes <- @(tb) TorpedoesState.set(tb)
 
-interop.updateRwrPosSize <- function(x, y, w, h) {
+interop.updateRwrPosSize <- function(x, y, w, h, placements) {
   let cur = RwrPosSize.get()
   if (x != cur[0] || y != cur[1] || w != cur[2] || h != cur[3])
     RwrPosSize.set([x, y, w, h])
+  if (!isEqual(placements, RwrMfdPlacements.get()))
+    RwrMfdPlacements.set(placements)
 }
 
 interop.updateMfdSightPosSize <- function(x, y, w, h) {

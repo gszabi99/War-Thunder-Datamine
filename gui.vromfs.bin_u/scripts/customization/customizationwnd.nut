@@ -23,7 +23,6 @@ from "%scripts/unit/unitWeaponryInfo.nut" import isUnitHaveSecondaryWeapons
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/customization/decorView.nut" import getDecorLockStatusText, getDecorButtonView
 from "%sqstd/platform.nut" import isPC
-from "%sqstd/datablock.nut" import eachBlock
 from "%scripts/onlineShop/entitlementsShopData.nut" import canUseIngameShop, getShopItemsTable
 from "%scripts/weaponry/weaponryInfo.nut" import needSecondaryWeaponsWnd
 from "%scripts/collections/collections.nut" import isCollectionItem
@@ -33,6 +32,8 @@ from "%scripts/user/premium.nut" import havePremium
 from "%scripts/customization/suggestedSkins.nut" import needSuggestSkin, saveSeenSuggestedSkin
 from "%scripts/controls/controlsVisual.nut" import getAxisTextOrAxisName
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
+from "%scripts/customization/damageDecals.nut" import getDamageDecalLabel, getDamageDecalTypeById,
+  askPurchaseDamageDecal, DAMAGE_DECALS_CATEGORY_ID, isDamageDecalUnlocked
 from "%scripts/customization/skinUtils.nut" import getSkinId, getPlaneBySkinId, getSkinNameBySkinId, approversUnitToPreviewLiveResource, DEFAULT_SKIN_NAME
 from "%scripts/customization/skins.nut" import clearLivePreviewParams, isAutoSkinOn, setAutoSkin, setLastSkin, getSkinsOption, getCurUserSkin
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient, canDoUnlock
@@ -78,8 +79,8 @@ from "hangar" import hangar_is_model_loaded, hangar_get_loaded_unit_name, hangar
 from "unitCustomization" import get_last_skin, mirror_current_decal, get_mirror_current_decal, apply_skin, apply_skin_preview, notify_decal_menu_visibility, save_current_attachables
   , hangar_toggle_abs, get_hangar_abs, set_hangar_opposite_mirrored, get_hangar_opposite_mirrored, set_tank_camo_scale, get_tank_camo_scale_result_value, set_tank_skin_condition
   , set_tank_camo_rotation, show_model_damaged, get_loaded_model_damage_state, can_save_current_skin_template, save_current_skin_template, MDS_UNDAMAGED, MDS_DAMAGED
-  , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, get_damage_decal_types_blk, add_damage_decal, clear_damage_decals
-  , enter_damage_decal_mode, exit_damage_decal_mode, remove_damage_decal
+  , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, remove_damage_decal
+  , add_damage_decal, enter_damage_decal_mode, exit_damage_decal_mode
   , is_damage_decal_click_blocked, get_damage_decal_surface, DAMAGE_DECAL_SURFACE_NO_TANK, DAMAGE_DECAL_SURFACE_UNSUITABLE
 from "blkGetters" import get_user_skins_profile_blk
 from "eventbus" import eventbus_subscribe
@@ -109,7 +110,6 @@ enum decoratorEditState {
   NONE     = 0x0001
   SELECT   = 0x0002
   REPLACE  = 0x0004
-  ADD      = 0x0008
   PURCHASE = 0x0010
   EDITING  = 0x0020
 }
@@ -155,21 +155,8 @@ eventbus_subscribe("delayed_download_enabled_msg", @(_) delayedDownloadEnabledMs
 
 let getShowDemonstratedShellOptionValue = @(optionId) get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY, true)
 
-function loadDamageDecalTypes() {
-  let types = [{ decalType = null, locId = "options/off" }]
-  eachBlock(get_damage_decal_types_blk(), @(typeBlk) types.append(
-    { decalType = typeBlk.getBlockName(), locId = typeBlk?.nameLocId ?? typeBlk.getBlockName() }))
-  return freeze(types)
-}
-
-let damageDecalTypes = loadDamageDecalTypes()
 let damageDecalCalibersMm = freeze([30, 45, 50, 57, 76, 85, 100, 120, 130, 150])
-
-function getDamageDecalLabel(damageDecal) {
-  let locId = damageDecalTypes.findvalue(@(t) t.decalType == damageDecal.decalType)?.locId
-  let typeText = locId != null ? loc(locId) : ""
-  return $"{typeText} {damageDecal.caliberMm.tointeger()} {loc("measureUnits/mm")}"
-}
+const DEFAULT_DAMAGE_DECAL_CALIBER_IDX = 4
 
 register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/customization/customization.blk"
@@ -179,13 +166,14 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   access_Decals = false
   access_Attachables = false
   access_Flags = false
-  access_DamageDecals = false
   access_UserSkins = false
   access_Skins = false
   access_SkinsUnrestrictedPreview = false
   access_SkinsUnrestrictedExport  = false
 
   editableDecoratorId = null
+  placingDamageDecalType = null
+  damageDecalCaliberIdx = DEFAULT_DAMAGE_DECAL_CALIBER_IDX
 
   skinList = null
   curSlot = 0
@@ -200,9 +188,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   skinListBlocked = false
 
   currentType = decoratorTypes.UNKNOWN
-
-  damageDecalTypeIdx = 0
-  damageDecalCaliberIdx = 4
 
   isLoadingRot = false
   isDecoratorItemUsed = false
@@ -358,7 +343,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     this.access_Decals      = !this.previewMode && this.isUnitOwn && decoratorTypes.DECALS.isAvailable(this.unit, false)
     this.access_Attachables = !this.previewMode && this.isUnitOwn && decoratorTypes.ATTACHABLES.isAvailable(this.unit, false)
     this.access_Flags = !this.previewMode && this.isUnitOwn && decoratorTypes.FLAGS.isAvailable(this.unit) && this.isUnitShipOrBoat
-    this.access_DamageDecals = this.access_Decals && this.isUnitTank && hasFeature("DamageDecals")
     this.access_Skins = (this.previewMode & (PREVIEW_MODE.UNIT | PREVIEW_MODE.SKIN)) ? true
       : (this.previewMode & PREVIEW_MODE.DECORATOR) ? false
       : this.isUnitOwn || this.access_SkinsUnrestrictedPreview || this.access_SkinsUnrestrictedExport
@@ -374,49 +358,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     }
 
     this.createSkinSliders()
-    this.updateDamageDecalsPanel()
     this.updateMainGuiElements()
     this.updateModifications()
-  }
-
-  function updateDamageDecalsPanel() {
-    if (!this.access_DamageDecals) {
-      if (this.isDamageDecalModeActive())
-        exit_damage_decal_mode()
-      this.damageDecalTypeIdx = 0
-      return
-    }
-    this.renewDropright("damage_decal_type_nest", "damage_decal_type",
-      damageDecalTypes.map(@(t) loc(t.locId)), this.damageDecalTypeIdx, "onDamageDecalTypeChanged")
-    this.renewDropright("damage_decal_caliber_nest", "damage_decal_caliber",
-      damageDecalCalibersMm.map(@(c) $"{c} {loc("measureUnits/mm")}"), this.damageDecalCaliberIdx, "onDamageDecalCaliberChanged")
-  }
-
-  function onDamageDecalTypeChanged(obj) {
-    let wasActive = this.isDamageDecalModeActive()
-    this.damageDecalTypeIdx = obj.getValue()
-    let isActive = this.isDamageDecalModeActive()
-    if (isActive && !wasActive)
-      enter_damage_decal_mode()
-    else if (!isActive && wasActive)
-      exit_damage_decal_mode()
-  }
-
-  function isDamageDecalModeActive() {
-    return damageDecalTypes[this.damageDecalTypeIdx].decalType != null
-  }
-
-  function onDamageDecalCaliberChanged(obj) {
-    this.damageDecalCaliberIdx = obj.getValue()
-  }
-
-  function onClearDamageDecals() {
-    this.msgBox("clear_damage_decals", loc("decals/requestClearDamageDecals"),
-      [["ok", function() {
-          clear_damage_decals()
-          this.onDamageDecalsChanged()
-        }],
-      ["cancel", function() {} ]], "cancel")
   }
 
   function onDamageDecalsChanged() {
@@ -934,10 +877,10 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     let decalId = slot.decalId
     let decorator = getDecorator(decalId, decoratorType)
     let slotRatio = clamp(viewDecoratorType.getRatio(decorator), 0.5, 2)
-    let damageDecalLabel = slot.damageDecal != null ? getDamageDecalLabel(slot.damageDecal) : null
+    let damageDecalType = slot.damageDecal != null ? getDamageDecalTypeById(slot.damageDecal.decalType) : null
     let unlocked = slot.unlocked && (!decorator || decorator.isUnlocked())
-    let emptySlot = damageDecalLabel == null && (slot.isEmpty || !decorator)
-    local buttonTooltip = damageDecalLabel ?? (slot.isEmpty ? loc(decoratorType.emptySlotLocId) : "")
+    let emptySlot = damageDecalType == null && (slot.isEmpty || !decorator)
+    local buttonTooltip = emptySlot ? loc(decoratorType.emptySlotLocId) : ""
     if (!this.isUnitOwn)
       buttonTooltip = "#mainmenu/decalUnitLocked"
     else if (!canEditDecals)
@@ -948,6 +891,10 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       else
         buttonTooltip = "#charServer/notAvailableYet"
     }
+
+    let damageDecalTooltipId = damageDecalType != null && buttonTooltip == ""
+      ? getTooltipType("DAMAGE_DECAL").getTooltipId(slot.damageDecal.decalType, { caliberMm = slot.damageDecal.caliberMm })
+      : null
 
     return {
       id = null
@@ -960,12 +907,15 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
         : "achievement"
       unlocked
       emptySlot
-      image = viewDecoratorType.getImage(decorator)
-      slotText = damageDecalLabel ?? (unlocked && emptySlot ? "#ui/empty" : null)
+      image = damageDecalType != null ? damageDecalType.image : viewDecoratorType.getImage(decorator)
+      imagePos = damageDecalType?.imagePos
+      slotText = unlocked && emptySlot ? "#ui/empty" : null
       rarityColor = decorator?.isRare() ? decorator.getRarityColor() : null
       tooltipText = buttonTooltip
-      tooltipId = slot.isEmpty ? null : getTooltipType("DECORATION").getTooltipId(decalId, decoratorType.unlockedItemType,
-        decoratorType == decoratorTypes.FLAGS && this.isDefaultFlag(decalId) ? { hideUnlockInfo = true } : null)
+      tooltipId = damageDecalTooltipId ? damageDecalTooltipId
+        : slot.isEmpty ? null
+        : getTooltipType("DECORATION").getTooltipId(decalId, decoratorType.unlockedItemType,
+            decoratorType == decoratorTypes.FLAGS && this.isDefaultFlag(decalId) ? { hideUnlockInfo = true } : null)
       tooltipOffset = "1@bw, 1@bh + 0.1@sf"
     }
   }
@@ -1158,7 +1108,9 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function updateDecoratorActions(show, decoratorType) {
-    let hasHints = decoratorType.canResize() || decoratorType.canRotate()
+    
+    let isDamageDecalPlacing = this.placingDamageDecalType != null
+    let hasHints = !isDamageDecalPlacing && (decoratorType.canResize() || decoratorType.canRotate())
     let hintsObj = showObjById("decals_hint", hasHints && show, this.scene)
     if (hasHints && show && checkObj(hintsObj)) {
       showObjectsByTable(hintsObj, {
@@ -1168,14 +1120,39 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     }
 
     
-    let showMirror = show && decoratorType.canMirror()
+    let showMirror = show && !isDamageDecalPlacing && decoratorType.canMirror()
     showObjById("btn_toggle_mirror", showMirror, this.scene)
     
-    let showAbsBf = show && decoratorType.canToggle()
+    let showAbsBf = show && !isDamageDecalPlacing && decoratorType.canToggle()
     showObjById("two_sided", showAbsBf, this.scene)
 
     if (showMirror || showAbsBf)
       this.updateDecoratorActionBtnStates()
+
+    this.updateDamageDecalCaliberSlider(show && isDamageDecalPlacing)
+  }
+
+  function updateDamageDecalCaliberSlider(show) {
+    let obj = showObjById("damage_decal_caliber", show, this.scene)
+    if (!show || !obj?.isValid())
+      return
+
+    let sliderObj = obj.findObject("damage_decal_caliber_slider")
+    sliderObj.min = "0"
+    sliderObj.max = (damageDecalCalibersMm.len() - 1).tostring()
+    sliderObj.setValue(this.damageDecalCaliberIdx)
+    this.updateDamageDecalCaliberValueText()
+  }
+
+  function onDamageDecalCaliberChange(obj) {
+    this.damageDecalCaliberIdx = clamp(obj.getValue().tointeger(), 0, damageDecalCalibersMm.len() - 1)
+    this.updateDamageDecalCaliberValueText()
+  }
+
+  function updateDamageDecalCaliberValueText() {
+    let textObj = this.scene.findObject("damage_decal_caliber_value")
+    if (textObj?.isValid())
+      textObj.setValue($"{damageDecalCalibersMm[this.damageDecalCaliberIdx]} {loc("measureUnits/mm")}")
   }
 
   function updateDecoratorActionBtnStates() {
@@ -1210,7 +1187,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       decalslots_div = showDecalsSlotDiv
       attachable_div = showAttachableSlotsDiv
       flagslots_div = showFlagsSlotDiv
-      damage_decals_div = this.access_DamageDecals && inBasicMode
     })
   }
 
@@ -1360,6 +1336,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       return
     if (!this.checkSlotIndex(slotId, decoratorType))
       return
+    this.exitDamageDecalPlacingMode()
 
     let prevSlotId = actionObj.getParent().getValue()
     if (this.decorMenu?.isOpened && slotId == prevSlotId)
@@ -1452,11 +1429,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   function onDecalSlotClick(obj) {
     let slotName = getObjIdByPrefix(obj, "slot_")
     let slotId = slotName ? slotName.tointeger() : -1
-    if (decoratorTypes.DECALS.getDamageDecalInSlot(slotId, this.unit.name, this.getSelectedBuiltinSkinId()) != null) {
-      if (this.currentState & decoratorEditState.SELECT)
-        this.onBtnCloseDecalsMenu()
-      return
-    }
     this.openDecorationsListForSlot(slotId, obj, decoratorTypes.DECALS)
   }
 
@@ -1493,7 +1465,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     this.currentType = decoratorType
 
     this.decorMenu?.updateHandlerData(this.currentType, this.unit, slot.decalId, this.preSelectDecorator?.id,
-      decoratorType.unlockedItemType == UNLOCKABLE_SHIP_FLAG ? [this.defaultFlag] : [] )
+      decoratorType.unlockedItemType == UNLOCKABLE_SHIP_FLAG ? [this.defaultFlag] : [],
+      slot.damageDecal?.decalType)
     this.decorMenu?.createCategories()
 
     this.showDecoratorsList()
@@ -1503,6 +1476,10 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     if (this.preSelectDecorator) {
       selCategoryId = this.preSelectDecorator.category
       selGroupId = this.preSelectDecorator.group == "" ? "other" : this.preSelectDecorator.group
+    }
+    else if (slot.damageDecal != null) {
+      selCategoryId = DAMAGE_DECALS_CATEGORY_ID
+      selGroupId = "other"
     }
     else if (slot.isEmpty) {
       let path = this.decorMenu?.getSavedPath()
@@ -1584,7 +1561,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       }
     }
 
-    this.currentState = decoratorEditState.ADD
     this.enterEditDecalMode(curSlotIdx, decorator)
   }
 
@@ -1607,7 +1583,40 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     this.onEventDecorMenuItemDblClick({ decorator })
   }
 
+  onEventDamageDecalMenuItemClick = @(p) this.onDamageDecalMenuItemClick(p?.decalType)
+
+  function onDamageDecalMenuItemClick(decalTypeId) {
+    let damageDecalType = getDamageDecalTypeById(decalTypeId)
+    if (damageDecalType == null)
+      return
+    let isUnlocked = isDamageDecalUnlocked(damageDecalType)
+    if (!isUnlocked)
+      return askPurchaseDamageDecal(damageDecalType,
+        Callback(@() this.enterDamageDecalPlacingMode(damageDecalType), this))
+    this.enterDamageDecalPlacingMode(damageDecalType)
+  }
+
+  function enterDamageDecalPlacingMode(damageDecalType) {
+    if (this.currentState & decoratorEditState.EDITING)
+      return
+    this.placingDamageDecalType = damageDecalType.decalType
+    enter_damage_decal_mode()
+    this.currentState = decoratorEditState.EDITING
+    this.updateSceneOnEditMode(true, decoratorTypes.DECALS)
+  }
+
+  function exitDamageDecalPlacingMode() {
+    if (this.placingDamageDecalType == null)
+      return
+    this.placingDamageDecalType = null
+    exit_damage_decal_mode()
+    this.currentState = decoratorEditState.NONE
+    this.updateSceneOnEditMode(false, decoratorTypes.DECALS)
+  }
+
   function onBtnAccept() {
+    if (this.placingDamageDecalType != null)
+      return this.placeDamageDecalAtCursor()
     this.stopDecalEdition(true)
   }
 
@@ -1619,6 +1628,9 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   onEventProfileUpdated = @(_obj) this.updateButtons()
 
   function onBtnBack() {
+    if (this.placingDamageDecalType != null)
+      return this.exitDamageDecalPlacingMode()
+
     if (this.currentState & decoratorEditState.NONE)
       return this.goBack()
 
@@ -2305,31 +2317,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function onScreenClick() {
-    if (this.access_DamageDecals && this.currentState == decoratorEditState.NONE && this.isDamageDecalModeActive()) {
-      if (is_damage_decal_click_blocked())
-        return
-      if (!this.checkCurrentSkin())
-        return
-      let freeSlotIdx = decoratorTypes.DECALS.getFreeSlotIdx(this.unit, this.getSelectedBuiltinSkinId(), true)
-      if (freeSlotIdx < 0) {
-        this.msgBox("no_free_decal_slot", loc("decals/noFreeSlot"), [["ok"]], "ok")
-        return
-      }
-      if (!this.checkSlotIndex(freeSlotIdx, decoratorTypes.DECALS))
-        return
-      let [x, y] = get_dagui_mouse_cursor_pos()
-      let surface = get_damage_decal_surface(x, y)
-      if (surface == DAMAGE_DECAL_SURFACE_NO_TANK)
-        return
-      if (surface == DAMAGE_DECAL_SURFACE_UNSUITABLE) {
-        this.msgBox("damage_decal_unsuitable_surface", loc("decals/damageDecals/unsuitableSurface"), [["ok"]], "ok")
-        return
-      }
-      if (add_damage_decal(x, y, damageDecalTypes[this.damageDecalTypeIdx].decalType,
-          damageDecalCalibersMm[this.damageDecalCaliberIdx], 0.0) >= 0)
-        this.onDamageDecalsChanged()
-      return
-    }
+    if (this.placingDamageDecalType != null)
+      return this.placeDamageDecalAtCursor()
 
     if(this.currentType.unlockedItemType == UNLOCKABLE_SHIP_FLAG)
       return
@@ -2353,6 +2342,33 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     this.enterEditDecalMode(curSlotIdx, curSlotDecorator)
   }
 
+  function placeDamageDecalAtCursor() {
+    if (is_damage_decal_click_blocked())
+      return
+    if (!this.checkCurrentSkin())
+      return
+    let freeSlotIdx = decoratorTypes.DECALS.getFreeSlotIdx(this.unit, this.getSelectedBuiltinSkinId(), true)
+    if (freeSlotIdx < 0) {
+      this.msgBox("no_free_decal_slot", loc("decals/noFreeSlot"), [["ok"]], "ok")
+      return
+    }
+    if (!this.checkSlotIndex(freeSlotIdx, decoratorTypes.DECALS))
+      return
+    let [x, y] = get_dagui_mouse_cursor_pos()
+    let surface = get_damage_decal_surface(x, y)
+    if (surface == DAMAGE_DECAL_SURFACE_NO_TANK)
+      return
+    if (surface == DAMAGE_DECAL_SURFACE_UNSUITABLE) {
+      this.msgBox("damage_decal_unsuitable_surface", loc("decals/damageDecals/unsuitableSurface"), [["ok"]], "ok")
+      return
+    }
+    let slot = add_damage_decal(x, y, this.placingDamageDecalType, damageDecalCalibersMm[this.damageDecalCaliberIdx], 0.0)
+    if (slot >= 0) {
+      this.onDamageDecalsChanged()
+      this.exitDamageDecalPlacingMode()
+    }
+  }
+
   function onBtnCloseDecalsMenu() {
     this.currentState = decoratorEditState.NONE
     this.showDecoratorsList()
@@ -2373,7 +2389,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function onDestroy() {
-    if (this.isDamageDecalModeActive())
+    if (this.placingDamageDecalType != null)
       exit_damage_decal_mode()
     if (this.isValid())
       this.setDmgSkinMode(false)
@@ -2708,9 +2724,11 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function updateAddToFavoriteButtons() {
-    let selectedDecor = this.decorMenu?.isOpened ? this.decorMenu?.getSelectedDecor() : null
-    let isDecorInFavorites = selectedDecor ? this.decorMenu?.curDecorType.isInFavorites(selectedDecor.id) : false
-    showObjById("btn_add_favorite", selectedDecor && !isDecorInFavorites, this.scene)
-    showObjById("btn_remove_favorite", selectedDecor && isDecorInFavorites, this.scene)
+    local selectedDecorId = null
+    if (this.decorMenu?.isOpened)
+      selectedDecorId = this.decorMenu?.getSelectedDecor()?.id ?? this.decorMenu?.getSelectedDamageDecalTypeId()
+    let isDecorInFavorites = selectedDecorId != null && (this.decorMenu?.curDecorType.isInFavorites(selectedDecorId) ?? false)
+    showObjById("btn_add_favorite", selectedDecorId != null && !isDecorInFavorites, this.scene)
+    showObjById("btn_remove_favorite", selectedDecorId != null && isDecorInFavorites, this.scene)
   }
 })

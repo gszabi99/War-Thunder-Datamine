@@ -203,6 +203,15 @@
       "ex_decor_l_01_dm": {},
       "ex_decor_01_dm": {}
     },
+    "body_side_screens": {
+      "armorClass": "t_90_rubber_fabric_screens",
+      "hp": 100.0,
+      "hidableInViewer": true,
+      "armorThickness": 4.0,
+      "createSecondaryShatters": false,
+      "ex_decor_r_02_dm": {},
+      "ex_decor_l_02_dm": {}
+    },
     "chassis": {
       "armorClass": "tank_steel_wheels",
       "hp": 250.0,
@@ -2130,8 +2139,21 @@
     },
     "tracks": {
       "animationMultiplier": 1.4,
-      "height": 0.068,
-      "width": 0.584
+      "height": 0.085,
+      "width": 0.584,
+      "tracksTensionK": [
+        11.0,
+        10.0,
+        5.0
+      ],
+      "trackMesh": "us_himag_phys_track_line",
+      "trackLen": 0.192,
+      "trackCount": 78,
+      "trackFadeTime": 1.1,
+      "trackConnector": true,
+      "trackEmitSparks": false,
+      "trackMaxHeight": 1.5,
+      "trackStartOffset": 0.06
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
@@ -2175,7 +2197,7 @@
       ],
       "defaultGearRadius": 0.46,
       "frontBackGearRadius": 0.5,
-      "topGearRadius": 0.16,
+      "topGearRadius": 0.14,
       "defaultDampeningForce": [
         200000.0,
         200000.0
@@ -2187,23 +2209,15 @@
       "wheel_l_03": 0.46377,
       "wheel_l_04": 0.46377,
       "wheel_l_05": 0.46377,
-      "wheel_l_drive": 0.50148,
+      "wheel_l_drive": 0.44,
       "wheel_l_front": 0.46383,
-      "wheel_l_top_01": 0.16324,
-      "wheel_l_top_02": 0.16324,
-      "wheel_l_top_03": 0.16324,
-      "wheel_l_top_04": 0.16324,
       "wheel_r_01": 0.46377,
       "wheel_r_02": 0.46377,
       "wheel_r_03": 0.46377,
       "wheel_r_04": 0.46377,
       "wheel_r_05": 0.46377,
-      "wheel_r_drive": 0.50148,
-      "wheel_r_front": 0.46383,
-      "wheel_r_top_01": 0.16324,
-      "wheel_r_top_02": 0.16324,
-      "wheel_r_top_03": 0.16324,
-      "wheel_r_top_04": 0.16324
+      "wheel_r_drive": 0.44,
+      "wheel_r_front": 0.46383
     }
   },
   "auxiliaryPowerUnit": {
@@ -3047,7 +3061,7 @@
       4.0,
       0.0
     ],
-    "detectionHeight": 3.5734
+    "detectionHeight": 3.28
   },
   "optics": {
     "driverReticule": "car_driver_optics"

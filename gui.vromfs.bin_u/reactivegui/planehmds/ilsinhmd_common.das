@@ -29,7 +29,7 @@ def private panel_point_local(panel : IlsInHmdPanel; uv : float2) : float3
 def private panel_dir_local(view : IlsInHmdView; panel : IlsInHmdPanel; uv : float2) : float3
   return normalize(panel_point_local(panel, uv) - view.eyeLocal)
 
-def private project_dir_to_abs(view : IlsInHmdView; dir : float3) : float3
+def project_dir_to_abs(view : IlsInHmdView; dir : float3) : float3
   let dirView = float3(dot(dir, view.viewItm[0]), dot(dir, view.viewItm[1]), dot(dir, view.viewItm[2]))
   return float3(view.centerAbs + view.focalLengthAbs * float2(dirView.x, -dirView.y) / dirView.z, dirView.z)
 

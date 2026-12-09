@@ -44,9 +44,6 @@ class Component : VHudBase
     drawVHudAltitude(float2(8.1, 3.6) / VHUD_FOV_DEG, data)
     drawVHudHeadingTape(float2(0.0, degToRel(-4.7)))
 
-  def degToRel(deg : float) : float
-    return deg / VHUD_FOV_DEG
-
   def mradToRel(mrad : float) : float
     return degToRel(0.001 * mrad * RAD_TO_DEG)
 

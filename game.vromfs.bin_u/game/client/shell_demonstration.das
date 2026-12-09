@@ -607,8 +607,8 @@ def init_demonstrated_tank_bullets_impl(blk : DataBlock&;
     spawn_shell(bullet, tm, true)
     choose_bullet_target(bullet.penetration, bullet.caliber, bullet.bulletType, tm, minTargetEdgeX)
 
-[es(tag=noHangar, on_appear, REQUIRE=background_model__expo_anchor)]
-def init_demonstrated_tank_bullets_expo(evt : Event;
+[es(tag=noHangar, after=background_model_move_es, REQUIRE=background_model__expo_anchor)]
+def init_demonstrated_tank_bullets_expo(evt : EventExpoModelPlaced;
                                         transform : float3x4;
                                         background_model__bboxMin : float3;
                                         background_model__bboxMax : float3;
@@ -619,7 +619,7 @@ def init_demonstrated_tank_bullets_expo(evt : Event;
   if background_model__isPlane || background_model__isShip || !is_shell_demonstration_enabled()
     return
   resolve_unit_creation_data_from_name(background_model__unitName,  true) <| $(cd : UnitCreationData)
-    let is_left = background_model__placingType != "fwd_right" && background_model__placingType != "center"
+    let is_left = background_model__placingType != "fwd_right" && background_model__placingType != "center" && background_model__placingType != "pivot"
     let side = is_left ? 1. : -1.
     let edgeDist = is_left ? background_model__bboxMax.z : -background_model__bboxMin.z
     init_demonstrated_tank_bullets_impl(cd.modelBlk, null, transform, edgeDist, 1.5, side, background_model__unitName)
@@ -667,8 +667,8 @@ def bullet_targets_on_appear(evt : Event;
   transform = transform * rotTm
   drop_object_on_ground_normal(transform, true, 1.)
 
-[es(tag=noHangar, on_appear, REQUIRE=background_model__expo_anchor)]
-def init_demonstrated_plane_shells_expo(evt : Event;
+[es(tag=noHangar, after=background_model_move_es, REQUIRE=background_model__expo_anchor)]
+def init_demonstrated_plane_shells_expo(evt : EventExpoModelPlaced;
                                         transform : float3x4;
                                         background_model__bboxMax : float3;
                                         background_model__unitName : string;

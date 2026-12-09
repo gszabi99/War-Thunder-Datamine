@@ -1,9 +1,9 @@
 require %gameLibs.das.math
 require %gameLibs.das.math.base
 require %rGui.utils.canvas_common
+require %rGui.planeCockpit.instrumentsPage.mfdF35Display_common
 require %rGui.utils.constants_common
 require %rGui.utils.helpers_common
-require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
 require app
 require DagorMath
 require DagorStdGuiRender
@@ -543,16 +543,10 @@ class Component : Canvas
     restoreViewport()
 
 [export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
 def render(var guiCtx : GuiContext&; rdata : ElemRenderData& const;
            rstate : RenderState& const; var props : PropStorage&)
+  if is_f35_page_hidden(rdata)
+    return
   new Component(guiCtx, rdata, rstate, props).draw()
 
 [export]

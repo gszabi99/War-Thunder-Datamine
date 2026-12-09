@@ -495,6 +495,8 @@
   "base_human_hero_components": {
     "human_input__sprintHoldReset": false,
     "human_input__forceSprintAction": false,
+    "human_input__forceLean": 0.0,
+    "human_input__prevLeanAxis": 0.0,
     "cockpitEntity:tag": {},
     "hero__isDrawAboveGeometry:b": {
       "_tags": "gameClient",
@@ -569,6 +571,10 @@
     },
     "human_input__concussionSensMult:r": {
       "value": 1.0,
+      "_hide": true
+    },
+    "human_input__userAimingSensMult:r": {
+      "value": 0.65,
       "_hide": true
     },
     "human_input__crawlingReject:b": {
@@ -661,7 +667,8 @@
   },
   "human_hero_hold_breath_input": {
     "human_input__holdBreathLastPressingTime": -1.0,
-    "human_input__holdBreathLongPressThres": 0.3
+    "human_input__holdBreathLongPressThres": 0.3,
+    "human_input__forceHoldBreath": false
   },
   "human_hero_change_zoom_input": {
     "human_input__changeZoomLastPressTime": -1.0,
@@ -930,23 +937,23 @@
         ],
         [
           30.0,
-          0.885
+          0.88
         ],
         [
           35.0,
-          0.875
+          0.86
         ],
         [
           40.0,
-          0.865
+          0.84
         ],
         [
           45.0,
-          0.855
+          0.825
         ],
         [
           50.0,
-          0.84375
+          0.815
         ]
       ]
     },

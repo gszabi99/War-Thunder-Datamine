@@ -28,14 +28,6 @@ struct CanvasParams
   lineWidth : float = 1.5
 
 [export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
 def setup(props : Properties&; var storage : CanvasParams&)
   storage.fontId = props |> getFontId()
   storage.fontSize = props |> getInt("fontSize", 20)
@@ -47,6 +39,8 @@ def draw_dashed_border(var ctx : GuiContext&; pos : float2; size : float2; lw : 
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   let hero = get_watched_not_delayed_hero()
   if hero == null
     return
@@ -141,13 +135,14 @@ def draw_labels(var ctx : GuiContext&; pos : float2; size : float2; data : Canva
   let lineH = float(smallFs) * 1.3
   let lx = pos.x + size.x * 0.02
   ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(smallFs)
 
   ctx |> set_color(green)
-  ctx |> goto_xy(lx, pos.y + lineH)
+  ctx |> set_font_ht(data.fontSize)
+  ctx |> goto_xy(lx, pos.y + float(data.fontSize) * 1.2)
   ctx |> draw_str_scaled(1.0, "TFLIR", "TFLIR" |> length())
-  ctx |> goto_xy(lx, pos.y + lineH * 2.0)
-  ctx |> draw_str_scaled(1.0, "AAI", "AAI" |> length())
+  ctx |> goto_xy(lx, pos.y + float(data.fontSize) * 2.4)
+  ctx |> draw_str_scaled(1.0, "NAV", "NAV" |> length())
+  ctx |> set_font_ht(smallFs)
 
   let modeStr = isAa ? "A-A" : "A-G"
   ctx |> set_color(white)

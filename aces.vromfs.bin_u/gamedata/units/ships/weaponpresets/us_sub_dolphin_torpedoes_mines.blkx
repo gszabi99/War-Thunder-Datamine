@@ -1,0 +1,83 @@
+{
+  "hideNodes": {
+    "node": [
+      "torpedo_05",
+      "torpedo_06",
+      "torpedo_16",
+      "torpedo_17",
+      "torpedo_18",
+      "torpedo_19",
+      "torpedo_20",
+      "torpedo_21"
+    ]
+  },
+  "Weapon": [
+    {
+      "trigger": "gunner1",
+      "triggerGroup": "torpedoes",
+      "external": true,
+      "blk": "gamedata/weapons/torpedoes/us_533mm_21in_mark15_torpedo.blk",
+      "emitter": "bone_torpedo_01",
+      "useEmitter": true,
+      "bullets": 13,
+      "emitterGenRange": [
+        1,
+        4
+      ],
+      "emitterGenFmt": "bone_torpedo_%02d",
+      "ammoDpGenFmt": "torpedo_%02d_dm",
+      "launchAnimVar": "anim_launch_torpedoes_01",
+      "animLaunchTime": 1.0,
+      "launchTime": 0.38,
+      "startFx": "underwater_start_torpedo",
+      "startFxOffset": [
+        4.0,
+        0.0,
+        0.0
+      ],
+      "allowableDelta": 60.0,
+      "useStartSpeed": true,
+      "startSpeed": 20.0,
+      "enableCourseCorrection": true,
+      "courseCorrectionFromSight": true,
+      "courseCorrectionDelay": 2.0,
+      "maxAngularSpeed": 0.12,
+      "courseSmoothness": 40.0,
+      "allowIndependentRestockByDifficulty": true,
+      "shotFreq": 0.4,
+      "turret": {
+        "head": "tt_head_01",
+        "gun": "tt_01",
+        "gunnerDm": "tt_01_dm"
+      },
+      "limits": {
+        "yaw": [
+          0.0,
+          0.0
+        ],
+        "pitch": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "trigger": "mines",
+      "triggerGroup": "mine",
+      "blk": "gamedata/weapons/mines/us_mine_mk10_mod3.blk",
+      "emitter": "bone_mine_05",
+      "bullets": 6,
+      "dropSpeed": 100.0,
+      "shotFreq": 0.2
+    },
+    {
+      "trigger": "mines",
+      "triggerGroup": "mine",
+      "blk": "gamedata/weapons/mines/us_mine_mk10_mod3.blk",
+      "emitter": "bone_mine_06",
+      "bullets": 6,
+      "dropSpeed": 100.0,
+      "shotFreq": 0.2
+    }
+  ]
+}

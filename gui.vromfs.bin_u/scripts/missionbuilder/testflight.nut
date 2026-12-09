@@ -123,7 +123,7 @@ let TestFlight = class (DargOptionsModal) {
 
     let isUsable = this.unit.isUsable()
     let isSpecial = isUnitSpecial(this.unit)
-    let optionsWidth = getTestFlightOptionsWidth(to_pixels("1@swOrRwInVr"), to_pixels("1@framePadding"))
+    let optionsWidth = getTestFlightOptionsWidth(to_pixels("1@rw"), to_pixels("1@framePadding"))
     this.weaponsSelector = RespawnWeapons(this.unit, true, Callback(this.getCurrentEdiff, this),
       @(weapons) testFlightModel.setField("weapons", weapons),
       @(chooser) testFlightModel.setField("chooser", chooser), null, {

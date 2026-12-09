@@ -10,15 +10,17 @@ require WTPhysActor
 require PhysVars
 require %game.events
 
-def private calc_head_pitch_yaw(state : HumanPhysState)
+def private calc_head_pitch_yaw(state : HumanPhysState; pitch_ref_dir : float3)
   let localGunDir = inverse(state.location.O.quat) * state.gunDir
+  let localPitchRefDir = inverse(state.location.O.quat) * pitch_ref_dir
   let localHeadDir = inverse(state.location.O.quat) * state.headDir
-  let yawPitch = float2(-atan2(localGunDir.z, localGunDir.x), atan2(localGunDir.y, length(localGunDir.xz)))
+  let yawPitch = float2(-atan2(localGunDir.z, localGunDir.x), atan2(localPitchRefDir.y, length(localPitchRefDir.xz)))
   return float2(-atan2(localHeadDir.z, localHeadDir.x) - yawPitch.x,
                  atan2(localHeadDir.y, length(localHeadDir.xz)) - yawPitch.y)
 
 def calc_head_roll_pitch_yaw(actor : HumanActor;
                              at_time : float;
+                             has_no_weapon : bool;
                              head_additional_roll : float;
                              head_additional_pitch : float;
                              head_additional_yaw : float;
@@ -27,8 +29,9 @@ def calc_head_roll_pitch_yaw(actor : HumanActor;
                              var head_yaw : float&)
   assume phys = actor.phys
   let interpK = get_phys_interpk_clamped(phys, at_time)
-  let prevHead = calc_head_pitch_yaw(phys.previousState)
-  let curHead = calc_head_pitch_yaw(phys.currentState)
+  let lookDir = phys.producedCT.wishLookDir
+  let prevHead = calc_head_pitch_yaw(phys.previousState, has_no_weapon ? lookDir : phys.previousState.gunDir)
+  let curHead = calc_head_pitch_yaw(phys.currentState, has_no_weapon ? lookDir : phys.currentState.gunDir)
 
   head_roll = clamp(deg_to_rad(head_additional_roll), deg_to_rad(-30.0), deg_to_rad(30.0))
   head_yaw = clamp(lerp(prevHead.x, curHead.x, interpK) + deg_to_rad(head_additional_yaw), deg_to_rad(-45.0), deg_to_rad(45.0))
@@ -94,7 +97,8 @@ def human_head_anim_es(info : ParallelUpdateFrameDelayed;
   var headYaw : float
 
   if human__controlledDrone == INVALID_ENTITY_ID
-    calc_head_roll_pitch_yaw(human_net_phys, info.curTime,
+    let hasNoWeapon = human_net_phys.isLocalControl && (human_weap__currentGunEid == INVALID_ENTITY_ID)
+    calc_head_roll_pitch_yaw(human_net_phys, info.curTime, hasNoWeapon,
                             additionalHeadRoll, additionalHeadPitch, additionalHeadYaw,
                             headRoll, headPitch, headYaw)
 

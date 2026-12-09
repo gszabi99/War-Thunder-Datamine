@@ -136,36 +136,6 @@
         "hp": 39.5
       }
     },
-    "dural5": [
-      {
-        "cockpit_control1_dm": {
-          "hp": 60.0
-        },
-        "electronic_block1_dm": {
-          "hp": 60.0
-        },
-        "electronic_block2_dm": {
-          "hp": 60.0
-        },
-        "electronic_block3_dm": {
-          "hp": 60.0
-        },
-        "electronic_block4_dm": {
-          "hp": 60.0
-        }
-      },
-      {
-        "optic_block1_dm": {
-          "hp": 35.0
-        },
-        "radar1_dm": {
-          "hp": 35.0
-        },
-        "radar_dm": {
-          "hp": 35.0
-        }
-      }
-    ],
     "c_dural7": {
       "fuse1_dm": {
         "hp": 95.5
@@ -243,6 +213,29 @@
       },
       "spar_r_dm": {
         "hp": 20.9
+      }
+    },
+    "dural5": {
+      "optic_block1_dm": {
+        "hp": 35.0
+      },
+      "radar1_dm": {
+        "hp": 35.0
+      },
+      "radar_dm": {
+        "hp": 35.0
+      },
+      "cockpit_control1_dm": {
+        "hp": 60.0
+      },
+      "electronic_block1_dm": {
+        "hp": 60.0
+      },
+      "electronic_block2_dm": {
+        "hp": 60.0
+      },
+      "electronic_block3_dm": {
+        "hp": 60.0
       }
     },
     "protected_controls": {
@@ -3028,9 +3021,9 @@
       3.54,
       1.49
     ],
-    "sightInFov": 1.49,
-    "sightOutFov": 3.54,
-    "sightFov": 1.49,
+    "sightInFov": 0.5,
+    "sightOutFov": 15.0,
+    "sightFov": 1.0,
     "mfdTextureSize": [
       2048,
       1024
@@ -3040,12 +3033,12 @@
       2048
     ],
     "headPos": [
-      5.6,
+      5.45,
       0.95,
       0.0
     ],
     "headPosOnShooting": [
-      5.7,
+      5.65,
       0.92,
       0.0
     ],
@@ -3529,7 +3522,8 @@
             "type": "rwr",
             "pageName": "f35Rwr",
             "scale": 1.0,
-            "hideBackground": true
+            "hideBackground": true,
+            "canCopy": false
           },
           "compass": {
             "type": "custom",
@@ -3665,27 +3659,19 @@
       "ghosting": 0.6,
       "noiseFactor": 0.2
     },
-    "pilotIr": [
-      {
-        "resolution": [
-          1600,
-          1200
-        ],
-        "lightMult": 10.0,
-        "ghosting": 0.5,
-        "noiseFactor": 0.15
-      },
-      {
-        "resolution": [
-          1600,
-          1200
-        ],
-        "lightMult": 10.0,
-        "ghosting": 0.5,
-        "noiseFactor": 0.15,
-        "passthrough": true
-      }
-    ]
+    "pilotIr": {
+      "resolution": [
+        1600,
+        1200
+      ],
+      "lightMult": 10.0,
+      "ghosting": 0.5,
+      "noiseFactor": 0.15,
+      "passthrough": true
+    },
+    "pilotThermal": {
+      "passthrough": true
+    }
   },
   "gunnerOpticFps": {
     "TV": {
@@ -3694,11 +3680,11 @@
         -1.2,
         1.35
       ],
-      "head": "flare1",
+      "head": "optic2_turret",
       "crosshairPreset": "test_crosshair",
       "angularLimits": [
-        -60.0,
-        60.0,
+        -140.0,
+        140.0,
         -145.0,
         5.0
       ],
@@ -3731,11 +3717,11 @@
         -0.25,
         0.0
       ],
-      "head": "optic1_turret",
+      "head": "optic2_turret",
       "crosshairPreset": "test_crosshair",
       "angularLimits": [
-        -60.0,
-        60.0,
+        -140.0,
+        140.0,
         -145.0,
         5.0
       ],
@@ -4184,6 +4170,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_39_x4.blk",
               "emitter": "pylon_bru_57a_1",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -4201,6 +4192,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_53_x4.blk",
               "emitter": "pylon_bru_57a_1",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -4471,6 +4467,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_39_x4.blk",
               "emitter": "pylon_bru_57a_2",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -4488,6 +4489,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_53_x4.blk",
               "emitter": "pylon_bru_57a_2",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -4603,7 +4609,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_ejection.blk",
               "emitter": "us_aim_120c_missile_1",
               "bullets": 1,
               "bayDoorIndex": 1,
@@ -4611,6 +4617,11 @@
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
+                0.0
+              ],
+              "emitterOffset": [
+                -0.2,
+                -0.09,
                 0.0
               ]
             }
@@ -4629,7 +4640,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection.blk",
               "emitter": "us_aim_120c_missile_1",
               "bullets": 1,
               "bayDoorIndex": 1,
@@ -4637,6 +4648,11 @@
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
+                0.0
+              ],
+              "emitterOffset": [
+                -0.2,
+                -0.09,
                 0.0
               ]
             }
@@ -4686,7 +4702,12 @@
               "emitter": "adapter_hib_1",
               "bayDoorIndex": 1,
               "separate": true,
-              "machLimit": 1.01
+              "machLimit": 1.01,
+              "emitterOffset": [
+                -0.65,
+                0.0,
+                0.0
+              ]
             }
           },
           {
@@ -4750,7 +4771,12 @@
               "emitter": "adapter_hib_1",
               "bayDoorIndex": 1,
               "separate": true,
-              "machLimit": 1.1
+              "machLimit": 1.1,
+              "emitterOffset": [
+                -0.1,
+                -0.02,
+                0.05
+              ]
             }
           },
           {
@@ -4829,7 +4855,12 @@
               "blk": "gamedata/weapons/containers/f_35_adapter_lib_agm_88g.blk",
               "emitter": "adapter_lib_1",
               "bayDoorIndex": 1,
-              "separate": true
+              "separate": true,
+              "emitterOffset": [
+                -0.55,
+                0.01,
+                0.0
+              ]
             }
           }
         ]
@@ -4851,7 +4882,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default_ejection.blk",
               "emitter": "us_aim_120c_missile_2",
               "bullets": 1,
               "bayDoorIndex": 1,
@@ -4876,7 +4907,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection.blk",
               "emitter": "us_aim_120c_missile_2",
               "bullets": 1,
               "bayDoorIndex": 1,
@@ -4907,7 +4938,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default_ejection.blk",
               "emitter": "us_aim_120c_missile_3",
               "bullets": 1,
               "bayDoorIndex": 2,
@@ -4932,7 +4963,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection.blk",
               "emitter": "us_aim_120c_missile_3",
               "bullets": 1,
               "bayDoorIndex": 2,
@@ -4965,7 +4996,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_ejection.blk",
               "emitter": "us_aim_120c_missile_4",
               "bullets": 1,
               "bayDoorIndex": 2,
@@ -4973,6 +5004,11 @@
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
+                0.0
+              ],
+              "emitterOffset": [
+                -0.2,
+                -0.09,
                 0.0
               ]
             }
@@ -4991,7 +5027,7 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection.blk",
               "emitter": "us_aim_120c_missile_4",
               "bullets": 1,
               "bayDoorIndex": 2,
@@ -4999,6 +5035,11 @@
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
+                0.0
+              ],
+              "emitterOffset": [
+                -0.2,
+                -0.09,
                 0.0
               ]
             }
@@ -5048,7 +5089,12 @@
               "emitter": "adapter_gbu_32_2",
               "bayDoorIndex": 2,
               "separate": true,
-              "machLimit": 1.01
+              "machLimit": 1.01,
+              "emitterOffset": [
+                -0.65,
+                0.0,
+                0.0
+              ]
             }
           },
           {
@@ -5112,7 +5158,12 @@
               "emitter": "adapter_hib_2",
               "bayDoorIndex": 2,
               "separate": true,
-              "machLimit": 1.1
+              "machLimit": 1.1,
+              "emitterOffset": [
+                -0.1,
+                -0.02,
+                0.05
+              ]
             }
           },
           {
@@ -5191,7 +5242,12 @@
               "blk": "gamedata/weapons/containers/f_35_adapter_lib_agm_88g.blk",
               "emitter": "adapter_lib_2",
               "bayDoorIndex": 2,
-              "separate": true
+              "separate": true,
+              "emitterOffset": [
+                -0.55,
+                0.01,
+                0.0
+              ]
             }
           }
         ]
@@ -5387,6 +5443,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_39_x4.blk",
               "emitter": "pylon_bru_57a_3",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -5404,6 +5465,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_53_x4.blk",
               "emitter": "pylon_bru_57a_3",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -5691,6 +5757,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_39_x4.blk",
               "emitter": "pylon_bru_57a_4",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -5708,6 +5779,11 @@
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/containers/bru_61_bomb_pylon_gbu_53_x4.blk",
               "emitter": "pylon_bru_57a_4",
+              "emitterOffset": [
+                0.0,
+                0.03,
+                0.0
+              ],
               "external": true,
               "separate": true,
               "machLimit": 1.1,
@@ -5827,288 +5903,943 @@
   "damagePartsToAvionicsPartsMap": {
     "avionics": [
       {
-        "avionics": "indicators",
+        "avionics": "guidance",
         "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
+          "dm": "cockpit_control1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
+        }
+      },
+      {
+        "avionics": "weaponControls",
+        "health": {
+          "dm": "cockpit_control1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
         }
       },
       {
         "avionics": "indicators",
         "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
+          "dm": "cockpit_control1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
-        "avionics": "optics",
+        "avionics": "nightVision",
         "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
+          "dm": "electronic_block1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "electronic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
-        "avionics": "optics",
+        "avionics": "indicators",
         "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
+          "dm": "electronic_block1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
         "avionics": "guidance",
         "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
+          "dm": "electronic_block2_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": [
-              {
-                "damage": 250.0,
-                "prob": 0.6
-              },
-              {
-                "damage": 300.0,
-                "prob": 1.0
-              }
-            ]
-          }
+          "dm": "electronic_block2_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
         }
       },
       {
-        "avionics": "guidance",
+        "avionics": "sensors",
         "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
+          "dm": "electronic_block3_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": [
-              {
-                "damage": 250.0,
-                "prob": 0.6
-              },
-              {
-                "damage": 300.0,
-                "prob": 1.0
-              }
-            ]
-          }
+          "dm": "electronic_block3_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "rwr",
+        "health": {
+          "dm": "electronic_block3_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "electronic_block3_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
         }
       },
       {
         "avionics": "radar",
         "health": {
           "dm": "radar_dm",
-          "killHp": 0.0
+          "killHp": 0.01
         },
         "damage": {
           "dm": "radar_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": [
-              {
-                "damage": 250.0,
-                "prob": 0.6
-              },
-              {
-                "damage": 300.0,
-                "prob": 1.0
-              }
-            ]
-          }
-        }
-      },
-      {
-        "avionics": "sensors",
-        "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
-        },
-        "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": [
-              {
-                "damage": 250.0,
-                "prob": 0.6
-              },
-              {
-                "damage": 300.0,
-                "prob": 1.0
-              }
-            ]
-          }
-        }
-      },
-      {
-        "avionics": "sensors",
-        "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
-        },
-        "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": [
-              {
-                "damage": 250.0,
-                "prob": 0.6
-              },
-              {
-                "damage": 300.0,
-                "prob": 1.0
-              }
-            ]
-          }
-        }
-      },
-      {
-        "avionics": "counterMeasures",
-        "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
-        },
-        "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
-        "avionics": "counterMeasures",
+        "avionics": "laserDesignator",
         "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
+          "dm": "optic_block1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "optic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
-        "avionics": "rwr",
+        "avionics": "weaponControls",
         "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
+          "dm": "electronic_block2_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "electronic_block2_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
+          ]
         }
       },
       {
-        "avionics": "rwr",
+        "avionics": "optics",
         "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
+          "dm": "optic_block1_dm",
+          "killHp": 0.01
         },
         "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
+          "dm": "optic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 12.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 40.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
             }
-          }
-        }
-      },
-      {
-        "avionics": "nightVision",
-        "health": {
-          "dm": "fuse_dm",
-          "killHp": 0.0
-        },
-        "damage": {
-          "dm": "fuse_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
-            }
-          }
-        }
-      },
-      {
-        "avionics": "nightVision",
-        "health": {
-          "dm": "fuse1_dm",
-          "killHp": 0.0
-        },
-        "damage": {
-          "dm": "fuse1_dm",
-          "damageTypeHitEffect": {
-            "damageType": "explosion",
-            "hitEffect": {
-              "damage": 250.0,
-              "prob": 0.3
-            }
-          }
+          ]
         }
       }
     ]

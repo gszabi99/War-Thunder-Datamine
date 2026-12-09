@@ -11,11 +11,22 @@
   "gyroSight": true,
   "haveCCIPForGun": true,
   "haveCCRPForBombs": true,
+  "haveOpticTurret": [
+    true,
+    true
+  ],
+  "havePointOfInterestDesignator": [
+    true,
+    true
+  ],
+  "hasAimingPointsMemory": [
+    true,
+    true
+  ],
   "laserDesignator": true,
-  "havePointOfInterestDesignator": true,
-  "hasAimingPointsMemory": true,
   "ilsASP17": true,
   "isBwOpticSight": true,
+  "needTpsNightVision": true,
   "tpsCameraOffset": [
     -3.0,
     0.0,
@@ -179,6 +190,9 @@
       "cover2_dm": {
         "hp": 19.5
       },
+      "cover3_dm": {
+        "hp": 19.5
+      },
       "cover4_dm": {
         "hp": 19.5
       },
@@ -192,6 +206,9 @@
         "hp": 19.5
       },
       "cover8_dm": {
+        "hp": 19.5
+      },
+      "electronic_block1_dm": {
         "hp": 19.5
       }
     },
@@ -430,6 +447,9 @@
         "name": "cover2_dm"
       },
       {
+        "name": "cover3_dm"
+      },
+      {
         "name": "cover4_dm"
       },
       {
@@ -443,6 +463,9 @@
       },
       {
         "name": "cover8_dm"
+      },
+      {
+        "name": "electronic_block1_dm"
       },
       {
         "name": "elevator0_dm",
@@ -2483,6 +2506,10 @@
     "gun": "gun_default"
   },
   "cockpit": {
+    "targetingPodFov": [
+      6.69,
+      1.32
+    ],
     "sightInFov": 50.5,
     "sightOutFov": 40.5,
     "sightFov": 1.0,
@@ -3296,6 +3323,16 @@
       ]
     }
   },
+  "nightVision": {
+    "sightTPodThermal": {
+      "resolution": [
+        500,
+        300
+      ],
+      "noiseFactor": 0.05,
+      "index": 2
+    }
+  },
   "gunnerOpticFps": {
     "Laser": {
       "pos": [
@@ -3331,6 +3368,24 @@
       "opticType": "tv",
       "turretNo": 0,
       "name": "KH-29T"
+    },
+    "Target": {
+      "pos": [
+        1.5,
+        -0.2,
+        0.0
+      ],
+      "head": "optic3_turret",
+      "crosshairPreset": "test_crosshair",
+      "angularLimits": [
+        -89.0,
+        89.0,
+        -149.0,
+        29.0
+      ],
+      "opticType": "targeting",
+      "turretNo": 0,
+      "nvIndex": 2
     }
   },
   "sensors": {
@@ -3362,6 +3417,10 @@
       {
         "name": "su_22m4_iriaf_rocket_r60mk",
         "blk": "gamedata/flightModels/weaponPresets/su_22m4_iriaf_rocket_r60mk.blk"
+      },
+      {
+        "name": "su_22m4_iriaf_targeting_pod_oghab_11",
+        "blk": "gamedata/flightModels/weaponPresets/su_22m4_iriaf_targeting_pod_oghab_11.blk"
       },
       {
         "name": "su_22m4_iriaf_rocket_ub32",
@@ -3569,7 +3628,10 @@
         "su_17_flare_aso2i_1",
         "su_17_flare_1",
         "su_17_flare_2",
-        "su_17_flare_aso2i_2"
+        "su_17_flare_aso2i_2",
+        "ir_targeting_pod",
+        "optic3_turret",
+        "optic3_gun"
       ]
     },
     "HideDmParts": {
@@ -3587,7 +3649,9 @@
         "tank7_dm",
         "tank8_dm",
         "tank9_dm",
-        "tank10_dm"
+        "tank10_dm",
+        "cover3_dm",
+        "electronic_block1_dm"
       ]
     },
     "WeaponSlot": [
@@ -3605,28 +3669,6 @@
             ]
           },
           "Weapon": [
-            {
-              "trigger": "cannon",
-              "blk": "gamedata/weapons/cannonNR30.blk",
-              "emitter": "flare1",
-              "flash": "flare1",
-              "shell": "emtr_shellrejection1",
-              "dm": "cannon1_dm",
-              "bullets": 80,
-              "spread": 1.0,
-              "counterIndex": 1
-            },
-            {
-              "trigger": "cannon",
-              "blk": "gamedata/weapons/cannonNR30.blk",
-              "emitter": "flare2",
-              "flash": "flare2",
-              "shell": "emtr_shellrejection2",
-              "dm": "cannon2_dm",
-              "bullets": 80,
-              "spread": 1.0,
-              "counterIndex": 2
-            },
             {
               "dummy": true,
               "trigger": "gunner0",
@@ -3654,6 +3696,56 @@
                   38.0
                 ]
               }
+            },
+            {
+              "dummy": true,
+              "trigger": "gunner0",
+              "triggerGroup": "primary",
+              "blk": "gamedata/weapons/dummy_weapon.blk",
+              "emitter": "optic1_gun",
+              "defaultYaw": 0.0,
+              "defaultPitch": 0.0,
+              "speedYaw": 200.0,
+              "speedPitch": 200.0,
+              "parkInDeadzone": true,
+              "aimForOperatedShell": true,
+              "turret": {
+                "head": "optic3_turret",
+                "gun": "optic3_gun",
+                "mainTurret": true
+              },
+              "limits": {
+                "yaw": [
+                  -90.0,
+                  90.0
+                ],
+                "pitch": [
+                  -90.0,
+                  90.0
+                ]
+              }
+            },
+            {
+              "trigger": "cannon",
+              "blk": "gamedata/weapons/cannonNR30.blk",
+              "emitter": "flare1",
+              "flash": "flare1",
+              "shell": "emtr_shellrejection1",
+              "dm": "cannon1_dm",
+              "bullets": 80,
+              "spread": 1.0,
+              "counterIndex": 1
+            },
+            {
+              "trigger": "cannon",
+              "blk": "gamedata/weapons/cannonNR30.blk",
+              "emitter": "flare2",
+              "flash": "flare2",
+              "shell": "emtr_shellrejection2",
+              "dm": "cannon2_dm",
+              "bullets": 80,
+              "spread": 1.0,
+              "counterIndex": 2
             },
             {
               "trigger": "countermeasures",
@@ -3986,7 +4078,6 @@
             "iconType": "missile_air_to_uni_middle",
             "name": "wing_left_rocket_kh25_ml",
             "reqModification": "su_17_x25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -4006,7 +4097,6 @@
             "iconType": "guided_bomb_large_jdam",
             "name": "wing_left_ir_bina",
             "reqModification": "ir_bina",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -4026,7 +4116,6 @@
             "iconType": "rockets_he_large_special_laser",
             "name": "wing_left_rocket_s25l",
             "reqModification": "su_17_s25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -4124,6 +4213,37 @@
         "tier": 8,
         "order": 3,
         "WeaponPreset": [
+          {
+            "iconType": "flir_container",
+            "name": "oghab_11",
+            "reqModification": "oghab_11",
+            "hasTargetingPod": true,
+            "removeGunnerOpticFps": 0,
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "ir_targeting_pod",
+                "optic3_turret",
+                "optic3_gun"
+              ]
+            },
+            "ShowDmParts": {
+              "node": "cover3_dm"
+            },
+            "Weapon": {
+              "trigger": "targetingPod",
+              "blk": "gamedata/weapons/equipment/ir_oghab_11_targeting_pod.blk",
+              "emitter": "ir_targeting_pod",
+              "bullets": 1
+            },
+            "sensors": {
+              "sensor": {
+                "blk": "gamedata/sensors/ir_tracker_tgp.blk",
+                "node": "optic3_gun",
+                "powerButtonIdx": -1
+              }
+            }
+          },
           {
             "iconType": "bombs_small",
             "name": "wing_left_middle_ofab_100_120_x1",
@@ -4685,7 +4805,6 @@
             "iconType": "missile_air_to_uni_middle",
             "name": "fuse_left_rocket_kh25_ml",
             "reqModification": "su_17_x25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_2r",
@@ -4705,7 +4824,6 @@
             "iconType": "guided_bomb_large_jdam",
             "name": "fuse_left_ir_bina",
             "reqModification": "ir_bina",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_2r",
@@ -4725,7 +4843,6 @@
             "iconType": "missile_air_to_uni_large",
             "name": "fuse_left_rocket_kh29_l",
             "reqModification": "su_17_x29l",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_2r",
@@ -4757,7 +4874,6 @@
             "iconType": "guided_bomb_red",
             "name": "fuse_left_rocket_kh29_t",
             "reqModification": "mig_27_x29t",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_2r",
@@ -5363,7 +5479,6 @@
             "iconType": "missile_air_to_uni_middle",
             "name": "fuse_right_rocket_kh25_ml",
             "reqModification": "su_17_x25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_1r",
@@ -5383,7 +5498,6 @@
             "iconType": "guided_bomb_large_jdam",
             "name": "fuse_right_ir_bina",
             "reqModification": "ir_bina",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_1r",
@@ -5403,7 +5517,6 @@
             "iconType": "missile_air_to_uni_large",
             "name": "fuse_right_rocket_kh29_l",
             "reqModification": "su_17_x29l",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_1r",
@@ -5435,7 +5548,6 @@
             "iconType": "guided_bomb_red",
             "name": "fuse_right_rocket_kh29_t",
             "reqModification": "mig_27_x29t",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_1r",
@@ -6268,7 +6380,6 @@
             "iconType": "missile_air_to_uni_middle",
             "name": "wing_right_rocket_kh25_ml",
             "reqModification": "su_17_x25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -6288,7 +6399,6 @@
             "iconType": "guided_bomb_large_jdam",
             "name": "wing_right_ir_bina",
             "reqModification": "ir_bina",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -6308,7 +6418,6 @@
             "iconType": "rockets_he_large_special_laser",
             "name": "wing_right_rocket_s25l",
             "reqModification": "su_17_s25",
-            "hasTargetingPod": true,
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -6748,13 +6857,20 @@
       "invertEnableLogic": false,
       "group": "mi-24_EVU"
     },
-    "ir_bina": {
+    "mig_23mf_r_60mk": {
+      "prevModification": "countermeasures_belt_pack",
       "modClass": "weapon",
       "tier": 2
     },
-    "ir_yasin": {
+    "ir_bina": {
+      "prevModification": "mig_23mf_r_60mk",
       "modClass": "weapon",
       "tier": 3
+    },
+    "ir_yasin": {
+      "prevModification": "ir_bina",
+      "modClass": "weapon",
+      "tier": 4
     },
     "NR_30_armor_targets": {},
     "NR_30_air_targets": {},
@@ -6820,12 +6936,12 @@
       "modClass": "weapon",
       "tier": 4
     },
-    "mig_23mf_r_60mk": {
+    "oghab_11": {
       "modClass": "weapon",
       "tier": 1
     },
     "su_17_x25": {
-      "prevModification": "mig_23mf_r_60mk",
+      "reqModification": "oghab_11",
       "modClass": "weapon",
       "tier": 2
     },

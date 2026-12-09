@@ -1,7 +1,7 @@
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/controls/controlsConsts.nut" import CONTROL_TYPE, AxisDirection
 from "%scripts/controls/controlsManager.nut" import commitControls
-from "%scripts/options/optionsExtNames.nut" import USEROPT_HUMAN_MOUSE_SENSE, USEROPT_INVERTY_HUMAN
+from "%scripts/options/optionsExtNames.nut" import USEROPT_HUMAN_MOUSE_SENSE, USEROPT_HUMAN_AIM_SENSE_MULT, USEROPT_INVERTY_HUMAN
 from "controls" import hasXInputDevice, isXInputDevice
 from "globalEnv" import ControlHelpersMode
 from "gameOptions" import get_option_multiplier, set_option_multiplier, OPTION_AIM_TIME_NONLINEARITY_HUMAN, OPTION_AIM_ACCELERATION_DELAY_HUMAN
@@ -76,6 +76,17 @@ return [
     axisDirection = AxisDirection.X
     needShowInHelp = true
   }
+  {
+    id = "hold_button_for_lean"
+    type = CONTROL_TYPE.SWITCH_BOX
+    value = @(joyParams) joyParams.holdLeanForHuman
+    setValue = function(joyParams, objValue) {
+      let old = joyParams.holdLeanForHuman
+      joyParams.holdLeanForHuman = objValue
+      if (joyParams.holdLeanForHuman != old)
+        commitControls()
+    }
+  }
 
   {
     id = "ID_HUMAN_FIRE_HEADER"
@@ -123,6 +134,17 @@ return [
   {
     id = "ID_HUMAN_HOLD_BREATH"
     checkAssign = false
+  }
+  {
+    id = "hold_button_for_hold_breath"
+    type = CONTROL_TYPE.SWITCH_BOX
+    value = @(joyParams) joyParams.holdHoldBreathForHuman
+    setValue = function(joyParams, objValue) {
+      let old = joyParams.holdHoldBreathForHuman
+      joyParams.holdHoldBreathForHuman = objValue
+      if (joyParams.holdHoldBreathForHuman != old)
+        commitControls()
+    }
   }
   {
     id = "ID_HUMAN_BIPODTOGGLE"
@@ -249,6 +271,11 @@ return [
     id = "mouse_human_sensitivity"
     type = CONTROL_TYPE.SLIDER
     optionType = USEROPT_HUMAN_MOUSE_SENSE
+  }
+  {
+    id = "human_aim_sensitivity_mult"
+    type = CONTROL_TYPE.SLIDER
+    optionType = USEROPT_HUMAN_AIM_SENSE_MULT
   }
   {
     id = "human_camx"
@@ -440,6 +467,17 @@ return [
   {
     id = "ID_HUMAN_USE_MEDKIT"
     checkAssign = false
+  }
+  {
+    id = "hold_button_for_use_medkit"
+    type = CONTROL_TYPE.SWITCH_BOX
+    value = @(joyParams) joyParams.holdUseMedkitForHuman
+    setValue = function(joyParams, objValue) {
+      let old = joyParams.holdUseMedkitForHuman
+      joyParams.holdUseMedkitForHuman = objValue
+      if (joyParams.holdUseMedkitForHuman != old)
+        commitControls()
+    }
   }
   {
     id = "ID_HUMAN_USE"

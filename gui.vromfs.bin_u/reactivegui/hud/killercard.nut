@@ -3,8 +3,8 @@ import "%appGlobals/style/cssColorToInt.nut" as cssColorToInt
 from "%appGlobals/hud/topCenterState.nut" import killerCard
 from "%appGlobals/style/cssColors.nut" import commonTextColor, activeTextColor
 from "%rGui/components/text.nut" import pictureName
+from "%rGui/components/userAvatar.nut" import mkAvatar
 from "%rGui/dagui/units.nut" import cssConst, px
-from "string" import format
 from "%rGui/globals/ui_library.nut" import *
 
 
@@ -53,20 +53,10 @@ let mkCaption = @(text) {
   ]
 }
 
-let mkAvatar = @(pilotIcon, frameImagePath) {
+let mkAvatarBox = @(pilotIcon, frameImagePath, framesCount) {
   size = avatarSize
   margin = [0, 0, 0, cardPx(7)]
-  children = [
-    { rendObj = ROBJ_IMAGE, size = FLEX, image = Picture(pictureName(pilotIcon)) },
-    frameImagePath == null ? null : {
-      rendObj = ROBJ_IMAGE
-      size = [pw(120), ph(120)]
-      hplace = ALIGN_CENTER
-      vplace = ALIGN_CENTER
-      keepAspect = KEEP_ASPECT_FIT
-      image = Picture(pictureName(frameImagePath))
-    }
-  ]
+  children = mkAvatar(FLEX, pilotIcon, frameImagePath, framesCount, "killerCardFrame")
 }
 
 let mkXrayDoll = @(layers) {
@@ -92,8 +82,6 @@ let profileFrame = freeze({ rendObj = ROBJ_FRAME, size = FLEX, color = frameColo
 function mkProfile(card) {
   let { headerBackground, pilotIcon, frameImagePath, framesCount, clanTag, name, title,
     needShowXrayDoll, xrayBodyArmor } = card
-  
-  let staticFrame = framesCount == null ? frameImagePath : format(frameImagePath, 0)
   let bgHeight = profileHeight * PROFILE_BG_SCALE
   return {
     size = [FLEX, profileHeight]
@@ -113,7 +101,7 @@ function mkProfile(card) {
         flow = FLOW_HORIZONTAL
         valign = ALIGN_CENTER
         children = [
-          mkAvatar(pilotIcon, staticFrame)
+          mkAvatarBox(pilotIcon, frameImagePath, framesCount)
           {
             margin = [0, 0, 0, cardPx(12)]
             flow = FLOW_VERTICAL

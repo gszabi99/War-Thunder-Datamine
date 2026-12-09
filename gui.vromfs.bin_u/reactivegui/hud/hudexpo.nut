@@ -248,7 +248,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       pos = [shellCardX.get() - shadowSide, centerShift], children = card.box }
     if (showHudChrome)
       return card.isUnit
-        ? { watch = shownCard, hplace = ALIGN_RIGHT, pos = [shadowSide, -shadowTop], children = card.box }
+        ? { watch = shownCard, hplace = ALIGN_RIGHT, vplace = ALIGN_CENTER, pos = [shadowSide, centerShift], children = card.box }
         : anchoredCard
     
     return anchoredCard.__merge({ behavior = Behaviors.Button, skipDirPadNav = true })

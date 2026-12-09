@@ -41,6 +41,9 @@ let dataArranging = {
     "isExchangeSticksAvailable"
     "holdThrottleForWEP"
     "holdFastSprintForHuman"
+    "holdHoldBreathForHuman"
+    "holdUseMedkitForHuman"
+    "holdLeanForHuman"
     "cameraShakeToogleForHuman"
     "holdThrottleForFlankSpeed"
     "useMouseAim"
@@ -67,6 +70,9 @@ function getDefaultParams() {
     isExchangeSticksAvailable         = false
     holdThrottleForWEP                = true
     holdFastSprintForHuman            = true
+    holdHoldBreathForHuman            = true
+    holdUseMedkitForHuman             = true
+    holdLeanForHuman                  = true
     cameraShakeToogleForHuman         = true
     holdThrottleForFlankSpeed         = false
     useMouseAim                       = false

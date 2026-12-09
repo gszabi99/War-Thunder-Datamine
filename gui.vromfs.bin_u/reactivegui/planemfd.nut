@@ -3,9 +3,9 @@ import "%rGui/planeCockpit/instrumentsPage/mfdVdi.nut" as mfdVdi
 from "%rGui/radarState.nut" import MfdRadarColor, MfdRadarEnabled, radarPosSize
 from "%rGui/planeState/planeToolsState.nut" import IsMfdEnabled, MfdRwrColor, RwrScale, RwrBackHide, MfdRadarWithNavVis, MfdVdiVisible, DigitalDevicesVisible
   , MfdHsdVisible, MfdHsdPosSize
-from "%rGui/tws.nut" import mfdRwrSettings
+from "%rGui/tws.nut" import mfdRwrSettings, getMfdRwrRect
 from "%rGui/planeRwr.nut" import planeRwrSwitcher
-from "%rGui/airState.nut" import RwrForMfd, RwrPosSize
+from "%rGui/airState.nut" import RwrForMfd, RwrPosSize, RwrMfdPlacements
 from "%rGui/planeCockpit/instrumentsPage/digitalDevices.nut" import devices
 from "%rGui/planeMfdCamera.nut" import planeMfdCameraSwitcher
 from "%rGui/radar.nut" import radarMfd
@@ -15,9 +15,9 @@ from "%rGui/globals/ui_library.nut" import *
 
 let { MfdRadarNavPosSize, MfdVdiPosSize, DigDevicesPosSize } = require("%rGui/planeState/planeToolsState.nut")
 
-let twsPosComputed = Computed(@() [RwrPosSize.get()[0] + 0.17 * RwrPosSize.get()[2],
-  RwrPosSize.get()[1] + 0.17 * RwrPosSize.get()[3]])
-let twsSizeComputed = Computed(@() [0.66 * RwrPosSize.get()[2], 0.66 * RwrPosSize.get()[3]])
+let twsRect = Computed(@() getMfdRwrRect(RwrPosSize.get()))
+let twsPosComputed = Computed(@() twsRect.get().slice(0, 2))
+let twsSizeComputed = Computed(@() twsRect.get().slice(2, 4))
 
 let radarMfdComp = @() {
   watch = MfdRadarEnabled
@@ -26,16 +26,15 @@ let radarMfdComp = @() {
 }
 
 let rwrMfdComp = @() {
-  watch = [RwrForMfd, RwrScale]
+  watch = [RwrForMfd, RwrScale, RwrMfdPlacements, mfdRwrSettings]
   size = FLEX
   children = !RwrForMfd.get() || RwrScale.get() == 0.0 ? null
-    : @() {
-        watch = [RwrPosSize, mfdRwrSettings]
+    : RwrMfdPlacements.get().map(@(rect) {
         rendObj = ROBJ_SOLID
-        pos = [RwrPosSize.get()[0] - (1.0-RwrScale.get()) * 0.5 * RwrPosSize.get()[2] / RwrScale.get(), RwrPosSize.get()[1] - (1.0-RwrScale.get()) * 0.5 * RwrPosSize.get()[3] / RwrScale.get()]
-        size = [RwrPosSize.get()[2] / RwrScale.get(), RwrPosSize.get()[3] / RwrScale.get()]
+        pos = [rect.x, rect.y]
+        size = [rect.z, rect.w]
         color = mfdRwrSettings.get().backgroundColor
-      }
+      })
 }
 
 let planeRwrSwitcherComp = @() {

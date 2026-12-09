@@ -31,14 +31,6 @@ struct CanvasParams
   lineWidth : float = 1.
 
 [export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
 def setup_radar_data(props : Properties&; var storage : CanvasParams&)
   storage.fontId = props |> getFontId()
   storage.radarFontSize = RADAR_FONT_SIZE
@@ -150,6 +142,8 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; size : flo
 
 [export, unused_argument(rstate)]
 def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   if !get_radar_hud_mfd_radar_enabled()
     return
 

@@ -29,7 +29,7 @@ let wishlistFull = Computed(@() screen.get().wishlistFull)
 let rowsW = Computed(@() screen.get().rows)
 let shownRowsW = Computed(@() rowsW.get().filter(@(row) items.get()?[row.itemId]?.shown ?? true))
 let activeRowIdW = Watched(null)
-let frameWidth = px("1@swOrRwInVr")
+let frameWidth = px("1@rw")
 let frameTop = cssConst("minYposWindow")
 let contentHeight = sh(100) - frameTop - cssConst("bottomBarHeight")
 let hangarBlur = wndBlurPanel.__merge({ rendObj = wndBlurPanel.rendObj == null ? null : ROBJ_WORLD_BLUR })
@@ -134,7 +134,7 @@ return @() {
       title
       width = frameWidth
       height = contentHeight
-      pos = [px("1@bwInVr"), frameTop]
+      pos = [px("1@bw"), frameTop]
       navBarH
       hasBlur = false
       onClose = onBack

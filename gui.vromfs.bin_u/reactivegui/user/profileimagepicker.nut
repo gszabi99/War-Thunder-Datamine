@@ -9,7 +9,7 @@ from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%sqstd/math.nut" import calc_golden_ratio_columns
 import "%rGui/components/headerTabs.nut" as headerTabs
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
-import "%rGui/components/userAvatar.nut" as mkAvatar
+from "%rGui/components/userAvatar.nut" import mkAvatar
 import "%rGui/components/button.nut" as button
 import "%appGlobals/style/cssColors.nut" as cssColors
 

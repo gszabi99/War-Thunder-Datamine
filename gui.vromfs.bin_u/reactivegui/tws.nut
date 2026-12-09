@@ -3,8 +3,8 @@ import "math" as math
 from "%rGui/twsState.nut" import rwrTargetsTriggers, rwrTargetsPresenceTriggers, rwrTrackingTargetAgeMin, rwrLaunchingTargetAgeMin, mlwsTargetsTriggers, mlwsTargetsAgeMin, lwsTargetsTriggers
   , lwsTargetsAgeMin, IsMlwsLwsHudVisible, MlwsLwsSignalHoldTimeInv, RwrSignalHoldTimeInv, RwrNewTargetHoldTimeInv, IsRwrHudVisible, LastTargetAge
   , CurrentTime
-from "%rGui/airState.nut" import MlwsLwsForMfd, MfdFontScale, RwrForMfd
-from "%rGui/planeState/planeToolsState.nut" import MfdRwrColor
+from "%rGui/airState.nut" import MlwsLwsForMfd, MfdFontScale, RwrForMfd, RwrMfdPlacements
+from "%rGui/planeState/planeToolsState.nut" import MfdRwrColor, RwrScale
 from "%rGui/style/airHudStyle.nut" import hudFontHgt, isColorOrWhite, fontOutlineFxFactor, greenColor, fontOutlineColor
 from "%rGui/compassState.nut" import CompassValue
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
@@ -53,6 +53,44 @@ let mfdRwrSettings = Watched({
     digitalCompass = false
     centralMark = centralMarkType.plane
   })
+
+function getMfdRwrRect(rect, scale = 1.0) {
+  let width = rect[2] * scale
+  let height = rect[3] * scale
+  return [
+    rect[0] + (1.0 - scale) * 0.5 * rect[2] + 0.17 * width,
+    rect[1] + (1.0 - scale) * 0.5 * rect[3] + 0.17 * height,
+    0.66 * width, 0.66 * height
+  ]
+}
+
+function mkMfdRwr(scale, style, mkScope, mkLabels) {
+  return function() {
+    let pageScale = RwrScale.get()
+    return {
+      watch = [RwrMfdPlacements, RwrScale]
+      children = RwrMfdPlacements.get().map(function(rect) {
+        let bounds = getMfdRwrRect([rect.x, rect.y, rect.z, rect.w], pageScale)
+        let side = min(bounds[2], bounds[3])
+        return {
+          pos = [bounds[0], bounds[1]]
+          size = [bounds[2], bounds[3]]
+          halign = ALIGN_CENTER
+          valign = ALIGN_CENTER
+          children = [
+            {
+              size = [side, side]
+              hplace = ALIGN_CENTER
+              vplace = ALIGN_CENTER
+              children = mkScope(scale, style, side < 200)
+            }
+            side < 200 ? null : mkLabels(style)
+          ]
+        }
+      })
+    }
+  }
+}
 
 function mfdRwrSettingsUpd(page_blk) {
   let textC = page_blk.getIPoint3("textColor", IPoint3(-1, -1, -1))
@@ -1011,4 +1049,6 @@ return freeze({
   twsDas
   mfdRwrSettings
   mfdRwrSettingsUpd
+  getMfdRwrRect
+  mkMfdRwr
 })

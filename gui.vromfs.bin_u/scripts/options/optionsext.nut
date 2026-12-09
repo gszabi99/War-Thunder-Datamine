@@ -1568,6 +1568,15 @@ let optionsMap = {
     descr.value = (get_option_multiplier(OPTION_HUMAN_MOUSE_SENSE) * 50.0).tointeger()
     descr.value = clamp(descr.value, descr.min, descr.max)
   },
+  [USEROPT_HUMAN_AIM_SENSE_MULT] = function(optionId, descr, _context) {
+    descr.id = "infantryAimSensMult"
+    descr.controlType = optionControlType.SLIDER
+    descr.min <- 5
+    descr.max <- 200
+    descr.step <- 5
+    descr.value = get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY)
+    descr.defaultValue = 65
+  },
   [USEROPT_MOUSE_AIM_SENSE] = function(_optionId, descr, _context) {
     descr.id = "multiplier_joy_camera_view"
     descr.controlType = optionControlType.SLIDER
@@ -4343,6 +4352,16 @@ function setUseroptInfantryFov(value, _descr, optionId) {
   })
 }
 
+let humanUserAimingSensMultQuery = ecs.SqQuery("humanUserAimingSensMultQuery", {
+  comps_rw = [["human_input__userAimingSensMult", ecs.TYPE_FLOAT]]
+})
+
+function setUseroptHumanAimSenseMult(value, _descr, optionId) {
+  let mult = value.tointeger()
+  set_gui_option_in_mode(optionId, mult, OPTIONS_MODE_GAMEPLAY)
+  humanUserAimingSensMultQuery.perform(@(_eid, comp) comp.human_input__userAimingSensMult = mult * 0.01)
+}
+
 let optionsSetMap = {
   [USEROPT_LANGUAGE] = @(value, descr, _optionId) setGameLocalization(descr.values[value], false, true),
   [USEROPT_CUSTOM_LANGUAGE] = @(value, _descr, _optionId) setCustomLocalization(value),
@@ -4874,6 +4893,7 @@ let optionsSetMap = {
   [USEROPT_SHIP_PRESET_BASED_DAMAGE_CONTROL] = set_useropt_landing_mode,
   [USEROPT_INFANTRY_USE_NEOCLASSICAL_TILT] = setGuiOptionInGameplayMode,
   [USEROPT_INFANTRY_FOV] = setUseroptInfantryFov,
+  [USEROPT_HUMAN_AIM_SENSE_MULT] = setUseroptHumanAimSenseMult,
   [USEROPT_TORPEDO_AUTO_SWITCH] = set_useropt_landing_mode,
   [USEROPT_DEFAULT_TORPEDO_FORESTALL_ACTIVE] = set_useropt_landing_mode,
   [USEROPT_REPLAY_ALL_INDICATORS] = set_useropt_landing_mode,

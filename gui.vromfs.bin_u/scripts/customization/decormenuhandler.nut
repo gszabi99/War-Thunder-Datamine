@@ -14,6 +14,8 @@ from "%scripts/options/consoleMode.nut" import showConsoleButtons
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/customization/decoratorViewType.nut" import getViewTypeByUnlockedItemType
 from "%scripts/customization/decoratorFavoritesStorage.nut" import FAVORITE_CATEGORY_ID
+from "%scripts/customization/damageDecals.nut" import getFilteredDamageDecalTypes, getDamageDecalTypeById, isDamageDecalsAvailableForUnit,
+  getDamageDecalButtonView, DAMAGE_DECALS_CATEGORY_ID, DAMAGE_DECALS_OBJ_ID_PREFIX
 from "%scripts/customization/decoratorUtils.nut" import filterDecorIds
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%sqstd/string.nut" import utf8ToLower
@@ -41,6 +43,7 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
   curDecorType = null
   curDecorViewType = null
   curSlotDecorId = null
+  curSlotDamageDecalType = null
   preSelectDecorId = null
   searchFilterTimer = null
 
@@ -60,11 +63,12 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
     this.scene.findObject("filter_only_avalible").setValue(this.filtersOptions.onlyRecieved)
   }
 
-  function updateHandlerData(decorType, unit, slotDecorId, preSelectDecoratorId, hideUnlockInfoIds = []) {
+  function updateHandlerData(decorType, unit, slotDecorId, preSelectDecoratorId, hideUnlockInfoIds = [], curSlotDamageDecalTypeId = null) {
     this.curDecorType = decorType
     this.curDecorViewType = getViewTypeByUnlockedItemType(decorType.unlockedItemType)
     this.curUnit = unit
     this.curSlotDecorId = slotDecorId
+    this.curSlotDamageDecalType = curSlotDamageDecalTypeId
     this.preSelectDecorId = preSelectDecoratorId
     this.currentSeenListId = this.curDecorType.name == "DECALS" ? SEEN.DECALS : SEEN.DECORATORS
     this.currentSeenList = seenList.get(this.currentSeenListId)
@@ -127,6 +131,15 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
         unseenIcon = bhvUnseen.makeConfigStr(this.currentSeenListId, subListId)
       })
     }
+    if (this.isDamageDecalsAvailable())
+      categories.append({
+        id = $"category_{DAMAGE_DECALS_CATEGORY_ID}"
+        headerText = "#decals/damageDecals"
+        categoryId = DAMAGE_DECALS_CATEGORY_ID
+        groupId = "other"
+        hasGroups = false
+        isHidden = this.getFilteredDamageDecals().len() > 0 ? null : true
+      })
     categories.append({
       id = $"category_{FAVORITE_CATEGORY_ID}"
       headerText = $"#decor/category/{FAVORITE_CATEGORY_ID}"
@@ -206,6 +219,12 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
     return this.getDecoratorByObj(decalObj, this.curDecorType)
   }
 
+  function getSelectedDamageDecalTypeId() {
+    let listObj = this.getOpenedDecorListObj()
+    let decalObj = this.getSelectedObj(listObj)
+    return decalObj?.isValid() ? decalObj?.decoratorId : null
+  }
+
   function getDecoratorByObj(obj, decoratorType) {
     if (!obj?.isValid())
       return null
@@ -233,6 +252,27 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
   getDecorCache = @() getCachedDataByType(this.curDecorType, this.curUnit.unitType.tag)
   getContentObj = @(obj) obj != null ? obj.findObject($"content_{obj.id}") : null
   hasGroupsList = @(obj) obj.type == "groupsList"
+
+  isDamageDecalsAvailable = @() this.curDecorType?.name == "DECALS"
+    && isDamageDecalsAvailableForUnit(this.curUnit)
+
+  function getFilteredDamageDecals(favorites = null) {
+    if (!this.isDamageDecalsAvailable())
+      return []
+
+    return getFilteredDamageDecalTypes(this.filtersOptions, favorites)
+  }
+
+  function getDamageDecalButtons(damageDecalTypes) {
+    let curSlotDamageDecalType = this.curSlotDamageDecalType
+    let curDecorType = this.curDecorType
+    return damageDecalTypes.map(@(t) getDamageDecalButtonView(t).__update({
+      highlighted = t.decalType == curSlotDamageDecalType
+      favoriteBtn = true
+      isFavorite = curDecorType.isInFavorites(t.decalType)
+      onClick = "onDecorItemClick"
+    }))
+  }
 
   function generateGroupsCategoryContent(categoryId) {
     let groups = this.getDecorCache().catToGroupNames[categoryId]
@@ -296,7 +336,9 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
     this.savePath(categoryId, groupId)
 
     if (!isGroupList) {
-      let decorObjId = $"decal_{this.preSelectDecorId ?? this.curSlotDecorId}"
+      let decorObjId = categoryId == DAMAGE_DECALS_CATEGORY_ID && this.curSlotDamageDecalType != null
+        ? $"{DAMAGE_DECALS_OBJ_ID_PREFIX}{this.curSlotDamageDecalType}"
+        : $"decal_{this.preSelectDecorId ?? this.curSlotDecorId}"
       let index = contentListObj.childrenCount() == 0 ? -1
         : max(findChildIndex(contentListObj, @(child) child.id == decorObjId), 0)
       contentListObj.setValue(index)
@@ -340,14 +382,29 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
   }
 
   function generateGroupContent(categoryId, groupId) {
-    let decorIds = categoryId == FAVORITE_CATEGORY_ID
-      ? this.curDecorType.getFavorites()
-      : this.getDecorCache().catToGroups?[categoryId][groupId]
-    if (!decorIds || decorIds.len() == 0)
+    local damageDecalButtons = []
+    if (categoryId == DAMAGE_DECALS_CATEGORY_ID)
+      damageDecalButtons = this.getDamageDecalButtons(this.getFilteredDamageDecals())
+    else if (categoryId == FAVORITE_CATEGORY_ID)
+      damageDecalButtons = this.getDamageDecalButtons(this.getFilteredDamageDecals(this.curDecorType.getFavorites()))
+
+    let decorIds = categoryId == DAMAGE_DECALS_CATEGORY_ID
+      
+      ? []
+      : categoryId == FAVORITE_CATEGORY_ID
+        ? this.curDecorType.getFavorites().filter(@(id) getDamageDecalTypeById(id) == null)
+        : this.getDecorCache().catToGroups?[categoryId][groupId]
+    if (damageDecalButtons.len() == 0 && (!decorIds || decorIds.len() == 0))
       return ""
 
     let filteredDecors = this.getDecoratorsByIds(filterDecorIds(decorIds, this.curDecorType, this.filtersOptions))
     let view = this.getDecorButtonsView(filteredDecors)
+    view.buttons.extend(damageDecalButtons)
+    if (categoryId == FAVORITE_CATEGORY_ID) {
+      let favoritesOrder = this.curDecorType.getFavorites()
+      view.buttons = view.buttons.map(@(v) v.__update({ sortIdx = favoritesOrder.indexof(v.decoratorId) }))
+      view.buttons.sort(@(a, b) a.sortIdx <=> b.sortIdx)
+    }
     let unit = this.curUnit
     this.storeSeenDecors(filteredDecors.filter(@(decor) decor.canUse(unit)).map(@(decor) decor.id))
     return handyman.renderCached("%gui/commonParts/imageButton.tpl", view)
@@ -421,8 +478,9 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
   }
 
   function onDecorItemClick(obj) {
-    let decorator = this.getDecoratorByObj(obj, this.curDecorType)
-    if (!decorator)
+    let damageDecalTypeId = getObjIdByPrefix(obj, DAMAGE_DECALS_OBJ_ID_PREFIX)
+    let decorator = damageDecalTypeId == null ? this.getDecoratorByObj(obj, this.curDecorType) : null
+    if (damageDecalTypeId == null && decorator == null)
       return
 
     let listObj = obj.getParent()
@@ -430,7 +488,10 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
     if (listObj.getValue() != idx)
       listObj.setValue(idx)
 
-    broadcastEvent("DecorMenuItemClick", { decorator })
+    if (damageDecalTypeId != null)
+      broadcastEvent("DamageDecalMenuItemClick", { decalType = damageDecalTypeId })
+    else
+      broadcastEvent("DecorMenuItemClick", { decorator })
   }
 
   function onDecorItemDoubleClick(obj) {
@@ -492,10 +553,12 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
       foreach (groupId in decorCache.catToGroupNames[cat])
         filteredDecors.extend(this.getDecoratorsByIds(filterDecorIds(groups[groupId], this.curDecorType, this.filtersOptions)))
     }
-    if (filteredDecors.len() == 0)
+    let damageDecalButtons = this.getDamageDecalButtons(this.getFilteredDamageDecals())
+    if (filteredDecors.len() == 0 && damageDecalButtons.len() == 0)
       return ""
 
     let view = this.getDecorButtonsView(filteredDecors)
+    view.buttons.extend(damageDecalButtons)
     return handyman.renderCached("%gui/commonParts/imageButton.tpl", view)
   }
 
@@ -532,6 +595,7 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
     if (this.filtersOptions.onlyRecieved == false) {
       foreach (categoryId, _groups in decorCacheGroups)
         showObjById($"category_{categoryId}", true, listObj)
+      showObjById($"category_{DAMAGE_DECALS_CATEGORY_ID}", this.isDamageDecalsAvailable(), listObj)
       return
     }
 
@@ -556,6 +620,9 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
 
       showObjById(categoryObjId, isCategoryVisible, listObj)
     }
+
+    if (this.isDamageDecalsAvailable())
+      showObjById($"category_{DAMAGE_DECALS_CATEGORY_ID}", this.getFilteredDamageDecals().len() > 0, listObj)
   }
 
   function onFiltersChange() {

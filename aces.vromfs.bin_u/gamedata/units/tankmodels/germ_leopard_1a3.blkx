@@ -2173,7 +2173,6 @@
         "blk": "gamedata/weapons/groundModels_weapons/7_92mm_MG3_user_machinegun.blk",
         "emitter": "bone_mg_aa_h_01",
         "flash": "emtr_mg_flame_04",
-        "useEmitter": true,
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
         "barrelDP": "gun_barrel_01_dm",
@@ -2210,6 +2209,34 @@
           ],
           "pitch": [
             -8.0,
+            20.0
+          ]
+        }
+      },
+      {
+        "trigger": "gunner3",
+        "triggerGroup": "commander",
+        "blk": "gamedata/weapons/dummy_weapon.blk",
+        "emitter": "bone_commander_sight_v",
+        "defaultYaw": 0.0,
+        "defaultPitch": 0.0,
+        "parkInDeadzone": false,
+        "speedYaw": 90.0,
+        "speedPitch": 90.0,
+        "turret": {
+          "head": "bone_commander_sight_h",
+          "gun": "bone_commander_sight_v",
+          "gunnerDm": "commander_dm",
+          "verDriveDm": "commander_panoramic_sight_dm",
+          "horDriveDm": "commander_panoramic_sight_dm"
+        },
+        "limits": {
+          "yaw": [
+            -180.0,
+            180.0
+          ],
+          "pitch": [
+            -9.0,
             20.0
           ]
         }
@@ -3147,6 +3174,16 @@
     ],
     "detectionHeight": 2.8408
   },
+  "commanderView": {
+    "aimModeAvailable": true,
+    "optics": "commander_optics_square",
+    "zoomOutFov": 18.5,
+    "zoomInFov": 3.68,
+    "sightSize": [
+      0.355,
+      0.25
+    ]
+  },
   "ammoStowages": {
     "ammo1": {
       "removeLoadedAmmo": true,
@@ -3535,7 +3572,6 @@
               "blk": "gamedata/weapons/groundModels_weapons/7_92mm_MG3_user_machinegun.blk",
               "emitter": "bone_mg_aa_h_01",
               "flash": "emtr_mg_flame_04",
-              "useEmitter": true,
               "defaultYaw": 0.0,
               "defaultPitch": 0.0,
               "barrelDP": "gun_barrel_01_dm",
@@ -3572,6 +3608,34 @@
                 ],
                 "pitch": [
                   -8.0,
+                  20.0
+                ]
+              }
+            },
+            {
+              "trigger": "gunner3",
+              "triggerGroup": "commander",
+              "blk": "gamedata/weapons/dummy_weapon.blk",
+              "emitter": "bone_commander_sight_v",
+              "defaultYaw": 0.0,
+              "defaultPitch": 0.0,
+              "parkInDeadzone": false,
+              "speedYaw": 90.0,
+              "speedPitch": 90.0,
+              "turret": {
+                "head": "bone_commander_sight_h",
+                "gun": "bone_commander_sight_v",
+                "gunnerDm": "commander_dm",
+                "verDriveDm": "commander_panoramic_sight_dm",
+                "horDriveDm": "commander_panoramic_sight_dm"
+              },
+              "limits": {
+                "yaw": [
+                  -180.0,
+                  180.0
+                ],
+                "pitch": [
+                  -9.0,
                   20.0
                 ]
               }

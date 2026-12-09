@@ -1,4 +1,5 @@
 require ecs
+require ecs.common
 require DagorMath
 require DagorSystem
 require math.base
@@ -24,13 +25,11 @@ def create_back_model(unit_name : string;
                       need_collision : bool;
                       need_lightning : bool;
                       can_change : bool = false;
-                      anchor : EntityId = INVALID_ENTITY_ID;
-                      placingRad : float3 = float3(0.))
+                      anchor : EntityId = INVALID_ENTITY_ID)
   var res = INVALID_ENTITY_ID
   resolve_unit_creation_data_from_name(unit_name,  true) <| $(cd : UnitCreationData)
     let model = cd.modelBlk |> datablock_getStr("model", "")
     if model.empty()
-      logerr("Background model entity {unit_name} has no model")
       return
     var templ = "background_model_expo"
     if need_lightning
@@ -44,45 +43,160 @@ def create_back_model(unit_name : string;
       init |> set("background_model__isShip", cd.unitType == UnitType.UT_Ship)
       init |> set("background_model__placingType", positioning)
       init |> set("background_model__expo_anchor", anchor)
-      init |> set("background_model__placingRad", placingRad)
       init |> set("background_model__need_hull_collision", need_collision)
       init |> set("background_model__need_prism_collision", need_collision && cd.unitType == UnitType.UT_Airplane)
       init |> set("background_model__canChange", can_change)
   return res
 
+def hide_pedestal_model(anchor_tm : float3x4; var background_model__tm : float3x4&)
+  var hiddenTm = anchor_tm
+  let hiddenModelDepth = 1000.
+  hiddenTm[3].y -= hiddenModelDepth
+  background_model__tm = hiddenTm
+
+def place_on_pedestal_side(anchor_tm : float3x4; radius : float; angle : float; is_back : bool;
+                           var background_model__tm : float3x4&;
+                           var background_model__placingType : das_string&;
+                           var background_model__placingRad : float3&)
+  var rotTm = IDENT_TM
+  rotyTM(angle, rotTm)
+  var tmOnCircle = anchor_tm * rotTm
+  tmOnCircle[3] += tmOnCircle[0] * radius
+  background_model__tm = tmOnCircle
+  background_model__placingType := is_back ? "fwd_right_rad" : "fwd_left_rad"
+  background_model__placingRad = tmOnCircle[0] * radius
+
+def finish_pedestal_model(model_eid : EntityId; is_unfit : bool; var pending_eids : EidList&)
+  let pendingIdx = find_index(pending_eids, model_eid)
+  let isPending = pendingIdx >= 0
+  if isPending
+    pending_eids |> erase(pendingIdx)
+    if is_unfit
+      destroyEntity(model_eid)
+    else
+      sendEvent(model_eid, EventExpoModelPlaced())
+
 [es(no_order, on_event=EventFlightStart)]
 def hangar_expo_central_showroom_creation_es(evt : Event;
                                              eid : EntityId;
                                              transform : float3x4;
-                                             expo_anchor_pedestal__radius : float;
-                                             expo_anchor_pedestal__sector : float2;
-                                             var expo_anchor_pedestal__createdCnt : int&;
+                                             var expo_anchor_pedestal__modelEids : EidList&;
+                                             var expo_anchor_pedestal__pendingEids : EidList&;
                                              expo_anchor_pedestal__debugUnitList : StringList const?)
   let isDebug = expo_anchor_pedestal__debugUnitList != null && *expo_anchor_pedestal__debugUnitList |> length() > 0
   let cnt = isDebug ? *expo_anchor_pedestal__debugUnitList |> length() : get_expo_showcase_count(ExpoGroup.GROUP_GROUND_AIR_AND_TANK)
-  if cnt <= 0
-    return
-  let nameC = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[0]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 0)
-  create_back_model(nameC, transform, "center", true, true)
-  ++expo_anchor_pedestal__createdCnt
-  if cnt <= 1
-    return
-  var rotTm = IDENT_TM
-  rotyTM(-expo_anchor_pedestal__sector.x * degToRad, rotTm)
-  var tmOnCircle = transform * rotTm
-  tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
-  let nameL = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[1]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 1)
-  create_back_model(nameL, tmOnCircle, "fwd_left_rad", true, true, false, eid, tmOnCircle[0] * expo_anchor_pedestal__radius)
-  ++expo_anchor_pedestal__createdCnt
+  for idx in range(cnt)
+    let unitName = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[idx]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, idx)
+    let modelEid = create_back_model(unitName, transform, "pivot", true, true, false, eid)
+    if modelEid != INVALID_ENTITY_ID
+      expo_anchor_pedestal__modelEids |> push(modelEid)
+      expo_anchor_pedestal__pendingEids |> push(modelEid)
 
-  if cnt <= 2
+def is_side_pending(model_eids : EidList; pending_eids : EidList; first_idx : int) : bool
+  var idx = first_idx
+  while idx < length(model_eids)
+    if find_index(pending_eids, model_eids[idx]) >= 0
+      return true
+    idx += 2
+  return false
+
+def is_side_loading(model_eids : EidList; first_idx : int) : bool
+  var idx = first_idx
+  while idx < length(model_eids)
+    if isLoadingEntity(model_eids[idx])
+      return true
+    idx += 2
+  return false
+
+def remove_failed_models(var pending_eids : EidList&) : bool
+  var isRemoved = false
+  var idx = length(pending_eids) - 1
+  while idx >= 0
+    if !doesEntityExist(pending_eids[idx])
+      pending_eids |> erase(idx)
+      isRemoved = true
+    idx--
+  return isRemoved
+
+def update_pedestal_center(model_eids : EidList; var pending_eids : EidList&)
+  if length(model_eids) == 0
     return
-  rotyTM(-(180. - expo_anchor_pedestal__sector.x) * degToRad, rotTm)
-  tmOnCircle = transform * rotTm
-  tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
-  let nameR = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[2]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, 2)
-  create_back_model(nameR, tmOnCircle, "fwd_right_rad", true, true, false, eid, tmOnCircle[0] * expo_anchor_pedestal__radius)
-  ++expo_anchor_pedestal__createdCnt
+  let modelEid = model_eids[0]
+  if !isLoadingEntity(modelEid) && doesEntityExist(modelEid)
+    finish_pedestal_model(modelEid, false, pending_eids)
+
+def update_pedestal_side(anchor_tm : float3x4; radius : float; span : float; first_idx : int; is_back : bool;
+                         model_eids : EidList; var pending_eids : EidList&)
+  if !is_side_pending(model_eids, pending_eids, first_idx)
+    return
+  var idx = first_idx
+  if is_side_loading(model_eids, first_idx)
+    while idx < length(model_eids)
+      query(model_eids[idx]) <| $ [es] (var background_model__tm : float3x4&)
+        hide_pedestal_model(anchor_tm, background_model__tm)
+      idx += 2
+    return
+  var inscope sideEids : array<EntityId>
+  var inscope widths : array<float>
+  while idx < length(model_eids)
+    let modelEid = model_eids[idx]
+    query(modelEid) <| $ [es] (background_model__bboxMin : float3;
+                               background_model__bboxMax : float3)
+      sideEids |> push(modelEid)
+      widths |> push(2. * atan((background_model__bboxMax.z - background_model__bboxMin.z) * 0.5 / radius))
+    idx += 2
+  var fitCnt = 0
+  var totalWidth = 0.
+  while fitCnt < length(widths) && totalWidth + widths[fitCnt] <= span
+    totalWidth += widths[fitCnt]
+    fitCnt++
+  let gap = fitCnt > 1 ? (span - totalWidth) / float(fitCnt - 1) : 0.
+  let dir = is_back ? 1. : -1.
+  var slot = is_back ? -PI - span * 0.5 : span * 0.5
+  for k in range(length(sideEids))
+    let isFit = k < fitCnt
+    if isFit
+      let turn = 2. * atan(tan(widths[k] * 0.5) * 0.5) - widths[k] * 0.5
+      query(sideEids[k]) <| $ [es] (var background_model__tm : float3x4&;
+                                    var background_model__placingType : das_string&;
+                                    var background_model__placingRad : float3&)
+        place_on_pedestal_side(anchor_tm, radius, slot - dir * turn, is_back,
+                               background_model__tm, background_model__placingType, background_model__placingRad)
+      slot += dir * (widths[k] + gap)
+    finish_pedestal_model(sideEids[k], !isFit, pending_eids)
+
+def update_pedestal_layout(anchor_tm : float3x4; radius : float; sector : float;
+                           model_eids : EidList; var pending_eids : EidList&)
+  let span = 2. * sector * degToRad
+  update_pedestal_center(model_eids, pending_eids)
+  update_pedestal_side(anchor_tm, radius, span, 1, false, model_eids, pending_eids)
+  update_pedestal_side(anchor_tm, radius, span, 2, true, model_eids, pending_eids)
+
+[es(on_appear)]
+def expo_pedestal_model_appear_es(evt : Event;
+                                  eid : EntityId;
+                                  background_model__expo_anchor : EntityId)
+  if background_model__expo_anchor == INVALID_ENTITY_ID
+    sendEvent(eid, EventExpoModelPlaced())
+    return
+  query(background_model__expo_anchor) <| $ [es] (transform : float3x4;
+                                                  expo_anchor_pedestal__radius : float;
+                                                  expo_anchor_pedestal__sector : float;
+                                                  expo_anchor_pedestal__modelEids : EidList;
+                                                  var expo_anchor_pedestal__pendingEids : EidList&)
+    update_pedestal_layout(transform, expo_anchor_pedestal__radius, expo_anchor_pedestal__sector,
+                           expo_anchor_pedestal__modelEids, expo_anchor_pedestal__pendingEids)
+
+[es(no_order)]
+def hangar_expo_update_pedestal_after_failed_load_es(act : UpdateStageInfoAct;
+                                                     transform : float3x4;
+                                                     expo_anchor_pedestal__radius : float;
+                                                     expo_anchor_pedestal__sector : float;
+                                                     expo_anchor_pedestal__modelEids : EidList;
+                                                     var expo_anchor_pedestal__pendingEids : EidList&)
+  if remove_failed_models(expo_anchor_pedestal__pendingEids)
+    update_pedestal_layout(transform, expo_anchor_pedestal__radius, expo_anchor_pedestal__sector,
+                           expo_anchor_pedestal__modelEids, expo_anchor_pedestal__pendingEids)
 
 [es(no_order, on_event=EventFlightStart, REQUIRE_NOT=expo_anchor_pier_hydroplane)]
 def hangar_expo_piers_showroom_creation_es(evt : Event;
@@ -131,58 +245,6 @@ def unit_placing_set_tm_init_es(evt : Event;
 def unit_with_disabled_phys_init_es(evt : Event;
                                     var unit__ref : UnitRef&)
   unit_park(unit__ref.unit)
-
-[es(on_appear)]
-def on_backmodel_create_es(evt : Event;
-                           background_model__bboxMax : float3;
-                           background_model__bboxMin : float3;
-                           background_model__tm : float3x4;
-                           background_model__expo_anchor : EntityId)
-  if background_model__expo_anchor == INVALID_ENTITY_ID
-    return
-  query(background_model__expo_anchor) <| $ [es] (expo_anchor_pedestal__sector : float2;
-                                                  transform : float3x4;
-                                                  expo_anchor_pedestal__radius : float;
-                                                  expo_anchor_pedestal__padding : float;
-                                                  var expo_anchor_pedestal__createdCnt : int&;
-                                                  expo_anchor_pedestal__debugUnitList : StringList const?)
-    let isDebug = expo_anchor_pedestal__debugUnitList != null && *expo_anchor_pedestal__debugUnitList |> length() > 0
-    let cnt = isDebug ? *expo_anchor_pedestal__debugUnitList |> length() : get_expo_showcase_count(ExpoGroup.GROUP_GROUND_AIR_AND_TANK)
-    if cnt <= expo_anchor_pedestal__createdCnt
-      return
-
-    let dir = background_model__tm[3] - transform[3]
-    let cx = dot(dir, transform[0])
-    let cz = dot(dir, transform[2])
-    let isBack = cx < 0.
-
-    let bboxWidth = background_model__bboxMax - background_model__bboxMin
-    let angleSize = 2. * atan((bboxWidth.z + expo_anchor_pedestal__padding) * 0.5 / expo_anchor_pedestal__radius)
-    
-    
-    let newSignedAngle = atan2(cz, cx) + (isBack ? 1. : -1.) * angleSize
-
-    
-    let newSignedNorm = atan2(sin(newSignedAngle), cos(newSignedAngle))
-    let newLocalAngle = isBack ? (PI - abs(newSignedNorm)) : abs(newSignedNorm)
-    let safeAngle = 10.
-    if newLocalAngle > (expo_anchor_pedestal__sector.y - safeAngle) * degToRad
-      return
-
-    var rotTm = IDENT_TM
-    rotyTM(newSignedAngle, rotTm)
-    var tmOnCircle = transform * rotTm
-    tmOnCircle[3] += tmOnCircle[0] * expo_anchor_pedestal__radius
-
-    let unitName = isDebug ? string((*expo_anchor_pedestal__debugUnitList)[expo_anchor_pedestal__createdCnt]) : get_expo_showcase_unit_name(ExpoGroup.GROUP_GROUND_AIR_AND_TANK, expo_anchor_pedestal__createdCnt)
-    create_back_model(unitName, tmOnCircle,
-                      isBack ? "fwd_right_rad" : "fwd_left_rad",
-                      true,
-                      true,
-                      false,
-                      background_model__expo_anchor,
-                      tmOnCircle[0] * expo_anchor_pedestal__radius)
-    ++expo_anchor_pedestal__createdCnt
 
 [es(tag=hangar, on_appear, on_event=EventExpoUnitListReady, REQUIRE=tv_billboard_camera__modelEid)]
 def on_tv_billboard_camera_init_es(evt : Event;
@@ -394,14 +456,15 @@ def tv_billboard_fade_out_changed_es(evt : Event;
         hangar_tv_billboard_with_light__baseBrightness = *br
       *br = hangar_tv_billboard_with_light__baseBrightness * (1.f - tv_billboard_camera__fadeOut)
 
-[es(tag=render, on_appear)]
+[es(tag=render, on_appear, track=transform)]
 def create_lights_after_create_back_model_es(evt : Event;
                                              transform : float3x4;
                                              var expo_model_lighting__lights : EidList&;
                                              expo_model_lighting__templates : StringList;
                                              expo_model_lighting__tms : TMatrixList)
-  if expo_model_lighting__lights |> length() > 0
-    return
+  for eid in expo_model_lighting__lights
+    destroyEntity(eid)
+  expo_model_lighting__lights |> clear()
   let cnt = min(expo_model_lighting__templates |> length(), expo_model_lighting__tms |> length())
   for i in 0..cnt
     let templ = string(expo_model_lighting__templates[i])

@@ -968,3 +968,11 @@ struct EventExpoUnitListReady {}
 
 [cpp_event(unicast, with_scheme)]
 struct EventExpoSaveReturnState {}
+
+[cpp_event(unicast, with_scheme)]
+struct EventExpoModelPlaced {}
+
+[cpp_event(unicast, with_scheme)]
+struct EventExpoTeleport
+  pos : float3
+  dir : float3

@@ -20,7 +20,7 @@ import "%rGui/user/profileImagePicker.nut" as mkImagePicker
 import "%rGui/components/navButtons.nut" as mkNavButtons
 import "%rGui/control/gui_buttons.nut" as JB
 
-let emptyCard = { records = {}, header = {}, title = "", scale = 1 }
+let emptyCard = { records = {}, header = {}, showcaseTitle = null, title = "", scale = 1 }
 let card = Computed(@() state.get()?.card ?? emptyCard)
 let backName = Computed(@() state.get()?.backName ?? "")
 let showNew = Computed(@() { UnlockAchievement = state.get()?.achievementsNew ?? false })

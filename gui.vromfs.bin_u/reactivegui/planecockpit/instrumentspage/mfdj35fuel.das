@@ -1,5 +1,5 @@
 require darg
-require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
+require %rGui.planeCockpit.instrumentsPage.mfdF35Display_common
 require DagorStdGuiRender
 require DagorMath
 require FlightModelWrap
@@ -23,14 +23,6 @@ struct CanvasParams
   fontId : int = -1
   fontSize : int = 20
   lineWidth : float = 1.5
-
-[export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
 
 [export]
 def setup(props : Properties&; var storage : CanvasParams&)
@@ -85,6 +77,8 @@ def draw_tank_norm(var ctx : GuiContext&; ox : float; oy : float; sx : float; sy
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   let hero = get_watched_not_delayed_hero()
   if hero == null
     return

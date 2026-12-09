@@ -5,6 +5,7 @@ from "%rGui/globals/ui_library.nut" import *
 from "%rGui/components/text.nut" import pictureName
 from "%rGui/components/commonBg.nut" import toColor
 from "%rGui/dagui/units.nut" import objPx, cssConst
+from "%rGui/components/animatedFrame.nut" import mkAnimFrameIcon
 import "DataBlock" as DataBlock
 from "dagor.debug" import logerr
 import "%rGui/style/fontsState.nut" as fontsState
@@ -62,6 +63,16 @@ function readImageLayer(blk, parent, pp, style) {
     children = readLayers(blk, [w, h], ups, style)[0]
   }
   let image = pictureName(blk?["background-image"] ?? "")
+  let animFramesCount = blk?["re-type"] == "animated" ? blk?["background-frames"] : null
+  if (animFramesCount != null) {
+    let frameElem = mkAnimFrameIcon(image, animFramesCount.tointeger(), null, style, [w, h])
+    return {
+      size = [w, h]
+      pos = posOf(blk?.pos ?? CENTERED, parent, w, h, pp)
+      children = [frameElem].extend(children)
+    }
+  }
+
   let lowerName = image.tolower()
   let isSvg = lowerName.endswith(".svg")
   let sizeExpr = blk?["background-svg-size"]

@@ -5,6 +5,7 @@ from "%rGui/radar.nut" import radarMfd
 from "%rGui/planeCockpit/customPageBuilder.nut" import mfdCustomPages
 from "%rGui/planeState/planeToolsState.nut" import MfdRwrColor, DigitalDevicesVisible, MfdHsdVisible, MfdHsdPosSize
 from "%rGui/planeRwr.nut" import planeRwrSwitcher
+from "%rGui/tws.nut" import getMfdRwrRect
 from "%rGui/planeCockpit/instrumentsPage/digitalDevices.nut" import devices
 from "%rGui/planeCockpit/instrumentsPage/hsd.nut" import hsd
 from "%rGui/globals/ui_library.nut" import *
@@ -12,9 +13,9 @@ from "%rGui/globals/ui_library.nut" import *
 let { DigDevicesPosSize } = require("%rGui/planeState/planeToolsState.nut")
 
 
-let twsPosComputed = Computed(@() [RwrPosSize.get()[0] + 0.17 * RwrPosSize.get()[2],
-  RwrPosSize.get()[1] + 0.17 * RwrPosSize.get()[3]])
-let twsSizeComputed = Computed(@() [0.66 * RwrPosSize.get()[2], 0.66 * RwrPosSize.get()[3]])
+let twsRect = Computed(@() getMfdRwrRect(RwrPosSize.get()))
+let twsPosComputed = Computed(@() twsRect.get().slice(0, 2))
+let twsSizeComputed = Computed(@() twsRect.get().slice(2, 4))
 
 let mkTws = @() {
   watch = [MlwsLwsForMfd, RwrForMfd]

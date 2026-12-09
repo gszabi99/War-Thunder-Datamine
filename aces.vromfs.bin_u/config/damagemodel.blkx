@@ -493,6 +493,26 @@
       "minObstacleSize": 0.02,
       "faceNormalMinCosine": 0.1
     },
+    "visualThicknessMap": {
+      "enabled": true,
+      "resolution": 64,
+      "minVoxelSize": 0.1,
+      "floodFillIters": 6,
+      "medianFilterIters": 4,
+      "avgFilterIters": 2,
+      "spanCavitiesUpToTestDepth": true,
+      "prefillPass": {
+        "prefillAxes": true,
+        "prefillDiagonals": true,
+        "pairAngle": 90.0,
+        "endMismatchTol": 0.4,
+        "lateralStepTol": 0.2,
+        "lateralRatio": 1.5
+      },
+      "refinePass": {
+        "enable": false
+      }
+    },
     "squashArmorAnglesScale": {
       "p0": [
         0.0,

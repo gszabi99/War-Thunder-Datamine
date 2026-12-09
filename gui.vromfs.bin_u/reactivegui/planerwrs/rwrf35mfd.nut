@@ -1,5 +1,6 @@
 import "math" as math
 from "%rGui/airState.nut" import FlaresCount, ChaffsCount
+from "%rGui/tws.nut" import mkMfdRwr
 from "%rGui/twsState.nut" import rwrTargetsTriggers, CurrentTime
 from "%rGui/planeRwrs/rwrF35ThreatsLibrary.nut" import settings
 from "string" import format
@@ -238,27 +239,8 @@ function labelsOverlay(style) {
   }
 }
 
-function tws(posWatched, sizeWatched, scale, style) {
-  return function() {
-    let sz = sizeWatched.get()
-    let side = min(sz[0], sz[1])
-    return {
-      watch = [posWatched, sizeWatched]
-      size = sz
-      pos = posWatched.get()
-      halign = ALIGN_CENTER
-      valign = ALIGN_CENTER
-      children = [
-        {
-          size = [side, side]
-          hplace = ALIGN_CENTER
-          vplace = ALIGN_CENTER
-          children = scope(scale, style, side < 200)
-        }
-        side < 200 ? null : labelsOverlay(style)
-      ]
-    }
-  }
+function tws(_posWatched, _sizeWatched, scale, style) {
+  return mkMfdRwr(scale, style, scope, labelsOverlay)
 }
 
 return tws

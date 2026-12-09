@@ -13,7 +13,7 @@ import "%rGui/style/fontsState.nut" as fontsState
 import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%appGlobals/style/cssColors.nut" as cssColors
 import "%appGlobals/style/cssColorToInt.nut" as cssColorToInt
-import "%rGui/components/userAvatar.nut" as userAvatar
+from "%rGui/components/userAvatar.nut" import mkAvatar
 
 
 let pfPx = @(value) px($"{value}@sf/@pf")
@@ -49,11 +49,11 @@ let mkText = @(text, font, color = cssColors.commonTextColor, ovr = {}, boxOvr =
 let toColor = @(color) color.startswith("@") ? cssColorTable?[color.slice(1)] ?? cssColors.commonTextColor
   : cssColorToInt(color)
 
-function mkAvatar(icon, frameImagePath, framesCount) {
+function mkAvatarBox(icon, frameImagePath, framesCount) {
   return {
     size = avatarFullSize
     margin = [avatarMargin, 0, 0, avatarMargin]
-    children = userAvatar(avatarImgSize, icon, frameImagePath, framesCount, "contactTooltipFrame")
+    children = mkAvatar(avatarImgSize, icon, frameImagePath, framesCount, "contactTooltipFrame")
   }
 }
 
@@ -186,7 +186,7 @@ function mkContactCard(view) {
       {
         flow = FLOW_HORIZONTAL
         children = [
-          mkAvatar(icon, frameImagePath, framesCount)
+          mkAvatarBox(icon, frameImagePath, framesCount)
           {
             minWidth = contentMinW
             margin = [0, 0, 0, avatarMargin]

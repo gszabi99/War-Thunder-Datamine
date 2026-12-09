@@ -33,14 +33,6 @@ struct CanvasParams
   lineWidth : float = 1.
 
 [export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
 def setup_radar_data(props : Properties&; var storage : CanvasParams&)
   storage.fontId = props |> getFontId()
   storage.radarFontSize = RADAR_FONT_SIZE
@@ -143,6 +135,8 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
 
 [export, unused_argument(rstate)]
 def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   if !get_radar_hud_mfd_radar_enabled()
     return
 
@@ -156,38 +150,39 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
   ctx |> set_color(colCyan)
   ctx |> render_frame(frameL, frameT, frameR, frameB, data.lineWidth)
 
-  // Range NM at ~1:30 position on compass with filled triangles above/below
-  let distNmVal = get_radar_hud_distance_max() * kmetrToNavMile
-  let distNmStr = "{fmt(":d", roundi(distNmVal))}"
-  ctx |> set_color(colGreen)
-  ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(30)
-  var fctxNm : StdGuiFontContext
-  get_font_context(fctxNm, data.fontId, 0, 0, 30)
-  let nmBox = get_str_bbox(distNmStr, distNmStr |> length(), fctxNm)
-  let nmOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
-  let nmR = size.y * 0.59 * 1.12
-  let nmAngle = -PI * 0.25
-  let nmCenter = nmOrigin + float2(cos(nmAngle), sin(nmAngle)) * nmR
-  ctx |> goto_xy(nmCenter.x - nmBox.width.x * 0.5, nmCenter.y + nmBox.width.y * 0.4)
-  ctx |> draw_str_scaled(1.0, distNmStr, distNmStr |> length())
-  // Filled triangle above (size matches digit)
-  let triSz = nmBox.width.y * 0.9
-  let triGap = nmBox.width.y * 0.3
-  let triW = nmBox.width.y * 0.45
-  let triTopY = nmCenter.y - nmBox.width.y * 0.6 - triGap
-  let triUpArr <- to_array_move(fixed_array<float2>(
-    float2(nmCenter.x - triW, triTopY),
-    float2(nmCenter.x + triW, triTopY),
-    float2(nmCenter.x, triTopY - triSz)))
-  ctx |> render_poly(triUpArr, colGreen)
-  // Filled triangle below (size matches digit)
-  let triBotY = nmCenter.y + nmBox.width.y * 0.6 + triGap
-  let triDnArr <- to_array_move(fixed_array<float2>(
-    float2(nmCenter.x - triW, triBotY),
-    float2(nmCenter.x + triW, triBotY),
-    float2(nmCenter.x, triBotY + triSz)))
-  ctx |> render_poly(triDnArr, colGreen)
+  let isCompact = rdata.size.y < 350.0
+
+  if !isCompact
+    // Range NM at ~1:30 position on compass with filled triangles above/below
+    let distNmVal = get_radar_hud_distance_max() * kmetrToNavMile
+    let distNmStr = "{fmt(":d", roundi(distNmVal))}"
+    ctx |> set_color(colGreen)
+    ctx |> set_font(data.fontId, 0, 0)
+    ctx |> set_font_ht(30)
+    var fctxNm : StdGuiFontContext
+    get_font_context(fctxNm, data.fontId, 0, 0, 30)
+    let nmBox = get_str_bbox(distNmStr, distNmStr |> length(), fctxNm)
+    let nmOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
+    let nmR = size.y * 0.59 * 1.12
+    let nmAngle = -PI * 0.25
+    let nmCenter = nmOrigin + float2(cos(nmAngle), sin(nmAngle)) * nmR
+    ctx |> goto_xy(nmCenter.x - nmBox.width.x * 0.5, nmCenter.y + nmBox.width.y * 0.4)
+    ctx |> draw_str_scaled(1.0, distNmStr, distNmStr |> length())
+    let triSz = nmBox.width.y * 0.9
+    let triGap = nmBox.width.y * 0.3
+    let triW = nmBox.width.y * 0.45
+    let triTopY = nmCenter.y - nmBox.width.y * 0.6 - triGap
+    let triUpArr <- to_array_move(fixed_array<float2>(
+      float2(nmCenter.x - triW, triTopY),
+      float2(nmCenter.x + triW, triTopY),
+      float2(nmCenter.x, triTopY - triSz)))
+    ctx |> render_poly(triUpArr, colGreen)
+    let triBotY = nmCenter.y + nmBox.width.y * 0.6 + triGap
+    let triDnArr <- to_array_move(fixed_array<float2>(
+      float2(nmCenter.x - triW, triBotY),
+      float2(nmCenter.x + triW, triBotY),
+      float2(nmCenter.x, triBotY + triSz)))
+    ctx |> render_poly(triDnArr, colGreen)
 
   // Radar sector — nearly full-circle layout per J-35 reference
   let radarMargin = size.x * 0.03
@@ -208,81 +203,83 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
 
   // Clip all radar drawing to blue frame bounds
   ctx |> set_viewport(frameL, frameT, frameR, frameB)
-  draw_sector_radar(ctx, data, radarPos, radarSize, heading, barY)
-  // Elevation scope inside frame viewport
-  let elevOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
-  let elevRadius = size.y * 0.59
-  draw_elevation_scope(ctx, data, elevOrigin, elevRadius)
+  draw_sector_radar(ctx, data, radarPos, radarSize, heading, barY, isCompact)
+  if !isCompact
+    // Elevation scope inside frame viewport
+    let elevOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
+    let elevRadius = size.y * 0.59
+    draw_elevation_scope(ctx, data, elevOrigin, elevRadius)
   ctx |> restore_viewport()
 
-  // Target info line below barY (yellow): altitude, speed, aspect, heading
-  ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(data.radarFontSize + 4)
-  var fctxInfo : StdGuiFontContext
-  get_font_context(fctxInfo, data.fontId, 0, 0, data.radarFontSize + 4)
-  Radar`foreach_visible_target() <| $(var target)
-    if target.targetType == int(RadarTargetType.TYPE_TARGET)
-      if target.isSelected && target.isSelectedTargetOfInterest
-        let tgtAltFt = target.height * metrToFeet
-        let tgtAltKft = roundi(tgtAltFt / 1000.0)
-        let altStr = "{tgtAltKft}K"
-        let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * mpsToKnots
-        let spdStr = "{roundi(tgtSpd)}"
-        let tgtAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
-        let tgtAzDeg = tgtAzRad * 180.0 / PI
-        let aspectRad = atan2(target.losHorSpeed, -target.losSpeed)
-        let aspectAngle = clamp(roundi(abs(aspectRad) * 180.0 / PI), 0, 180)
-        let aspectSide = target.losHorSpeed >= 0.0 ? "L" : "R"
-        let aspectStr = "{aspectAngle}{aspectSide}"
-        let tgtHeading = roundi(heading + tgtAzDeg + 180.0) % 360
-        let hdgStr = "{fmt(":03d", tgtHeading)}"
-        let infoStr = "{altStr}  {spdStr}  {aspectStr}  {hdgStr}"
-        ctx |> set_color(colYellow)
-        let infoBox = get_str_bbox(infoStr, infoStr |> length(), fctxInfo)
-        ctx |> goto_xy(pos.x + (size.x - infoBox.width.x) * 0.5, barY + size.y * 0.03)
-        ctx |> draw_str_scaled(1.0, infoStr, infoStr |> length())
+  if !isCompact
+    // Target info line below barY (yellow)
+    ctx |> set_font(data.fontId, 0, 0)
+    ctx |> set_font_ht(data.radarFontSize + 4)
+    var fctxInfo : StdGuiFontContext
+    get_font_context(fctxInfo, data.fontId, 0, 0, data.radarFontSize + 4)
+    Radar`foreach_visible_target() <| $(var target)
+      if target.targetType == int(RadarTargetType.TYPE_TARGET)
+        if target.isSelected && target.isSelectedTargetOfInterest
+          let tgtAltFt = target.height * metrToFeet
+          let tgtAltKft = roundi(tgtAltFt / 1000.0)
+          let altStr = "{tgtAltKft}K"
+          let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * mpsToKnots
+          let spdStr = "{roundi(tgtSpd)}"
+          let tgtAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
+          let tgtAzDeg = tgtAzRad * 180.0 / PI
+          let aspectRad = atan2(target.losHorSpeed, -target.losSpeed)
+          let aspectAngle = clamp(roundi(abs(aspectRad) * 180.0 / PI), 0, 180)
+          let aspectSide = target.losHorSpeed >= 0.0 ? "L" : "R"
+          let aspectStr = "{aspectAngle}{aspectSide}"
+          let tgtHeading = roundi(heading + tgtAzDeg + 180.0) % 360
+          let hdgStr = "{fmt(":03d", tgtHeading)}"
+          let infoStr = "{altStr}  {spdStr}  {aspectStr}  {hdgStr}"
+          ctx |> set_color(colYellow)
+          let infoBox = get_str_bbox(infoStr, infoStr |> length(), fctxInfo)
+          ctx |> goto_xy(pos.x + (size.x - infoBox.width.x) * 0.5, barY + size.y * 0.03)
+          ctx |> draw_str_scaled(1.0, infoStr, infoStr |> length())
 
-  // Heading boxed label (green box with heading number)
-  ctx |> set_color(colGreen)
-  ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(data.radarFontSize)
-  var fctxHdg : StdGuiFontContext
-  get_font_context(fctxHdg, data.fontId, 0, 0, data.radarFontSize)
-  if hdgHero != null && !hdgHero.isDelayed
-    let hdgStr = "{fmt(":03d", roundi(heading) % 360)}"
-    let hdgBox = get_str_bbox(hdgStr, hdgStr |> length(), fctxHdg)
-    let hdgPad = rdata.size.x * 0.006
-    let hdgBx = pos.x + size.x * 0.5 - (hdgBox.width.x + hdgPad * 2.0) * 0.5
-    let hdgBy = frameT + rdata.size.y * 0.02
-    let hdgBw = hdgBox.width.x + hdgPad * 2.0
-    let hdgBh = hdgBox.width.y + hdgPad * 2.0
-    let hdgRect <- to_array_move(fixed_array<float2>(float2(hdgBx, hdgBy), float2(hdgBx + hdgBw, hdgBy), float2(hdgBx + hdgBw, hdgBy + hdgBh), float2(hdgBx, hdgBy + hdgBh), float2(hdgBx, hdgBy)))
-    ctx |> render_line_aa(hdgRect, false, data.lineWidth, float2(0., 0.), colGreen)
-    ctx |> goto_xy(hdgBx + hdgPad, hdgBy + hdgBh - hdgPad * 0.5)
-    ctx |> draw_str_scaled(1.0, hdgStr, hdgStr |> length())
+    // Heading boxed label (green box with heading number)
+    ctx |> set_color(colGreen)
+    ctx |> set_font(data.fontId, 0, 0)
+    ctx |> set_font_ht(data.radarFontSize)
+    var fctxHdg : StdGuiFontContext
+    get_font_context(fctxHdg, data.fontId, 0, 0, data.radarFontSize)
+    if hdgHero != null && !hdgHero.isDelayed
+      let hdgStr = "{fmt(":03d", roundi(heading) % 360)}"
+      let hdgBox = get_str_bbox(hdgStr, hdgStr |> length(), fctxHdg)
+      let hdgPad = rdata.size.x * 0.006
+      let hdgBx = pos.x + size.x * 0.5 - (hdgBox.width.x + hdgPad * 2.0) * 0.5
+      let hdgBy = frameT + rdata.size.y * 0.02
+      let hdgBw = hdgBox.width.x + hdgPad * 2.0
+      let hdgBh = hdgBox.width.y + hdgPad * 2.0
+      let hdgRect <- to_array_move(fixed_array<float2>(float2(hdgBx, hdgBy), float2(hdgBx + hdgBw, hdgBy), float2(hdgBx + hdgBw, hdgBy + hdgBh), float2(hdgBx, hdgBy + hdgBh), float2(hdgBx, hdgBy)))
+      ctx |> render_line_aa(hdgRect, false, data.lineWidth, float2(0., 0.), colGreen)
+      ctx |> goto_xy(hdgBx + hdgPad, hdgBy + hdgBh - hdgPad * 0.5)
+      ctx |> draw_str_scaled(1.0, hdgStr, hdgStr |> length())
 
-  // Chinese labels
-  ctx |> set_font_ht(data.radarFontSize - 2)
-  ctx |> set_color(colWhite)
-  let chinaLblY = frameT + float(data.radarFontSize) * 1.2 + size.y * 0.03
-  ctx |> goto_xy(pos.x + size.x * 0.02, chinaLblY)
-  ctx |> draw_str_scaled(1.0, "多目标改功", 15)
-  ctx |> goto_xy(pos.x + size.x * 0.78, chinaLblY)
-  ctx |> draw_str_scaled(1.0, "态势评估", 12)
-  let btnY = frameB - float(data.radarFontSize) * 0.8
-  let btnStep = size.x * 0.19
-  let btnX0 = pos.x + size.x * 0.05
-  ctx |> goto_xy(btnX0, btnY)
-  ctx |> draw_str_scaled(1.0, "关雷达", 9)
-  ctx |> goto_xy(btnX0 + btnStep, btnY)
-  ctx |> draw_str_scaled(1.0, "电子战", 9)
-  ctx |> goto_xy(btnX0 + btnStep * 2.0, btnY)
-  ctx |> draw_str_scaled(1.0, "雷达", 6)
-  ctx |> goto_xy(btnX0 + btnStep * 3.0, btnY)
-  ctx |> draw_str_scaled(1.0, "光电", 6)
-  ctx |> goto_xy(btnX0 + btnStep * 4.0, btnY)
-  ctx |> draw_str_scaled(1.0, "数据融合", 12)
-  ctx |> set_font_ht(data.radarFontSize)
+    // Chinese labels
+    ctx |> set_font_ht(data.radarFontSize - 2)
+    ctx |> set_color(colWhite)
+    let chinaLblY = frameT + float(data.radarFontSize) * 1.2 + size.y * 0.03
+    ctx |> goto_xy(pos.x + size.x * 0.02, chinaLblY)
+    ctx |> draw_str_scaled(1.0, "多目标改功", 15)
+    ctx |> goto_xy(pos.x + size.x * 0.78, chinaLblY)
+    ctx |> draw_str_scaled(1.0, "态势评估", 12)
+    let btnY2 = frameB - float(data.radarFontSize) * 0.8
+    let btnStep = size.x * 0.19
+    let btnX0 = pos.x + size.x * 0.05
+    ctx |> goto_xy(btnX0, btnY2)
+    ctx |> draw_str_scaled(1.0, "关雷达", 9)
+    ctx |> goto_xy(btnX0 + btnStep, btnY2)
+    ctx |> draw_str_scaled(1.0, "电子战", 9)
+    ctx |> goto_xy(btnX0 + btnStep * 2.0, btnY2)
+    ctx |> draw_str_scaled(1.0, "雷达", 6)
+    ctx |> goto_xy(btnX0 + btnStep * 3.0, btnY2)
+    ctx |> draw_str_scaled(1.0, "光电", 6)
+    ctx |> goto_xy(btnX0 + btnStep * 4.0, btnY2)
+    ctx |> draw_str_scaled(1.0, "数据融合", 12)
+    ctx |> set_font_ht(data.radarFontSize)
 
 
 def draw_targets(var ctx : GuiContext&; data : CanvasParams&; origin : float2; radius : float)
@@ -340,12 +337,11 @@ def draw_targets(var ctx : GuiContext&; data : CanvasParams&; origin : float2; r
         let dcRight <- to_array_move(fixed_array<float2>(tpos + float2(cueOffX, -cueHalfH), tpos + float2(cueOffX, cueHalfH)))
         ctx |> render_line_aa(dcRight, false, data.lineWidth * 1.5, float2(0., 0.), colWhite)
 
-def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float2; radius : float; compass : float)
+def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float2; radius : float; compass : float; is_compact : bool)
   ctx |> set_color(colCyan)
-  // Full compass ring (360 degrees, clipped by viewport)
   ctx |> render_ellipse_aa(origin, float2(radius), data.lineWidth, colCyan, transparentColor)
 
-  let arcFontSize = data.radarFontSize + 12
+  let arcFontSize = is_compact ? data.radarFontSize + 8 : data.radarFontSize + 10
   ctx |> set_font(data.fontId, 0, 0)
   ctx |> set_font_ht(arcFontSize)
   var fctxArc : StdGuiFontContext
@@ -395,7 +391,7 @@ def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float
       ctx |> set_font_ht(arcFontSize)
 
 
-def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2; size : float2; compass : float; barY : float)
+def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2; size : float2; compass : float; barY : float; is_compact : bool)
   let radius = size.y * 0.59
   let radius2 = float2(radius)
   let origin = pos + float2(size.x * 0.5, size.y * 0.63)
@@ -498,7 +494,7 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
 
   let compassBR = radius * 1.05
   ctx |> set_viewport(origin.x - compassBR, origin.y - compassBR, origin.x + compassBR, barY)
-  draw_compass_arc(ctx, data, origin, radius, compass)
+  draw_compass_arc(ctx, data, origin, radius, compass, is_compact)
   ctx |> restore_viewport()
 
 

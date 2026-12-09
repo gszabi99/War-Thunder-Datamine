@@ -186,6 +186,7 @@ def fix_changed_hero_input(dt : float;
                            human_input__forceLookMode : bool;
                            human_input__blockLookModeCounter : int;
                            aim_offset : float2&;
+                           human_input__userAimingSensMult : float;
                            human_input__resetSprintMovementThreshold : float = DEFAULT_RESET_SPRINT_MOVEMENT_THRESHOLD;
                            human_input__resetSprintMoveThreshold : float = DEFAULT_RESET_SPRINT_MOVE_THRESHOLD)
   assume phys = human_net_phys.phys
@@ -216,7 +217,7 @@ def fix_changed_hero_input(dt : float;
                   human_input__blockLookModeCounter,
                   aim_offset,
                   true, true, float2(0.5, 0.5),
-                  DEFAULT_VERT_LOOK_ANGLE_LIMIT_RAD, -1.0, 1.0, 1.0,
+                  DEFAULT_VERT_LOOK_ANGLE_LIMIT_RAD, -1.0, 1.0, 1.0, human_input__userAimingSensMult,
                   human_input__resetSprintMovementThreshold,
                   human_input__resetSprintMoveThreshold,
                   human_input__lookAngleTau,
@@ -250,6 +251,7 @@ def update_movement(dt : float;
                     rotation_speed : float;
                     human_input__aimingSensMult : float = 1.0;
                     human_input__concussionSensMult : float = 1.0;
+                    human_input__userAimingSensMult : float;
                     human_input__resetSprintMovementThreshold : float = DEFAULT_RESET_SPRINT_MOVEMENT_THRESHOLD;
                     human_input__resetSprintMoveThreshold : float = DEFAULT_RESET_SPRINT_MOVE_THRESHOLD;
                     human_input__lookAngleTau : float = 0.;
@@ -285,12 +287,11 @@ def update_movement(dt : float;
     let isAim = actor.phys.appliedCT |> is_control_bit_set(HumanPhysControlType.HCT_AIM)
 
     
-    let humanAiming = 0.65
     let humanTpsCam = 1.0
     let humanFpsCam = 1.0
     let isTps = false
     if isZoomView || isAim
-      sensMult = double(humanAiming * human_input__aimingSensMult * human_input__concussionSensMult)
+      sensMult = double(human_input__userAimingSensMult * human_input__aimingSensMult * human_input__concussionSensMult)
     elif isTps
       sensMult = double(humanTpsCam * human_input__concussionSensMult)
     else
@@ -529,9 +530,15 @@ def human_input_appear_es(evt : Event;
                           double_sprint__rotationMaxSpeed : float = 6.28;
                           var human_input__aimAngle : float2&;
                           var human_input__forceSprintAction : bool&;
+                          var human_input__forceHoldBreath : bool&;
+                          var human_input__forceLean : float&;
+                          var human_input__prevLeanAxis : float&;
                           var human_input__currentRotationSpeed : float&)
   human_input__aimAngle = dir_to_angles(transform[0])
   human_input__forceSprintAction = false
+  human_input__forceHoldBreath = false
+  human_input__forceLean = 0.f
+  human_input__prevLeanAxis = 0.f
   human_input__currentRotationSpeed = double_sprint__rotationMaxSpeed
 
 [es(tag=input, REQUIRE=(human, hero))]
@@ -585,8 +592,10 @@ def human_input_es(info : UpdateStageUpdateInput;
                    human_input__perspWk : float;
                    human_input__aimingSensMult : float = 1.0f;
                    human_input__concussionSensMult : float = 1.0;
+                   human_input__userAimingSensMult : float;
                    human_input__crawlingReject : bool = true;
                    isInVehicle : bool = false;
+                   isDowned : bool = false;
                    camera_input__disabled : bool = false;
                    human_input__resetSprintMovementThreshold : float = DEFAULT_RESET_SPRINT_MOVEMENT_THRESHOLD;
                    human_input__resetSprintMoveThreshold : float = DEFAULT_RESET_SPRINT_MOVE_THRESHOLD;
@@ -615,7 +624,11 @@ def human_input_es(info : UpdateStageUpdateInput;
                    isTpsView : bool = false;
                    human_input__holdBreathLastPressingTime : float;
                    human_input__holdBreathLongPressThres : float;
+                   human_hold_breath__isAvailable : bool = true;
                    var human_input__forceSprintAction : bool&;
+                   var human_input__forceHoldBreath : bool&;
+                   var human_input__forceLean : float&;
+                   var human_input__prevLeanAxis : float&;
                    unit__ref : UnitRef;
                    var human_input__sprintHoldReset : bool&;
                    var human_input__currentRotationSpeed : float&;
@@ -657,6 +670,7 @@ def human_input_es(info : UpdateStageUpdateInput;
                            human_input__forceLookMode,
                            human_input__blockLookModeCounter,
                            human_input__aimAngleOffset,
+                           human_input__userAimingSensMult,
                            human_input__resetSprintMovementThreshold,
                            human_input__resetSprintMoveThreshold)
 
@@ -704,6 +718,7 @@ def human_input_es(info : UpdateStageUpdateInput;
                   deg_to_rad(human_input__currentVertLookAngleLimit), rotationSpeed,
                   human_input__aimingSensMult,
                   human_input__concussionSensMult,
+                  human_input__userAimingSensMult,
                   human_input__resetSprintMovementThreshold,
                   human_input__resetSprintMoveThreshold,
                   human_input__lookAngleTau,
@@ -717,10 +732,21 @@ def human_input_es(info : UpdateStageUpdateInput;
                   human_net_phys__prevRootDir,
                   human_net_phys__prevVertDir)
 
-  let leanX = bipod__enabled || !human_input__canLean ? 0.f : get_axis_value(Axis.AXIS_HUMAN_LEAN, true)
-  phys.producedCT |> human_control_state_set_lean_position(leanX)
-
   let joyParams = get_current_joy_param()
+  var isLeanToggleMode = false
+  static_if typeinfo(has_field<holdLeanForHuman> type<JoystickParams>)
+    isLeanToggleMode = joyParams != null && !joyParams.holdLeanForHuman
+  else
+    isLeanToggleMode = false
+  let isLeanBlocked = bipod__enabled || !human_input__canLean
+  let rawLeanAxis = isLeanBlocked && !isLeanToggleMode ? 0.f : get_axis_value(Axis.AXIS_HUMAN_LEAN, true)
+  let leanAxis = isLeanBlocked ? 0.f : rawLeanAxis
+  if isLeanBlocked || isInVehicle || isDowned || !isLeanToggleMode
+    human_input__forceLean = 0.f
+  elif leanAxis != 0.f && sign(leanAxis) != sign(human_input__prevLeanAxis)
+    human_input__forceLean = human_input__forceLean == sign(leanAxis) ? 0.f : sign(leanAxis)
+  human_input__prevLeanAxis = rawLeanAxis
+
   let isToggleMode = joyParams != null && !joyParams.holdFastSprintForHuman
   if !isToggleMode
     human_input__forceSprintAction = false
@@ -768,10 +794,13 @@ def human_input_es(info : UpdateStageUpdateInput;
     sprint = false
 
   if sprint
+    human_input__forceLean = 0.f
     if !aim
       human_input__standState = 0
       crawl = false
       crouch = false
+  let leanX = leanAxis != 0.f ? leanAxis : human_input__forceLean
+  phys.producedCT |> human_control_state_set_lean_position(leanX)
 
   if sprint && !(crouch || crawl)
     aim = false
@@ -795,11 +824,17 @@ def human_input_es(info : UpdateStageUpdateInput;
   phys.producedCT |> human_control_state_setAltAttackState(false)
   input_double_sprint(phys, isDoubleSprintAction)
 
+  static_if typeinfo(has_field<holdHoldBreathForHuman> type<JoystickParams>)
+    if joyParams == null || joyParams.holdHoldBreathForHuman
+      human_input__forceHoldBreath = false
   if aim
+    if !human_hold_breath__isAvailable && phys.appliedCT |> is_control_bit_set(HumanPhysControlType.HCT_AIM)
+      human_input__forceHoldBreath = false
     let longPressIsActive = info.curTime - human_input__holdBreathLastPressingTime > human_input__holdBreathLongPressThres
-    let isHoldBreathPressed = is_shortcut_down(ShortcutEventId.ID_HUMAN_HOLD_BREATH) && longPressIsActive
+    let isHoldBreathPressed = human_input__forceHoldBreath || (is_shortcut_down(ShortcutEventId.ID_HUMAN_HOLD_BREATH) && longPressIsActive)
     phys.producedCT |> human_control_state_set_control_bit(HumanPhysControlType.HCT_SPRINT, isHoldBreathPressed)
   else
+    human_input__forceHoldBreath = false
     phys.producedCT |> human_control_state_set_control_bit(HumanPhysControlType.HCT_SPRINT, sprint || isLadderQuickMoving)
 
   phys.producedCT |> human_control_state_set_control_bit(HumanPhysControlType.HCT_ZOOM_VIEW, aim)
@@ -811,9 +846,18 @@ def human_input_es(info : UpdateStageUpdateInput;
 
 [es(tag=input, REQUIRE=controlledHero)]
 def human_hold_breath_long_press_input_down_es(evt : EventOnKeyDown;
-                                               var human_input__holdBreathLastPressingTime : float&)
+                                               var human_input__holdBreathLastPressingTime : float&;
+                                               var human_input__forceHoldBreath : bool&)
   if evt.eventId == int(ShortcutEventId.ID_HUMAN_HOLD_BREATH)
     human_input__holdBreathLastPressingTime = get_sync_time()
+    var isToggled = false
+    static_if typeinfo(has_field<holdHoldBreathForHuman> type<JoystickParams>)
+      let joyParams = get_current_joy_param()
+      isToggled = joyParams != null && !joyParams.holdHoldBreathForHuman
+    else
+      isToggled = false
+    if isToggled
+      human_input__forceHoldBreath = !human_input__forceHoldBreath
 
 
 [es(tag=input, REQUIRE=controlledHero, after=human_input_es)]
@@ -860,6 +904,10 @@ def human_input_persp_es(info : UpdateStageInfoAct;
   if camera_input__disabled
     return
   human_input__perspWk = get_aim_persp_wk()
+
+[es(tag=input, on_appear)]
+def human_input_user_aiming_sens_mult_es(evt : Event; var human_input__userAimingSensMult : float&)
+  human_input__userAimingSensMult = float(guioptions_getInt("OPTIONS_MODE_GAMEPLAY", "USEROPT_HUMAN_AIM_SENSE_MULT", 65)) * 0.01
 
 [es(tag=input, REQUIRE=controlledHero)]
 def human_common_input_action_triggered_es(evt : EventOnKeyDown;

@@ -12,6 +12,7 @@ require Plane
 require WTDamageModel
 require dm
 require %rGui.utils.avionics_common
+require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
 
 let colCyan = E3DCOLOR(Color4(float4(0.0, 0.85, 1.0, 1.)))
 let green = E3DCOLOR(0xFF00DD00)
@@ -37,9 +38,17 @@ def draw_dashed_border(var ctx : GuiContext&; pos : float2; size : float2; lw : 
   ctx |> set_color(colCyan)
   ctx |> render_frame(pos.x, pos.y, pos.x + size.x, pos.y + size.y, lw)
 
-[export, unused_argument(click_x, click_y, page_width, page_height, display_index)]
+def menu_rect(page_width, page_height : float) : float4
+  return float4(page_width * 0.75 + page_height * 0.1, page_height * 0.1, page_height * 0.8, page_height * 0.8)
+
+[export, unused_argument(display_index)]
 def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  return
+  let rect = menu_rect(page_width, page_height)
+  if !is_page_hit(click_x - rect.x, click_y - rect.y, rect.z, rect.w)
+    return
+  var cockpit = get_f35_cockpit()
+  if cockpit != null
+    set_f35_menu_open(*cockpit, 3, true)
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)

@@ -4965,13 +4965,10 @@
       ]
     ],
     "expo_anchor_pedestal__radius": 20.0,
-    "expo_anchor_pedestal__sector": [
-      -70.0,
-      70.0
-    ],
-    "expo_anchor_pedestal__padding": 1.0,
-    "expo_anchor_pedestal__createdCnt": 0,
+    "expo_anchor_pedestal__sector": 70.0,
     "expo_anchor_pedestal:tag": {},
+    "expo_anchor_pedestal__modelEids:list<eid>": {},
+    "expo_anchor_pedestal__pendingEids:list<eid>": {},
     "expo_anchor_pedestal__debugUnitList:list<t>": {}
   },
   "expo_anchor_pier": {
@@ -5373,6 +5370,10 @@
   },
   "background_model_expo": {
     "_use": "background_model_collidable",
+    "_tracked": [
+      "transform",
+      "background_model__tm"
+    ],
     "collres__res": "",
     "background_model__expo_anchor:eid": {},
     "collres": {}
@@ -5383,7 +5384,8 @@
     "expo_model_tracer__mapPointerInside": false,
     "_tracked": [
       "expo_model_tracer__outlineModel",
-      "expo_model_tracer__cardBbox"
+      "expo_model_tracer__cardBbox",
+      "expo_model_tracer__hoveredTeleport"
     ],
     "expo_model_tracer__outlineModel:eid": {},
     "expo_model_tracer__cardBbox:p2": {},

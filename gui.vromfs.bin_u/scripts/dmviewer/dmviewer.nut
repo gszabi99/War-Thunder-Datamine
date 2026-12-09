@@ -454,7 +454,7 @@ dmViewer = {
 
   function canShowLoadedAmmo() {
     return hasFeature("DmViewerXrayLoadedAmmo") && (this.unit?.isTank() ?? false)
-      && this.getStowagesBlk() != null
+      && this.getStowageByTrigger().len() > 0
   }
 
   function getLoadedAmmo() {
@@ -553,8 +553,12 @@ dmViewer = {
   function getStowageByTrigger() {
     let res = {}
     let stowages = this.getStowagesBlk()
-    if (stowages == null)
+    if (stowages == null) {
+      foreach (weapon in this.getUnitWeapons())
+        if ((weapon?.triggerGroup ?? "primary") == "primary")
+          res[weapon.trigger] <- { removeLoadedAmmo = true, hasLoadedInGunCluster = false }
       return res
+    }
     for (local i = 0; i < stowages.blockCount(); i++) {
       let stowage = stowages.getBlock(i)
       local hasLoadedInGunCluster = false

@@ -9,10 +9,10 @@ from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
 from "%rGui/components/unseenIcon.nut" import mkUnseenIcon
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%rGui/components/gamepadImgByKey.nut" import mkImageCompByDargKey
+from "%rGui/components/userAvatar.nut" import mkAvatar
 import "%rGui/components/button.nut" as button
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
-import "%rGui/components/userAvatar.nut" as userAvatar
 
 let fontSmall = fontsState.get("small")
 let fontNormal = fontsState.get("normal")
@@ -44,13 +44,13 @@ let mkEditMark = @(size, shadowSize, pos, shadowPos) [
   { size, pos, rendObj = ROBJ_IMAGE, image = mkIconPicture(editIcon, size) }
 ]
 
-function mkAvatar(header) {
+function mkAvatarBox(header) {
   let { avatar, frame = null, framesCount = null } = header
   return {
     size = avatarSize
     rendObj = ROBJ_IMAGE
     image = Picture("ui/gameuiskin#header_button_")
-    children = userAvatar(avatarSize, avatar?.image, frame, framesCount)
+    children = mkAvatar(avatarSize, avatar?.image, frame, framesCount)
   }
 }
 
@@ -59,7 +59,7 @@ function mkAvatarButton(header, onClick) {
   let focusFrame = mkFocusFrame()
   let hotkeys = [["^J:X"]]
   let pictures = avatarBgBySf.map(@(path) Picture(path))
-  let avatarComp = userAvatar(avatarSize, avatar?.image, frame, framesCount)
+  let avatarComp = mkAvatar(avatarSize, avatar?.image, frame, framesCount)
   let editMark = !isEditMode ? null
     : mkEditMark(editBigSize, editShadowBigSize, [avatarSize - editBigSize - px5, px5],
         [avatarSize - editShadowBigSize - px4, px4])
@@ -219,7 +219,9 @@ let mkProfileHeader = @(header, actions = null) {
     cssConst("profileHeaderBottomPadding"), cssConst("profileHeaderPadding")]
   flow = FLOW_HORIZONTAL
   children = [
-    actions?.onAvatar == null ? mkAvatar(header) : mkAvatarButton(header, actions.onAvatar)
+    actions?.onAvatar == null
+      ? mkAvatarBox(header)
+      : mkAvatarButton(header, actions.onAvatar)
     mkNameColumn(header, actions?.onTitle)
   ]
 }

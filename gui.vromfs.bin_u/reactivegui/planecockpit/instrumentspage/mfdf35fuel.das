@@ -26,14 +26,6 @@ struct CanvasParams
   lineWidth : float = 1.5
 
 [export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
 def setup(props : Properties&; var storage : CanvasParams&)
   storage.fontId = props |> getFontId()
   storage.fontSize = props |> getInt("fontSize", 20)
@@ -86,6 +78,8 @@ def draw_tank_norm(var ctx : GuiContext&; ox : float; oy : float; sx : float; sy
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   let hero = get_watched_not_delayed_hero()
   if hero == null
     return
@@ -211,11 +205,11 @@ def draw_fuel_schema(var ctx : GuiContext&; pos : float2; size : float2; data : 
   draw_wing_poly(ctx, wingL, lw)
   let wingLcx = ox + 0.285 * sx
   let wingLcy = oy + (0.539 + dy) * sy
-  draw_text_centered(ctx, wingLcx, wingLcy, white, "300", fc)
+  draw_text_centered(ctx, wingLcx, wingLcy, white, "{kg_to_gal(get_tank_fuel(fmw, 4))}", fc)
   if !is_compact
     draw_text_centered(ctx, wingLcx, wingLcy + lineH * 0.6, white, "L", fc)
 
-  // 7. Wing right (mirrored, decorative)
+  // 7. Wing right (tank10, idx=9)
   var wingR : array<float2>
   wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.400 + dy) * sy))
   wingR |> push(float2(ox + (2.0 * AXIS_X - 0.225) * sx, oy + (0.459 + dy) * sy))
@@ -223,7 +217,7 @@ def draw_fuel_schema(var ctx : GuiContext&; pos : float2; size : float2; data : 
   wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.679 + dy) * sy))
   draw_wing_poly(ctx, wingR, lw)
   let wingRcx = ox + (2.0 * AXIS_X - 0.285) * sx
-  draw_text_centered(ctx, wingRcx, wingLcy, white, "300", fc)
+  draw_text_centered(ctx, wingRcx, wingLcy, white, "{kg_to_gal(get_tank_fuel(fmw, 7))}", fc)
   if !is_compact
     draw_text_centered(ctx, wingRcx, wingLcy + lineH * 0.6, white, "R", fc)
 

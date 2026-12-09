@@ -35,20 +35,14 @@ def setup(props : Properties&; var storage : CanvasParams&)
 def cntl_rect(size : float2; font_size : int) : float4
   return float4(size.x * 0.90, 0.0, size.x, float(font_size - 2) * 1.3)
 
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
-
 def draw_dashed_border(var ctx : GuiContext&; pos : float2; size : float2; lw : float)
   ctx |> set_color(borderBlue)
   ctx |> render_frame(pos.x, pos.y, pos.x + size.x, pos.y + size.y, lw)
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   let hero = get_controlled_hero()
   if hero == null || hero.isDelayed
     return

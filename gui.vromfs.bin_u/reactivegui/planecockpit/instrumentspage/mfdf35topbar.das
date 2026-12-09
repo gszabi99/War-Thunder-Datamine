@@ -13,6 +13,7 @@ require hud
 require Plane
 require WTDamageModel
 require dm
+require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
 
 let borderBlue = E3DCOLOR(Color4(float4(0.2, 0.4, 0.8, 1.)))
 let green = E3DCOLOR(0xFF00DD00)
@@ -44,9 +45,20 @@ def draw_dashed_border(var ctx : GuiContext&; pos : float2; size : float2; lw : 
   ctx |> set_color(borderBlue)
   ctx |> render_frame(pos.x, pos.y, pos.x + size.x, pos.y + size.y, lw)
 
-[export, unused_argument(click_x, click_y, page_width, page_height, display_index)]
+def menu_rect(page_width, page_height : float) : float4
+  return float4(page_width * 0.74 + page_height * 0.1, page_height * 0.1, page_height * 0.8, page_height * 0.8)
+
+[export, unused_argument(display_index)]
 def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  return
+  let rect = menu_rect(page_width, page_height)
+  if !is_page_hit(click_x - rect.x, click_y - rect.y, rect.z, rect.w)
+    return
+
+  var cockpit = get_f35_cockpit()
+  if cockpit == null
+    return
+
+  set_f35_menu_open(*cockpit, 3, true)
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
@@ -80,7 +92,7 @@ def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : Render
   draw_sw_ap(ctx, pos.x + w * 0.5 - cellH * 0.55, pos.y, cellH, data, lw)
   draw_radio(ctx, pos.x + w * 0.55, pos.y, data)
   draw_record(ctx, pos.x + w * 0.66, pos.y, cellH, data)
-  draw_menu(ctx, pos.x + w * 0.74, pos.y, cellH, data, lw)
+  draw_menu(ctx, pos, size, data, lw)
   draw_iff(ctx, pos.x + w * 0.80, pos.y, data)
   draw_man(ctx, pos.x + w * 0.83, pos.y, data)
   draw_tail_data(ctx, pos.x + w * 0.87, pos.y, cellH, data)
@@ -410,11 +422,12 @@ def draw_record(var ctx : GuiContext&; x : float; y : float; h : float; data : C
   ctx |> draw_str_scaled(1.0, timeStr, timeStr |> length())
 
 
-def draw_menu(var ctx : GuiContext&; x : float; y : float; h : float; data : CanvasParams&; lw : float)
-  let menuW = h * 0.8
-  let menuH = h * 0.8
-  let mx = x + h * 0.1
-  let my = y + h * 0.1
+def draw_menu(var ctx : GuiContext&; pos, size : float2; data : CanvasParams&; lw : float)
+  let rect = menu_rect(size.x, size.y)
+  let menuW = rect.z
+  let menuH = rect.w
+  let mx = pos.x + rect.x
+  let my = pos.y + rect.y
 
   ctx |> set_color(white)
   for li in range(0, 5)

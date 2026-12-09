@@ -3,6 +3,11 @@ require DagorSystem
 require Unit
 require WTCamera
 require WTInput
+require DngHuman
+require HumanPhys
+require WTPhysActor
+require math.base
+require DagorMathUtils
 require %game.input.input_events
 
 let VIEW_TPS = "tps"
@@ -79,3 +84,74 @@ def human_vehicle_camera_views_check_es(evt : Event;
     let name = string(view)
     if name != VIEW_TPS && name != VIEW_FPS
       logerr("{getEntityTemplateName(eid)}: unknown view '{name}' in human_vehicle_camera__views, expected '{VIEW_TPS}' or '{VIEW_FPS}'")
+
+
+def private is_turret_camera_current() : bool
+  let fcm = get_flight_control_mode()
+  return fcm != null && fcm.cameraControl.cur != null && fcm.cameraControl.cur.camtype == FlightCameraType.FLIGHT_CAMERA_TYPE_TURRET
+
+
+
+def private aim_soldier_along_camera(soldier_eid : EntityId)
+  let camDir = get_camera_orig_dir()
+  query(soldier_eid) <| $ [es] (human_net_phys__prevVertDir : float3;
+                                var human_input__aimAngle : float2&;
+                                var human_input__lookAngle : float2&;
+                                var human_net_phys : HumanActor)
+    let rootDir = get_some_normal(human_net_phys__prevVertDir)
+    human_input__aimAngle = basis_aware_dir_to_angles(camDir, human_net_phys__prevVertDir, rootDir)
+    human_input__lookAngle = float2(0.0, 0.0)
+    human_net_phys.phys.producedCT |> human_control_state_set_wish_look_dir(camDir)
+    human_net_phys.phys.producedCT |> human_control_state_set_wish_shoot_dir(camDir)
+
+
+[es(tag=gameClient, REQUIRE=(controlledHero, human), no_order)]
+def human_vehicle_passenger_view_es(info : UpdateStageInfoAct;
+                                    eid : EntityId;
+                                    unit__ref : UnitRef;
+                                    isInVehicle : bool;
+                                    human_anim__vehicleSelected : EntityId;
+                                    human_vehicle__isHoldingGunPassenger : bool = false)
+  let unit = unit__ref.unit
+  if !isInVehicle || unit == null || !unit.isAlive || unit.isDelayed
+    return
+  query(human_anim__vehicleSelected) <| $ [es] (@shared_comp human_vehicle_camera__views : StringList;
+                                                human_vehicle_camera__viewIdx : int;
+                                                vehicle__controlledByDriver : EntityId;
+                                                unit__ref aka vehicle_unit__ref : UnitRef;
+                                                var human_vehicle_camera__viewSwitchFailed : bool&)
+    if vehicle__controlledByDriver == eid || empty(human_vehicle_camera__views)
+      return
+    
+    if human_vehicle__isHoldingGunPassenger
+      if is_turret_camera_current()
+        aim_soldier_along_camera(eid)
+      view_switch_failed(unit, FlightCameraType.FLIGHT_CAMERA_TYPE_HUMAN)
+    elif !human_vehicle_camera__viewSwitchFailed
+      let wishType = wished_view_type(human_vehicle_camera__views, human_vehicle_camera__viewIdx)
+      
+      let vehicleUnit = vehicle_unit__ref.unit
+      let cameraUnit = wishType == FlightCameraType.FLIGHT_CAMERA_TYPE_TURRET && vehicleUnit != null ? vehicleUnit : unit
+      human_vehicle_camera__viewSwitchFailed = view_switch_failed(cameraUnit, wishType)
+
+
+
+
+[es(tag=gameClient, on_appear, track=isInVehicle, REQUIRE=(controlledHero, human))]
+def human_vehicle_passenger_leave_view_es(evt : Event;
+                                          isInVehicle : bool;
+                                          unit__ref : UnitRef)
+  if !isInVehicle && unit__ref.unit != null
+    view_switch_failed(unit__ref.unit, FlightCameraType.FLIGHT_CAMERA_TYPE_HUMAN)
+
+
+[es(tag=input, REQUIRE=(controlledHero, human))]
+def human_vehicle_passenger_view_toggle_es(evt : EventOnKeyDown;
+                                           isInVehicle : bool;
+                                           human_anim__vehicleSelected : EntityId)
+  if evt.eventId != int(ShortcutEventId.ID_TOGGLE_VIEW_HUMAN) || !isInVehicle
+    return
+  query(human_anim__vehicleSelected) <| $ [es] (@shared_comp human_vehicle_camera__views : StringList;
+                                                var human_vehicle_camera__viewIdx : int&;
+                                                var human_vehicle_camera__viewSwitchFailed : bool&)
+    step_view(human_vehicle_camera__views, human_vehicle_camera__viewIdx, human_vehicle_camera__viewSwitchFailed)

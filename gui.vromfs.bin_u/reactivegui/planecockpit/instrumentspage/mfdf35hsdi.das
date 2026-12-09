@@ -7,7 +7,7 @@ require HeroManager
 require Unit
 require IGroundModel
 require math
-require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
+require %rGui.planeCockpit.instrumentsPage.mfdF35Display_common
 
 // F-35 HSDI (Horizontal Situation Display Indicator)
 // Heading-up tactical map with NATO SVG unit icons, compass ring, range rings, OSB labels
@@ -116,14 +116,6 @@ def osb_line_height(font_size : int) : float
 def cntl_rect(page_width : float; font_size : int) : float4
   let radarWidth = page_width * (radarArea.z - radarArea.x)
   return float4(radarWidth * (0.08 + 4.0 * 0.2), 0.0, page_width, osb_line_height(font_size))
-
-[export]
-def get_page_nav_anchor(page_width, page_height : float; font_size : int; vertical : bool; display_index : int) : float
-  return get_f35_page_nav_anchor(page_width, page_height, font_size, vertical, display_index)
-
-[export]
-def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  handle_f35_page_click(click_x, click_y, page_width, page_height, display_index)
 
 def draw_osb_slot(var ctx : GuiContext&; fctx : StdGuiFontContext; text : string; px : float; py : float; lineH : float; color : E3DCOLOR; right_align : bool = false)
   if text |> length() == 0
@@ -339,6 +331,8 @@ def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float
 
 [export, unused_argument(rstate)]
 def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
+  if is_f35_page_hidden(rdata)
+    return
   let pos = rdata.pos + float2(data.useArea.x * rdata.size.x, data.useArea.y * rdata.size.y)
   let size = float2(rdata.size.x * (data.useArea.z - data.useArea.x), rdata.size.y * (data.useArea.w - data.useArea.y))
 
@@ -417,8 +411,9 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
     let topY = frameT + lineH * 0.9
     let topSlots = fixed_array("TSD1\nNAV", "VIEW\nHSD", "REPLY>", "RESET")
     for si in range(4)
-      let slotX = frameL + size.x * (0.08 + float(si) * 0.2)
-      draw_osb_slot(ctx, fctxOsb, topSlots[si], slotX, topY, lineH, colGreen)
+      let slotX = si == 0 ? rdata.pos.x + rdata.size.x * 0.02 : frameL + size.x * (0.08 + float(si) * 0.2)
+      let slotY = si == 0 ? rdata.pos.y + lineH : topY
+      draw_osb_slot(ctx, fctxOsb, topSlots[si], slotX, slotY, lineH, colGreen)
     let cntl = cntl_rect(rdata.size.x, data.radarFontSize)
     draw_osb_slot(ctx, fctxOsb, "CNTL>", frameL + cntl.x, topY, lineH, colGreen)
 

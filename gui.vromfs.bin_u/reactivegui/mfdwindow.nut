@@ -2,7 +2,7 @@ import "%rGui/components/closeBtn.nut" as closeBtn
 import "%rGui/control/gui_buttons.nut" as JB
 import "%appGlobals/style/cssColors.nut" as cssColors
 from "%rGui/mfdWindowState.nut" import mfdView, closeMfdWindow, validateMfdWindow
-from "%rGui/planeCockpit/customPageBuilder.nut" import getMfdPageInput
+from "%rGui/planeCockpit/customPageBuilder.nut" import getMfdPageInput, getMfdInputRegions
 from "%rGui/utils/cacheDasScriptForView.nut" import getCachedDasScriptByPath
 from "%rGui/globals/ui_library.nut" import *
 
@@ -34,6 +34,8 @@ function mkPageButtons(controls, displayIndex, pageWidth, pageHeight, scale, dis
 }
 
 function mkPageInput(view, display, pageWidth, pageHeight, scale) {
+  if (display?.isHidden ?? false)
+    return null
   let page = getMfdPageInput(display?.customPageName)
   if (page == null)
     return null
@@ -44,6 +46,7 @@ function mkPageInput(view, display, pageWidth, pageHeight, scale) {
 
   let handlePageClick = DasFunction(script, page.props.click)
   let displayIndex = display.displayIndex
+  let menuEnabled = page.props?.menuEnabled
   local cursorNavAnchor = null
   let navAnchor = page.props?.navAnchor
   if (navAnchor != null) {
@@ -64,7 +67,10 @@ function mkPageInput(view, display, pageWidth, pageHeight, scale) {
     let target = event.target
     let clickX = offsetX + (event.screenX - target.getScreenPosX()) / scale
     let clickY = offsetY + (event.screenY - target.getScreenPosY()) / scale
-    handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex)
+    if (menuEnabled != null)
+      handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex, menuEnabled)
+    else
+      handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex)
   }
 
   return {
@@ -85,12 +91,12 @@ function mkMfdWindow(view) {
   let textureWidth = view.textureWidth * scale
   let textureHeight = view.textureHeight * scale
   let image = Picture(view.textureName)
-  let regions = view.displays.map(function(display) {
+  let regions = getMfdInputRegions(view).map(function(display) {
     let rect = display.textureArea
     let pageWidth = (rect[2] - rect[0]) * view.textureWidth
     let pageHeight = (rect[3] - rect[1]) * view.textureHeight
     return {
-      key = display.displayIndex
+      key = display?.key ?? display.displayIndex
       pos = [(rect[0] - bounds[0]) * textureWidth, (rect[1] - bounds[1]) * textureHeight]
       size = [pageWidth * scale, pageHeight * scale]
       clipChildren = true
