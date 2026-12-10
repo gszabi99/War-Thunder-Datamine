@@ -10,7 +10,7 @@ from "%rGui/components/wndFrame.nut" import frameHeader, frameW
 from "%rGui/components/popupFilter.nut" import mkPopupFilter
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
 from "%rGui/components/tooltipCard.nut" import mkTaskTooltip
-from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
+from "%appGlobals/wndLib/daguiModalState.nut" import isInDaguiMsgbox
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame, focusFrameAnimLayer
@@ -69,7 +69,7 @@ function progressSegments(completed, total) {
       children = solid(FLEX, cssColor(i < completed ? "cardProgressFGColor" : "cardProgressBGColor")) }) }
 }
 
-let withRewardTooltip = mkTaskTooltip(@() !hasTopDaguiMsgBox.get(), "specEvents/")
+let withRewardTooltip = mkTaskTooltip(@() !isInDaguiMsgbox.get(), "specEvents/")
 
 let cardPos = [centerPx(step, slotW), 0]
 

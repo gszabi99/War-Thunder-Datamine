@@ -67,10 +67,19 @@
     "caliber": 0.16,
     "sound_path": "tanks/weapon_tanks/atgm",
     "sound_pathStudio": "ground/weapon/atgm/roland",
-    "sound": "atgm_LPC",
+    "sound": [
+      "atgm_LPC",
+      "weapon.rocketgun_132"
+    ],
     "sound_inside": "atgm_LPC_interior",
     "recoilMultiplier": 0.05,
     "isAam": true,
+    "rocketGun": true,
+    "preset_cost": 20,
+    "bullets": 1,
+    "shotFreq": 1000.25,
+    "helicopterGroup": 2,
+    "mesh": "python_5_missile",
     "stabilityRicochetModifier": {
       "mod1": [
         0.0,
@@ -88,54 +97,32 @@
     "pressureDamage": {
       "damageType": "pressure"
     },
+    "tags": {},
     "rocket": {
-      "chartShootElevation": 90.0,
-      "chartStaticElevation": true,
+      "dragCx": 0.018,
+      "iconType": "missile_type_b_air_to_air",
       "useStartSpeed": true,
       "price": 3000.0,
       "statType": "hydra",
       "maxDeltaAngle": 0.0,
-      "mesh": "python_4_missile",
-      "offsetForDemonstration": [
-        -0.1,
-        0.0,
-        0.0
-      ],
       "caliber": 0.16,
-      "length": 3.1,
-      "WdK": [
-        0.15,
-        0.15,
-        0.15
-      ],
-      "CxK": 2.65,
-      "wingAreaMult": 1.45,
-      "finsAoaHor": 0.327486,
-      "finsAoaVer": 0.327486,
+      "length": 3.096,
+      "CxK": 2.3,
+      "wingAreaMult": 1.9,
+      "finsAoaHor": 0.523599,
+      "finsAoaVer": 0.523599,
       "finsLatAccel": 63.6357,
-      "distFromCmToStab": 0.25,
+      "distFromCmToStab": 0.175,
       "mass": 105.0,
-      "massEnd": 81.0,
-      "massEnd1": 63.0,
-      "timeFire": 3.5,
-      "timeFire1": 6.0,
-      "force": 16800.0,
-      "force1": 7350.0,
-      "fireDelay": 0.0,
-      "timeLife": 60.0,
+      "timeLife": 45.0,
       "startSpeed": 0.0,
-      "endSpeed": 710.0,
-      "machMax": 2.0,
-      "maxDistance": 15000.0,
       "minDistance": 30.0,
-      "rangeMax": 15000.0,
       "loadFactorMax": 50.0,
       "guidanceType": "optical",
-      "guidanceSfx": "alarm_heatseeker_scan",
+      "guidanceSfx": "alarm_con_scan",
       "explosiveType": "hbx",
       "explosiveMass": 5.0,
       "warheadMass": 11.0,
-      "shellAnimation": "video/shells_animations/ir_homing_sam.ivf",
       "normalizationPreset": "heat",
       "ricochetPreset": "he",
       "groundRicochetPreset": "he_ground",
@@ -161,95 +148,33 @@
       "visualShattersWaterOffset": 1.2,
       "visualShattersGroundOffset": 1.2,
       "fireEffect": "fires_exhaust_jet_mach_discs_med",
-      "smokeEffect": "smoke_rocket_tail_short_med_transparent_optical",
+      "smokeEffect": "smoke_rocket_tail_medlength_med",
       "smokeEffect2": "",
       "hazeEffect": "haze_missile",
       "endSmokeViscosity": 0.05,
       "effectOffset": [
-        -1.85,
+        -1.4,
         0.0,
         0.0
       ],
-      "guidance": {
-        "permanentlyActivated": true,
-        "guidanceSfx": "",
-        "warmUpTime": 0.1,
-        "workTime": 20.0,
-        "uncageBeforeLaunch": true,
-        "inertialNavigation": true,
-        "inertialNavigationMandatory": true,
-        "useTargetVel": true,
-        "lockDistance": 10000.0,
-        "afterLaunchSpeedUp": 170.0,
-        "lockAfterLaunch": true,
-        "reacquireTarget": true,
-        "lockMode": "LOAL",
-        "breakLockMaxTime": 60.0,
-        "inertialGuidance": {
-          "inertialNavigationDriftSpeed": 0.5
+      "chartShootElevation": 90.0,
+      "chartStaticElevation": true,
+      "shellAnimation": "video/shells_animations/ir_homing_sam.ivf",
+      "mesh": "python_4_missile",
+      "maxDistance": 15000.0,
+      "rangeMax": 15000.0,
+      "endSpeed": 750.0,
+      "machMax": 2.0,
+      "propulsion0": {
+        "impulse0": {
+          "time": 3.5,
+          "force": 16800.0,
+          "massLost": 24.0
         },
-        "orientationAutopilot": {
-          "timeOut": 0.15,
-          "controlTime": 1.25,
-          "elevationAdd": 20.0,
-          "elevationToHeadingMult": [
-            20.0,
-            20.0,
-            -1.0,
-            -1.0
-          ],
-          "angleToAngularRate": 7.5,
-          "accelControlProp": 0.5,
-          "accelControlIntg": 0.0,
-          "accelControlIntgLim": 0.0,
-          "accelControlDiff": 0.0,
-          "useFinsToOrientation": true
-        },
-        "opticalSeeker": {
-          "targetSignatureType": "infraRed",
-          "rangeBand0": 12000.0,
-          "rangeBand1": 6765.0,
-          "rangeBand2": 9000.0,
-          "rangeBand3": 0.0,
-          "rangeBand7": 0.0,
-          "rangeBand8": 1000.0,
-          "rangeMax": 20000.0,
-          "minAngleToSun": 10.0,
-          "allowOffsetAim": false,
-          "prolongationTimeMax": 5.0,
-          "fov": 5.0,
-          "gateWidth": 0.25,
-          "bandMaskToReject": 4,
-          "surfaceAsTarget": false,
-          "targetsResolution": true,
-          "backGroundFactor": 0.47265625,
-          "lockAngleMax": 80.0,
-          "angleMax": 80.0,
-          "rateMax": 60.0,
-          "designationSourceType": [
-            "radar",
-            "sensor",
-            "ins"
-          ],
-          "constantDesignationSourceType": [
-            "sensor",
-            "radar"
-          ]
-        },
-        "selfHomingAutopilot": {
-          "loftEnabled": true,
-          "loftElevation": 27.5,
-          "loftTargetElevation": -3.5,
-          "loftAngleToAccelMult": 20.0,
-          "loftTargetOmegaMax": 0.5,
-          "timeOut": 0.2,
-          "propNavMult": 6.0,
-          "reqAccelMax": 50.0,
-          "accelControlProp": 0.0021,
-          "accelControlIntg": 0.022,
-          "accelControlDiff": 0.00025,
-          "baseIndSpeed": 1800.0,
-          "accelControlIntgLim": 1.0
+        "impulse1": {
+          "time": 6.0,
+          "force": 7350.0,
+          "massLost": 18.0
         }
       },
       "stabilityRicochetModifier": {
@@ -468,11 +393,7 @@
       "proximityFuse": {
         "timeOut": 1.5,
         "radius": 7.0,
-        "detectAirUnits": true,
         "detectShells": true,
-        "detectGroundUnits": false,
-        "detectGround": false,
-        "minimalAltitude": 25.0,
         "shellCaliberRange": [
           0.08,
           0.2
@@ -878,6 +799,90 @@
         "stone_snow": {
           "fx": "hit_8_11mm_snow_ap"
         }
+      },
+      "guidance": {
+        "uncageBeforeLaunch": true,
+        "lockDistance": 10000.0,
+        "afterLaunchSpeedUp": 170.0,
+        "launchAngleMax": [
+          180.0,
+          90.0
+        ],
+        "warmUpTime": 0.2,
+        "workTime": 20.0,
+        "inertialNavigation": true,
+        "useTargetVel": true,
+        "lockAfterLaunch": true,
+        "reacquireTarget": true,
+        "inertialNavigationMandatory": true,
+        "breakLockMaxTime": 60.0,
+        "timeTableCorrection": [
+          0.548,
+          0.754
+        ],
+        "permanentlyActivated": true,
+        "guidanceSfx": "",
+        "lockMode": "LOAL",
+        "inertialGuidance": {
+          "inertialNavigationDriftSpeed": 2.0
+        },
+        "opticalSeeker": {
+          "targetSignatureType": "infraRed",
+          "rangeBand0": 12000.0,
+          "rangeBand1": 6765.0,
+          "rangeBand2": 9000.0,
+          "rangeBand3": 0.0,
+          "rangeBand7": 0.0,
+          "rangeBand8": 1000.0,
+          "rangeMax": 20000.0,
+          "minAngleToSun": 10.0,
+          "allowOffsetAim": false,
+          "prolongationTimeMax": 5.0,
+          "fov": 5.0,
+          "gateWidth": 0.25,
+          "bandMaskToReject": 4,
+          "surfaceAsTarget": false,
+          "targetsResolution": true,
+          "backGroundFactor": 0.47265625,
+          "lockAngleMax": 80.0,
+          "angleMax": 80.0,
+          "rateMax": 60.0,
+          "designationSourceType": [
+            "radar",
+            "sensor",
+            "ins"
+          ],
+          "constantDesignationSourceType": [
+            "sensor",
+            "radar"
+          ]
+        },
+        "selfHomingAutopilot": {
+          "timeOut": 0.2,
+          "propNavMult": 6.0,
+          "reqAccelMax": 50.0,
+          "accelControlProp": 0.001863,
+          "accelControlIntg": 0.012346,
+          "accelControlDiff": 0.000051,
+          "baseIndSpeed": 1800.0,
+          "accelControlIntgLim": 1.0
+        },
+        "orientationAutopilot": {
+          "timeOut": 0.15,
+          "controlTime": 1.25,
+          "elevationToHeadingMult": [
+            10.0,
+            10.0,
+            -1.0,
+            -1.0
+          ],
+          "angleToAngularRate": 7.5,
+          "accelControlProp": 0.5,
+          "accelControlIntg": 0.0,
+          "accelControlIntgLim": 0.0,
+          "accelControlDiff": 0.0,
+          "useFinsToOrientation": true
+        }
       }
     }
   },
@@ -905,10 +910,19 @@
       "caliber": 0.16,
       "sound_path": "tanks/weapon_tanks/atgm",
       "sound_pathStudio": "ground/weapon/atgm/roland",
-      "sound": "atgm_LPC",
+      "sound": [
+        "atgm_LPC",
+        "weapon.rocketgun_132"
+      ],
       "sound_inside": "atgm_LPC_interior",
       "recoilMultiplier": 0.05,
       "isAam": true,
+      "rocketGun": true,
+      "preset_cost": 20,
+      "bullets": 1,
+      "shotFreq": 1000.25,
+      "helicopterGroup": 2,
+      "mesh": "python_5_missile",
       "stabilityRicochetModifier": {
         "mod1": [
           0.0,
@@ -926,54 +940,32 @@
       "pressureDamage": {
         "damageType": "pressure"
       },
+      "tags": {},
       "rocket": {
-        "chartShootElevation": 90.0,
-        "chartStaticElevation": true,
+        "dragCx": 0.018,
+        "iconType": "missile_type_b_air_to_air",
         "useStartSpeed": true,
         "price": 3000.0,
         "statType": "hydra",
         "maxDeltaAngle": 0.0,
-        "mesh": "python_4_missile",
-        "offsetForDemonstration": [
-          -0.1,
-          0.0,
-          0.0
-        ],
         "caliber": 0.16,
-        "length": 3.1,
-        "WdK": [
-          0.15,
-          0.15,
-          0.15
-        ],
-        "CxK": 2.65,
-        "wingAreaMult": 1.45,
-        "finsAoaHor": 0.327486,
-        "finsAoaVer": 0.327486,
+        "length": 3.096,
+        "CxK": 2.3,
+        "wingAreaMult": 1.9,
+        "finsAoaHor": 0.523599,
+        "finsAoaVer": 0.523599,
         "finsLatAccel": 63.6357,
-        "distFromCmToStab": 0.25,
+        "distFromCmToStab": 0.175,
         "mass": 105.0,
-        "massEnd": 81.0,
-        "massEnd1": 63.0,
-        "timeFire": 3.5,
-        "timeFire1": 6.0,
-        "force": 16800.0,
-        "force1": 7350.0,
-        "fireDelay": 0.0,
-        "timeLife": 60.0,
+        "timeLife": 45.0,
         "startSpeed": 0.0,
-        "endSpeed": 710.0,
-        "machMax": 2.0,
-        "maxDistance": 15000.0,
         "minDistance": 30.0,
-        "rangeMax": 15000.0,
         "loadFactorMax": 50.0,
         "guidanceType": "optical",
-        "guidanceSfx": "alarm_heatseeker_scan",
+        "guidanceSfx": "alarm_con_scan",
         "explosiveType": "hbx",
         "explosiveMass": 5.0,
         "warheadMass": 11.0,
-        "shellAnimation": "video/shells_animations/ir_homing_sam.ivf",
         "normalizationPreset": "heat",
         "ricochetPreset": "he",
         "groundRicochetPreset": "he_ground",
@@ -999,95 +991,33 @@
         "visualShattersWaterOffset": 1.2,
         "visualShattersGroundOffset": 1.2,
         "fireEffect": "fires_exhaust_jet_mach_discs_med",
-        "smokeEffect": "smoke_rocket_tail_short_med_transparent_optical",
+        "smokeEffect": "smoke_rocket_tail_medlength_med",
         "smokeEffect2": "",
         "hazeEffect": "haze_missile",
         "endSmokeViscosity": 0.05,
         "effectOffset": [
-          -1.85,
+          -1.4,
           0.0,
           0.0
         ],
-        "guidance": {
-          "permanentlyActivated": true,
-          "guidanceSfx": "",
-          "warmUpTime": 0.1,
-          "workTime": 20.0,
-          "uncageBeforeLaunch": true,
-          "inertialNavigation": true,
-          "inertialNavigationMandatory": true,
-          "useTargetVel": true,
-          "lockDistance": 10000.0,
-          "afterLaunchSpeedUp": 170.0,
-          "lockAfterLaunch": true,
-          "reacquireTarget": true,
-          "lockMode": "LOAL",
-          "breakLockMaxTime": 60.0,
-          "inertialGuidance": {
-            "inertialNavigationDriftSpeed": 0.5
+        "chartShootElevation": 90.0,
+        "chartStaticElevation": true,
+        "shellAnimation": "video/shells_animations/ir_homing_sam.ivf",
+        "mesh": "python_4_missile",
+        "maxDistance": 15000.0,
+        "rangeMax": 15000.0,
+        "endSpeed": 750.0,
+        "machMax": 2.0,
+        "propulsion0": {
+          "impulse0": {
+            "time": 3.5,
+            "force": 16800.0,
+            "massLost": 24.0
           },
-          "orientationAutopilot": {
-            "timeOut": 0.15,
-            "controlTime": 1.25,
-            "elevationAdd": 20.0,
-            "elevationToHeadingMult": [
-              20.0,
-              20.0,
-              -1.0,
-              -1.0
-            ],
-            "angleToAngularRate": 7.5,
-            "accelControlProp": 0.5,
-            "accelControlIntg": 0.0,
-            "accelControlIntgLim": 0.0,
-            "accelControlDiff": 0.0,
-            "useFinsToOrientation": true
-          },
-          "opticalSeeker": {
-            "targetSignatureType": "infraRed",
-            "rangeBand0": 12000.0,
-            "rangeBand1": 6765.0,
-            "rangeBand2": 9000.0,
-            "rangeBand3": 0.0,
-            "rangeBand7": 0.0,
-            "rangeBand8": 1000.0,
-            "rangeMax": 20000.0,
-            "minAngleToSun": 10.0,
-            "allowOffsetAim": false,
-            "prolongationTimeMax": 5.0,
-            "fov": 5.0,
-            "gateWidth": 0.25,
-            "bandMaskToReject": 4,
-            "surfaceAsTarget": false,
-            "targetsResolution": true,
-            "backGroundFactor": 0.47265625,
-            "lockAngleMax": 80.0,
-            "angleMax": 80.0,
-            "rateMax": 60.0,
-            "designationSourceType": [
-              "radar",
-              "sensor",
-              "ins"
-            ],
-            "constantDesignationSourceType": [
-              "sensor",
-              "radar"
-            ]
-          },
-          "selfHomingAutopilot": {
-            "loftEnabled": true,
-            "loftElevation": 27.5,
-            "loftTargetElevation": -3.5,
-            "loftAngleToAccelMult": 20.0,
-            "loftTargetOmegaMax": 0.5,
-            "timeOut": 0.2,
-            "propNavMult": 6.0,
-            "reqAccelMax": 50.0,
-            "accelControlProp": 0.0021,
-            "accelControlIntg": 0.022,
-            "accelControlDiff": 0.00025,
-            "baseIndSpeed": 1800.0,
-            "accelControlIntgLim": 1.0
+          "impulse1": {
+            "time": 6.0,
+            "force": 7350.0,
+            "massLost": 18.0
           }
         },
         "stabilityRicochetModifier": {
@@ -1306,11 +1236,7 @@
         "proximityFuse": {
           "timeOut": 1.5,
           "radius": 7.0,
-          "detectAirUnits": true,
           "detectShells": true,
-          "detectGroundUnits": false,
-          "detectGround": false,
-          "minimalAltitude": 25.0,
           "shellCaliberRange": [
             0.08,
             0.2
@@ -1715,6 +1641,90 @@
           },
           "stone_snow": {
             "fx": "hit_8_11mm_snow_ap"
+          }
+        },
+        "guidance": {
+          "uncageBeforeLaunch": true,
+          "lockDistance": 10000.0,
+          "afterLaunchSpeedUp": 170.0,
+          "launchAngleMax": [
+            180.0,
+            90.0
+          ],
+          "warmUpTime": 0.2,
+          "workTime": 20.0,
+          "inertialNavigation": true,
+          "useTargetVel": true,
+          "lockAfterLaunch": true,
+          "reacquireTarget": true,
+          "inertialNavigationMandatory": true,
+          "breakLockMaxTime": 60.0,
+          "timeTableCorrection": [
+            0.548,
+            0.754
+          ],
+          "permanentlyActivated": true,
+          "guidanceSfx": "",
+          "lockMode": "LOAL",
+          "inertialGuidance": {
+            "inertialNavigationDriftSpeed": 2.0
+          },
+          "opticalSeeker": {
+            "targetSignatureType": "infraRed",
+            "rangeBand0": 12000.0,
+            "rangeBand1": 6765.0,
+            "rangeBand2": 9000.0,
+            "rangeBand3": 0.0,
+            "rangeBand7": 0.0,
+            "rangeBand8": 1000.0,
+            "rangeMax": 20000.0,
+            "minAngleToSun": 10.0,
+            "allowOffsetAim": false,
+            "prolongationTimeMax": 5.0,
+            "fov": 5.0,
+            "gateWidth": 0.25,
+            "bandMaskToReject": 4,
+            "surfaceAsTarget": false,
+            "targetsResolution": true,
+            "backGroundFactor": 0.47265625,
+            "lockAngleMax": 80.0,
+            "angleMax": 80.0,
+            "rateMax": 60.0,
+            "designationSourceType": [
+              "radar",
+              "sensor",
+              "ins"
+            ],
+            "constantDesignationSourceType": [
+              "sensor",
+              "radar"
+            ]
+          },
+          "selfHomingAutopilot": {
+            "timeOut": 0.2,
+            "propNavMult": 6.0,
+            "reqAccelMax": 50.0,
+            "accelControlProp": 0.001863,
+            "accelControlIntg": 0.012346,
+            "accelControlDiff": 0.000051,
+            "baseIndSpeed": 1800.0,
+            "accelControlIntgLim": 1.0
+          },
+          "orientationAutopilot": {
+            "timeOut": 0.15,
+            "controlTime": 1.25,
+            "elevationToHeadingMult": [
+              10.0,
+              10.0,
+              -1.0,
+              -1.0
+            ],
+            "angleToAngularRate": 7.5,
+            "accelControlProp": 0.5,
+            "accelControlIntg": 0.0,
+            "accelControlIntgLim": 0.0,
+            "accelControlDiff": 0.0,
+            "useFinsToOrientation": true
           }
         }
       }

@@ -298,7 +298,7 @@ function newRoom(id, customScene = null, ownerHandler = null) {
 
       let resText = mBlock.userReputation == ReputationType.REP_BAD
         ? getReputationBlockMessage()
-        : mBlock.msgs.top()
+        : colorizeWhitePsnIcon(mBlock.msgs.top())
 
       mBlock.text = "".concat(mBlock.text, !this.isCustomScene ? "\n" : "", resText)
     }

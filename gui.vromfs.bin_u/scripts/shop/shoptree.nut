@@ -129,7 +129,7 @@ function appendBranches(rangeData, headIdx, branches, brIdxTbl, prevItem = null)
     let searchReqName = item?.airsGroup[0].name ?? item.name
     let next = (searchReqName in brIdxTbl) ? brIdxTbl[searchReqName] : []
     if (idx < rangeData.len() - 1 && !rangeData[idx + 1]?.reqAir)
-      next.append(idx + 1)
+      next.append(idx + 1) 
     if (next.len() == 0)
       idx = -1
     else if (rangeData[next[0]].used)

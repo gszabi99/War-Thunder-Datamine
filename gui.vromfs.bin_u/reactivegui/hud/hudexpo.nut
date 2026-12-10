@@ -35,6 +35,7 @@ let textFont = fontsState.get("normal")
 let sendAction = @(action) eventbus_send("hudExpo.action", { action })
 let isExpoShown = Computed(@() hudExpoView.get() != null)
 let cardId = Computed(@() hudExpoView.get()?.cardId)
+let mapCardId = Computed(@() hudExpoView.get()?.mapCardId)
 let buttonsWidth = Watched(0)
 local prevButtonKeys = null
 
@@ -151,6 +152,8 @@ function mkExpoHud(showHudChrome, timersTimerId) {
   let shellCardX = Watched(0)
   local requestedId = null
   local isCardOnLeft = false
+  let isViewMine = Computed(@() (hudExpoView.get()?.isMapHover ?? false) == !showHudChrome)
+  let viewCardId = showHudChrome ? cardId : mapCardId
 
   let cardBuilders = {
     UNIT = @(view, hudH) mkUnitCard(view, hudH, cardTimers, statsOffset)
@@ -164,18 +167,18 @@ function mkExpoHud(showHudChrome, timersTimerId) {
     let viewTimers = card?.view?.timers
     if (viewTimers == null)
       return
-    eventbus_send("tooltipCard.timers", { key = CARD_KEY, tooltipId = cardId.get(), unitName = card.unitName, viewTimers })
+    eventbus_send("tooltipCard.timers", { key = CARD_KEY, tooltipId = viewCardId.get(), unitName = card.unitName, viewTimers })
   }
 
   function onCardView(p) {
-    if (p?.key != CARD_KEY || p?.tooltipId != cardId.get())
+    if (p?.key != CARD_KEY || p?.tooltipId != viewCardId.get())
       return
     cardTimers.set(p?.timers)
     cardView.set(p?.view == null ? null : { ttype = p.ttype, view = p.view, unitName = p?.unitName })
   }
 
   function onTimersView(p) {
-    if (p?.key != CARD_KEY || p?.tooltipId != cardId.get())
+    if (p?.key != CARD_KEY || p?.tooltipId != viewCardId.get())
       return
     let timers = p?.timers
     if (!isEqual(timers, cardTimers.get()))
@@ -183,8 +186,8 @@ function mkExpoHud(showHudChrome, timersTimerId) {
   }
 
   
-  let onRefillUnit = @(unitName) unitName != null && cardId.get() != null && cardView.get()?.unitName == unitName
-    ? eventbus_send("tooltipCard.request", { key = CARD_KEY, tooltipId = cardId.get() }) : null
+  let onRefillUnit = @(unitName) unitName != null && viewCardId.get() != null && cardView.get()?.unitName == unitName
+    ? eventbus_send("tooltipCard.request", { key = CARD_KEY, tooltipId = viewCardId.get() }) : null
 
   
   function requestCard(id) {
@@ -220,7 +223,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
     let anchor = hudExpoCardAnchor.get()
     let { borders, size } = safeAreaSizeHud.get()
     let rw = size[0]
-    local x = rw - cardWidth
+    local x = shellCardX.get()
     if (anchor == null || anchor[0] > anchor[1])
       isCardOnLeft = false
     else {
@@ -255,15 +258,15 @@ function mkExpoHud(showHudChrome, timersTimerId) {
   }
 
   return @() {
-    watch = [isExpoShown, safeAreaSizeHud]
+    watch = [isExpoShown, safeAreaSizeHud, isViewMine]
     pos = [safeAreaSizeHud.get().borders[1], safeAreaSizeHud.get().borders[0]]
     size = safeAreaSizeHud.get().size
     function onAttach() {
       eventbus_subscribe("tooltipCard.view", onCardView)
       eventbus_subscribe("tooltipCard.timersView", onTimersView)
       eventbus_subscribe("tooltipCard.refillUnit", onRefillUnit)
-      requestCard(cardId.get())
-      cardId.subscribe(requestCard)
+      requestCard(viewCardId.get())
+      viewCardId.subscribe(requestCard)
       shownSources.each(@(w) w.subscribe(updateShownCard))
       updateShownCard()
       placeSources.each(@(w) w.subscribe(placeShellCard))
@@ -281,7 +284,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       shownSources.each(@(w) w.unsubscribe(updateShownCard))
       shownCard.set(null)
       isCardOnLeft = false
-      cardId.unsubscribe(requestCard)
+      viewCardId.unsubscribe(requestCard)
       eventbus_unsubscribe("tooltipCard.refillUnit", onRefillUnit)
       eventbus_unsubscribe("tooltipCard.timersView", onTimersView)
       eventbus_unsubscribe("tooltipCard.view", onCardView)
@@ -294,7 +297,11 @@ function mkExpoHud(showHudChrome, timersTimerId) {
         prevButtonKeys = null
       }
     }
-    children = isExpoShown.get() ? (showHudChrome ? [expoButtons, infoCard, centerDot] : [infoCard]) : null
+    children = isExpoShown.get() ? [
+      showHudChrome && isViewMine.get() ? expoButtons : null,
+      isViewMine.get() ? infoCard : null,
+      showHudChrome ? centerDot : null,
+    ] : null
   }
 }
 

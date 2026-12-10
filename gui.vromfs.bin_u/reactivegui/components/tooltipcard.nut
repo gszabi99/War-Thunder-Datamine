@@ -163,8 +163,10 @@ function mkFittedUnitCard(view, timers, maxH, scrollOffset = null, mkTooltipInpu
 }
 
 function mkUnitCardTooltip(view, timers, rect, side, scrollOffset = null, mkTooltipInput = null, dismissOnClick = false) {
-  let maxH = (side == "center" ? max(rect.t - safeT, sh(100) - safeT - rect.b) : sh(100) - 2 * safeT)
-    - 2 * (margin + dpPx)
+  let maxH = (side == "center" && rect != null
+    ? max(rect.t - safeT, sh(100) - safeT - rect.b)
+    : sh(100) - 2 * safeT
+  ) - 2 * (margin + dpPx)
   let card = side == "center" || scrollOffset != null
     ? mkFittedUnitCard(view, timers, maxH, scrollOffset, mkTooltipInput, dismissOnClick)
     : mkUnitCard(view, timers, 0, null, mkTooltipInput, dismissOnClick)
@@ -196,7 +198,8 @@ function showUnitCard(owner, tooltipId, rect, side, view, timers) {
         if (pending != req)
           return
         hideTooltipCard(key)
-        if (evt != null && rect.l <= evt.screenX && evt.screenX <= rect.r && rect.t <= evt.screenY && evt.screenY <= rect.b)
+        if (evt != null && rect != null && rect.l <= evt.screenX && evt.screenX <= rect.r
+            && rect.t <= evt.screenY && evt.screenY <= rect.b)
           dismissedRow = req
       }
     })

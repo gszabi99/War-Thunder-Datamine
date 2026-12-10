@@ -129,8 +129,11 @@ function getPresetWeaponsDescArray(unit, weaponInfoData, params) {
         let ammoAmountString = "".concat(loc("shop/ammo"), loc("ui/colon"), weapon.ammo)
         presetName = "".concat(presetName, loc("ui/parentheses/space", { text = ammoAmountString }))
       }
-      else if (weapon.ammo > 1)
-        presetName = "".concat(presetName, " ", format(loc("weapons/counter/right/short"), weapon.ammo))
+      else {
+        let count = params?.shellCount ?? weapon.ammo
+        if (count > 1)
+          presetName = "".concat(presetName, " ", format(loc("weapons/counter/right/short"), count))
+      }
 
       if (showOnlyNamesAndSpecs) {
         let presetDesc = { presetName }

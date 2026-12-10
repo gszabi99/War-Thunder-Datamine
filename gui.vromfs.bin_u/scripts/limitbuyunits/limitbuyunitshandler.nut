@@ -189,7 +189,7 @@ function createLeftTimeText(timeEnd) {
   if (timeEnd == null)
     return null
   timeEnd = timeEnd.tointeger()
-  return (timeEnd != null && isLeftLessThanDay(timeEnd)) ? hoursToString(leftSeconds(timeEnd) / 3600.0, true, isLeftLessThanHour(timeEnd)) : null
+  return isLeftLessThanDay(timeEnd) ? hoursToString(leftSeconds(timeEnd) / 3600.0, true, isLeftLessThanHour(timeEnd)) : null
 }
 
 function createUnitViewData(unitData) {

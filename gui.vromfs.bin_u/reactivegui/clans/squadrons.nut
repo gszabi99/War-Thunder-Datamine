@@ -6,7 +6,7 @@ from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/components/blurPanel.nut" import wndBlurPanel
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
 from "%rGui/components/paginator.nut" import mkPaginator
-from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
+from "%appGlobals/wndLib/daguiModalState.nut" import isInDaguiMsgbox
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
 from "%rGui/leaderboard/lbTable.nut" import mkHintCell, mkTableRow, textY
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
@@ -431,7 +431,7 @@ function mkSquadronsScreen(screenId) {
       hangarBlur
       window
       @() { watch = ownsGamercard, size = FLEX, children = ownsGamercard.get() ? gamercard : null }
-      @() { watch = hasTopDaguiMsgBox, children = hasTopDaguiMsgBox.get() ? null : closeKeys }
+      @() { watch = isInDaguiMsgbox, children = isInDaguiMsgbox.get() ? null : closeKeys }
       mkClanHelp(screenId, getHelpItems, @() send("help"), @() searchFocused ? searchKey : null)
     ]
   }

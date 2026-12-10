@@ -538,8 +538,7 @@ let retrieveActions = function(contact, params, comms_state, callback) {
     )
 
 
-  let buttons = params?.extendButtons ?? []
-  buttons.extend(actions)
+  let buttons = [ ...params?.extendButtons, ...actions ]
   callback?(buttons)
 }
 

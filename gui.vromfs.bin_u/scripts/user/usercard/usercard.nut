@@ -17,6 +17,7 @@ from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams
 from "%scripts/clientState/clientStates.nut" import isInBattleState
 from "%scripts/user/remapNick.nut" import getPlayerName
+from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
 from "%scripts/user/usersInfoManager.nut" import forceRequestUserInfoData, getUserInfo
 from "%scripts/user/profileShowcase.nut" import getShowcaseTitleViewData, getShowcaseViewData
 from "%scripts/user/userCard/userCardView.nut" import getShowcaseScaleParams, mkUserCardTerseInfo,
@@ -117,9 +118,9 @@ let UserCardHandler = class (BaseGuiHandlerWT) {
         this.player[pName] <- this.info[pName]
 
     let customNick = getCustomNick(this.player)
-    let profileName = customNick == null
+    let profileName = colorizeWhitePsnIcon(customNick == null
       ? getPlayerName(this.player.name)
-      : $"{getPlayerName(this.player.name)}{loc("ui/parentheses/space", { text = customNick })}"
+      : $"{getPlayerName(this.player.name)}{loc("ui/parentheses/space", { text = customNick })}")
     this.scene.findObject("profile-name").setValue(profileName)
     this.scene.findObject("usercard-container").show(false)
     let breadCrumbTitle = this.scene.findObject("breadcrumb_title")

@@ -1652,20 +1652,29 @@ function targetAngleBorder(yawMin, yawMax, pitchMin, pitchMax) {
   ]
 }
 
-function unitAngleBorder(launchZone, corner) {
+let sideLenPx = @(xa, ya, xb, yb) math.sqrt(math.pow((xb - xa) * sw(1), 2) + math.pow((yb - ya) * sh(1), 2))
+
+function unitAngleBorder(launchZone, isOut) {
   let { x0, x1, x2, x3, y0, y1, y2, y3 } = launchZone
+  let len01 = sideLenPx(x0, y0, x1, y1)
+  let len02 = sideLenPx(x0, y0, x2, y2)
+  let len13 = sideLenPx(x1, y1, x3, y3)
+  let len23 = sideLenPx(x2, y2, x3, y3)
+  let tickLen = 0.1 * min(len01, len02, len13, len23)
+  let part = @(len) isOut ? tickLen / max(len, 1.0) : 0.5
+  let p01 = part(len01), p02 = part(len02), p13 = part(len13), p23 = part(len23)
   return [
-    [VECTOR_LINE, x0, y0, x0 + (x1 - x0)*corner, y0 + (y1 - y0)*corner],
-    [VECTOR_LINE, x0, y0, x0 + (x2 - x0)*corner, y0 + (y2 - y0)*corner],
+    [VECTOR_LINE, x0, y0, x0 + (x1 - x0)*p01, y0 + (y1 - y0)*p01],
+    [VECTOR_LINE, x0, y0, x0 + (x2 - x0)*p02, y0 + (y2 - y0)*p02],
 
-    [VECTOR_LINE, x1, y1, x1 + (x0 - x1)*corner, y1 + (y0 - y1)*corner],
-    [VECTOR_LINE, x1, y1, x1 + (x3 - x1)*corner, y1 + (y3 - y1)*corner],
+    [VECTOR_LINE, x1, y1, x1 + (x0 - x1)*p01, y1 + (y0 - y1)*p01],
+    [VECTOR_LINE, x1, y1, x1 + (x3 - x1)*p13, y1 + (y3 - y1)*p13],
 
-    [VECTOR_LINE, x2, y2, x2 + (x0 - x2)*corner, y2 + (y0 - y2)*corner],
-    [VECTOR_LINE, x2, y2, x2 + (x3 - x2)*corner, y2 + (y3 - y2)*corner],
+    [VECTOR_LINE, x2, y2, x2 + (x0 - x2)*p02, y2 + (y0 - y2)*p02],
+    [VECTOR_LINE, x2, y2, x2 + (x3 - x2)*p23, y2 + (y3 - y2)*p23],
 
-    [VECTOR_LINE, x3, y3, x3 + (x1 - x3)*corner, y3 + (y1 - y3)*corner],
-    [VECTOR_LINE, x3, y3, x3 + (x2 - x3)*corner, y3 + (y2 - y3)*corner],
+    [VECTOR_LINE, x3, y3, x3 + (x1 - x3)*p13, y3 + (y1 - y3)*p13],
+    [VECTOR_LINE, x3, y3, x3 + (x2 - x3)*p23, y3 + (y2 - y3)*p23],
   ]
 }
 
@@ -1702,7 +1711,7 @@ function unitLaunchZone(color, isBlinking) {
   return @() zoneStyle.__merge({
     color = color
     watch = [LaunchZoneWatched, IsOutLaunchZone]
-    commands = unitAngleBorder(LaunchZoneWatched.get(), IsOutLaunchZone.get() ? 0.1 : 0.5)
+    commands = unitAngleBorder(LaunchZoneWatched.get(), IsOutLaunchZone.get())
     key = isBlinking
     animations = isBlinking ? blinking : null
   })

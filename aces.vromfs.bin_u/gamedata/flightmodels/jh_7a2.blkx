@@ -3423,6 +3423,10 @@
         "blk": "gamedata/flightModels/weaponPresets/jh_7a2_sl_1000j.blk"
       },
       {
+        "name": "jh_7a2_ch_gb6a_cluster",
+        "blk": "gamedata/flightModels/weaponPresets/jh_7a2_ch_gb6a_cluster.blk"
+      },
+      {
         "name": "jh_7a2_yj91_l_111",
         "blk": "gamedata/flightModels/weaponPresets/jh_7a2_yj91_l_111.blk"
       },
@@ -4506,6 +4510,27 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot4",
+            "reqModification": "ch_gb6a",
+            "ShowNodes": {
+              "node": [
+                "rocket_pylon_l2",
+                "adapter_l2",
+                "bomb_pylon_l1"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "ch_lgb_ls_500j_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "ptb",
             "name": "ptb_slot4",
             "showInWeaponMenu": true,
@@ -5023,6 +5048,27 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "ch_lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot5",
+            "reqModification": "ch_gb6a",
+            "ShowNodes": {
+              "node": [
+                "rocket_pylon_l3",
+                "adapter_l3",
+                "bomb_adapter_long_l2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
               "emitter": "ch_lgb_ls_500j_003",
               "bullets": 1,
               "external": true,
@@ -5585,6 +5631,27 @@
               "separate": true,
               "machLimit": 1.01
             }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot8",
+            "reqModification": "ch_gb6a",
+            "ShowNodes": {
+              "node": [
+                "rocket_pylon_r3",
+                "adapter_r3",
+                "bomb_adapter_long_r2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "ch_lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
           }
         ]
       },
@@ -6084,6 +6151,27 @@
             "Weapon": {
               "trigger": "guided bombs",
               "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "ch_lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot9",
+            "reqModification": "ch_gb6a",
+            "ShowNodes": {
+              "node": [
+                "rocket_pylon_r2",
+                "adapter_r2",
+                "bomb_pylon_r1"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
               "emitter": "ch_lgb_ls_500j_002",
               "bullets": 1,
               "external": true,
@@ -7659,6 +7747,11 @@
     "asm": {
       "modClass": "weapon",
       "tier": 1
+    },
+    "ch_gb6a": {
+      "prevModification": "asm",
+      "modClass": "weapon",
+      "tier": 2
     },
     "su_arm": {
       "modClass": "weapon",

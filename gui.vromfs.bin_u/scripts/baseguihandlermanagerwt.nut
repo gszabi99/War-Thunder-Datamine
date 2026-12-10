@@ -13,7 +13,7 @@ from "%scripts/clientState/clientStates.nut" import getFromSettingsBlk
 from "%scripts/sqDagui/daguiUtil.nut" import check_obj
 from "%scripts/options/consoleMode.nut" import showConsoleButtons, getIsConsoleModeEnabled, switchShowConsoleButtons
 from "%scripts/sqDagui/framework/msgBox.nut" import is_active_msg_box_in_scene
-from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
+from "%appGlobals/wndLib/daguiModalState.nut" import isInDaguiMsgbox
 from "%scripts/contacts/contactsHandlerState.nut" import getContactsHandler
 from "%scripts/hangar/hangarModule.nut" import blurHangar
 from "%scripts/waitScreen/waitScreen.nut" import getCurrentWaitScreen
@@ -596,7 +596,7 @@ eventbus_subscribe("gui_start_empty_screen", gui_start_empty_screen)
 
 eventbus_subscribe("gui_start_after_hard_reload", @(_) handlersManager.startMainSceneAfterHardReload())
 
-let updateTopMsgBox = @(_ = null) hasTopDaguiMsgBox.set(is_active_msg_box_in_scene(get_cur_gui_scene(), true))
+let updateTopMsgBox = @(_ = null) isInDaguiMsgbox.set(is_active_msg_box_in_scene(get_cur_gui_scene(), true))
 foreach (event in ["ActiveHandlersChanged", "WaitBoxCreated", "MsgBoxesCleared"])
   add_event_listener(event, updateTopMsgBox)
 updateTopMsgBox()

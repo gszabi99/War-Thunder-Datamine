@@ -76,6 +76,7 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
   listboxObj = null
   isPerformedUpdateInfo = false
   needHideSlotbar = false
+  hasResearchBtn = false
   showButtons = null
 
   tabsInfo = [
@@ -150,17 +151,6 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
         this.updateContentVisibility()
 
       this.listboxObj.show(view.items.len() > 1)
-    }
-
-    let unitInfoObj = this.scene.findObject("air_info_content_info")
-    if (checkObj(unitInfoObj)) {
-      let handler = handlersManager.getActiveBaseHandler()
-      let hasSlotbar = handler?.getSlotbar()
-      let hasModsPanel = unit?.isHuman() ?? false
-
-      unitInfoObj["max-height"] = unitInfoObj[hasSlotbar || hasModsPanel
-        ? "maxHeightWithSlotbar"
-        : "maxHeightWithoutSlotbar"]
     }
 
     
@@ -281,9 +271,21 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
     header.findObject("premium_vehicle_icon").show(isPremium)
   }
 
+  function updateUnitInfoMaxHeight(unit) {
+    let unitInfoObj = this.scene.findObject("air_info_content_info")
+    if (!unitInfoObj?.isValid())
+      return
+
+    let hasModsPanel = unit?.isHuman() ?? false
+    unitInfoObj["max-height"] = unitInfoObj[this.hasResearchBtn || hasModsPanel
+      ? "maxHeightWithSlotbar"
+      : "maxHeightWithoutSlotbar"]
+  }
+
   function updateAirInfo(force = false) {
     let unit = this.getCurShowUnit()
     this.updateUnitIcon(unit)
+    this.updateUnitInfoMaxHeight(unit)
 
     let contentObj = this.scene.findObject("air_info_content")
     if (!checkObj(contentObj) || (! contentObj.isVisible() && ! force))
@@ -613,12 +615,13 @@ function createSlotInfoPanel(parentScene, params) {
   if (!checkObj(scene))
     return null
 
-  let {showTabs = true, configSaveId, showButtons = []} = params
+  let {showTabs = true, configSaveId, showButtons = [], hasResearchBtn = false} = params
 
   return handlersManager.loadHandler(SlotInfoPanel, {
     scene
     showTabs
     showButtons
+    hasResearchBtn
     needHideSlotbar = configSaveId == "infantry_camouflage"
     configSavePath = $"{SLOT_INFO_CFG_SAVE_PATH}/{configSaveId}"
   })

@@ -13,6 +13,7 @@ let testFlightModel = mkScreenModel("testFlight", @() {
   canWish = false
   wishlistFull = false
   needPadCursor = false
+  unitTooltipId = ""
   weapons = null
   chooser = null
 })

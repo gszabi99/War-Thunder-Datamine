@@ -150,7 +150,7 @@ addEnumDecoratorTypes({
 
     isAllowed = @(decoratorName) is_decal_allowed(decoratorName, "")
 
-    isAvailable = @(unit, checkUnitUsable = true) !!unit && (!checkUnitUsable || unit.isUsable())
+    isAvailable = @(unit, checkUnitUsable = true) !!unit && unit.isShipOrBoat() && !unit.isSubmarine() && (!checkUnitUsable || unit.isUsable())
     isPlayerHaveDecorator = @(id) isUnlockOpened(id) || id == get_default_ship_flag()
     isVisible = function(block, _decorator) {
       if ("unlockId" not in block)

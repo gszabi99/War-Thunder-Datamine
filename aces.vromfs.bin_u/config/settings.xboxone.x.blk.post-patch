@@ -1,3 +1,5 @@
+entitiesBlk:t="templates/entities_pregen.blk" // weak GPU: pregen template overrides
+
 "@override:video" {
   resolution:t="3840x2160"
   antialiasing_mode:t="tsr"
@@ -102,6 +104,10 @@ console_presets {
     "@override:hangar"
     {
       "@override:enabled":b = false
+      "@override:showroom" // weak GPU: no showroom fog
+      {
+        "@override:enabled":b = false
+      }
     }
   }
 }

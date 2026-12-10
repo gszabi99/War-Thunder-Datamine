@@ -369,10 +369,7 @@ function mkShellSelectOptions(config) {
               (useDefaultBullet && weaponBlkName) || getModificationBulletsEffect(searchName),
               useDefaultBullet, false)
 
-            let bulletNames = isBulletBelt ? [] : (bulletsSet?.bulletNames ?? [])
-            if (isBulletBelt)
-              foreach (t, _data in bulletsSet.bulletDataByType)
-                bulletNames.append(t)
+            let bulletNames = isBulletBelt ? bulletsSet.bulletDataByType.keys() : (bulletsSet?.bulletNames ?? [])
 
             foreach (idx, bulletName in bulletNames) {
               local locName = bulletsList.items[i].text

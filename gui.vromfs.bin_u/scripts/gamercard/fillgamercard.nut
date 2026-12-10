@@ -7,7 +7,7 @@ from "%scripts/user/userInfoStats.nut" import getProfileInfo, getCurExpTable
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/langUtils/textFormat.nut" import decimalFormat
 from "%scripts/clans/clanTextInfo.nut" import checkClanTagForDirtyWords
-from "%scripts/contacts/contactsInfo.nut" import getFriendsOnlineNum
+from "%scripts/contacts/contactsInfo.nut" import getFriendsOnlineNum, colorizeWhitePsnIcon
 from "%scripts/queue/queueInfo/qiViewUtils.nut" import updateShortQueueInfo
 from "%scripts/sqDagui/guiBhv/guiBhvValueConfig.nut" import stashBhvValueConfig
 from "%scripts/viewUtils/objectTextUpdate.nut" import setVersionText
@@ -97,7 +97,10 @@ let fillGamercardObjByKey = {
     obj.showBonusPersonal = hasBonusPersonal ? "yes" : "no"
   }
 
-  name = @(obj, val, params) obj.setValue(getGcName(val, params.cfg))
+  function name(obj, val, params) {
+    let text = getGcName(val, params.cfg)
+    obj.setValue(params.needColorizePsnIcon ? colorizeWhitePsnIcon(text) : text)
+  }
 }
 
 function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = true, userlog = null) {
@@ -129,7 +132,7 @@ function fillGamercard(cfg = null, prefix = "gc_", scene = null, save_scene = tr
   let profileBtn = getObj($"{prefix}profile")
   if (profileBtn?.isValid())
     profileBtn.tooltip = locByVendor("mainmenu/btnProfile")
-  let params = { cfg, isGamercard, prefix, getObj }
+  let params = { cfg, isGamercard, prefix, getObj, needColorizePsnIcon = prefix == "profile-" }
   foreach (name, val in cfg) {
     let obj = getObj($"{prefix}{name}")
     if (!(obj?.isValid() ?? false))

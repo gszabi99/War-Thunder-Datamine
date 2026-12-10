@@ -160,6 +160,10 @@ groupList > text {
   padding:@sIco+3*@sf/@pf_outdated, 2*@sf/@pf_outdated, 0, -2*@sf/@pf_outdated;
   css-hier-invalidate:yes;
 }
+groupList > text[parseTags=yes] {
+  behaviour:textArea;
+  re-type:textarea;
+}
 groupList[imgType=none] > text {
   padding:1*@sf/@pf_outdated, 2*@sf/@pf_outdated, 0, -2*@sf/@pf_outdated;
 }

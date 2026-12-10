@@ -5,7 +5,8 @@ from "%scripts/options/optionsMeasureUnits.nut" import countMeasure
 from "%scripts/weaponry/weaponryInfo.nut" import WEAPON_TYPE, TRIGGER_TYPE, CONSUMABLE_TYPES, WEAPON_TEXT_PARAMS, getLastWeapon, getUnitWeaponry, isCaliberCannon
   , addWeaponsFromBlk, getCommonWeapons, getLastPrimaryWeapon, getWeaponExtendedInfo
 from "%scripts/weaponry/bulletsInfo.nut" import getBulletsSetData, getModificationName
-from "%scripts/weaponry/modificationInfo.nut" import getModificationBulletsGroup
+from "%scripts/weaponry/modificationInfo.nut" import getModificationBulletsGroup, isModificationFree
+from "%scripts/unit/unitStatus.nut" import isUnitUsable
 from "%scripts/weaponry/weaponsParams.nut" import reloadCooldownTimeByCaliber
 from "%scripts/weaponry/weaponryPresets.nut" import getPresetWeapons
 from "%scripts/unit/unitParams.nut" import getEsUnitType, getFullUnitBlk
@@ -441,6 +442,8 @@ function getReqModElements(unit, item, alwaysShowReqMod = false) {
             : ""
         }
         else if (rp == "reqModification") {
+          if (!alwaysShowReqMod && !isUnitUsable(unit) && isModificationFree(unit.name, req))
+            continue
           isOwn = !!shopIsModificationPurchased(unit.name, req)
           reqTitle = (!isOwn || alwaysShowReqMod)
             ? "".concat(loc(rp), loc("ui/colon"), getModificationName(unit, req)) : ""

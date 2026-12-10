@@ -126474,6 +126474,7 @@
     "doesItGiveNationBonus": true,
     "reloadTime_cannon": 40.0,
     "maxDeltaAngle_rockets": 1.3,
+    "maxDeltaAngle_atgm": 0.02,
     "hasWeaponSlots": true,
     "defaultCommonPresetMassPerSec": 9.85,
     "needBuyToOpenNextInTier1": 1,
@@ -126715,6 +126716,31 @@
           "equipment_cn_yings_3a_targeting_pod": 1
         }
       },
+      "j_10c_ch_gb6a_cluster": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.85,
+        "weaponmask": 66,
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        },
+        "sum_weapons": {
+          "rocketguns_ch_gb6a_cluster": 4
+        }
+      },
       "j_10c_ld10": {
         "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
         "atgmVisibilityType": "armWideRange",
@@ -126856,6 +126882,12 @@
         "weaponmask": 512,
         "reqModification": "cn_sns_bomb"
       },
+      "rocketguns_cn_ld10": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
       "bombguns_cn_ls_6_500": {
         "isWeaponForCustomSlot": true,
         "totalGuidedBombMass": 630,
@@ -126902,6 +126934,12 @@
         "isWeaponForCustomSlot": true,
         "weaponmask": 0
       },
+      "containers_type_90_cn_hf7": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 102,
+        "weaponDamage": 685,
+        "weaponmask": 32
+      },
       "rocketguns_cn_yj91a": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "armWideRange",
@@ -126926,11 +126964,14 @@
         "weaponmask": 64,
         "reqModification": "asm"
       },
-      "rocketguns_cn_ld10": {
+      "bombguns_cn_ls_1000j": {
         "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "armWideRange",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalGuidedBombMass": 1090,
+        "totalBombCount": 1,
+        "weaponDamage": 10470,
+        "weaponmask": 512,
+        "reqModification": "cn_gb_laser_bomb"
       },
       "rocketguns_ch_kd_88_missile_tv": {
         "isWeaponForCustomSlot": true,
@@ -126943,11 +126984,31 @@
         "weaponmask": 0,
         "reqModification": "cn_yings_3a"
       },
-      "containers_type_90_cn_hf7": {
+      "rocketguns_ch_gb6a_cluster": {
         "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 102,
-        "weaponDamage": 685,
-        "weaponmask": 32
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "weaponmask": 64,
+        "reqModification": "cn_sns_bomb",
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        }
+      },
+      "rocketguns_cn_pl12a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
       },
       "rocketguns_cn_pl8b": {
         "isWeaponForCustomSlot": true,
@@ -126955,19 +127016,9 @@
         "weaponmask": 128,
         "reqModification": "cn_pl8b"
       },
-      "rocketguns_cn_pl12a_default": {
-        "isWeaponForCustomSlot": true,
-        "aamGuidanceType": "arh",
-        "weaponmask": 128
-      },
       "drop_tank_cn_1600l_drop_tank_2": {
         "isWeaponForCustomSlot": true,
         "weaponmask": 0
-      },
-      "rocketguns_cn_pl12_default": {
-        "isWeaponForCustomSlot": true,
-        "aamGuidanceType": "arh",
-        "weaponmask": 128
       },
       "drop_tank_cn_1600l_drop_tank_1": {
         "isWeaponForCustomSlot": true,
@@ -127008,14 +127059,10 @@
         "weaponmask": 512,
         "reqModification": "cn_gb_laser_bomb"
       },
-      "bombguns_cn_ls_1000j": {
+      "rocketguns_cn_pl12_default": {
         "isWeaponForCustomSlot": true,
-        "guidedBombVisibilityType": "laserGNSS",
-        "totalGuidedBombMass": 1090,
-        "totalBombCount": 1,
-        "weaponDamage": 10470,
-        "weaponmask": 512,
-        "reqModification": "cn_gb_laser_bomb"
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
       },
       "custom_presets": {
         "slot": [
@@ -127104,6 +127151,9 @@
             },
             "ls6_500": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "gb3_slot2": {
               "bombguns_cn_lgb_gb250_mod_laser": 1
@@ -127200,6 +127250,9 @@
             },
             "ls6_500": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "gb3_slot3": {
               "bombguns_cn_lgb_gb250_mod_laser": 1
@@ -127396,6 +127449,9 @@
             "ls6_500": {
               "bombguns_cn_ls_6_500": 1
             },
+            "ch_gb6a_cluster": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "gb3_slot9": {
               "bombguns_cn_lgb_gb250_mod_laser": 1
             },
@@ -127485,6 +127541,9 @@
             },
             "ls6_500": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "gb3_slot10": {
               "bombguns_cn_lgb_gb250_mod_laser": 1
@@ -373448,10 +373507,7 @@
     "speed": 270.0,
     "maxAmmo": 1500,
     "maxFlightTimeMinutes": 120,
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "weaponmask": 1,
     "economicRank": 4,
@@ -375929,7 +375985,7 @@
   },
   "p1y1_mod11": {
     "value": 76000,
-    "reqExp": 26000,
+    "reqExp": 13000,
     "trainCost": 22000,
     "train2Cost": 76000,
     "train3Cost_gold": 500,
@@ -375975,8 +376031,7 @@
     "unitMoveType": "air",
     "speed": 280.0,
     "maxFlightTimeMinutes": 120,
-    "reqAir": "d4y3",
-    "futureReqAir": "firefly_mk1_thailand",
+    "reqAir": "firefly_mk1_thailand",
     "commonWeaponImage": "!#ui/gameuiskin#turret_gun.avif",
     "crewTotalCount": 3,
     "killStreak": true,
@@ -403302,7 +403357,7 @@
     "unitMoveType": "air",
     "speed": 290.0,
     "maxFlightTimeMinutes": 120,
-    "reqAir": "p1y1_mod11",
+    "reqAir": "firefly_mk1_thailand",
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
     "crewTotalCount": 2,
     "killStreak": true,
@@ -534649,8 +534704,7 @@
     "unitMoveType": "air",
     "speed": 600.0,
     "maxFlightTimeMinutes": 60,
-    "reqAir": "su-7b",
-    "futureReqAir": "su_15tm",
+    "reqAir": "su_15tm",
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
     "crewTotalCount": 1,
     "killStreak": true,
@@ -539016,10 +539070,7 @@
     "maxFlightTimeMinutes": 60,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "event": "winter_2027",
@@ -581708,10 +581759,7 @@
     "maxFlightTimeMinutes": 105,
     "reqAir": "su_30sm2",
     "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "weaponmask": 746,
     "economicRank": 32,
@@ -587616,6 +587664,31 @@
           "bombguns_cn_ls_6_500_ir": 8
         }
       },
+      "j_16_ch_gb6a_cluster": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "hasCountermeasures": true,
+        "mass_per_sec": 11.85,
+        "weaponmask": 66,
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        },
+        "sum_weapons": {
+          "rocketguns_ch_gb6a_cluster": 4
+        }
+      },
       "j_16_gb3": {
         "image": "!#ui/gameuiskin#bomb_middle_01.avif",
         "weaponDamage": 34496,
@@ -587795,22 +587868,58 @@
         "weaponmask": 64,
         "reqModification": "asm"
       },
-      "rocketguns_ch_yj_83k_missile": {
+      "rocketguns_ch_gb6a_cluster": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
         "weaponmask": 64,
-        "reqModification": "asm"
+        "reqModification": "cn_sns_bomb",
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        }
       },
       "rocketguns_cn_pl10_default": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
         "weaponmask": 128
       },
+      "rocketguns_ch_yj_83k_missile": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "weaponmask": 64,
+        "reqModification": "asm"
+      },
+      "bombguns_cn_ls_1000j": {
+        "isWeaponForCustomSlot": true,
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalGuidedBombMass": 1090,
+        "totalBombCount": 1,
+        "weaponDamage": 10470,
+        "weaponmask": 512,
+        "reqModification": "cn_gb_laser_bomb"
+      },
       "rocketguns_cn_pl8b": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
         "weaponmask": 128,
         "reqModification": "cn_pl8b"
+      },
+      "rocketguns_cn_ld10": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
       },
       "bombguns_cn_ls_500j": {
         "isWeaponForCustomSlot": true,
@@ -587819,12 +587928,6 @@
         "weaponDamage": 3808,
         "weaponmask": 512,
         "reqModification": "cn_gb_laser_bomb"
-      },
-      "rocketguns_cn_ld10": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "armWideRange",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
       },
       "rocketguns_cn_pl8b_default": {
         "isWeaponForCustomSlot": true,
@@ -587836,15 +587939,6 @@
         "totalBombRocketMass": 233,
         "weaponDamage": 1566,
         "weaponmask": 32
-      },
-      "bombguns_cn_ls_1000j": {
-        "isWeaponForCustomSlot": true,
-        "guidedBombVisibilityType": "laserGNSS",
-        "totalGuidedBombMass": 1090,
-        "totalBombCount": 1,
-        "weaponDamage": 10470,
-        "weaponmask": 512,
-        "reqModification": "cn_gb_laser_bomb"
       },
       "equipment_cn_yings_3a_targeting_pod": {
         "isWeaponForCustomSlot": true,
@@ -588001,6 +588095,9 @@
             "ls6_500_slot3": {
               "bombguns_cn_ls_6_500": 1
             },
+            "ch_gb6a_cluster_slot3": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "ls6_500_ir_slot3": {
               "bombguns_cn_ls_6_500_ir": 1
             },
@@ -588090,6 +588187,9 @@
             },
             "ls6_500_slot4": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot4": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "ls6_500_ir_slot4": {
               "bombguns_cn_ls_6_500_ir": 1
@@ -588460,6 +588560,9 @@
             "ls6_500_slot9": {
               "bombguns_cn_ls_6_500": 1
             },
+            "ch_gb6a_cluster_slot9": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "ls6_500_ir_slot9": {
               "bombguns_cn_ls_6_500_ir": 1
             },
@@ -588579,6 +588682,9 @@
             },
             "ls6_500_slot10": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot10": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "ls6_500_ir_slot10": {
               "bombguns_cn_ls_6_500_ir": 1
@@ -616846,6 +616952,31 @@
           "equipment_cn_k_adc03a_targeting_pod": 1
         }
       },
+      "jh_7a2_ch_gb6a_cluster": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.85,
+        "weaponmask": 66,
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        },
+        "sum_weapons": {
+          "rocketguns_ch_gb6a_cluster": 4
+        }
+      },
       "jh_7a2_yj91_l_111": {
         "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
         "atgmVisibilityType": "arm",
@@ -616945,16 +617076,15 @@
         "weaponDamage": 12426,
         "weaponmask": 8
       },
-      "rocketguns_su_pl8": {
+      "rocketguns_su_pl5c_default": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
         "weaponmask": 128
       },
-      "rocketguns_cn_cm_102": {
+      "rocketguns_su_pl8": {
         "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "armWideRange",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
+        "aamGuidanceType": "default",
+        "weaponmask": 128
       },
       "rocketguns_ch_kd_88_missile_tv": {
         "isWeaponForCustomSlot": true,
@@ -616969,14 +617099,6 @@
         "weaponDamage": 2071,
         "weaponmask": 8
       },
-      "bombguns_cn_ls_6_250": {
-        "isWeaponForCustomSlot": true,
-        "totalGuidedBombMass": 294,
-        "totalBombCount": 1,
-        "weaponDamage": 2071,
-        "weaponmask": 512,
-        "reqModification": "cn_glide_bomb"
-      },
       "bombguns_cn_ts_250": {
         "isWeaponForCustomSlot": true,
         "guidedBombVisibilityType": "laserGNSS",
@@ -616986,10 +617108,20 @@
         "weaponmask": 512,
         "reqModification": "cn_ls_laser"
       },
-      "rocketguns_su_pl5c_default": {
+      "bombguns_cn_ls_6_250": {
         "isWeaponForCustomSlot": true,
-        "aamGuidanceType": "default",
-        "weaponmask": 128
+        "totalGuidedBombMass": 294,
+        "totalBombCount": 1,
+        "weaponDamage": 2071,
+        "weaponmask": 512,
+        "reqModification": "cn_glide_bomb"
+      },
+      "containers_china_ter_bomb_pylon_500_4_x2": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 1016,
+        "totalBombCount": 2,
+        "weaponDamage": 11880,
+        "weaponmask": 8
       },
       "containers_china_mer_bomb_pylon_250_4_x4": {
         "isWeaponForCustomSlot": true,
@@ -617007,30 +617139,11 @@
         "weaponmask": 512,
         "reqModification": "cn_glide_bomb_ir"
       },
-      "rocketguns_cn_yj91_l_112": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "arm",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
-      },
-      "containers_china_ter_bomb_pylon_500_4_x2": {
-        "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 1016,
-        "totalBombCount": 2,
-        "weaponDamage": 11880,
-        "weaponmask": 8
-      },
       "containers_hf_6_type90_heat": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 102,
         "weaponDamage": 685,
         "weaponmask": 32
-      },
-      "rocketguns_cn_yj91as": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "default",
-        "weaponmask": 64,
-        "reqModification": "asm"
       },
       "rocketguns_su_pl5c": {
         "isWeaponForCustomSlot": true,
@@ -617038,16 +617151,47 @@
         "weaponmask": 128,
         "reqModification": "cn_pl5c"
       },
+      "rocketguns_cn_pl12": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_cn_yj91as": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "weaponmask": 64,
+        "reqModification": "asm"
+      },
+      "drop_tank_cn_1400l_fyx1400_drop_tank_2": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
       "rocketguns_ch_yj_83k_missile": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "default",
         "weaponmask": 64,
         "reqModification": "asm"
       },
-      "rocketguns_cn_pl12": {
+      "rocketguns_ch_gb6a_cluster": {
         "isWeaponForCustomSlot": true,
-        "aamGuidanceType": "arh",
-        "weaponmask": 128
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "weaponmask": 64,
+        "reqModification": "ch_gb6a",
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        }
       },
       "containers_china_mer_bomb_pylon_250_3_x4": {
         "isWeaponForCustomSlot": true,
@@ -617056,9 +617200,66 @@
         "weaponDamage": 8284,
         "weaponmask": 8
       },
-      "drop_tank_cn_1400l_fyx1400_drop_tank_2": {
+      "rocketguns_cn_yj91_l_113": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "arm",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
+      "bombguns_cn_ls_500j": {
+        "isWeaponForCustomSlot": true,
+        "totalGuidedBombMass": 570,
+        "totalBombCount": 1,
+        "weaponDamage": 3808,
+        "weaponmask": 512,
+        "reqModification": "cn_ls_laser"
+      },
+      "rocketguns_cn_yj91_l_111": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "arm",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
+      "drop_tank_cn_1400l_fyx1400_drop_tank_3": {
         "isWeaponForCustomSlot": true,
         "weaponmask": 0
+      },
+      "bombguns_cn_gp_250_3": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 216,
+        "totalBombCount": 1,
+        "weaponDamage": 2071,
+        "weaponmask": 8
+      },
+      "rocketguns_cn_cm_102": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
+      "rocketguns_su_kh_29t": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "optic",
+        "weaponmask": 64,
+        "reqModification": "tv_atgm"
+      },
+      "rocketguns_cn_yj91_l_112": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "arm",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
+      "containers_type_130_cn_hf14": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 182,
+        "weaponDamage": 1877,
+        "weaponmask": 32
+      },
+      "rocketguns_ch_kd_88_missile_ir": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "infraRedWithMITL",
+        "weaponmask": 64,
+        "reqModification": "ch_kd_88a"
       },
       "containers_china_ter_bomb_pylon_250_3_cluster_x2": {
         "isWeaponForCustomSlot": true,
@@ -617081,49 +617282,6 @@
           }
         }
       },
-      "rocketguns_cn_yj91_l_113": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "arm",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
-      },
-      "bombguns_cn_ls_500j": {
-        "isWeaponForCustomSlot": true,
-        "totalGuidedBombMass": 570,
-        "totalBombCount": 1,
-        "weaponDamage": 3808,
-        "weaponmask": 512,
-        "reqModification": "cn_ls_laser"
-      },
-      "drop_tank_cn_1400l_fyx1400_drop_tank_3": {
-        "isWeaponForCustomSlot": true,
-        "weaponmask": 0
-      },
-      "bombguns_cn_gp_250_3": {
-        "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 216,
-        "totalBombCount": 1,
-        "weaponDamage": 2071,
-        "weaponmask": 8
-      },
-      "rocketguns_su_kh_29t": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "optic",
-        "weaponmask": 64,
-        "reqModification": "tv_atgm"
-      },
-      "containers_type_130_cn_hf14": {
-        "isWeaponForCustomSlot": true,
-        "totalBombRocketMass": 182,
-        "weaponDamage": 1877,
-        "weaponmask": 32
-      },
-      "rocketguns_ch_kd_88_missile_ir": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "infraRedWithMITL",
-        "weaponmask": 64,
-        "reqModification": "ch_kd_88a"
-      },
       "bombguns_cn_ls_6_500": {
         "isWeaponForCustomSlot": true,
         "totalGuidedBombMass": 630,
@@ -617131,12 +617289,6 @@
         "weaponDamage": 3808,
         "weaponmask": 512,
         "reqModification": "cn_glide_bomb"
-      },
-      "rocketguns_cn_yj91_l_111": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "arm",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
       },
       "containers_china_mer_bomb_pylon_250_4_x6": {
         "isWeaponForCustomSlot": true,
@@ -617296,6 +617448,9 @@
             "ls6_500_slot4": {
               "bombguns_cn_ls_6_500": 1
             },
+            "ch_gb6a_cluster_slot4": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "ptb_slot4": {
               "drop_tank_cn_1400l_fyx1400_drop_tank_1": 1,
               "DependentWeaponPreset": {
@@ -617379,6 +617534,9 @@
             },
             "ls6_500_slot5": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot5": {
+              "rocketguns_ch_gb6a_cluster": 1
             }
           },
           {
@@ -617469,6 +617627,9 @@
             },
             "ls6_500_slot8": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot8": {
+              "rocketguns_ch_gb6a_cluster": 1
             }
           },
           {
@@ -617547,6 +617708,9 @@
             },
             "ls6_500_slot9": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot9": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "ptb_slot9": {
               "drop_tank_cn_1400l_fyx1400_drop_tank_2": 1,
@@ -617632,16 +617796,16 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
       },
       "hydravlic_power": {
         "prevModification": "new_compressor_jet",
         "tier": 2,
         "repairCostCoef": 0.057,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480
+        "openCostGold": 430
       },
       "hp_105_jet": {
         "prevModification": "hydravlic_power",
@@ -617650,7 +617814,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580
+        "openCostGold": 610
       },
       "f_4c_CdMin_Fuse": {
         "tier": 1,
@@ -617659,17 +617823,17 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
       },
       "structure_str": {
         "prevModification": "f_4c_CdMin_Fuse",
         "tier": 2,
         "modClass": "lth",
         "repairCostCoef": 0.051,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480
+        "openCostGold": 430
       },
       "cd_98": {
         "prevModification": "structure_str",
@@ -617678,7 +617842,7 @@
         "reqExp": 16000,
         "value": 25000,
         "costGold": 0,
-        "openCostGold": 780
+        "openCostGold": 810
       },
       "new_cover": {
         "prevModification": "cd_98",
@@ -617688,7 +617852,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580
+        "openCostGold": 610
       },
       "countermeasures_launcher_chaff_large": {
         "reqModification": "countermeasures_belt_pack",
@@ -617703,16 +617867,16 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
       },
       "f_4c_g_suit": {
         "prevModification": "countermeasures_belt_pack",
         "tier": 2,
         "repairCostCoef": 0.057,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480
+        "openCostGold": 430
       },
       "air_extinguisher": {
         "prevModification": "f_4c_g_suit",
@@ -617721,7 +617885,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580
+        "openCostGold": 610
       },
       "ns23_armor_targets": {
         "reqModification": "ns23_belt_pack",
@@ -617757,16 +617921,16 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
       },
       "ns23_new_gun": {
         "reqModification": "ns23_belt_pack",
         "tier": 2,
         "repairCostCoef": 0.017,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480
+        "openCostGold": 430
       },
       "tv_atgm": {
         "prevModification": "ns23_new_gun",
@@ -617774,7 +617938,7 @@
         "reqExp": 16000,
         "value": 25000,
         "costGold": 0,
-        "openCostGold": 780,
+        "openCostGold": 810,
         "tutorialMission": "aircraft_atgm_tv_tft",
         "tutorialMissionWeapon": "jh_7a2_kh_29t"
       },
@@ -617784,7 +617948,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580,
+        "openCostGold": 610,
         "tutorialMission": "aircraft_atgm_ir_tft",
         "tutorialMissionWeapon": "jh_7a2_kd_88_ir"
       },
@@ -617793,15 +617957,15 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
       },
       "cn_ls_laser": {
         "reqModification": "cn_k_adc03a",
         "tier": 2,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "jh_7a2_sl_250j"
       },
@@ -617811,7 +617975,7 @@
         "reqExp": 16000,
         "value": 25000,
         "costGold": 0,
-        "openCostGold": 780,
+        "openCostGold": 810,
         "tutorialMission": "aircraft_guided_bombs_gnss_tft",
         "tutorialMissionWeapon": "jh_7a2_ls_6_250"
       },
@@ -617821,7 +617985,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580,
+        "openCostGold": 610,
         "tutorialMission": "aircraft_guided_bombs_ir_tft",
         "tutorialMissionWeapon": "jh_7a2_ls_6_250_ir"
       },
@@ -617830,17 +617994,17 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360,
+        "openCostGold": 380,
         "tutorialMission": "aircraft_aam_ir",
         "tutorialMissionWeapon": "jh_7a2_4x_pl5b"
       },
       "cn_pl5c": {
         "reqModification": "j_7_pl5b",
         "tier": 2,
-        "reqExp": 9900,
-        "value": 15000,
+        "reqExp": 8500,
+        "value": 13000,
         "costGold": 0,
-        "openCostGold": 480,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_aam_ir",
         "tutorialMissionWeapon": "jh_7a2_4x_pl5c"
       },
@@ -617850,7 +618014,7 @@
         "reqExp": 16000,
         "value": 25000,
         "costGold": 0,
-        "openCostGold": 780,
+        "openCostGold": 810,
         "tutorialMission": "aircraft_aam_ir",
         "tutorialMissionWeapon": "jh_7a2_4x_pl5e2"
       },
@@ -617859,14 +618023,22 @@
         "reqExp": 7500,
         "value": 12000,
         "costGold": 0,
-        "openCostGold": 360
+        "openCostGold": 380
+      },
+      "ch_gb6a": {
+        "prevModification": "asm",
+        "tier": 2,
+        "reqExp": 8500,
+        "value": 13000,
+        "costGold": 0,
+        "openCostGold": 430
       },
       "su_arm": {
         "tier": 4,
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580
+        "openCostGold": 610
       },
       "cn_pl8": {
         "reqModification": "cn_pl5e2",
@@ -617874,7 +618046,7 @@
         "reqExp": 12000,
         "value": 18000,
         "costGold": 0,
-        "openCostGold": 580
+        "openCostGold": 610
       },
       "premExpMul": {
         "tier": 0,
@@ -624947,6 +625119,31 @@
           "bombguns_cn_ls_6_500_ir": 6
         }
       },
+      "j_15t_ch_gb6a_cluster": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "hasCountermeasures": true,
+        "mass_per_sec": 11.85,
+        "weaponmask": 66,
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        },
+        "sum_weapons": {
+          "rocketguns_ch_gb6a_cluster": 4
+        }
+      },
       "j_15t_gb3": {
         "image": "!#ui/gameuiskin#bomb_middle_01.avif",
         "weaponDamage": 24640,
@@ -624973,11 +625170,11 @@
         "weaponDamage": 5940,
         "weaponmask": 8
       },
-      "rocketguns_ch_yj_83k_missile": {
+      "rocketguns_cn_cm_102": {
         "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "default",
+        "atgmVisibilityType": "armWideRange",
         "weaponmask": 64,
-        "reqModification": "asm"
+        "reqModification": "su_arm"
       },
       "bombguns_cn_lgb_gb250_mod_laser": {
         "isWeaponForCustomSlot": true,
@@ -625080,12 +625277,6 @@
         "weaponmask": 128,
         "reqModification": "cn_pl10"
       },
-      "rocketguns_cn_cm_102": {
-        "isWeaponForCustomSlot": true,
-        "atgmVisibilityType": "armWideRange",
-        "weaponmask": 64,
-        "reqModification": "su_arm"
-      },
       "bombguns_cn_gp_250_3": {
         "isWeaponForCustomSlot": true,
         "totalBombRocketMass": 216,
@@ -625112,6 +625303,33 @@
         "reqModification": "cn_glide_bomb_ir"
       },
       "rocketguns_cn_yj91as": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "weaponmask": 64,
+        "reqModification": "asm"
+      },
+      "rocketguns_ch_gb6a_cluster": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "weaponmask": 64,
+        "reqModification": "cn_sns_bomb",
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        }
+      },
+      "rocketguns_ch_yj_83k_missile": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "default",
         "weaponmask": 64,
@@ -625284,6 +625502,9 @@
             "ls6_500_slot3": {
               "bombguns_cn_ls_6_500": 1
             },
+            "ch_gb6a_cluster_slot3": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "ls6_500_ir_slot3": {
               "bombguns_cn_ls_6_500_ir": 1
             },
@@ -625328,6 +625549,9 @@
             },
             "cm_102_slot4": {
               "rocketguns_cn_cm_102": 1
+            },
+            "ch_gb6a_cluster_slot4": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "ls1000_slot4": {
               "bombguns_cn_ls_1000j": 1,
@@ -625563,6 +625787,9 @@
             "cm_102_slot9": {
               "rocketguns_cn_cm_102": 1
             },
+            "ch_gb6a_cluster_slot9": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
             "ls1000_slot9": {
               "bombguns_cn_ls_1000j": 1,
               "DependentWeaponPreset": {
@@ -625655,6 +625882,9 @@
             },
             "ls6_500_slot10": {
               "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot10": {
+              "rocketguns_ch_gb6a_cluster": 1
             },
             "ls6_500_ir_slot10": {
               "bombguns_cn_ls_6_500_ir": 1
@@ -627000,14 +627230,14 @@
     "crewTotalCount": 1,
     "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
-    "weaponmask": 192,
+    "weaponmask": 704,
     "economicRank": 31,
     "doesItGiveNationBonus": true,
     "maxDeltaAngle_atgm": 0.02,
     "hasWeaponSlots": true,
     "needBuyToOpenNextInTier1": 1,
-    "needBuyToOpenNextInTier2": 1,
-    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier2": 2,
+    "needBuyToOpenNextInTier3": 2,
     "needBuyToOpenNextInTier4": 2,
     "weapons": {
       "j_35_default": {
@@ -627053,6 +627283,118 @@
           "rocketguns_cn_pl10": 4
         }
       },
+      "j_35_gb3": {
+        "image": "!#ui/gameuiskin#bomb_middle_01.avif",
+        "weaponDamage": 9856,
+        "totalGuidedBombMass": 907,
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_lgb_gb250_mod_laser": 4
+        }
+      },
+      "j_35_ls1000": {
+        "image": "!#ui/gameuiskin#bomb_big_01.avif",
+        "weaponDamage": 41880,
+        "totalGuidedBombMass": 4360,
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_ls_1000j": 4
+        }
+      },
+      "j_35_ls6_500_ir": {
+        "image": "!#ui/gameuiskin#bomb_middle_02.avif",
+        "weaponDamage": 15232,
+        "totalGuidedBombMass": 2560,
+        "guidedBombVisibilityType": "infraRed",
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_ls_6_500_ir": 4
+        }
+      },
+      "j_35_ls6_500": {
+        "image": "!#ui/gameuiskin#bomb_middle_02.avif",
+        "weaponDamage": 15232,
+        "totalGuidedBombMass": 2520,
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_ls_6_500": 4
+        }
+      },
+      "j_35_ch_gb6a_cluster": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        },
+        "sum_weapons": {
+          "rocketguns_ch_gb6a_cluster": 4
+        }
+      },
+      "j_35_ls6_250_ir": {
+        "image": "!#ui/gameuiskin#bomb_middle_01.avif",
+        "weaponDamage": 8284,
+        "totalGuidedBombMass": 1200,
+        "guidedBombVisibilityType": "infraRed",
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_ls_6_250_ir": 4
+        }
+      },
+      "j_35_ls6_250": {
+        "image": "!#ui/gameuiskin#bomb_middle_01.avif",
+        "weaponDamage": 8284,
+        "totalGuidedBombMass": 1176,
+        "totalBombCount": 4,
+        "hasCountermeasures": true,
+        "weaponmask": 512,
+        "sum_weapons": {
+          "bombguns_cn_ls_6_250": 4
+        }
+      },
+      "j_35_kd_88_ir": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "infraRedWithMITL",
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "sum_weapons": {
+          "rocketguns_ch_kd_88_missile_ir": 4
+        }
+      },
+      "j_35_ld10": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "armWideRange",
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "sum_weapons": {
+          "rocketguns_cn_ld10_ejection": 10
+        }
+      },
       "j_35_cm102": {
         "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
         "atgmVisibilityType": "armWideRange",
@@ -627062,16 +627404,63 @@
           "rocketguns_cn_cm_102": 4
         }
       },
+      "j_35_yj91a": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "armWideRange",
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "sum_weapons": {
+          "rocketguns_cn_yj91a": 4
+        }
+      },
+      "j_35_yj91as": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "default",
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "sum_weapons": {
+          "rocketguns_cn_yj91as": 4
+        }
+      },
       "rocketguns_cn_cm_102": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "armWideRange",
         "weaponmask": 64,
         "reqModification": "su_arm"
       },
+      "bombguns_cn_ls_6_500": {
+        "isWeaponForCustomSlot": true,
+        "totalGuidedBombMass": 630,
+        "totalBombCount": 1,
+        "weaponDamage": 3808,
+        "weaponmask": 512,
+        "reqModification": "cn_glide_bomb"
+      },
       "rocketguns_cn_pl10_default": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "default",
         "weaponmask": 128
+      },
+      "rocketguns_cn_yj91a": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
+      "bombguns_cn_ls_1000j": {
+        "isWeaponForCustomSlot": true,
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalGuidedBombMass": 1090,
+        "totalBombCount": 1,
+        "weaponDamage": 10470,
+        "weaponmask": 512,
+        "reqModification": "cn_gb_laser_bomb"
+      },
+      "rocketguns_cn_ld10_ejection": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
       },
       "rocketguns_cn_pl12a_ejection": {
         "isWeaponForCustomSlot": true,
@@ -627079,10 +627468,43 @@
         "weaponmask": 128,
         "reqModification": "cn_pl12a"
       },
-      "rocketguns_cn_pl12a_default_ejection": {
+      "bombguns_cn_ls_6_500_ir": {
         "isWeaponForCustomSlot": true,
-        "aamGuidanceType": "arh",
-        "weaponmask": 128
+        "guidedBombVisibilityType": "infraRed",
+        "totalGuidedBombMass": 640,
+        "totalBombCount": 1,
+        "weaponDamage": 3808,
+        "weaponmask": 512,
+        "reqModification": "cn_glide_bomb_ir"
+      },
+      "bombguns_cn_ls_6_250": {
+        "isWeaponForCustomSlot": true,
+        "totalGuidedBombMass": 294,
+        "totalBombCount": 1,
+        "weaponDamage": 2071,
+        "weaponmask": 512,
+        "reqModification": "cn_glide_bomb"
+      },
+      "bombguns_cn_lgb_gb250_mod_laser": {
+        "isWeaponForCustomSlot": true,
+        "guidedBombVisibilityType": "laserGNSS",
+        "totalGuidedBombMass": 226,
+        "totalBombCount": 1,
+        "weaponDamage": 2464,
+        "weaponmask": 512,
+        "reqModification": "cn_sns_bomb"
+      },
+      "rocketguns_ch_kd_88_missile_ir": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "infraRedWithMITL",
+        "weaponmask": 64,
+        "reqModification": "ch_kd_88a"
+      },
+      "rocketguns_cn_yj91as": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "weaponmask": 64,
+        "reqModification": "asm"
       },
       "rocketguns_cn_pl10": {
         "isWeaponForCustomSlot": true,
@@ -627090,12 +627512,50 @@
         "weaponmask": 128,
         "reqModification": "cn_pl10"
       },
+      "rocketguns_ch_gb6a_cluster": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "default",
+        "hasRocketDistanceFuse": true,
+        "weaponmask": 64,
+        "reqModification": "cn_sns_bomb",
+        "GameModeRestrictions": {
+          "air_arcade": {
+            "allowed": true
+          },
+          "air_realistic": {
+            "allowed": true
+          },
+          "air_simulation": {
+            "allowed": true
+          },
+          "nuclear_escalation": {
+            "allowed": true
+          }
+        }
+      },
+      "bombguns_cn_ls_6_250_ir": {
+        "isWeaponForCustomSlot": true,
+        "guidedBombVisibilityType": "infraRed",
+        "totalGuidedBombMass": 300,
+        "totalBombCount": 1,
+        "weaponDamage": 2071,
+        "weaponmask": 512,
+        "reqModification": "cn_glide_bomb_ir"
+      },
+      "rocketguns_cn_pl12a_default_ejection": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
       "custom_presets": {
         "slot": [
           {
             "index": 1,
             "pl10_default_slot1": {
               "rocketguns_cn_pl10_default": 1
+            },
+            "ld10_slot1": {
+              "rocketguns_cn_ld10_ejection": 1
             },
             "pl12a_slot1": {
               "rocketguns_cn_pl12a_ejection": 1
@@ -627106,11 +627566,44 @@
             "pl10_slot2": {
               "rocketguns_cn_pl10": 1
             },
+            "ld10_slot2": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot2": {
               "rocketguns_cn_pl12a_ejection": 1
             },
+            "ls6_250_slot2": {
+              "bombguns_cn_ls_6_250": 1
+            },
+            "ls6_250_ir_slot2": {
+              "bombguns_cn_ls_6_250_ir": 1
+            },
+            "ls6_500_slot2": {
+              "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot2": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
+            "ls6_500_ir_slot2": {
+              "bombguns_cn_ls_6_500_ir": 1
+            },
+            "ls1000_slot2": {
+              "bombguns_cn_ls_1000j": 1
+            },
+            "gb3_slot2": {
+              "bombguns_cn_lgb_gb250_mod_laser": 1
+            },
+            "kd_88_ir_slot2": {
+              "rocketguns_ch_kd_88_missile_ir": 1
+            },
+            "yj91a_slot2": {
+              "rocketguns_cn_yj91a": 1
+            },
             "cm_102_slot2": {
               "rocketguns_cn_cm_102": 1
+            },
+            "yj91as_slot2": {
+              "rocketguns_cn_yj91as": 1
             }
           },
           {
@@ -627118,33 +627611,78 @@
             "pl10_slot3": {
               "rocketguns_cn_pl10": 1
             },
+            "ld10_slot3": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot3": {
               "rocketguns_cn_pl12a_ejection": 1
             },
+            "ls6_250_slot3": {
+              "bombguns_cn_ls_6_250": 1
+            },
+            "ls6_250_ir_slot3": {
+              "bombguns_cn_ls_6_250_ir": 1
+            },
+            "ls6_500_slot3": {
+              "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot3": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
+            "ls6_500_ir_slot3": {
+              "bombguns_cn_ls_6_500_ir": 1
+            },
+            "ls1000_slot3": {
+              "bombguns_cn_ls_1000j": 1
+            },
+            "gb3_slot3": {
+              "bombguns_cn_lgb_gb250_mod_laser": 1
+            },
+            "kd_88_ir_slot3": {
+              "rocketguns_ch_kd_88_missile_ir": 1
+            },
+            "yj91a_slot3": {
+              "rocketguns_cn_yj91a": 1
+            },
             "cm_102_slot3": {
               "rocketguns_cn_cm_102": 1
+            },
+            "yj91as_slot3": {
+              "rocketguns_cn_yj91as": 1
             }
           },
           {
             "index": 4,
+            "ld10_slot4": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_default_slot4": {
               "rocketguns_cn_pl12a_default_ejection": 1
             }
           },
           {
             "index": 5,
+            "ld10_slot5": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot5": {
               "rocketguns_cn_pl12a_ejection": 1
             }
           },
           {
             "index": 6,
+            "ld10_slot6": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot6": {
               "rocketguns_cn_pl12a_ejection": 1
             }
           },
           {
             "index": 7,
+            "ld10_slot7": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_default_slot7": {
               "rocketguns_cn_pl12a_default_ejection": 1
             }
@@ -627154,11 +627692,44 @@
             "pl10_slot8": {
               "rocketguns_cn_pl10": 1
             },
+            "ld10_slot8": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot8": {
               "rocketguns_cn_pl12a_ejection": 1
             },
+            "ls6_250_slot8": {
+              "bombguns_cn_ls_6_250": 1
+            },
+            "ls6_250_ir_slot8": {
+              "bombguns_cn_ls_6_250_ir": 1
+            },
+            "ls6_500_slot8": {
+              "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot8": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
+            "ls6_500_ir_slot8": {
+              "bombguns_cn_ls_6_500_ir": 1
+            },
+            "ls1000_slot8": {
+              "bombguns_cn_ls_1000j": 1
+            },
+            "gb3_slot8": {
+              "bombguns_cn_lgb_gb250_mod_laser": 1
+            },
+            "kd_88_ir_slot8": {
+              "rocketguns_ch_kd_88_missile_ir": 1
+            },
+            "yj91a_slot8": {
+              "rocketguns_cn_yj91a": 1
+            },
             "cm_102_slot8": {
               "rocketguns_cn_cm_102": 1
+            },
+            "yj91as_slot8": {
+              "rocketguns_cn_yj91as": 1
             }
           },
           {
@@ -627166,17 +627737,53 @@
             "pl10_slot9": {
               "rocketguns_cn_pl10": 1
             },
+            "ld10_slot9": {
+              "rocketguns_cn_ld10_ejection": 1
+            },
             "pl12a_slot9": {
               "rocketguns_cn_pl12a_ejection": 1
             },
+            "ls6_250_slot9": {
+              "bombguns_cn_ls_6_250": 1
+            },
+            "ls6_250_ir_slot9": {
+              "bombguns_cn_ls_6_250_ir": 1
+            },
+            "ls6_500_slot9": {
+              "bombguns_cn_ls_6_500": 1
+            },
+            "ch_gb6a_cluster_slot9": {
+              "rocketguns_ch_gb6a_cluster": 1
+            },
+            "ls6_500_ir_slot9": {
+              "bombguns_cn_ls_6_500_ir": 1
+            },
+            "ls1000_slot9": {
+              "bombguns_cn_ls_1000j": 1
+            },
+            "gb3_slot9": {
+              "bombguns_cn_lgb_gb250_mod_laser": 1
+            },
+            "kd_88_ir_slot9": {
+              "rocketguns_ch_kd_88_missile_ir": 1
+            },
+            "yj91a_slot9": {
+              "rocketguns_cn_yj91a": 1
+            },
             "cm_102_slot9": {
               "rocketguns_cn_cm_102": 1
+            },
+            "yj91as_slot9": {
+              "rocketguns_cn_yj91as": 1
             }
           },
           {
             "index": 10,
             "pl10_default_slot10": {
               "rocketguns_cn_pl10_default": 1
+            },
+            "ld10_slot10": {
+              "rocketguns_cn_ld10_ejection": 1
             },
             "pl12a_slot10": {
               "rocketguns_cn_pl12a_ejection": 1
@@ -627189,75 +627796,75 @@
       "new_compressor_jet": {
         "tier": 1,
         "repairCostCoef": 0.043,
-        "reqExp": 21000,
-        "value": 32000,
+        "reqExp": 13000,
+        "value": 20000,
         "costGold": 0,
-        "openCostGold": 440
+        "openCostGold": 410
       },
       "f_4c_g_suit": {
         "prevModification": "new_compressor_jet",
         "tier": 2,
         "modClass": "lth",
         "repairCostCoef": 0.06,
-        "reqExp": 24000,
-        "value": 37000,
+        "reqExp": 18000,
+        "value": 28000,
         "costGold": 0,
-        "openCostGold": 500
+        "openCostGold": 560
       },
       "cd_98": {
         "prevModification": "f_4c_g_suit",
         "tier": 3,
         "repairCostCoef": 0.062,
-        "reqExp": 39000,
-        "value": 60000,
+        "reqExp": 20000,
+        "value": 31000,
         "costGold": 0,
-        "openCostGold": 820
+        "openCostGold": 630
       },
       "hp_105_jet": {
         "prevModification": "cd_98",
         "tier": 4,
         "repairCostCoef": 0.092,
-        "reqExp": 26000,
-        "value": 40000,
+        "reqExp": 20000,
+        "value": 31000,
         "costGold": 0,
-        "openCostGold": 540
+        "openCostGold": 630
       },
       "f_4c_CdMin_Fuse": {
         "tier": 1,
         "modClass": "lth",
         "repairCostCoef": 0.008,
-        "reqExp": 21000,
-        "value": 32000,
+        "reqExp": 13000,
+        "value": 20000,
         "costGold": 0,
-        "openCostGold": 440
+        "openCostGold": 410
       },
       "structure_str": {
         "tier": 2,
         "modClass": "lth",
         "repairCostCoef": 0.054,
-        "reqExp": 24000,
-        "value": 37000,
+        "reqExp": 18000,
+        "value": 28000,
         "costGold": 0,
-        "openCostGold": 500
+        "openCostGold": 560
       },
       "new_cover": {
         "tier": 3,
         "modClass": "lth",
         "repairCostCoef": 0.052,
-        "reqExp": 39000,
-        "value": 60000,
+        "reqExp": 20000,
+        "value": 31000,
         "costGold": 0,
-        "openCostGold": 820
+        "openCostGold": 630
       },
       "air_extinguisher": {
         "prevModification": "new_cover",
         "tier": 4,
         "modClass": "lth",
         "repairCostCoef": 0.084,
-        "reqExp": 26000,
-        "value": 40000,
+        "reqExp": 20000,
+        "value": 31000,
         "costGold": 0,
-        "openCostGold": 540
+        "openCostGold": 630
       },
       "maw_countermeasures_launcher_chaff": {
         "reqModification": "MAW_system_heli_false_thermal_targets_large",
@@ -627269,38 +627876,95 @@
       "MAW_system_heli_false_thermal_targets_large": {
         "tier": 1,
         "repairCostCoef": 0.13,
-        "reqExp": 21000,
-        "value": 32000,
+        "reqExp": 13000,
+        "value": 20000,
         "costGold": 0,
-        "openCostGold": 440,
+        "openCostGold": 410,
         "deactivationIsAllowed": true
       },
       "cn_pl12a": {
         "prevModification": "MAW_system_heli_false_thermal_targets_large",
         "tier": 2,
-        "reqExp": 24000,
-        "value": 37000,
+        "reqExp": 18000,
+        "value": 28000,
         "costGold": 0,
-        "openCostGold": 500,
+        "openCostGold": 560,
         "tutorialMission": "aircraft_aam_arh",
         "tutorialMissionWeapon": "j_35_pl12a"
       },
       "cn_pl10": {
         "reqModification": "cn_pl12a",
         "tier": 4,
-        "reqExp": 26000,
-        "value": 40000,
+        "reqExp": 20000,
+        "value": 31000,
         "costGold": 0,
-        "openCostGold": 540,
+        "openCostGold": 630,
         "tutorialMission": "aircraft_aam_ir",
         "tutorialMissionWeapon": "j_35_pl10"
       },
-      "su_arm": {
-        "tier": 4,
-        "reqExp": 26000,
-        "value": 40000,
+      "asm": {
+        "tier": 1,
+        "reqExp": 13000,
+        "value": 20000,
         "costGold": 0,
-        "openCostGold": 540
+        "openCostGold": 410
+      },
+      "cn_gb_laser_bomb": {
+        "prevModification": "asm",
+        "tier": 2,
+        "reqExp": 18000,
+        "value": 28000,
+        "costGold": 0,
+        "openCostGold": 560,
+        "tutorialMission": "aircraft_guided_bombs_laser_tft",
+        "tutorialMissionWeapon": "j_35_ls1000"
+      },
+      "cn_glide_bomb": {
+        "prevModification": "cn_gb_laser_bomb",
+        "tier": 3,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 630,
+        "tutorialMission": "aircraft_guided_bombs_gnss_tft",
+        "tutorialMissionWeapon": "j_35_ls6_500"
+      },
+      "cn_glide_bomb_ir": {
+        "reqModification": "cn_glide_bomb",
+        "tier": 4,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 630,
+        "tutorialMission": "aircraft_guided_bombs_ir_tft",
+        "tutorialMissionWeapon": "j_35_ls6_500_ir"
+      },
+      "cn_sns_bomb": {
+        "tier": 1,
+        "reqExp": 13000,
+        "value": 20000,
+        "costGold": 0,
+        "openCostGold": 410,
+        "tutorialMission": "aircraft_guided_bombs_laser_tft",
+        "tutorialMissionWeapon": "j_35_gb3"
+      },
+      "ch_kd_88a": {
+        "prevModification": "cn_sns_bomb",
+        "tier": 3,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 630,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "j_35_kd_88_ir"
+      },
+      "su_arm": {
+        "prevModification": "ch_kd_88a",
+        "tier": 4,
+        "reqExp": 20000,
+        "value": 31000,
+        "costGold": 0,
+        "openCostGold": 630
       },
       "premExpMul": {
         "tier": 0,
@@ -683233,10 +683897,7 @@
     "maxAmmo": 1000,
     "maxFlightTimeMinutes": 60,
     "showOnlyWhenBought": true,
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
     "crewTotalCount": 1,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "killStreak": true,
     "gift": "msi_notebook",
     "event": "winter_2027",
@@ -758793,11 +759454,9 @@
     "unitMoveType": "helicopter",
     "speed": 160.0,
     "maxFlightTimeMinutes": 40,
-    "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#turret_gun.avif",
     "crewTotalCount": 2,
     "killStreak": true,
-    "gift": "msi_notebook",
     "weaponmask": 228,
     "economicRank": 24,
     "purchaseTrophyGift": "purchase_gift_trophy_spare_20",
@@ -791063,8 +791722,8 @@
     "country": "country_ussr",
     "unitClass": "exp_tank",
     "spawnType": "tank",
-    "unitMoveType": "tank",
-    "speed": 50.0,
+    "unitMoveType": "wheeled_vehicle",
+    "speed": 60.0,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#aa_cannon.avif",
     "crewTotalCount": 2,
@@ -791254,8 +791913,8 @@
     "country": "country_ussr",
     "unitClass": "exp_tank",
     "spawnType": "tank",
-    "unitMoveType": "tank",
-    "speed": 50.0,
+    "unitMoveType": "wheeled_vehicle",
+    "speed": 60.0,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
     "crewTotalCount": 2,
@@ -791460,8 +792119,8 @@
     "country": "country_sweden",
     "unitClass": "exp_tank",
     "spawnType": "tank",
-    "unitMoveType": "tank",
-    "speed": 50.0,
+    "unitMoveType": "wheeled_vehicle",
+    "speed": 60.0,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#aa_cannon.avif",
     "crewTotalCount": 2,
@@ -832896,8 +833555,7 @@
     "spawnType": "tank",
     "unitMoveType": "tank",
     "speed": 50.0,
-    "reqAir": "ussr_object_775",
-    "futureReqAir": "ussr_btr_90_2004",
+    "reqAir": "ussr_btr_90_2004",
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
     "crewTotalCount": 5,
     "turretSpeed": [
@@ -839668,8 +840326,7 @@
     "unitClass": "exp_SPAA",
     "unitMoveType": "tank",
     "speed": 45.0,
-    "reqAir": "it_fiat_cm52",
-    "futureReqAir": "it_lancia_flak38",
+    "reqAir": "it_lancia_flak38",
     "commonWeaponImage": "!#ui/gameuiskin#aa_cannon.avif",
     "crewTotalCount": 3,
     "turretSpeed": [
@@ -873506,10 +874163,7 @@
     "speed": 50.0,
     "showOnlyWhenBought": true,
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress",
     "crewTotalCount": 3,
-    "customTooltipImage": "ui/aircrafts/image_in_progress",
     "gift": "msi_notebook",
     "event": "winter_2027",
     "turretSpeed": [
@@ -913674,10 +914328,7 @@
     "speed": 50.0,
     "reqAir": "germ_leopard_I",
     "commonWeaponImage": "!#ui/gameuiskin#tank_cannon.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress",
     "crewTotalCount": 4,
-    "customTooltipImage": "ui/aircrafts/image_in_progress",
     "turretSpeed": [
       25.6,
       8.4
@@ -1021902,8 +1022553,7 @@
     "spawnType": "tank",
     "unitMoveType": "wheeled_vehicle",
     "speed": 60.0,
-    "reqAir": "jp_type_87_rcv",
-    "futureReqAir": "jp_bmp_3f",
+    "reqAir": "jp_bmp_3f",
     "commonWeaponImage": "!#ui/gameuiskin#aa_cannon.avif",
     "crewTotalCount": 3,
     "turretSpeed": [
@@ -1076301,8 +1076951,7 @@
     "country": "country_britain",
     "unitClass": "exp_cruiser",
     "unitMoveType": "ship",
-    "reqAir": "uk_minelayer_abdiel_class_abdiel",
-    "futureReqAir": "uk_cruiser_danae_class",
+    "reqAir": "uk_cruiser_danae_class",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_battleship.avif",
     "minCrewMemberAliveCount": 172,
     "crewTotalCount": 574,
@@ -1082284,7 +1082933,7 @@
     "country": "country_usa",
     "unitClass": "exp_destroyer",
     "unitMoveType": "ship",
-    "futureReqAir": "us_erie_class",
+    "reqAir": "us_erie_class",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
     "minCrewMemberAliveCount": 103,
     "crewTotalCount": 345,
@@ -1094095,6 +1094744,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "bomb_mortar": {
@@ -1094434,6 +1095084,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "depth_charges": {
@@ -1095390,6 +1096041,7 @@
         "value": 150,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "bomb_mortar": {
@@ -1095747,6 +1096399,7 @@
         "value": 150,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_destroyer_battle_tobruk_default": {
@@ -1096774,6 +1097427,7 @@
         "value": 340,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "germ_cruiser_prinz_eugen_default": {
@@ -1097050,6 +1097704,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "germ_cruiser_admiral_graf_spee_default": {
@@ -1097372,6 +1098027,7 @@
         "value": 360,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "jp_cruiser_mogami_suzuya_default": {
@@ -1097670,6 +1098326,7 @@
         "value": 80,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "germ_destroyer_class1924_jaguar1941_default": {
@@ -1097733,6 +1098390,11 @@
       },
       "ship_ammo_wetting": {
         "tier": 4,
+        "value": 0,
+        "costGold": 0
+      },
+      "ship_torpedoes": {
+        "tier": 0,
         "value": 0,
         "costGold": 0
       },
@@ -1098893,6 +1099555,7 @@
         "value": 360,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "jp_cruiser_mogami_mikuma_default": {
@@ -1099143,6 +1099806,7 @@
         "value": 100,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_cruiser_kent_default": {
@@ -1099705,6 +1100369,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_cruiser_london_default": {
@@ -1101501,6 +1102166,7 @@
         "value": 195,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "it_cruiser_trento_default": {
@@ -1101804,8 +1102470,7 @@
     "country": "country_japan",
     "unitClass": "exp_cruiser",
     "unitMoveType": "ship",
-    "reqAir": "jp_cruiser_haguro",
-    "futureReqAir": "jp_cruiser_takao",
+    "reqAir": "jp_cruiser_takao",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_battleship.avif",
     "minCrewMemberAliveCount": 263,
     "crewTotalCount": 877,
@@ -1101829,6 +1102494,7 @@
         "value": 360,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "jp_cruiser_tone_default": {
@@ -1102449,6 +1103115,7 @@
         "value": 80,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_cruiser_york_default": {
@@ -1116093,6 +1116760,7 @@
         "value": 240,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "jp_cruiser_aoba_default": {
@@ -1116386,6 +1117054,7 @@
         "value": 50,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "it_destroyer_dardo_default": {
@@ -1117274,6 +1117943,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_cruiser_norfolk_default": {
@@ -1119088,6 +1119758,7 @@
         "value": 50,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "it_destroyer_leone_class_tigre_default": {
@@ -1120233,6 +1120904,7 @@
         "value": 185,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "germ_battleship_scharnhorst_default": {
@@ -1121182,6 +1121854,7 @@
         "value": 75,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "ussr_cruiser_kerch_default": {
@@ -1121436,6 +1122109,7 @@
         "value": 75,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "bomb_mortar_torpedoes": {
@@ -1122567,6 +1123241,7 @@
         "value": 90,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "us_destroyer_somers_davis_default": {
@@ -1122848,6 +1123523,7 @@
         "value": 150,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "uk_destroyer_battle_cadiz_default": {
@@ -1126439,6 +1127115,7 @@
         "value": 75,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "it_destroyer_navigatori_class_verazzano_default": {
@@ -1135523,8 +1136200,7 @@
     "country": "country_france",
     "unitClass": "exp_cruiser",
     "unitMoveType": "ship",
-    "reqAir": "fr_destroyer_mogador_class_mogador",
-    "futureReqAir": "fr_destroyer_le_hardi_class_le_hardi",
+    "reqAir": "fr_destroyer_le_hardi_class_le_hardi",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_battleship.avif",
     "minCrewMemberAliveCount": 231,
     "crewTotalCount": 773,
@@ -1135554,6 +1136230,7 @@
         "value": 125,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "fr_cruiser_suffren_class_colbert_default": {
@@ -1138157,6 +1138834,7 @@
         "value": 75,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "fr_cruiser_emile_bertin_default": {
@@ -1138810,6 +1139488,7 @@
         "value": 125,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "fr_cruiser_suffren_class_dupleix_default": {
@@ -1142571,6 +1143250,7 @@
         "value": 240,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "germ_battleship_sachsen_default": {
@@ -1147765,6 +1148445,7 @@
         "value": 240,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "jp_cruiser_haguro_default": {
@@ -1149632,8 +1150313,7 @@
     "country": "country_ussr",
     "unitClass": "exp_cruiser",
     "unitMoveType": "ship",
-    "reqAir": "ussr_battleship_imperatritsa_mariya",
-    "futureReqAir": "ussr_battleship_imperator_nikolai_pervyi",
+    "reqAir": "ussr_battleship_imperator_nikolai_pervyi",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_battleship.avif",
     "minCrewMemberAliveCount": 375,
     "crewTotalCount": 1252,
@@ -1159512,6 +1160192,7 @@
         "value": 80,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "mines": {
@@ -1169160,6 +1169841,7 @@
         "value": 105,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "default": {
@@ -1175965,18 +1176647,16 @@
     "unitClass": "exp_destroyer",
     "unitMoveType": "ship",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
-    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
-    "minCrewMemberAliveCount": 5,
-    "crewTotalCount": 15,
+    "minCrewMemberAliveCount": 13,
+    "crewTotalCount": 44,
     "breachRepairSpeed": 20.0,
-    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
+    "gift": "msi_notebook",
     "economicRank": 15,
     "purchaseTrophyGift": "purchase_gift_trophy_spare_15",
     "shipMainCaliberReloadTime_88mm_45_skc_35_naval_user_cannon": 4.0,
     "shipMainCaliberMaxAngle_88mm_45_skc_35_naval_user_cannon": 0.065,
-    "shipAntiAirCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
-    "shipAntiAirMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
+    "shipAuxCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
+    "shipAuxMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 1,
     "needBuyToOpenNextInTier3": 1,
@@ -1175984,7 +1176664,7 @@
     "extinguisherMinTime": 10.0,
     "costGold": 6090,
     "freeRepairs": 30,
-    "maxDmPartRepairTimeSec": 119,
+    "maxDmPartRepairTimeSec": 175,
     "weapons": {
       "germ_sub_type_7b_g7e_torpedoes": {
         "image": "!#ui/gameuiskin#torpedo.avif",
@@ -1175996,7 +1176676,7 @@
       },
       "germ_sub_type_7b_g7e_torpedoes_mines": {
         "image": "!#ui/gameuiskin#ship_torpedo_mine.avif",
-        "value": 280,
+        "value": 240,
         "maxCount": 30,
         "validIfBought": true,
         "reqModification": "ship_mines",
@@ -1176014,11 +1176694,39 @@
         "costGold": 0
       },
       "manual_ship_extinguisher": {
+        "prevModification": "ship_tool_kit",
         "tier": 2,
         "value": 0,
         "costGold": 0
       },
-      "ship_torpedoes": {
+      "new_ship_hull": {
+        "tier": 1,
+        "value": 0,
+        "costGold": 0
+      },
+      "new_ship_rudder": {
+        "prevModification": "new_ship_hull",
+        "tier": 2,
+        "value": 0,
+        "costGold": 0
+      },
+      "new_ship_screw": {
+        "tier": 3,
+        "value": 0,
+        "costGold": 0
+      },
+      "new_ship_engine": {
+        "prevModification": "new_ship_screw",
+        "tier": 4,
+        "value": 0,
+        "costGold": 0
+      },
+      "new_ship_pumps": {
+        "tier": 4,
+        "value": 0,
+        "costGold": 0
+      },
+      "ship_base_degaussing": {
         "tier": 0,
         "value": 0,
         "costGold": 0
@@ -1176052,13 +1176760,18 @@
         "value": 0,
         "costGold": 0
       },
+      "ship_torpedoes": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
       "ship_mines": {
         "tier": 3,
         "value": 0,
         "costGold": 0
       },
-      "ship_base_degaussing": {
-        "tier": 0,
+      "torpedoes_movement_mode": {
+        "tier": 4,
         "value": 0,
         "costGold": 0
       },
@@ -1176080,9 +1176793,211 @@
     },
     "Shop": {
       "hullMaterial": "steel",
-      "hullThickness": 20.0,
+      "hullThickness": 16.0,
       "superstructureMaterial": "steel",
-      "superstructureThickness": 8.0
+      "superstructureThickness": 16.0
+    }
+  },
+  "germ_sub_type_9c_40": {
+    "value": 280000,
+    "reqExp": 90000,
+    "trainCost": 80000,
+    "train2Cost": 280000,
+    "train3Cost_gold": 1400,
+    "train3Cost_exp": 620000,
+    "repairTimeHrsArcade": 63.18,
+    "repairTimeHrsHistorical": 540.73,
+    "repairTimeHrsSimulation": 0.0,
+    "repairTimeHrsNoCrewArcade": 462.36,
+    "repairTimeHrsNoCrewHistorical": 1417.46,
+    "repairTimeHrsNoCrewSimulation": 0.0,
+    "repairCostArcade": 8950,
+    "repairCostHistorical": 9550,
+    "repairCostSimulation": 0,
+    "repairCostPerMinArcade": 1071,
+    "repairCostPerMinHistorical": 778,
+    "repairCostPerMinSimulation": 0,
+    "repairCostFullUpgradedArcade": 10419,
+    "repairCostFullUpgradedHistorical": 11118,
+    "battleTimeAwardArcade": 1800,
+    "battleTimeAwardHistorical": 2600,
+    "battleTimeAwardSimulation": 0,
+    "avgAwardArcade": 11502,
+    "avgAwardHistorical": 12466,
+    "avgAwardSimulation": 0,
+    "rewardMulArcade": 3.64,
+    "rewardMulHistorical": 6.0,
+    "rewardMulSimulation": 1.0,
+    "expMul": 1.84,
+    "battleTimeArcade": 139.25,
+    "battleTimeHistorical": 192.72,
+    "battleTimeSimulation": 0.0,
+    "rank": 5,
+    "economicRankArcade": 15,
+    "economicRankHistorical": 15,
+    "economicRankSimulation": 15,
+    "country": "country_germany",
+    "unitClass": "exp_destroyer",
+    "unitMoveType": "ship",
+    "reqAir": "germ_sub_type_7c_41",
+    "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
+    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
+    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
+    "minCrewMemberAliveCount": 14,
+    "crewTotalCount": 48,
+    "breachRepairSpeed": 20.0,
+    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
+    "economicRank": 16,
+    "shipMainCaliberReloadTime_105mm_45_skc_32_naval_user_cannon": 4.0,
+    "shipMainCaliberMaxAngle_105mm_45_skc_32_naval_user_cannon": 0.25,
+    "shipAuxCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
+    "shipAuxMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
+    "shipAuxCaliberReloadTime_37mm_69_flak_m42_naval_user_cannon": 0.25,
+    "shipAuxMaxAngle_37mm_69_flak_m42_naval_user_cannon": 0.07,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "extinguisherMinTime": 10.0,
+    "maxDmPartRepairTimeSec": 175,
+    "weapons": {
+      "germ_sub_type_9c_40_g7e_torpedoes": {
+        "image": "!#ui/gameuiskin#torpedo.avif",
+        "value": 160,
+        "maxCount": 30,
+        "validIfBought": true,
+        "reqModification": "ship_torpedoes",
+        "weaponmask": 16
+      },
+      "germ_sub_type_9c_40_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "value": 0
+      }
+    },
+    "modifications": {
+      "ship_tool_kit": {
+        "tier": 1,
+        "repairCostCoef": 0.04,
+        "reqExp": 5600,
+        "value": 9600,
+        "costGold": 0,
+        "openCostGold": 175
+      },
+      "manual_ship_extinguisher": {
+        "prevModification": "ship_tool_kit",
+        "tier": 2,
+        "repairCostCoef": 0.04,
+        "reqExp": 9500,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 290
+      },
+      "new_ship_hull": {
+        "tier": 1,
+        "repairCostCoef": 0.022,
+        "reqExp": 5600,
+        "value": 9600,
+        "costGold": 0,
+        "openCostGold": 175
+      },
+      "new_ship_rudder": {
+        "prevModification": "new_ship_hull",
+        "tier": 2,
+        "repairCostCoef": 0.014,
+        "reqExp": 9500,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 290
+      },
+      "new_ship_screw": {
+        "tier": 3,
+        "repairCostCoef": 0.016,
+        "reqExp": 21000,
+        "value": 36000,
+        "costGold": 0,
+        "openCostGold": 650
+      },
+      "new_ship_engine": {
+        "prevModification": "new_ship_screw",
+        "tier": 4,
+        "repairCostCoef": 0.02,
+        "reqExp": 9100,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 280
+      },
+      "new_ship_pumps": {
+        "tier": 4,
+        "repairCostCoef": 0.009,
+        "reqExp": 9100,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 280
+      },
+      "ship_base_degaussing": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "37mm_ger_navy_universal": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "caliber": 0.037,
+        "ammoCount": 5
+      },
+      "105mm_germany_skc32_navy_he": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "ammoCount": 1,
+        "bulletsIconParam": 51
+      },
+      "105mm_germany_skc32_navy_base_fuse_he": {
+        "reqModification": "105mm_germany_skc32_navy_base_fuse_he_ammo_pack",
+        "tier": 0,
+        "value": 2,
+        "costGold": 0,
+        "maxCount": 300,
+        "validIfBought": true,
+        "ammoCount": 1,
+        "bulletsIconParam": 54
+      },
+      "105mm_germany_skc32_navy_base_fuse_he_ammo_pack": {
+        "tier": 1,
+        "reqExp": 5600,
+        "value": 9600,
+        "costGold": 0,
+        "openCostGold": 175
+      },
+      "ship_torpedoes": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "torpedoes_movement_mode": {
+        "tier": 4,
+        "repairCostCoef": 0.003,
+        "reqExp": 9100,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 280
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 1900
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 50
+    },
+    "Shop": {
+      "hullMaterial": "steel",
+      "hullThickness": 16.0,
+      "superstructureMaterial": "steel",
+      "superstructureThickness": 16.0
     }
   },
   "germ_sub_type_7c_41": {
@@ -1176092,17 +1177007,17 @@
     "train2Cost": 150000,
     "train3Cost_gold": 940,
     "train3Cost_exp": 480000,
-    "repairTimeHrsArcade": 108.18,
-    "repairTimeHrsHistorical": 72.36,
+    "repairTimeHrsArcade": 90.18,
+    "repairTimeHrsHistorical": 234.36,
     "repairTimeHrsSimulation": 0.0,
-    "repairTimeHrsNoCrewArcade": 552.36,
-    "repairTimeHrsNoCrewHistorical": 480.72,
+    "repairTimeHrsNoCrewArcade": 516.36,
+    "repairTimeHrsNoCrewHistorical": 804.72,
     "repairTimeHrsNoCrewSimulation": 0.0,
-    "repairCostArcade": 7281,
-    "repairCostHistorical": 8193,
+    "repairCostArcade": 6711,
+    "repairCostHistorical": 7551,
     "repairCostSimulation": 0,
-    "repairCostPerMinArcade": 872,
-    "repairCostPerMinHistorical": 667,
+    "repairCostPerMinArcade": 803,
+    "repairCostPerMinHistorical": 615,
     "repairCostPerMinSimulation": 0,
     "repairCostFullUpgradedArcade": 7813,
     "repairCostFullUpgradedHistorical": 8791,
@@ -1176130,21 +1177045,21 @@
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_heavy_boat.avif",
     "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
     "customImage": "!#ui/unitskin#image_in_progress.ddsx",
-    "minCrewMemberAliveCount": 5,
-    "crewTotalCount": 15,
+    "minCrewMemberAliveCount": 13,
+    "crewTotalCount": 44,
     "breachRepairSpeed": 20.0,
     "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "economicRank": 13,
     "shipMainCaliberReloadTime_37mm_69_flak_m42_naval_user_cannon": 0.25,
     "shipMainCaliberMaxAngle_37mm_69_flak_m42_naval_user_cannon": 0.07,
-    "shipAntiAirCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
-    "shipAntiAirMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
+    "shipAuxCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
+    "shipAuxMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 1,
     "needBuyToOpenNextInTier3": 1,
     "needBuyToOpenNextInTier4": 1,
     "extinguisherMinTime": 10.0,
-    "maxDmPartRepairTimeSec": 119,
+    "maxDmPartRepairTimeSec": 175,
     "weapons": {
       "germ_sub_type_7c_41_g7e_torpedoes": {
         "image": "!#ui/gameuiskin#torpedo.avif",
@@ -1176156,7 +1177071,7 @@
       },
       "germ_sub_type_7c_41_g7e_torpedoes_mines": {
         "image": "!#ui/gameuiskin#ship_torpedo_mine.avif",
-        "value": 260,
+        "value": 220,
         "maxCount": 30,
         "validIfBought": true,
         "reqModification": "ship_mines",
@@ -1176170,21 +1177085,64 @@
     "modifications": {
       "ship_tool_kit": {
         "tier": 1,
-        "repairCostCoef": 0.036,
-        "reqExp": 4500,
-        "value": 8100,
+        "repairCostCoef": 0.04,
+        "reqExp": 3000,
+        "value": 5400,
         "costGold": 0,
-        "openCostGold": 95
+        "openCostGold": 160
       },
       "manual_ship_extinguisher": {
+        "prevModification": "ship_tool_kit",
         "tier": 2,
-        "repairCostCoef": 0.036,
-        "reqExp": 10000,
-        "value": 18000,
+        "repairCostCoef": 0.04,
+        "reqExp": 5000,
+        "value": 9000,
         "costGold": 0,
-        "openCostGold": 210
+        "openCostGold": 260
       },
-      "ship_torpedoes": {
+      "new_ship_hull": {
+        "tier": 1,
+        "repairCostCoef": 0.022,
+        "reqExp": 3000,
+        "value": 5400,
+        "costGold": 0,
+        "openCostGold": 160
+      },
+      "new_ship_rudder": {
+        "prevModification": "new_ship_hull",
+        "tier": 2,
+        "repairCostCoef": 0.014,
+        "reqExp": 5000,
+        "value": 9000,
+        "costGold": 0,
+        "openCostGold": 260
+      },
+      "new_ship_screw": {
+        "tier": 3,
+        "repairCostCoef": 0.016,
+        "reqExp": 5600,
+        "value": 10000,
+        "costGold": 0,
+        "openCostGold": 300
+      },
+      "new_ship_engine": {
+        "prevModification": "new_ship_screw",
+        "tier": 4,
+        "repairCostCoef": 0.02,
+        "reqExp": 4800,
+        "value": 8600,
+        "costGold": 0,
+        "openCostGold": 250
+      },
+      "new_ship_pumps": {
+        "tier": 4,
+        "repairCostCoef": 0.009,
+        "reqExp": 4800,
+        "value": 8600,
+        "costGold": 0,
+        "openCostGold": 250
+      },
+      "ship_base_degaussing": {
         "tier": 0,
         "value": 0,
         "costGold": 0
@@ -1176214,22 +1177172,30 @@
       },
       "37mm_ger_flak_navy_he_ammo_pack": {
         "tier": 1,
-        "reqExp": 4500,
-        "value": 8100,
+        "reqExp": 3000,
+        "value": 5400,
         "costGold": 0,
-        "openCostGold": 95
+        "openCostGold": 160
       },
-      "ship_mines": {
-        "tier": 3,
-        "reqExp": 11000,
-        "value": 20000,
-        "costGold": 0,
-        "openCostGold": 230
-      },
-      "ship_base_degaussing": {
+      "ship_torpedoes": {
         "tier": 0,
         "value": 0,
         "costGold": 0
+      },
+      "ship_mines": {
+        "tier": 3,
+        "reqExp": 5600,
+        "value": 10000,
+        "costGold": 0,
+        "openCostGold": 300
+      },
+      "torpedoes_movement_mode": {
+        "tier": 4,
+        "repairCostCoef": 0.003,
+        "reqExp": 4800,
+        "value": 8600,
+        "costGold": 0,
+        "openCostGold": 250
       },
       "premExpMul": {
         "tier": 0,
@@ -1176243,9 +1177209,9 @@
     },
     "Shop": {
       "hullMaterial": "steel",
-      "hullThickness": 20.0,
+      "hullThickness": 16.0,
       "superstructureMaterial": "steel",
-      "superstructureThickness": 8.0
+      "superstructureThickness": 16.0
     }
   },
   "us_sub_porpoise": {
@@ -1176463,7 +1177429,116 @@
       "superstructureThickness": 16.0
     }
   },
-  "us_sub_tang": {
+  "us_sub_plunger": {
+    "value": 0,
+    "reqExp": 73000,
+    "trainCost": 10000,
+    "train2Cost": 370000,
+    "train3Cost_gold": 1200,
+    "train3Cost_exp": 1140000,
+    "repairTimeHrsArcade": 67.64,
+    "repairTimeHrsHistorical": 108.27,
+    "repairTimeHrsSimulation": 0.0,
+    "repairTimeHrsNoCrewArcade": 471.28,
+    "repairTimeHrsNoCrewHistorical": 552.54,
+    "repairTimeHrsNoCrewSimulation": 0.0,
+    "repairCostArcade": 4905,
+    "repairCostHistorical": 3600,
+    "repairCostSimulation": 0,
+    "repairCostPerMinArcade": 587,
+    "repairCostPerMinHistorical": 293,
+    "repairCostPerMinSimulation": 0,
+    "repairCostFullUpgradedArcade": 4905,
+    "repairCostFullUpgradedHistorical": 3600,
+    "battleTimeAwardArcade": 3700,
+    "battleTimeAwardHistorical": 5200,
+    "battleTimeAwardSimulation": 0,
+    "avgAwardArcade": 22624,
+    "avgAwardHistorical": 24933,
+    "avgAwardSimulation": 0,
+    "rewardMulArcade": 7.04,
+    "rewardMulHistorical": 12.0,
+    "rewardMulSimulation": 1.0,
+    "expMul": 1.78,
+    "battleTimeArcade": 139.25,
+    "battleTimeHistorical": 192.72,
+    "battleTimeSimulation": 0.0,
+    "rank": 4,
+    "economicRankArcade": 14,
+    "economicRankHistorical": 14,
+    "economicRankSimulation": 14,
+    "country": "country_usa",
+    "unitClass": "exp_destroyer",
+    "unitMoveType": "ship",
+    "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
+    "minCrewMemberAliveCount": 5,
+    "crewTotalCount": 15,
+    "breachRepairSpeed": 20.0,
+    "gift": "msi_notebook",
+    "economicRank": 15,
+    "purchaseTrophyGift": "purchase_gift_trophy_spare_15",
+    "shipMainCaliberReloadTime_102mm_45_4in_bl_mark9_10_naval_user_cannon": 5.0,
+    "shipMainCaliberMaxAngle_102mm_45_4in_bl_mark9_10_naval_user_cannon": 0.25,
+    "shipAntiAirCaliberReloadTime_20mm_oerlikon_mk2_single_naval_user_cannon": 4.0,
+    "shipAntiAirMaxAngle_20mm_oerlikon_mk2_single_naval_user_cannon": 0.08,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "costGold": 6090,
+    "freeRepairs": 30,
+    "maxDmPartRepairTimeSec": 119,
+    "weapons": {
+      "torpedoes": {
+        "image": "!#ui/gameuiskin#torpedo.avif",
+        "value": 70,
+        "maxCount": 30,
+        "validIfBought": true,
+        "reqModification": "ship_torpedoes",
+        "weaponmask": 16
+      },
+      "mines": {
+        "image": "!#ui/gameuiskin#naval_mine.avif",
+        "value": 125,
+        "maxCount": 30,
+        "validIfBought": true,
+        "weaponmask": 256
+      },
+      "us_sub_plunger_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "value": 0
+      }
+    },
+    "modifications": {
+      "ship_torpedoes": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "allowPremDecals": {
+        "tier": 0,
+        "reqExp": 120000,
+        "value": 0,
+        "costGold": 0
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 80
+    },
+    "Shop": {
+      "hullMaterial": "steel",
+      "hullThickness": 20.0,
+      "superstructureMaterial": "steel",
+      "superstructureThickness": 8.0
+    }
+  },
+  "us_sub_dolphin": {
     "value": 280000,
     "reqExp": 90000,
     "trainCost": 80000,
@@ -1176471,44 +1177546,52 @@
     "train3Cost_gold": 1400,
     "train3Cost_exp": 620000,
     "repairTimeHrsArcade": 63.18,
-    "repairTimeHrsHistorical": 543.41,
+    "repairTimeHrsHistorical": 540.79,
     "repairTimeHrsSimulation": 0.0,
     "repairTimeHrsNoCrewArcade": 462.36,
-    "repairTimeHrsNoCrewHistorical": 1422.82,
+    "repairTimeHrsNoCrewHistorical": 1417.58,
     "repairTimeHrsNoCrewSimulation": 0.0,
-    "repairCostArcade": 9294,
-    "repairCostHistorical": 10945,
+    "repairCostArcade": 8981,
+    "repairCostHistorical": 9584,
     "repairCostSimulation": 0,
-    "repairCostPerMinArcade": 1164,
-    "repairCostPerMinHistorical": 883,
+    "repairCostPerMinArcade": 1075,
+    "repairCostPerMinHistorical": 781,
     "repairCostPerMinSimulation": 0,
-    "repairCostFullUpgradedArcade": 9973,
-    "repairCostFullUpgradedHistorical": 11744,
-    "battleTimeAwardArcade": 1700,
+    "repairCostFullUpgradedArcade": 10419,
+    "repairCostFullUpgradedHistorical": 11118,
+    "battleTimeAwardArcade": 1800,
     "battleTimeAwardHistorical": 2600,
     "battleTimeAwardSimulation": 0,
-    "avgAwardArcade": 11009,
-    "avgAwardHistorical": 13136,
+    "avgAwardArcade": 11502,
+    "avgAwardHistorical": 12466,
     "avgAwardSimulation": 0,
-    "rewardMulArcade": 3.66,
+    "rewardMulArcade": 3.64,
     "rewardMulHistorical": 6.0,
     "rewardMulSimulation": 1.0,
     "expMul": 1.84,
-    "battleTimeArcade": 135.52,
-    "battleTimeHistorical": 186.43,
+    "battleTimeArcade": 139.25,
+    "battleTimeHistorical": 192.72,
     "battleTimeSimulation": 0.0,
     "rank": 5,
-    "economicRankArcade": 16,
-    "economicRankHistorical": 16,
-    "economicRankSimulation": 16,
+    "economicRankArcade": 14,
+    "economicRankHistorical": 14,
+    "economicRankSimulation": 14,
     "country": "country_usa",
     "unitClass": "exp_destroyer",
     "unitMoveType": "ship",
-    "showOnlyWhenBought": true,
-    "minCrewMemberAliveCount": 22,
-    "crewTotalCount": 75,
+    "reqAir": "us_sub_porpoise",
+    "commonWeaponImage": "!#ui/gameuiskin#ship_type_destr.avif",
+    "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
+    "customImage": "!#ui/unitskin#image_in_progress.ddsx",
+    "minCrewMemberAliveCount": 14,
+    "crewTotalCount": 48,
     "breachRepairSpeed": 20.0,
+    "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
     "economicRank": 16,
+    "shipMainCaliberReloadTime_102mm_50_4inch_mk9_naval_user_cannon": 6.7,
+    "shipMainCaliberMaxAngle_102mm_50_4inch_mk9_naval_user_cannon": 0.25,
+    "shipAuxCaliberReloadTime_12_7mm_m2_browning_naval_user_machinegun": 12.0,
+    "shipAuxMaxAngle_12_7mm_m2_browning_naval_user_machinegun": 0.1,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 1,
     "needBuyToOpenNextInTier3": 1,
@@ -1176516,33 +1177599,127 @@
     "extinguisherMinTime": 10.0,
     "maxDmPartRepairTimeSec": 175,
     "weapons": {
-      "us_sub_tang_default": {
+      "us_sub_dolphin_torpedoes": {
         "image": "!#ui/gameuiskin#torpedo.avif",
-        "value": 0,
+        "value": 240,
+        "maxCount": 30,
+        "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
+      },
+      "us_sub_dolphin_torpedoes_mines": {
+        "image": "!#ui/gameuiskin#ship_torpedo_mine.avif",
+        "value": 280,
+        "maxCount": 30,
+        "validIfBought": true,
+        "reqModification": "ship_mines",
+        "weaponmask": 272
+      },
+      "us_sub_dolphin_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "value": 0
       }
     },
     "modifications": {
       "ship_tool_kit": {
         "tier": 1,
-        "repairCostCoef": 0.036,
-        "reqExp": 17000,
-        "value": 29000,
+        "repairCostCoef": 0.039,
+        "reqExp": 5600,
+        "value": 9600,
         "costGold": 0,
-        "openCostGold": 115
+        "openCostGold": 175
       },
       "manual_ship_extinguisher": {
+        "prevModification": "ship_tool_kit",
         "tier": 2,
-        "repairCostCoef": 0.036,
-        "reqExp": 19000,
-        "value": 33000,
+        "repairCostCoef": 0.039,
+        "reqExp": 9500,
+        "value": 16000,
         "costGold": 0,
-        "openCostGold": 130
+        "openCostGold": 290
+      },
+      "new_ship_hull": {
+        "tier": 1,
+        "repairCostCoef": 0.022,
+        "reqExp": 5600,
+        "value": 9600,
+        "costGold": 0,
+        "openCostGold": 175
+      },
+      "new_ship_rudder": {
+        "prevModification": "new_ship_hull",
+        "tier": 2,
+        "repairCostCoef": 0.014,
+        "reqExp": 9500,
+        "value": 16000,
+        "costGold": 0,
+        "openCostGold": 290
+      },
+      "new_ship_screw": {
+        "tier": 3,
+        "repairCostCoef": 0.016,
+        "reqExp": 11000,
+        "value": 19000,
+        "costGold": 0,
+        "openCostGold": 340
+      },
+      "new_ship_engine": {
+        "prevModification": "new_ship_screw",
+        "tier": 4,
+        "repairCostCoef": 0.02,
+        "reqExp": 14000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 430
+      },
+      "new_ship_pumps": {
+        "tier": 4,
+        "repairCostCoef": 0.009,
+        "reqExp": 14000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 430
+      },
+      "ship_base_degaussing": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "102mm_usa_navy_mk15_nose_fuze": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0,
+        "ammoCount": 1,
+        "bulletsIconParam": 51
+      },
+      "102mm_usa_navy_mk16_special_common": {
+        "reqModification": "102mm_usa_navy_mk16_special_common_ammo_pack",
+        "tier": 0,
+        "value": 2,
+        "costGold": 0,
+        "maxCount": 900,
+        "validIfBought": true,
+        "ammoCount": 1,
+        "bulletsIconParam": 44
+      },
+      "102mm_usa_navy_mk16_special_common_ammo_pack": {
+        "tier": 1,
+        "reqExp": 5600,
+        "value": 9600,
+        "costGold": 0,
+        "openCostGold": 175
       },
       "ship_torpedoes": {
         "tier": 0,
         "value": 0,
         "costGold": 0
+      },
+      "ship_mines": {
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 19000,
+        "costGold": 0,
+        "openCostGold": 340
       },
       "premExpMul": {
         "tier": 0,
@@ -1176561,37 +1177738,135 @@
       "superstructureThickness": 16.0
     }
   },
-  "germ_sub_type_21": {
-    "value": 280000,
-    "reqExp": 90000,
-    "trainCost": 80000,
-    "train2Cost": 280000,
-    "train3Cost_gold": 1400,
-    "train3Cost_exp": 620000,
-    "repairTimeHrsArcade": 63.18,
-    "repairTimeHrsHistorical": 543.41,
+  "us_sub_tang": {
+    "value": 340000,
+    "reqExp": 110000,
+    "trainCost": 97000,
+    "train2Cost": 340000,
+    "train3Cost_gold": 1500,
+    "train3Cost_exp": 670000,
+    "repairTimeHrsArcade": 279.73,
+    "repairTimeHrsHistorical": 562.61,
     "repairTimeHrsSimulation": 0.0,
-    "repairTimeHrsNoCrewArcade": 462.36,
-    "repairTimeHrsNoCrewHistorical": 1422.82,
+    "repairTimeHrsNoCrewArcade": 895.46,
+    "repairTimeHrsNoCrewHistorical": 1461.22,
     "repairTimeHrsNoCrewSimulation": 0.0,
-    "repairCostArcade": 9294,
-    "repairCostHistorical": 10945,
+    "repairCostArcade": 9928,
+    "repairCostHistorical": 11569,
     "repairCostSimulation": 0,
-    "repairCostPerMinArcade": 1164,
-    "repairCostPerMinHistorical": 883,
+    "repairCostPerMinArcade": 1243,
+    "repairCostPerMinHistorical": 933,
     "repairCostPerMinSimulation": 0,
-    "repairCostFullUpgradedArcade": 9973,
-    "repairCostFullUpgradedHistorical": 11744,
+    "repairCostFullUpgradedArcade": 10652,
+    "repairCostFullUpgradedHistorical": 12413,
     "battleTimeAwardArcade": 1700,
     "battleTimeAwardHistorical": 2600,
     "battleTimeAwardSimulation": 0,
-    "avgAwardArcade": 11009,
+    "avgAwardArcade": 11272,
     "avgAwardHistorical": 13136,
     "avgAwardSimulation": 0,
-    "rewardMulArcade": 3.66,
+    "rewardMulArcade": 3.78,
     "rewardMulHistorical": 6.0,
     "rewardMulSimulation": 1.0,
-    "expMul": 1.84,
+    "expMul": 1.9,
+    "battleTimeArcade": 135.52,
+    "battleTimeHistorical": 186.43,
+    "battleTimeSimulation": 0.0,
+    "rank": 5,
+    "economicRankArcade": 16,
+    "economicRankHistorical": 16,
+    "economicRankSimulation": 16,
+    "country": "country_usa",
+    "unitClass": "exp_destroyer",
+    "unitMoveType": "ship",
+    "showOnlyWhenBought": true,
+    "minCrewMemberAliveCount": 22,
+    "crewTotalCount": 75,
+    "breachRepairSpeed": 20.0,
+    "economicRank": 17,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "extinguisherMinTime": 10.0,
+    "maxDmPartRepairTimeSec": 175,
+    "weapons": {
+      "us_sub_tang_default": {
+        "image": "!#ui/gameuiskin#torpedo.avif",
+        "value": 0,
+        "weaponmask": 16
+      }
+    },
+    "modifications": {
+      "ship_tool_kit": {
+        "tier": 1,
+        "repairCostCoef": 0.036,
+        "reqExp": 22000,
+        "value": 38000,
+        "costGold": 0,
+        "openCostGold": 125
+      },
+      "manual_ship_extinguisher": {
+        "tier": 2,
+        "repairCostCoef": 0.036,
+        "reqExp": 25000,
+        "value": 43000,
+        "costGold": 0,
+        "openCostGold": 140
+      },
+      "ship_torpedoes": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 0
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 2000
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 50
+    },
+    "Shop": {
+      "hullMaterial": "steel",
+      "hullThickness": 16.0,
+      "superstructureMaterial": "steel",
+      "superstructureThickness": 16.0
+    }
+  },
+  "germ_sub_type_21": {
+    "value": 340000,
+    "reqExp": 110000,
+    "trainCost": 97000,
+    "train2Cost": 340000,
+    "train3Cost_gold": 1500,
+    "train3Cost_exp": 670000,
+    "repairTimeHrsArcade": 279.73,
+    "repairTimeHrsHistorical": 562.61,
+    "repairTimeHrsSimulation": 0.0,
+    "repairTimeHrsNoCrewArcade": 895.46,
+    "repairTimeHrsNoCrewHistorical": 1461.22,
+    "repairTimeHrsNoCrewSimulation": 0.0,
+    "repairCostArcade": 9928,
+    "repairCostHistorical": 11569,
+    "repairCostSimulation": 0,
+    "repairCostPerMinArcade": 1243,
+    "repairCostPerMinHistorical": 933,
+    "repairCostPerMinSimulation": 0,
+    "repairCostFullUpgradedArcade": 10652,
+    "repairCostFullUpgradedHistorical": 12413,
+    "battleTimeAwardArcade": 1700,
+    "battleTimeAwardHistorical": 2600,
+    "battleTimeAwardSimulation": 0,
+    "avgAwardArcade": 11272,
+    "avgAwardHistorical": 13136,
+    "avgAwardSimulation": 0,
+    "rewardMulArcade": 3.78,
+    "rewardMulHistorical": 6.0,
+    "rewardMulSimulation": 1.0,
+    "expMul": 1.9,
     "battleTimeArcade": 135.52,
     "battleTimeHistorical": 186.43,
     "battleTimeSimulation": 0.0,
@@ -1176607,7 +1177882,7 @@
     "minCrewMemberAliveCount": 17,
     "crewTotalCount": 58,
     "breachRepairSpeed": 20.0,
-    "economicRank": 16,
+    "economicRank": 17,
     "shipMainCaliberReloadTime_20mm_65_c30_naval_user_cannon": 4.0,
     "shipMainCaliberMaxAngle_20mm_65_c30_naval_user_cannon": 0.08,
     "needBuyToOpenNextInTier1": 1,
@@ -1176634,18 +1177909,18 @@
       "ship_tool_kit": {
         "tier": 1,
         "repairCostCoef": 0.036,
-        "reqExp": 17000,
-        "value": 29000,
+        "reqExp": 22000,
+        "value": 38000,
         "costGold": 0,
-        "openCostGold": 115
+        "openCostGold": 125
       },
       "manual_ship_extinguisher": {
         "tier": 2,
         "repairCostCoef": 0.036,
-        "reqExp": 19000,
-        "value": 33000,
+        "reqExp": 25000,
+        "value": 43000,
         "costGold": 0,
-        "openCostGold": 130
+        "openCostGold": 140
       },
       "ship_torpedoes": {
         "tier": 0,
@@ -1176662,7 +1177937,7 @@
       "premExpMul": {
         "tier": 0,
         "value": 0,
-        "costGold": 1900
+        "costGold": 2000
       }
     },
     "spare": {
@@ -1203765,6 +1205040,7 @@
         "value": 40,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "bomb_mortar": {
@@ -1206909,6 +1208185,7 @@
         "value": 25,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "type_m_mk1_mines": {
@@ -1208361,6 +1209638,7 @@
         "value": 13,
         "maxCount": 30,
         "validIfBought": true,
+        "reqModification": "ship_torpedoes",
         "weaponmask": 16
       },
       "it_a1_vosper_default": {
@@ -1234162,8 +1235440,7 @@
     "country": "country_france",
     "unitClass": "exp_torpedo_boat",
     "unitMoveType": "fast_ship",
-    "reqAir": "fr_type40k_vedette",
-    "futureReqAir": "fr_vc1",
+    "reqAir": "fr_vc1",
     "commonWeaponImage": "!#ui/gameuiskin#ship_type_heavy_boat.avif",
     "minCrewMemberAliveCount": 19,
     "crewTotalCount": 64,

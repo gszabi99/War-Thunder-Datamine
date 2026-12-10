@@ -11,7 +11,7 @@ from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/dargScreenBridge.nut" import locText, mkComboItems
 from "%scripts/user/complaints.nut" import cacheComplaintOnUser
 from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do
-from "%scripts/contacts/contactsInfo.nut" import getPlayerFullName
+from "%scripts/contacts/contactsInfo.nut" import getPlayerFullName, colorizeWhitePsnIcon
 from "%scripts/chat/chatLatestThreads.nut" import getChatThreadsList
 from "%scripts/chat/chatUtils.nut" import getPlayerTag
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
@@ -358,7 +358,7 @@ let BanHandler = class (BaseGuiHandlerWT) {
     let clanTag = (this.player?.clanTag ?? "")
     let targetObj = this.scene.findObject("complain_target")
     if (checkObj(targetObj))
-      targetObj.setValue("".concat((clanTag.len() > 0 ? ($"{clanTag} ") : ""), getPlayerName(this.playerName)))
+      targetObj.setValue(colorizeWhitePsnIcon("".concat((clanTag.len() > 0 ? ($"{clanTag} ") : ""), getPlayerName(this.playerName))))
 
     let options = [
       USEROPT_COMPLAINT_CATEGORY,
@@ -472,7 +472,7 @@ let ComplainHandler = class (BaseGuiHandlerWT) {
       nameObj.setValue($"{loc("clan/nick")}{loc("ui/colon")}")
     let targetObj = this.scene.findObject("complain_target")
     if (checkObj(targetObj))
-      targetObj.setValue(this.data.targetName)
+      targetObj.setValue(colorizeWhitePsnIcon(this.data.targetName))
 
     let typeObj = this.scene.findObject("option_list")
     let { items, values } = this.data

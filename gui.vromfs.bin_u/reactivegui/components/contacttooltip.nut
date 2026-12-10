@@ -31,7 +31,7 @@ let nameFontSize = pfPx(28)
 
 
 
-let mkText = @(text, font, color = cssColors.commonTextColor, ovr = {}, boxOvr = {}) text == "" ? null : {
+let mkText = @(text, font, color = cssColors.commonTextColor, textOvr = {}, boxOvr = {}) text == "" ? null : {
   padding = const [1, 0]
   children = {
     rendObj = ROBJ_TEXTAREA
@@ -43,7 +43,7 @@ let mkText = @(text, font, color = cssColors.commonTextColor, ovr = {}, boxOvr =
     
     lineSpacing = 2
     parSpacing = 2
-  }.__update(ovr)
+  }.__update(textOvr)
 }.__update(boxOvr)
 
 let toColor = @(color) color.startswith("@") ? cssColorTable?[color.slice(1)] ?? cssColors.commonTextColor
@@ -137,8 +137,8 @@ function mkUnitRow(unitView) {
         }
       }
       mkText(loc($"{unit}_shop"), fontSmall, cssColors.activeTextColor)
-      
-      mkText(rank, fontSmall, unitView?.rankUnused ? cssColors.disabledTextColor : cssColors.activeTextColor)
+      mkText(rank, fontSmall, unitView?.rankUnused ? cssColors.disabledTextColor : cssColors.activeTextColor, {},
+        { margin = [0, 0, 0, blockInterval] })
     ]
   }
 }
@@ -147,24 +147,32 @@ function mkUnitList(view) {
   let units = view?.unitList
   if ((units?.len() ?? 0) == 0)
     return null
-  let rows = units.map(mkUnitRow)
-  if ((view?.ratingTotal ?? "") != "") {
-    let font = fontsState.get("small")
-    rows.append({
-      size = FLEX_H
-      padding = [0, pfPx(16)]
-      rendObj = view?.isTotalRatingRowEven ? ROBJ_SOLID : null
-      color = cssColors.evenTrColor
-      flow = FLOW_HORIZONTAL
-      children = [mkText(view.ratingCaption, font, cssColors.totalTextColor),
-        mkText(view.ratingTotal, font, cssColors.totalTextColor)]
-    })
-  }
-  return { size = FLEX_H, margin = [pfPx(8), 0, 0, 0], flow = FLOW_VERTICAL, children = rows }
+  return { size = FLEX_H, margin = [pfPx(8), 0, 0, 0], flow = FLOW_VERTICAL, children = units.map(mkUnitRow) }
 }
 
+function mkBattleRatingRow(view) {
+  let { unitList = null, ratingTotal = "", ratingCaption = "", isTotalRatingRowEven = false } = view
+  if ((unitList?.len() ?? 0) == 0 || (ratingTotal ?? "") == "")
+    return null
+  let font = fontsState.get("small")
+  return {
+    size = FLEX_H
+    padding = [0, pfPx(16)]
+    rendObj = isTotalRatingRowEven ? ROBJ_SOLID : null
+    color = cssColors.evenTrColor
+    flow = FLOW_HORIZONTAL
+    children = [
+      mkText(ratingCaption, font, cssColors.totalTextColor)
+      mkText(ratingTotal, font, cssColors.totalTextColor, {}, { margin = [0, 0, 0, blockInterval] })
+    ]
+  }
+}
+
+let mkHint = @(view) mkText(view?.hint ?? "", fontsState.get("small"), cssColors.commonTextColor, { size = FLEX_H },
+  { size = FLEX_H, margin = [2 * blockInterval, 0, 0, 0] })
+
 function mkContactCard(view) {
-  let { icon, headerBackground, frameImagePath = null, framesCount = null, hint = "" } = view
+  let { icon, headerBackground, frameImagePath = null, framesCount = null } = view
   return {
     minWidth = minW
     minHeight = pfPx(229)
@@ -196,8 +204,8 @@ function mkContactCard(view) {
               mkHeaderInfo(view)
               mkStatuses(view)
               mkUnitList(view)
-              mkText(hint, fontsState.get("small"), cssColors.commonTextColor, { size = FLEX_H },
-                { size = FLEX_H, margin = [2 * blockInterval, 0, 0, 0] })
+              mkBattleRatingRow(view)
+              mkHint(view)
             ]
           }
         ]

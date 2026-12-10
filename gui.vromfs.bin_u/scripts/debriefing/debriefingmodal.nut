@@ -66,7 +66,6 @@ from "%scripts/sqDagui/guiBhv/guiBhvUtils.nut" import blendProp
 from "dagor.time" import get_time_msec
 from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitIcon
 from "%scripts/unit/unitStatus.nut" import isUnitInResearch
-from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
 from "%scripts/matchingRooms/sessionLobbyState.nut" import isInSessionRoom, sessionLobbyStatus, hasSessionInLobby, getSessionLobbyMissionData
 from "%scripts/user/profileStates.nut" import userIdInt64
 from "%scripts/user/userInfoStats.nut" import getPlayerRankByCountry, getPlayerExpByCountry
@@ -2000,7 +1999,7 @@ let DebriefingModal = class (MPStatistics) {
     let selected = filters?[filterIdx ?? loadLocalByAccount("wnd/battleLogFilterDebriefing", 0)] ?? filters[0]
     setDebriefField(this.dargToken, "battle_log", {
       selectedFilterId = selected.id
-      ...splitLogLinks(HudBattleLog.getText(selected.id, 0, colorizeWhitePsnIcon))
+      ...splitLogLinks(HudBattleLog.getText(selected.id, 0))
     })
   }
 

@@ -128,7 +128,7 @@ function gridItem(award, index, width) {
     key
     size = [width, SIZE_TO_CONTENT]
     behavior = Behaviors.Button
-    onHover = withHoverTooltip(key, @() { rect = gui_scene.getCompAABBbyKey(key), content = card(award, true) })
+    onHover = withHoverTooltip(key, @() { content = card(award, true) })
     onDetach = @() hideTooltip(key)
   })
 }

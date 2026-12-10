@@ -10,6 +10,8 @@ from "%rGui/components/unseenIcon.nut" import mkUnseenIcon
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%rGui/components/gamepadImgByKey.nut" import mkImageCompByDargKey
 from "%rGui/components/userAvatar.nut" import mkAvatar
+from "%rGui/components/psnIconEmbed.nut" import psnIconToEmbed, mkPsnIconEmbed
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 import "%rGui/components/button.nut" as button
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
@@ -195,7 +197,8 @@ function mkNameColumn(header, onTitle) {
               clanTag == "" ? null : fitTextArea(clanTag, fontMedium, cssColors.activeTextColor,
                 { fontSize = px("38@sf/@pf"), ...hoverHint("userCardClanTag", clanName, [Behaviors.TextArea, Behaviors.Button]) })
                 .__update({ margin = [0, cssConst("blockInterval"), 0, 0] })
-              fitTextArea(name, fontBigBold, cssColors.activeTextColor)
+              fitTextArea(psnIconToEmbed(name), fontBigBold, cssColors.activeTextColor,
+                name.contains(PSN_ICON) ? { embed = mkPsnIconEmbed(fontBigBold) } : {})
             ]
           }
           onTitle != null ? mkTitleButton(header, onTitle)

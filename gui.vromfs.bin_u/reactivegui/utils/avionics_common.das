@@ -5,6 +5,7 @@ module avionics_common shared public
 require %gameLibs.das.math.base
 require %game.utils.utils_common
 require daslib/constant_expression
+require %rGui.utils.helpers_common
 
 require DagorMath
 require FlightControl
@@ -28,10 +29,6 @@ require WTCamera
 [generic, hint(alwaysinline)]
 def operator ==(i : int; e : CockpitSightMode | WeaponTriggerType)
   return i == int(e)
-
-[hint(alwaysinline)]
-def private safediv_point2(p1 : float2; p2 : float2) : float2
-  return float2(safediv(p1.x, p2.x), safediv(p1.y, p2.y))
 
 [constexpr(num_digits)]
 def get_max_value(num_digits : int) : int
@@ -320,22 +317,18 @@ def clamp_pos(pos : float2 const&; var out_pos : float2&; lim : LimitsEllipse& c
   out_pos = pos
   return true
 
-def is_out_of_ellipse(pos : float2; center : float2; radius : float2) : bool
-  let offset = pos - center
-  let scaled = safediv_point2(offset, radius)
-  return dot(scaled, scaled) > 1.0
+struct LimitsBox
+  center : float2
+  halfSize : float2
 
-def trace_ray_to_ellipse(pos : float2; dir : float2; center : float2; radius : float2) : float
-  let scaledPos = safediv_point2(pos - center, radius)
-  let scaledDir = safediv_point2(dir, radius)
-  let a = dot(scaledDir, scaledDir)
-  let b = 2.0 * dot(scaledPos, scaledDir)
-  let c = dot(scaledPos, scaledPos) - 1.0 // 1.0 is radius^2
-  let discriminant = b * b - 4.0 * a * c
-  if discriminant < 0.0
-    return 1e10
-  let t = (-b + safe_sqrt(discriminant)) / (2.0 * a)
-  return t
+def clamp_pos(pos : float2 const&; var out_pos : float2&; lim : LimitsBox& const) : bool
+  if is_out_of_box(pos, lim.center, lim.halfSize)
+    let dir = fast_normalize(pos - lim.center)
+    let t = trace_ray_to_box(lim.center, dir, lim.center, lim.halfSize)
+    out_pos = lim.center + dir * t
+    return false
+  out_pos = pos
+  return true
 
 def world_pos_to_hud(pos : float3 const&; hero_tm : float3x4 const&; hud_fov : float2)
   let dirVec = pos - hero_tm[3]

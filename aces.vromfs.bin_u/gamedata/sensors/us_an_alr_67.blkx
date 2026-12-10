@@ -438,6 +438,7 @@
           "AN/APG-67",
           "AN/APG-76 / AN/ASX-1",
           "AN/APG-79",
+          "AN/APG-81",
           "AN/APG-83",
           "Thales RDY",
           "N019",
@@ -452,6 +453,7 @@
           "Type 1473",
           "KLJ-10A",
           "KLJ-16",
+          "KLJ-35",
           "ELTA EL/M-2001B",
           "ELTA EL/M-2052",
           "PS-37",
@@ -726,6 +728,40 @@
           "AN/APG-67",
           "AN/APG-79"
         ],
+        "threatFlag": "RWR SARH/IR LAUNCH"
+      },
+      {
+        "name": "F-35",
+        "detectLaunch": true,
+        "search": true,
+        "track": true,
+        "launch": false,
+        "type": "AN/APG-81"
+      },
+      {
+        "name": "F-35 LAUNCH",
+        "detectLaunch": true,
+        "search": false,
+        "track": false,
+        "launch": true,
+        "type": "AN/APG-81",
+        "threatFlag": "RWR SARH/IR LAUNCH"
+      },
+      {
+        "name": "J-35",
+        "detectLaunch": true,
+        "search": true,
+        "track": true,
+        "launch": false,
+        "type": "KLJ-35"
+      },
+      {
+        "name": "J-35 LAUNCH",
+        "detectLaunch": true,
+        "search": false,
+        "track": false,
+        "launch": true,
+        "type": "KLJ-35",
         "threatFlag": "RWR SARH/IR LAUNCH"
       },
       {
@@ -1214,6 +1250,20 @@
         ]
       },
       {
+        "text": "F35",
+        "group": [
+          "F-35",
+          "F-35 LAUNCH"
+        ]
+      },
+      {
+        "text": "J35",
+        "group": [
+          "J-35",
+          "J-35 LAUNCH"
+        ]
+      },
+      {
         "text": "TRF",
         "group": [
           "Tornado F",
@@ -1383,10 +1433,13 @@
           "F-15",
           "F-16",
           "F-18",
+          "F-35",
           "Tornado F",
           "Mirage 2000",
           "J-39",
           "JF-17",
+          "J-35",
+          "J-35 LAUNCH",
           "MiG-23 LAUNCH",
           "MiG-25 LAUNCH",
           "MiG-29 LAUNCH",
@@ -1396,6 +1449,7 @@
           "F-15 LAUNCH",
           "F-16 LAUNCH",
           "F-18 LAUNCH",
+          "F-35 LAUNCH",
           "Tornado F LAUNCH",
           "Mirage 2000 LAUNCH",
           "J-39 LAUNCH",
@@ -1457,6 +1511,8 @@
           "F-15 LAUNCH",
           "F-16 LAUNCH",
           "F-18 LAUNCH",
+          "F-35 LAUNCH",
+          "J-35 LAUNCH",
           "Tornado F LAUNCH",
           "Mirage 2000 LAUNCH"
         ]

@@ -20,6 +20,7 @@ from "%scripts/unlocks/battleTasks.nut" import isSpecialBattleTask, isBattleTask
   getBattleTaskRerollCost, canGetBattleTaskReward, getShowAllTasks, markBattleTaskSeen, markAllBattleTasksSeen,
   saveSeenBattleTasksData, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask, getGenerationIdInt
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
+from "%scripts/wndLib/battleMsgBox.nut" import openBattleMsgBox
 from "%scripts/warbonds/warbondsState.nut" import maxAllowedWarbondsBalance
 from "%scripts/warbonds/warbondsManager.nut" import getWarbondsBalanceText, getCurrentWarbond
 from "%scripts/warbonds/warbondsView.nut" import getSpecialMedalsProgressView
@@ -173,12 +174,10 @@ function rerollTask(taskId) {
   let task = findConfig(taskId) == null ? null : getBattleTaskById(taskId)
   if (task == null || !checkBalanceMsgBox(getBattleTaskRerollCost()))
     return
-  scene_msg_box("reroll_perform_action", null,
-    loc("msgbox/battleTasks/reroll", { cost = getBattleTaskRerollCost().tostring(), taskName = getBattleTaskNameById(task) }),
-    [
-      ["yes", @() isSpecialBattleTask(task) ? rerollSpecialTask(task) : rerollBattleTask(task)],
-      ["no", @() null]
-    ], "yes", { cancel_fn = @() null })
+  let text = loc("msgbox/battleTasks/reroll",
+    { cost = getBattleTaskRerollCost().tostring(), taskName = getBattleTaskNameById(task) })
+  openBattleMsgBox({ uid = "reroll_perform_action", text, defaultYes = true },
+    @() isSpecialBattleTask(task) ? rerollSpecialTask(task) : rerollBattleTask(task))
 }
 
 function drop() {

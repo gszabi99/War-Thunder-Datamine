@@ -86,12 +86,12 @@ function awardIcon(award, size, pos, rect, onClick, onLand, state) {
       rect == null && (award?.flyTime ?? 0) > 0 ? null : icon
       showConsoleButtons.get() && (sf & S_HOVER) != 0 ? state.focus : null
     ]
-    function onHover(on, evt) {
+    function onHover(on) {
       if (!on)
         hideTooltip(id)
       else if (tooltipAward != null && debriefScreen.get()?.canShowAwardTooltips) {
         content = content ?? mkDebriefAwardTooltip(tooltipAward)
-        showTooltip({ key = id, rect = evt.targetRect, content })
+        showTooltip({ key = id, content })
       }
     }
     onDetach = @() hideTooltip(id)

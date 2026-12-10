@@ -65,17 +65,14 @@ local newbie = null
 local forcedIsNotNewbie = false
 
 function getTitles(showHidden = false) {
-  let titles = (myStats?.titles ?? [])
+  let titles = myStats?.titles ?? []
   if (showHidden)
     return titles
 
-  for (local i = titles.len() - 1; i >= 0 ; --i) {
-    let titleUnlock = getUnlockById(titles[i])
-    if (!titleUnlock || titleUnlock?.hidden)
-      titles.remove(i)
-  }
-
-  return titles
+  return titles.filter(function(id) {
+    let titleUnlock = getUnlockById(id)
+    return titleUnlock != null && !titleUnlock?.hidden
+  })
 }
 
 function updateMyStats() {

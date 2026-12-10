@@ -290,6 +290,10 @@ return const {
 
   infoPanelVertPosition = "1@titleLogoPlateHeight + 1@bh + 0.02@sf+1@checkboxSize+1@blockInterval"
   maxInfoPanelContentHeightWithSlotbar = "sh - 1@infoPanelVertPosition - 1@airInfoToggleButtonSize - 2@framePadding - 1@wndWithSlotbarBottomOffset - 0.04@sf"
+  airInfoContentYPos = "1@infoPanelVertPosition + 1@arrowButtonHeight + 1@dp + 1@blockInterval"
+  airInfoActionsHeight = "4@buttonHeight + 4@blockInterval + 3@dp"
+  airInfoReservedHeight = "1@airInfoContentYPos + 1@airInfoActionsHeight + 2@blockInterval"
+  topMenuShopBtnYPos = "1@shopYPos - 1@buttonHeight + 1@slotbarTop - 1@buttonMargin"
 
   minChatHeight = "0.11@scrn_tgt"
   maxChatHeight = "0.33@scrn_tgt"

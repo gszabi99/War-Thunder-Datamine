@@ -5,6 +5,8 @@ from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_subscribe, eventbus_send
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import mkText, textArea, fitTextArea
+from "%rGui/components/psnIconEmbed.nut" import psnIconToEmbed, mkPsnIconEmbed
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, removeModalWindow
 from "%rGui/globalState.nut" import isInFlight
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
@@ -111,7 +113,8 @@ function openComplainWnd(view) {
         gap = spaceW
         children = [
           fitTextArea($"{loc("clan/nick")}{loc("ui/colon")}", fontNormal, cssColors.activeTextColor)
-          fitTextArea(targetName, fontNormal, cssColors.userlogColoredText)
+          fitTextArea(psnIconToEmbed(targetName), fontNormal, cssColors.userlogColoredText,
+            targetName.contains(PSN_ICON) ? { embed = mkPsnIconEmbed(fontNormal) } : {})
         ]
       }
       ...options.map(@(o, i) mkOptionRow(o, values[i]))

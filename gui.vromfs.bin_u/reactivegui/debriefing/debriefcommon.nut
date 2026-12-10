@@ -32,7 +32,7 @@ function sendItemTooltip(tab, p) {
   if (p?.key == null)
     return
   let key = $"debrief_{tab}_{p.key}"
-  if (p?.rect == null || p?.tooltipId == null) {
+  if (p?.tooltipId == null) {
     if (itemCard?.key == key)
       closeItemCard()
     return
@@ -44,7 +44,7 @@ function sendItemTooltip(tab, p) {
   closeItemCard()
   let requestKey = $"{key}_{++itemRequest}"
   itemCard = { key, requestKey }
-  requestNativeTooltipCard(requestKey, p.tooltipId, p.rect, null)
+  requestNativeTooltipCard(requestKey, p.tooltipId, null, null)
 }
 
 return freeze({

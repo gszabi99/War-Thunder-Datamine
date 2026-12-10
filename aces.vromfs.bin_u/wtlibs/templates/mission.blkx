@@ -325,7 +325,7 @@
     "supply_terminal__transports:shared:array": {
       "transport:object": [
         {
-          "entityTemplate": "hummer_h1",
+          "entityTemplate": "hummer_h1+infantry_vehicle_repair",
           "unitClass": "tankModels/us_hummer_h1",
           "name": "supply/transport/jeep",
           "cost": 15,
@@ -338,7 +338,7 @@
           }
         },
         {
-          "entityTemplate": "ural_4320",
+          "entityTemplate": "ural_4320+infantry_vehicle_repair",
           "unitClass": "tankModels/ussr_ural_4320",
           "name": "supply/transport/truck",
           "cost": 50,
@@ -350,7 +350,7 @@
           }
         },
         {
-          "entityTemplate": "tank+closed_vehicle_seats",
+          "entityTemplate": "tank+closed_vehicle_seats+infantry_vehicle_repair",
           "unitClass": "tankModels/us_apc_m113",
           "name": "supply/transport/apc",
           "cost": 250,
@@ -561,7 +561,12 @@
     "supply_node__maxPoints": 600,
     "supply_node__pointsPerMinute": 60,
     "sectoredCapzone:tag": {},
-    "sectored_capzone__sectorEids:list<eid>": {}
+    "sectored_capzone__sectorEids:list<eid>": {},
+    "_group": {
+      "_tags": "server",
+      "sectored_capzone__hasContestedSector": false,
+      "sectored_capzone__bothStrongpointsMatchOwner": false
+    }
   },
   "capzone_sector": {
     "_use": [

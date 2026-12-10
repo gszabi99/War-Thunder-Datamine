@@ -35,6 +35,7 @@ from "%globalScripts/autoSaveFlagConsts.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE, USE_STEAM_LOGIN_AUTO_SETTING_ID
 from "chard" import save_profile
 from "types" import String
+from "dagor.workcycle" import deferOnce
 
 const MAX_GET_2STEP_CODE_ATTEMPTS = 10
 const GUEST_LOGIN_SAVE_ID = "guestLoginId"
@@ -408,11 +409,13 @@ function doLoginWaitJob() {
   proceedAuthorizationResult(requestLoginWithCode(no_dump_login, ""), no_dump_login)
 }
 
-
-function doLoginDelayed() {
+function doLoginImpl() {
   state.isRequestInProgress = true
   sendAction("doLogin")
 }
+
+
+let doLoginDelayed = @() deferOnce(doLoginImpl)
 
 function startLogin() {
   state.isRequestInProgress = true
@@ -479,7 +482,7 @@ function proceedGetTwoStepCode(data) {
   let no_dump_login = getFormValue("loginbox_username", "")
 
   if (status == YU2_TIMEOUT && state.twoStepAttemptsLeft-- > 0) {
-    doLoginDelayed()
+    doLoginImpl()
     return
   }
 

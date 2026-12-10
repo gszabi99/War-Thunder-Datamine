@@ -182,7 +182,7 @@ def private reward_sector_capture(sector_eid : EntityId; sector_team : int)
         award_sector_capture(*player, safediv(part, total))
   clear_capture_parts(sector_eid)
 
-[es(tag=server, no_order, REQUIRE=sectoredCapzone)]
+[es(tag=server, after=capturer_es, before=capture_zone_proxy_updater_es, REQUIRE=sectoredCapzone)]
 def sectored_capzone_update_es(info : UpdateStageInfoAct;
                                eid : EntityId;
                                capture_zone__zoneId : int;
@@ -193,6 +193,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
                                var sectored_capzone__nextUpdateAt : float&;
                                var sectored_capzone__lastUpdateAt : float&;
                                var sectored_capzone__strongpointsHeld : bool&;
+                               var sectored_capzone__hasContestedSector : bool&;
                                sectored_capzone__sectorEids : EidList)
   if info.curTime < sectored_capzone__nextUpdateAt
     return
@@ -208,6 +209,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
   let zoneId = capture_zone__zoneId
   let sectorCount = length(sectored_capzone__sectorEids)
   if sectorCount == 0
+    sectored_capzone__hasContestedSector = false
     return
 
   var owners : array<int>
@@ -246,6 +248,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
   if sectored_capzone__canCaptureByVehicles
     add_vehicle_presence(zoneId, sectored_capzone__sectorEids, presence1, presence2)
 
+  var hasContestedSector = false
   for i in range(sectorCount)
     let sectorEid = sectored_capzone__sectorEids[i]
     let p1 = presence1[i]
@@ -279,6 +282,7 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
       if owner == TEAM_UNASSIGNED && abs(progress) >= 1.0
         owner = leader
         reward_sector_capture(sectorEid, leader)
+      hasContestedSector ||= owner == TEAM_UNASSIGNED && progress != progresses[i]
     elif owner == TEAM_UNASSIGNED && progress != 0.0
       progress -= sign(progress) * min(rate, abs(progress))
       if progress == 0.0
@@ -310,12 +314,15 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
                                                       var capzone__progress : float&)
       let canCapture1 = owner != 1 && is_team_linked(1, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
       let canCapture2 = owner != 2 && is_team_linked(2, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
+      hasContestedSector ||= presence1[i] > 0 && presence2[i] > 0 && (owner == 1 || canCapture1) && (owner == 2 || canCapture2)
       sector_active = settlementActive && (canCapture1 || canCapture2)
       sector_capzone__owningTeam = canCapture1 == canCapture2 ? TEAM_UNASSIGNED : (canCapture1 ? 2 : 1)
       capzone__capTeam = capzone_sector__capTeam
       capzone__progress = abs(capzone_sector__progress)
       capzone_sector__presenceCount[1] = presence1[i]
       capzone_sector__presenceCount[2] = presence2[i]
+
+  sectored_capzone__hasContestedSector = hasContestedSector
 
   var allOwner = owners[0]
   var enemyOwned = false
@@ -328,6 +335,28 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
     capture_zone_set_army(zoneId, allOwner)
   elif enemyOwned
     capture_zone_set_army(zoneId, 0)
+
+[es(tag=server, after=capture_zone_proxy_updater_es, REQUIRE=sectoredCapzone)]
+def sectored_capzone_update_strongpoint_owners_es(info : UpdateStageInfoAct;
+                                                  capture_zone__zoneId : int;
+                                                  capzone__owningTeam : int;
+                                                  var sectored_capzone__bothStrongpointsMatchOwner : bool&)
+  let settlementTeam = capzone__owningTeam
+  if settlementTeam != 1 && settlementTeam != 2
+    sectored_capzone__bothStrongpointsMatchOwner = false
+    return
+
+  var ownedStrongpoints = 0
+  let hasUnheldStrongpoint = find_query() <| $ [es(REQUIRE=strongpoint)] (capzone_strongpoint__settlementZoneId : int;
+                                                                          capzone__owningTeam : int;
+                                                                          active : bool)
+    if capzone_strongpoint__settlementZoneId != capture_zone__zoneId
+      return false
+    if !active || capzone__owningTeam != settlementTeam
+      return true
+    ownedStrongpoints++
+    return false
+  sectored_capzone__bothStrongpointsMatchOwner = !hasUnheldStrongpoint && ownedStrongpoints == 2
 
 [es(tag=server, on_event=EventMissionUnload, REQUIRE=capzoneSector)]
 def capzone_sector_mission_unload(evt : Event; eid : EntityId)

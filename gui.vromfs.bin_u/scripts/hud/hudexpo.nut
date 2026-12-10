@@ -72,6 +72,7 @@ function getShellCardParams(shellInfo) {
         blkPath = bulletNameOrWeaponBlk
         tType = weapon.trigger
         presetName = weapon.presetId
+        shellCount = shellInfo.bullets
       }
     }
   }
@@ -123,6 +124,7 @@ let HudExpo = class (UnitHudController) {
   tracedEid = ecs.INVALID_ENTITY_ID
   tracedUnit = null
   tracedShellCardId = null
+  tracedIsMapHover = false
   isInfoCardVisible = false
 
   function init() {
@@ -141,10 +143,12 @@ let HudExpo = class (UnitHudController) {
     let unit = this.tracedUnit
     let { isInfoCardVisible } = this
     let hasTarget = unit != null || this.tracedShellCardId != null
-    let cardId = !isInfoCardVisible ? null : (this.tracedShellCardId
-      ?? (unit == null ? null : getTooltipType("UNIT").getTooltipId(unit.name, unitCardParams)))
+    let tracedCardId = this.tracedShellCardId
+      ?? (unit == null ? null : getTooltipType("UNIT").getTooltipId(unit.name, unitCardParams))
     hudExpoView.set({
-      cardId
+      cardId = !isInfoCardVisible ? null : tracedCardId
+      mapCardId = tracedCardId
+      isMapHover = this.tracedIsMapHover
       buttons = !hasTarget ? [] : expoButtons
         .filter(@(b) b?.isShown == null || (unit != null && b.isShown(unit)))
         .map(@(b) {
@@ -188,13 +192,18 @@ let HudExpo = class (UnitHudController) {
     this.updateView()
   }
 
-  function updateForTracedEid(eid, cardBbox) {
+  function updateForTracedEid(eid, cardBbox, isMapHover) {
     if (!this.isValid())
       return
+    let isMapHoverChanged = isMapHover != this.tracedIsMapHover
+    this.tracedIsMapHover = isMapHover
     hudExpoCardAnchor.set([cardBbox.x, cardBbox.y])
     
-    if (eid == this.tracedEid)
+    if (eid == this.tracedEid) {
+      if (isMapHoverChanged)
+        this.updateView()
       return
+    }
     this.tracedEid = eid
     this.tracedShellCardId = getShellCardId(getTracedShellInfo(eid))
     this.tracedUnit = this.tracedShellCardId != null ? null
@@ -226,10 +235,12 @@ eventbus_subscribe("hudExpo.action", function(p) {
 
 ecs.register_es("expo_model_tracer_ui_es", {
   [["onInit", "onChange"]] = @(_eid, comp) getActiveExpo()?.updateForTracedEid(
-    comp.expo_model_tracer__outlineModel, comp.expo_model_tracer__cardBbox)
+    comp.expo_model_tracer__outlineModel, comp.expo_model_tracer__cardBbox,
+    comp.expo_model_tracer__mapHover)
 }, { comps_track = [
   ["expo_model_tracer__outlineModel", ecs.TYPE_EID],
   ["expo_model_tracer__cardBbox", ecs.TYPE_POINT2],
+  ["expo_model_tracer__mapHover", ecs.TYPE_BOOL],
 ] })
 
 return freeze({

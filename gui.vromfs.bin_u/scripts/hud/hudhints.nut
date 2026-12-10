@@ -1747,6 +1747,8 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
       else if ((data?.cancelRequest ?? false)) {
         return "hints/repair_cancel_request_assist_hold"
       }
+      if (data?.infantryRepair ?? false)
+        return "hints/repair_vehicle_hold"
       if (hudUnitType == HUD_UNIT_TYPE.HUMAN)
         return "hints/repair_human_hold"
       return (hudUnitType == HUD_UNIT_TYPE.SHIP || hudUnitType == HUD_UNIT_TYPE.SHIP_EX)
@@ -1754,11 +1756,11 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     }
 
     noKeyLocId = "hints/repair_request_assist_hold_no_key"
-    getShortcuts =  function(_data) {
+    getShortcuts =  function(data) {
       let hudUnitType = getHudUnitType()
       return hudUnitType == HUD_UNIT_TYPE.SHIP || hudUnitType == HUD_UNIT_TYPE.SHIP_EX
         ? g_hud_action_bar_type.TOOLKIT.getVisualShortcut()
-        : hudUnitType == HUD_UNIT_TYPE.HUMAN ? "ID_REPAIR_HUMAN"
+        : (hudUnitType == HUD_UNIT_TYPE.HUMAN || (data?.infantryRepair ?? false)) ? "ID_REPAIR_HUMAN"
         
 
 

@@ -600,7 +600,7 @@ function addBanedByWeaponsParams(unitName, preset, tierId, presetId, availableWe
   if (presetId not in preset.bannedWeaponPreset)
     return
 
-  let weapons = preset.bannedWeaponPreset[presetId].filter(@(w) w.slot == wBlk.slot) ?? []
+  let weapons = preset.bannedWeaponPreset[presetId].filter(@(w) w.slot == wBlk.slot)
   let weaponsToRemove = []
   foreach (weapon in weapons) {
     editSlotParams.slots.append({ tierId = weapon.bannedByTier })
@@ -629,7 +629,7 @@ function addRemovedDependentWeaponsParams(unitName, preset, tierId, availableWea
   if (presetId not in preset.dependentWeaponPreset)
     return
 
-  let dependentWeapons = preset.dependentWeaponPreset[presetId].filter(@(w) w.slot == slot) ?? []
+  let dependentWeapons = preset.dependentWeaponPreset[presetId].filter(@(w) w.slot == slot)
   let weaponsToRemove = []
   foreach (dependentWeapon in dependentWeapons) {
     if(editSlotParams.slots.filter(@(v) v.tierId == dependentWeapon.reqForTier).len() == 0)

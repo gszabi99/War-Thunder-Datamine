@@ -34,7 +34,7 @@ from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/user/playerContextMenu.nut" import showChatPlayerRClickMenu
 from "%scripts/contacts/contactsChecks.nut" import isPlayerNickInContacts
 from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do
-from "%scripts/contacts/contactsInfo.nut" import collectMissedContactData, getPlayerFullName, createPsnBlackIcon
+from "%scripts/contacts/contactsInfo.nut" import collectMissedContactData, getPlayerFullName, createPsnBlackIcon, colorizeWhitePsnIcon
 from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%scripts/clans/clanState.nut" import is_in_my_clan
 from "%scripts/chat/chatLatestThreads.nut" import onChatThreadsListEnd, getChatThreadsList, getChatLatestThreadsUpdateState,
@@ -998,19 +998,19 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       if (users == null)
         this.guiScene.replaceContentFromText(listObj, "", 0, this)
       else {
-        let userFormat = "".concat("text { id:t='user_name_%d'; behaviour:t='button'; ",
+        let userFormat = "".concat("text { id:t='user_name_%d'; behaviour:t='button'; parseTags:t='yes'; ",
           "on_click:t='onUserListClick'; on_r_click:t='onUserListRClick'; ",
           "tooltipObj { id:t='tooltip'; uid:t=''; on_tooltip_open:t='onContactTooltipOpen';",
           " on_tooltip_close:t='onTooltipObjClose'; display:t='hide' }\n ",
           "title:t='$tooltipObj';\n }\n")
         this.fillList(listObj, userFormat, users.len())
         foreach (idx, user in users)
-          listObj.findObject($"user_name_{idx}").setValue(getRoomUserName(user))
+          listObj.findObject($"user_name_{idx}").setValue(colorizeWhitePsnIcon(getRoomUserName(user)))
       }
     }
     if (this.curRoom)
       foreach (idx, user in this.curRoom.users)
-        this.updateUserPresence(listObj, idx, getRoomUserContact(user))
+        this.updateUserPresence(listObj, idx, user)
 
     this.updateReadyButton()
     this.guiScene.setUpdatesEnabled(true, true)
@@ -1053,16 +1053,18 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     this.updateSquadInfo()
   }
 
-  function updateUserPresence(listObj, idx, contact) {
+  function updateUserPresence(listObj, idx, user) {
     let obj = listObj.findObject($"user_name_{idx}")
     if (obj) {
-      let { img, img2, voiceIcon, tooltipUid } = getUserIcons(contact)
+      let { img, img2, voiceIcon, tooltipUid } = getUserIcons(getRoomUserContact(user))
       obj.findObject("tooltip").uid = tooltipUid
       this.setIcon(obj, "statusImg", "img", img)
       this.setIcon(obj, "statusImg2", "img2", img2)
       this.setIcon(obj, "statusVoiceIcon", "voiceIcon", voiceIcon)
       let imgCount = (tooltipUid != "" ? 2 : 0) + (voiceIcon != "" ? 1 : 0)
       obj.imgType = imgCount == 0 ? "none" : "".concat(imgCount, "ico")
+      if ((obj.getValue() ?? "") == "")
+        obj.setValue(colorizeWhitePsnIcon(getRoomUserName(user)))
     }
   }
 
@@ -1090,7 +1092,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
     this.curRoom.users[idx].uid = contact.uid
     if (this.isDargMode())
       return this.updateUsersList()
-    this.updateUserPresence(this.scene.findObject("users_list"), idx, contact)
+    this.updateUserPresence(this.scene.findObject("users_list"), idx, this.curRoom.users[idx])
   }
 
   function updateChatText() {
@@ -2767,12 +2769,10 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       return
 
     let num = obj.id.slice(10).tointeger()
-    local name = obj.text
-    if (this.curRoom && this.checkScene())
-      if (this.curRoom.users.len() > num) {
-          name = this.curRoom.users[num].name
-          this.scene.findObject("users_list").setValue(num)
-        }
+    let name = this.curRoom?.users[num].name
+    if (name == null || !this.checkScene())
+      return
+    this.scene.findObject("users_list").setValue(num)
 
     let sceneData = this.getSceneDataByActionObj(obj)
     if (!sceneData)

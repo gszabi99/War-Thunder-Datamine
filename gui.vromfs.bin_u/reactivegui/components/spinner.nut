@@ -18,7 +18,7 @@ return kwarg(function mkSpinner(height = fpx(44), color = Color(0, 0, 0, 0), dur
 
       animations = [
         { prop = AnimProp.rotate, from = 0, to = 360, duration = duration,
-          play = true, loop = true, easing = Discrete8 }
+          play = true, loop = true }
       ]
     }
   }

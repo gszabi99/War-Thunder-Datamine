@@ -10,6 +10,7 @@ from "%scripts/weaponry/shipWeaponsTutor.nut" import checkShowShipWeaponsTutor
 from "%scripts/missionBuilder/changeAircraftForBuilder.nut" import changeAircraftForBuilder
 from "%scripts/options/dargOptionsModal.nut" import DargOptionsModal
 from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals, isDargModalOverShell
+from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getTorpedoAutoUpdateDepthByDiff
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
@@ -101,6 +102,7 @@ let TestFlight = class (DargOptionsModal) {
       canUseBuilder = this.isBuilderAvailable()
       reason = available ? "" : this.getCantFlyText(unit)
       needPadCursor = !is_mouse_last_time_used()
+      unitTooltipId = getTooltipType("UNIT").getTooltipId(unit.name)
     }
     testFlightModel.screen.mutate(@(s) s.__update(fields))
     this.updateWishlist()

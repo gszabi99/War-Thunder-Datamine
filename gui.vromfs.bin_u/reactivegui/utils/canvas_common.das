@@ -213,32 +213,15 @@ class Canvas
 
 
   def isOutOfCanvas(pos : float2; margin : float2 = float2(0.0))
-    let lt = leftTop() + margin
-    let rb = rightBottom() - margin
-    return pos.x < lt.x || pos.x > rb.x || pos.y < lt.y || pos.y > rb.y
+    let center = 0.5 * (leftTop() + rightBottom())
+    let halfSize = 0.5 * (rightBottom() - leftTop()) - margin
+    return is_out_of_box(pos, center, halfSize)
 
 
   def traceRayToCanvasEdges(pos : float2; dir : float2; margin : float2 = float2(0.0))
-    let lt = leftTop() + margin
-    let rb = rightBottom() - margin
-
-    var tx : float
-    if dir.x > 0.0
-      tx = (rb.x - pos.x) / dir.x
-    elif dir.x < 0.0
-      tx = (lt.x - pos.x) / dir.x
-    else
-      tx = 1e10
-
-    var ty : float
-    if dir.y > 0.0
-      ty = (rb.y - pos.y) / dir.y
-    elif dir.y < 0.0
-      ty = (lt.y - pos.y) / dir.y
-    else
-      ty = 1e10
-
-    return min(tx, ty)
+    let center = 0.5 * (leftTop() + rightBottom())
+    let halfSize = 0.5 * (rightBottom() - leftTop()) - margin
+    return trace_ray_to_box(pos, dir, center, halfSize)
 
 // ****************************************************************************
 // ***   Graphics Methods   ***************************************************

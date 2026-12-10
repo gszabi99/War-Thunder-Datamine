@@ -1496,6 +1496,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
   ignoreMoving : bool = true
   ignoreMovingSpeed : float = 20.0
   ignoreWithNoCrew : bool = false
+  allowFromFront : bool = false
 
   ignoreFlyingSpeed : float = 900.0
   shootAirPrepTime : float = 7.0
@@ -1576,6 +1577,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
     ignoreMovingSpeed *= KM_H_IN_M_S
 
     ignoreWithNoCrew = datablock_getBool(data, "ignoreWithNoCrew", ignoreWithNoCrew)
+    allowFromFront = datablock_getBool(data, "allowFromFront", allowFromFront)
 
     ignoreFlyingSpeed = datablock_getReal(data, "ignoreFlyingSpeed", ignoreFlyingSpeed)
     ignoreFlyingSpeed *= KM_H_IN_M_S
@@ -1821,7 +1823,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
 
               let noCrew = ignoreWithNoCrew || !is_vehicle_with_alive_crew(targetEid)
               var targetDMAIPoints : array<TargetDMAIPoint>
-              pick_target_dm_ai_points(targetDMAIPoints, maxPointsPerTarget, runShootPos, targetEid, noCrew, randOffset,  false, withSecondaryChance)
+              pick_target_dm_ai_points(targetDMAIPoints, maxPointsPerTarget, runShootPos, targetEid, noCrew, randOffset, allowFromFront, withSecondaryChance)
               for point in targetDMAIPoints
                 push(beh_tree__runPosList, point.worldPos)
 

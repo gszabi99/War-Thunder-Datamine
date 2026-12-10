@@ -105,16 +105,19 @@
       },
       "turret_04_front_dm": {
         "armorThickness": 50.0,
-        "genericArmorQuality": 1.2
+        "genericArmorQuality": 1.2,
+        "variableThickness": true
       },
       "turret_04_top_dm": {
-        "armorThickness": 50.0
+        "armorThickness": 80.0,
+        "variableThickness": true,
+        "armorClass": "CHA_tank_modern"
       },
       "turret_03_side_dm": {
         "armorThickness": 10.0
       },
       "turret_02_top_dm": {
-        "armorThickness": 30.0
+        "armorThickness": 45.0
       },
       "turret_05_front_dm": {
         "armorThickness": 120.0,
@@ -151,7 +154,8 @@
     },
     "hull": {
       "superstructure_back_dm": {
-        "armorThickness": 50.0
+        "armorThickness": 50.0,
+        "variableThickness": true
       },
       "body_back_dm": {
         "armorThickness": 5.0
@@ -164,8 +168,9 @@
         "armorClass": "titanium_alloy_vt6"
       },
       "turret_03_top_dm": {
-        "armorThickness": 30.0,
-        "armorClass": "CHA_tank_modern"
+        "armorThickness": 45.0,
+        "armorClass": "CHA_tank_modern",
+        "variableThickness": true
       },
       "gun_trunnion_dm": {
         "armorThickness": 150.0,
@@ -184,10 +189,12 @@
       },
       "turret_09_top_dm": {
         "armorThickness": 30.0,
-        "armorClass": "RHA_tank_modern"
+        "armorClass": "RHA_tank_modern",
+        "armorEffectiveThicknessMax": 60.0
       },
       "turret_08_front_dm": {
-        "armorThickness": 45.0
+        "armorThickness": 45.0,
+        "variableThickness": true
       },
       "turret_02_side_dm": {
         "armorThickness": 30.0,
@@ -195,7 +202,8 @@
       },
       "turret_07_front_dm": {
         "armorThickness": 30.0,
-        "armorClass": "RHA_tank_modern"
+        "armorClass": "RHA_tank_modern",
+        "variableThickness": true
       },
       "turret_03_back_dm": {
         "armorThickness": 10.0,
@@ -2595,52 +2603,17 @@
           "barrel": "bone_gun_barrel",
           "gunnerDm": "gunner_dm",
           "secondGunnerDm": "commander_dm",
-          "linkedAnimPart": [
-            {
-              "verNode": "bone_roll_01",
-              "verLimits": [
-                9.0,
-                -17.0
-              ],
-              "verOriginLimits": [
-                -6.0,
-                16.0
-              ]
-            },
-            {
-              "verNode": "bone_roll_02",
-              "verLimits": [
-                -6.0,
-                20.0
-              ],
-              "verOriginLimits": [
-                -6.0,
-                16.0
-              ]
-            },
-            {
-              "verNode": "bone_roll_03",
-              "verLimits": [
-                7.0,
-                -19.0
-              ],
-              "verOriginLimits": [
-                -6.0,
-                16.0
-              ]
-            },
-            {
-              "verNode": "bone_roll_04",
-              "verLimits": [
-                8.0,
-                -22.0
-              ],
-              "verOriginLimits": [
-                -6.0,
-                16.0
-              ]
-            }
-          ]
+          "linkedAnimPart": {
+            "verNode": "bone_roll_01",
+            "verLimits": [
+              9.0,
+              -17.0
+            ],
+            "verOriginLimits": [
+              -6.0,
+              16.0
+            ]
+          }
         },
         "limits": {
           "yaw": [
@@ -2776,8 +2749,8 @@
         },
         "limits": {
           "yaw": [
-            -180.0,
-            180.0
+            -68.0,
+            125.0
           ],
           "pitch": [
             -5.0,
@@ -3803,9 +3776,9 @@
       -8.0
     ],
     "headPosOnShooting": [
-      -0.1,
-      3.0,
-      0.4
+      -0.2,
+      3.1,
+      0.6
     ],
     "detectionHeight": 2.3,
     "bone_turret": "bone_mg_aa_h_01"
@@ -3981,52 +3954,17 @@
                 "barrel": "bone_gun_barrel",
                 "gunnerDm": "gunner_dm",
                 "secondGunnerDm": "commander_dm",
-                "linkedAnimPart": [
-                  {
-                    "verNode": "bone_roll_01",
-                    "verLimits": [
-                      9.0,
-                      -17.0
-                    ],
-                    "verOriginLimits": [
-                      -6.0,
-                      16.0
-                    ]
-                  },
-                  {
-                    "verNode": "bone_roll_02",
-                    "verLimits": [
-                      -6.0,
-                      20.0
-                    ],
-                    "verOriginLimits": [
-                      -6.0,
-                      16.0
-                    ]
-                  },
-                  {
-                    "verNode": "bone_roll_03",
-                    "verLimits": [
-                      7.0,
-                      -19.0
-                    ],
-                    "verOriginLimits": [
-                      -6.0,
-                      16.0
-                    ]
-                  },
-                  {
-                    "verNode": "bone_roll_04",
-                    "verLimits": [
-                      8.0,
-                      -22.0
-                    ],
-                    "verOriginLimits": [
-                      -6.0,
-                      16.0
-                    ]
-                  }
-                ]
+                "linkedAnimPart": {
+                  "verNode": "bone_roll_01",
+                  "verLimits": [
+                    9.0,
+                    -17.0
+                  ],
+                  "verOriginLimits": [
+                    -6.0,
+                    16.0
+                  ]
+                }
               },
               "limits": {
                 "yaw": [
@@ -4162,8 +4100,8 @@
               },
               "limits": {
                 "yaw": [
-                  -180.0,
-                  180.0
+                  -68.0,
+                  125.0
                 ],
                 "pitch": [
                   -5.0,
@@ -4276,12 +4214,14 @@
             ],
             "noiseFactor": 0.04
           },
-          "driverThermal": {
+          "driverIr": {
             "resolution": [
-              800,
-              600
+              1200,
+              800
             ],
-            "noiseFactor": 0.04
+            "lightMult": 7.0,
+            "ghosting": 0.6,
+            "noiseFactor": 0.2
           }
         }
       }
@@ -4709,5 +4649,2043 @@
       "emtr_exhaust_03",
       "emtr_exhaust_04"
     ]
+  },
+  "ActiveProtectionSystem": {
+    "rearmTime": 45.0,
+    "model": "arena",
+    "verAngles": [
+      -10.0,
+      20.0
+    ],
+    "horAngles": [
+      50.0,
+      -68.0
+    ],
+    "reactionTime": 0.04,
+    "reloadTime": 0.3,
+    "targetSpeed": [
+      70.0,
+      700.0
+    ],
+    "shotCount": 29,
+    "RightModule_8": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        104.0,
+        134.0
+      ],
+      "emitter": "bone_rocket_09",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_10": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        110.0,
+        140.0
+      ],
+      "emitterGenRange": [
+        10,
+        11
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_12": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        119.0,
+        149.0
+      ],
+      "emitterGenRange": [
+        12,
+        13
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_14": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        142.0,
+        172.0
+      ],
+      "emitterGenRange": [
+        14,
+        15
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_16": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        150.0,
+        180.0
+      ],
+      "emitterGenRange": [
+        16,
+        17
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_18": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        -180.0,
+        -146.0
+      ],
+      "emitterGenRange": [
+        18,
+        19
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 2,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_28": {
+      "sensorPos": [
+        -1.5,
+        0.0,
+        -0.5
+      ],
+      "horAngles": [
+        -100.0,
+        -68.0
+      ],
+      "emitterGenRange": [
+        28,
+        30
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 3,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_1": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        50.0,
+        80.0
+      ],
+      "emitter": "bone_rocket_01",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_2": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        68.0,
+        98.0
+      ],
+      "emitter": "bone_rocket_02",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_3": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        75.0,
+        105.0
+      ],
+      "emitter": "bone_rocket_03",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_4": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        82.5,
+        112.5
+      ],
+      "emitter": "bone_rocket_04",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_5": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        90.0,
+        120.0
+      ],
+      "emitter": "bone_rocket_05",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_6": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        96.0,
+        126.0
+      ],
+      "emitter": "bone_rocket_06",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_20": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -170.0,
+        -140.0
+      ],
+      "emitter": "bone_rocket_20",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_27": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -115.0,
+        -85.0
+      ],
+      "emitter": "bone_rocket_27",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_26": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -123.0,
+        -93.0
+      ],
+      "emitter": "bone_rocket_26",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_25": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -130.0,
+        -100.0
+      ],
+      "emitter": "bone_rocket_25",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_24": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -137.0,
+        -107.0
+      ],
+      "emitter": "bone_rocket_24",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_23": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -145.0,
+        -115.0
+      ],
+      "emitter": "bone_rocket_23",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_22": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -152.0,
+        -122.0
+      ],
+      "emitter": "bone_rocket_22",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_21": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -159.0,
+        -129.0
+      ],
+      "emitter": "bone_rocket_21",
+      "verAngles": [
+        -10.0,
+        20.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.04,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    }
   }
 }

@@ -116,6 +116,7 @@ def load_toolkit_mod_blk(blk : DataBlock&;
 
 [es]
 def repair_system_init_handle_es(evt : CmdInitComponent;
+                                 eid : EntityId;
                                  var unit__ref : UnitRef;
                                  var repair_system_state : uint&;
                                  var repair_system_toolkit_count : int&;
@@ -175,7 +176,9 @@ def repair_system_init_handle_es(evt : CmdInitComponent;
 
   
   
-  set_flag(repair_system_state, RepairState.CAN_AUTO_REPAIR, !unit.isTransport && unit.isTankFieldRepairAllowed)
+  
+  set_flag(repair_system_state, RepairState.CAN_AUTO_REPAIR,
+    !unit.isTransport && unit.isTankFieldRepairAllowed && !has(eid, "infantry_vehicle_repair"))
   set_flag(repair_system_state, RepairState.REPAIR_PENALTY_WITHOUT_TOOLKIT, false)
 
   if unit.isShip

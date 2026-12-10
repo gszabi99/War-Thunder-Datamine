@@ -1,6 +1,6 @@
 
 #default:forbid-root-table
-from "%appGlobals/wndLib/daguiModalState.nut" import hasTopDaguiMsgBox
+from "%appGlobals/wndLib/daguiModalState.nut" import isInDaguiMsgbox
 from "%rGui/components/tooltip.nut" import tooltipComp, holdMarkComp
 from "%rGui/components/battlePopups.nut" import battlePopups
 import "%rGui/mfdWindow.nut" as mfdWindow
@@ -44,6 +44,7 @@ require("%rGui/chat/createRoomWnd.nut")
 
 require("%rGui/chat/modifyThreadWnd.nut")
 require("%rGui/hud/actionBarExpandedMenu.nut")
+require("%rGui/components/dargMsgBox.nut")
 require("%rGui/consoleCmd.nut")
 require("%sqstd/regScriptProfiler.nut")("darg", dlog) 
 
@@ -54,22 +55,25 @@ let assignShortcutWnd = require("%rGui/controls/assignShortcutWnd.nut")
 
 end_es_loading()
 
-return {
+let children = [
+  testBackground
+  widgets
+  axisSetupWnd
+  assignShortcutWnd
+  bulletsPenetrationGraphPanel
+  mfdWindow
+  modalLayer
+  
+  battlePopups
+  require("%rGui/components/daguiPopupKeys.nut")
+  tooltipComp
+  holdMarkComp
+  inspectorRoot
+]
+
+return @() {
+  watch = isInDaguiMsgbox
   size = FLEX
-  children = [
-    testBackground
-    widgets
-    axisSetupWnd
-    assignShortcutWnd
-    bulletsPenetrationGraphPanel
-    mfdWindow
-    modalLayer
-    
-    battlePopups
-    require("%rGui/components/daguiPopupKeys.nut")
-    tooltipComp
-    holdMarkComp
-    @() { watch = hasTopDaguiMsgBox, size = FLEX, zOrder = Layers.Tooltip, stopMouse = hasTopDaguiMsgBox.get() }
-    inspectorRoot
-  ]
+  isHidden = isInDaguiMsgbox.get()
+  children
 }

@@ -14,7 +14,7 @@ from "%appGlobals/clans/squadronsState.nut" import CLAN_DETAIL_SCREEN
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
 import "%rGui/chat/battleVoiceChat.nut" as battleVoiceChat
-from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle, hasTopDaguiMsgBox
+from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle, isInDaguiMsgbox
 import "%rGui/components/button.nut" as button
 import "%rGui/components/filterTabs.nut" as filterTabs
 import "%rGui/style/teamColors.nut" as teamColors
@@ -448,7 +448,7 @@ function mkClanPageWnd(send, options = {}) {
   let { viewW = clanPageView, isBattle = true } = options
   let { headerText, adminSwitchBox, navLeft, navRight, content, helpItems } = mkClanPageParts(send, viewW, contentH)
   let close = @() send("close")
-  let closeKeys = mkBattleCloseKeys(close, isBattle ? hasDaguiModalOverBattle : hasTopDaguiMsgBox)
+  let closeKeys = mkBattleCloseKeys(close, isBattle ? hasDaguiModalOverBattle : isInDaguiMsgbox)
   return {
     size = FLEX
     children = [
@@ -468,7 +468,7 @@ function mkClanPageWnd(send, options = {}) {
       @() mkGamercardTop({ onBack = isBattle ? null : close })
       @() mkGamercardBottom({ showVoiceChat = !isBattle })
       isBattle ? battleClanVoiceChat : null
-      isBattle ? null : @() { watch = hasTopDaguiMsgBox, children = hasTopDaguiMsgBox.get() ? null : closeKeys }
+      isBattle ? null : @() { watch = isInDaguiMsgbox, children = isInDaguiMsgbox.get() ? null : closeKeys }
       isBattle ? closeKeys : mkClanHelp(CLAN_DETAIL_SCREEN, helpItems, @() send("help"))
     ]
   }

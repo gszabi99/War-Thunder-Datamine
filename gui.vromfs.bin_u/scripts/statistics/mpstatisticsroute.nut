@@ -12,6 +12,7 @@ from "%scripts/unlocks/personalTasks.nut" import openPersonalTasks
 from "%scripts/statistics/mpStatisticsUtil.nut" import getCurMpTitle, colsWithWishlistContextMenu, get_time_to_kick_show_alert,
   getMpKickCountdown
 from "%scripts/dargScreenBridge.nut" import isDargModalOverShell
+from "%scripts/wndLib/battleMsgBox.nut" import openBattleMsgBox
 from "%scripts/popups/popups.nut" import registerDargPopupAnchor, unregisterDargPopupAnchor, updateDargPopups
 from "%scripts/statistics/squadIcon.nut" import updateListLabelsSquad
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
@@ -68,20 +69,17 @@ function forceUpdate() {
   this.onUpdate(0.0)
 }
 
-function quitToDebriefing(holder) {
+function quitToDebriefing() {
   if (get_mission_status() == MISSION_STATUS_SUCCESS) {
     quit_mission_after_complete()
     return
   }
-  holder.msgBox("question_quit_mission", loc("flightmenu/questionQuitMission"),
-    [
-      ["yes", function() {
-        quit_to_debriefing()
-        interrupt_multiplayer(true)
-        inFlightMenu(false)
-      }],
-      ["no"]
-    ], "yes", { cancel_fn = @() null })
+  openBattleMsgBox({ uid = "question_quit_mission", text = loc("flightmenu/questionQuitMission"), defaultYes = true },
+    function() {
+      quit_to_debriefing()
+      interrupt_multiplayer(true)
+      inFlightMenu(false)
+    })
 }
 
 local holderStats = null
@@ -213,7 +211,7 @@ function backFromHolderStats(holder) {
   if (stats == null || isDargModalOverShell() || !holder.isSceneActiveNoModals())
     return
   if (stats.isResultMPStatScreen) {
-    quitToDebriefing(holder)
+    quitToDebriefing()
     return
   }
   let back = stats.back

@@ -95,6 +95,7 @@ let getSenderColor = function (message) {
 
 function messageComponent(message) {
  let modeName = getModeNameText(message.mode)
+ let embed = mkPsnIconEmbed(font)
  return function() {
   local text = ""
   if (message.sender == "") { 
@@ -119,7 +120,7 @@ function messageComponent(message) {
       secondsToTimeSimpleString(message.time),
       getSenderColor(message),
       modeName,
-      message.fullName,
+      psnIconToEmbed(message.fullName),
       getMessageColor(message),
       resText
     )
@@ -132,6 +133,7 @@ function messageComponent(message) {
     lineSpacing = hdpx(2)
     hangingIndent = hdpx(8)
     text = text
+    embed
     font
     color = colors.hud.chatTextAllColor
     key = message

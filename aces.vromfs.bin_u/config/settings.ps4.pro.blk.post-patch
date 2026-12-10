@@ -1,3 +1,5 @@
+entitiesBlk:t="templates/entities_pregen.blk" // weak GPU: pregen template overrides
+
 "@override:graphics"
 {
   waterChopDetailWavesAllowed:b=no
@@ -72,6 +74,10 @@
     "@override:hangar"
      {
       "@override:enabled":b = false
+      "@override:showroom" // weak GPU: no showroom fog
+      {
+        "@override:enabled":b = false
+      }
      }
   }
 }

@@ -4,6 +4,7 @@ from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount
 from "%scripts/respawn/respawnDailyFreeSpare.nut" import createDailyFreeSpareItem
 from "guiRespawn" import getNumFreeSparesPerDay
 from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
+from "%scripts/wndLib/battleMsgBox.nut" import openBattleMsgBox
 from "%scripts/dagui_library.nut" import *
 
 const NEED_SKIP_SPARE_ACTIVATION_CONFIRM_SAVE_ID = "needSkipSpareActivationConfirm"
@@ -33,7 +34,7 @@ function confirmSpare(item, unit, onOk) {
     return
   }
   let text = loc("msgbox/activateSpareForUnit", { spareName = item.getName(true), unitName = getUnitName(unit) })
-  scene_msg_box("activate_spare_msg_box", null, text, [["yes", onOk], ["no"]], "yes")
+  openBattleMsgBox({ uid = "activate_spare_msg_box", text, defaultYes = true }, onOk)
 }
 
 return freeze({

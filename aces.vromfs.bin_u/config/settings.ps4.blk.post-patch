@@ -1,3 +1,5 @@
+entitiesBlk:t="templates/entities_pregen.blk"  // weak GPU: pregen template overrides
+
 "@override:graphics"
 {
   waterChopDetailWavesAllowed:b=no
@@ -42,6 +44,16 @@
     blasLeafSkipDist:r = 6
   }
   "@override:ps4shadows" {
+    "@override:staticShadows" {
+      "@override:hangar" {
+        "@override:showroom" { "@override:cascadeStarting":i = 1 }
+      }
+    }
+    "@override:csm" {
+      "@override:hangar" {
+        "@override:showroom" { "@override:splitsW":i = 2; "@override:splitsH":i = 1; depthSlopeBias:r = 1.0 }
+      }
+    }
     "@override:dynamicLightsShadows" {
       "@override:infantry" {
         "@override:shadowQuality":i = 0
@@ -72,6 +84,10 @@
     "@override:hangar"
      {
       "@override:enabled":b = false
+      "@override:showroom" // weak GPU: no showroom fog
+      {
+        "@override:enabled":b = false
+      }
      }
   }
 }

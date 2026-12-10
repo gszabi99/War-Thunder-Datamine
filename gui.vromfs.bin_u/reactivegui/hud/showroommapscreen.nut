@@ -23,7 +23,12 @@ let teleportQuery = ecs.SqQuery("showroomMapTeleportQuery", {
 })
 
 let mapFlagsQuery = ecs.SqQuery("showroomMapFlagsQuery", {
-  comps_rw = [["expo_model_tracer__mapHover", ecs.TYPE_BOOL], ["expo_model_tracer__mapPointerInside", ecs.TYPE_BOOL]]
+  comps_rw = [
+    ["expo_model_tracer__mapHover", ecs.TYPE_BOOL],
+    ["expo_model_tracer__mapPointerInside", ecs.TYPE_BOOL],
+    ["expo_model_tracer__outlineModel", ecs.TYPE_EID],
+    ["expo_model_tracer__hoveredTeleport", ecs.TYPE_EID],
+  ]
 })
 
 local isAppExiting = false
@@ -33,6 +38,10 @@ function setShowroomMapFlags(hover, pointer) {
   if (isAppExiting)
     return
   mapFlagsQuery(function(_eid, comp) {
+    if (comp.expo_model_tracer__mapHover != hover) {
+      comp.expo_model_tracer__outlineModel = ecs.INVALID_ENTITY_ID
+      comp.expo_model_tracer__hoveredTeleport = ecs.INVALID_ENTITY_ID
+    }
     comp.expo_model_tracer__mapHover = hover
     comp.expo_model_tracer__mapPointerInside = pointer
   })

@@ -42,6 +42,8 @@
   "notUseDefaultBulletInGui": true,
   "drawRocketInBullet": true,
   "mesh": "mpm_mr_rocket",
+  "animChar": "mpm_mr_rocket_char",
+  "reloadAnimParam": "rocket_hide",
   "bullet": {
     "mass": 13.0,
     "normalizationPreset": "heat",
@@ -68,7 +70,6 @@
     "sound": "atgm_TOW",
     "sound_inside": "atgm_TOW_interior",
     "recoilMultiplier": 0.05,
-    "mesh": "spike_er2_rocket_deployed",
     "stabilityRicochetModifier": {
       "mod1": [
         0.0,
@@ -89,35 +90,35 @@
     "rocket": {
       "statType": "hydra",
       "caliber": 0.14,
-      "length": 1.2,
+      "length": 1.4,
       "WdK": [
         0.1,
         0.1,
         0.1
       ],
-      "CxK": 1.85,
-      "wingAreaMult": 2.25,
+      "CxK": 1.45,
+      "wingAreaMult": 1.45,
       "finsAoaHor": 0.2,
       "finsAoaVer": 0.2,
-      "distFromCmToStab": 0.02,
-      "mass": 13.5,
-      "massEnd": 12.35,
-      "massEnd1": 11.7,
-      "timeFire": 2.5,
-      "timeFire1": 15.0,
-      "force": 759.0,
-      "force1": 95.0,
-      "fireDelay": 0.15,
-      "timeLife": 45.0,
+      "distFromCmToStab": 0.2,
+      "mass": 26.0,
+      "massEnd": 24.25,
+      "massEnd1": 21.25,
+      "timeFire": 1.25,
+      "timeFire1": 60.0,
+      "force": 3150.0,
+      "force1": 112.5,
+      "fireDelay": 0.0,
+      "timeLife": 75.0,
       "useStartSpeed": true,
-      "startSpeed": 45.0,
-      "endSpeed": 180.0,
-      "maxDistance": 5500.0,
-      "minDistance": 200.0,
+      "startSpeed": 5.0,
+      "endSpeed": 160.0,
+      "maxDistance": 10000.0,
+      "minDistance": 400.0,
       "guidanceType": "optical",
       "maxDeltaAngle": 0.03,
-      "explosiveType": "lx14",
-      "explosiveMass": 0.9,
+      "explosiveType": "comp_b",
+      "explosiveMass": 2.75,
       "normalizationPreset": "heat",
       "ricochetPreset": "atgm",
       "groundRicochetPreset": "atgm",
@@ -152,6 +153,7 @@
       "explodeTreshold": 0.01,
       "price": 3000.0,
       "mesh": "mpm_mr_rocket",
+      "shellAnimChar": "mpm_mr_rocket_char",
       "explosionEffect": "hit_81_132mm_heat",
       "groundCollisionEffect": "hit_81_105mm_dirt_ap",
       "ricochetEffect": "hit_59_80mm_metal_ap",
@@ -162,10 +164,13 @@
       "rendinstDamageRadius": 3.0,
       "visualShattersWaterOffset": 1.2,
       "visualShattersGroundOffset": 1.2,
-      "hasTracerTrail": true,
+      "fireEffect": "fires_exhaust_jet_mach_discs_tiny",
+      "smokeEffect": "smoke_rocket_tail_short_tiny",
+      "smokeEffect2": "",
       "hazeEffect": "haze_missile",
+      "endSmokeViscosity": 0.05,
       "effectOffset": [
-        0.1,
+        -0.7,
         0.0,
         0.0
       ],
@@ -196,19 +201,27 @@
           "rateMax": 15.0
         },
         "selfHomingAutopilot": {
-          "timeOut": 0.0,
-          "loftEnabled": true,
-          "loftElevation": 12.5,
-          "loftTargetElevation": -20.0,
-          "loftAngleToAccelMult": 2.0,
-          "loftTargetOmegaMax": 1.25,
+          "altitudeHoldEnabled": true,
+          "timeToHitToAltitude0": [
+            1.0,
+            475.0
+          ],
+          "altitudeHoldTargetElevation": -20.0,
+          "altitudeHoldTargetOmegaMax": 3.5,
+          "altitudeDiffToClimb": 0.2,
+          "altitudeRateRateToClimb": 0.15,
+          "climbDiffToAccelMult": 0.025,
+          "altitudeHoldAngleLimith": [
+            -5.0,
+            15.0
+          ],
           "reqAccelMax": 6.0,
           "baseIndSpeed": 1800.0,
           "propNavMult": 4.0,
-          "accelControlProp": 0.0096,
-          "accelControlIntg": 0.0356,
+          "accelControlProp": 0.016131,
+          "accelControlIntg": 0.091442,
           "accelControlIntgLim": 1.0,
-          "accelControlDiff": 0.0015
+          "accelControlDiff": 0.000819
         }
       },
       "stabilityRicochetModifier": {
@@ -450,7 +463,7 @@
         ]
       },
       "cumulativeDamage": {
-        "armorPower": 900.0,
+        "armorPower": 1000.0,
         "distance": 8.5,
         "damage": 500.0,
         "onHitChanceMultFire": 25.0
@@ -849,41 +862,7 @@
         "stone_snow": {
           "fx": "hit_8_11mm_snow_ap"
         }
-      },
-      "tracerTrail": [
-        {
-          "hasTracerTrail": true,
-          "rocketTailName": "emtr_jet_1",
-          "fireEffect": "fires_exhaust_jet_early_tiny",
-          "smokeEffect": "smoke_rocket_tail_short_tiny",
-          "smokeEffect2": "",
-          "endSmokeViscosity": 0.05
-        },
-        {
-          "hasTracerTrail": true,
-          "rocketTailName": "emtr_jet_2",
-          "fireEffect": "fires_exhaust_jet_early_tiny",
-          "smokeEffect": "smoke_rocket_tail_short_tiny",
-          "smokeEffect2": "",
-          "endSmokeViscosity": 0.05
-        },
-        {
-          "hasTracerTrail": true,
-          "rocketTailName": "emtr_jet_3",
-          "fireEffect": "fires_exhaust_jet_early_tiny",
-          "smokeEffect": "smoke_rocket_tail_short_tiny",
-          "smokeEffect2": "",
-          "endSmokeViscosity": 0.05
-        },
-        {
-          "hasTracerTrail": true,
-          "rocketTailName": "emtr_jet_4",
-          "fireEffect": "fires_exhaust_jet_early_tiny",
-          "smokeEffect": "smoke_rocket_tail_short_tiny",
-          "smokeEffect2": "",
-          "endSmokeViscosity": 0.05
-        }
-      ]
+      }
     }
   },
   "140mm_mpm_mr": {
@@ -913,7 +892,6 @@
       "sound": "atgm_TOW",
       "sound_inside": "atgm_TOW_interior",
       "recoilMultiplier": 0.05,
-      "mesh": "spike_er2_rocket_deployed",
       "stabilityRicochetModifier": {
         "mod1": [
           0.0,
@@ -934,35 +912,35 @@
       "rocket": {
         "statType": "hydra",
         "caliber": 0.14,
-        "length": 1.2,
+        "length": 1.4,
         "WdK": [
           0.1,
           0.1,
           0.1
         ],
-        "CxK": 1.85,
-        "wingAreaMult": 2.25,
+        "CxK": 1.45,
+        "wingAreaMult": 1.45,
         "finsAoaHor": 0.2,
         "finsAoaVer": 0.2,
-        "distFromCmToStab": 0.02,
-        "mass": 13.5,
-        "massEnd": 12.35,
-        "massEnd1": 11.7,
-        "timeFire": 2.5,
-        "timeFire1": 15.0,
-        "force": 759.0,
-        "force1": 95.0,
-        "fireDelay": 0.15,
-        "timeLife": 45.0,
+        "distFromCmToStab": 0.2,
+        "mass": 26.0,
+        "massEnd": 24.25,
+        "massEnd1": 21.25,
+        "timeFire": 1.25,
+        "timeFire1": 60.0,
+        "force": 3150.0,
+        "force1": 112.5,
+        "fireDelay": 0.0,
+        "timeLife": 75.0,
         "useStartSpeed": true,
-        "startSpeed": 45.0,
-        "endSpeed": 180.0,
-        "maxDistance": 5500.0,
-        "minDistance": 200.0,
+        "startSpeed": 5.0,
+        "endSpeed": 160.0,
+        "maxDistance": 10000.0,
+        "minDistance": 400.0,
         "guidanceType": "optical",
         "maxDeltaAngle": 0.03,
-        "explosiveType": "lx14",
-        "explosiveMass": 0.9,
+        "explosiveType": "comp_b",
+        "explosiveMass": 2.75,
         "normalizationPreset": "heat",
         "ricochetPreset": "atgm",
         "groundRicochetPreset": "atgm",
@@ -997,6 +975,7 @@
         "explodeTreshold": 0.01,
         "price": 3000.0,
         "mesh": "mpm_mr_rocket",
+        "shellAnimChar": "mpm_mr_rocket_char",
         "explosionEffect": "hit_81_132mm_heat",
         "groundCollisionEffect": "hit_81_105mm_dirt_ap",
         "ricochetEffect": "hit_59_80mm_metal_ap",
@@ -1007,10 +986,13 @@
         "rendinstDamageRadius": 3.0,
         "visualShattersWaterOffset": 1.2,
         "visualShattersGroundOffset": 1.2,
-        "hasTracerTrail": true,
+        "fireEffect": "fires_exhaust_jet_mach_discs_tiny",
+        "smokeEffect": "smoke_rocket_tail_short_tiny",
+        "smokeEffect2": "",
         "hazeEffect": "haze_missile",
+        "endSmokeViscosity": 0.05,
         "effectOffset": [
-          0.1,
+          -0.7,
           0.0,
           0.0
         ],
@@ -1041,19 +1023,27 @@
             "rateMax": 15.0
           },
           "selfHomingAutopilot": {
-            "timeOut": 0.0,
-            "loftEnabled": true,
-            "loftElevation": 12.5,
-            "loftTargetElevation": -20.0,
-            "loftAngleToAccelMult": 2.0,
-            "loftTargetOmegaMax": 1.25,
+            "altitudeHoldEnabled": true,
+            "timeToHitToAltitude0": [
+              1.0,
+              475.0
+            ],
+            "altitudeHoldTargetElevation": -20.0,
+            "altitudeHoldTargetOmegaMax": 3.5,
+            "altitudeDiffToClimb": 0.2,
+            "altitudeRateRateToClimb": 0.15,
+            "climbDiffToAccelMult": 0.025,
+            "altitudeHoldAngleLimith": [
+              -5.0,
+              15.0
+            ],
             "reqAccelMax": 6.0,
             "baseIndSpeed": 1800.0,
             "propNavMult": 4.0,
-            "accelControlProp": 0.0096,
-            "accelControlIntg": 0.0356,
+            "accelControlProp": 0.016131,
+            "accelControlIntg": 0.091442,
             "accelControlIntgLim": 1.0,
-            "accelControlDiff": 0.0015
+            "accelControlDiff": 0.000819
           }
         },
         "stabilityRicochetModifier": {
@@ -1295,7 +1285,7 @@
           ]
         },
         "cumulativeDamage": {
-          "armorPower": 900.0,
+          "armorPower": 1000.0,
           "distance": 8.5,
           "damage": 500.0,
           "onHitChanceMultFire": 25.0
@@ -1694,41 +1684,7 @@
           "stone_snow": {
             "fx": "hit_8_11mm_snow_ap"
           }
-        },
-        "tracerTrail": [
-          {
-            "hasTracerTrail": true,
-            "rocketTailName": "emtr_jet_1",
-            "fireEffect": "fires_exhaust_jet_early_tiny",
-            "smokeEffect": "smoke_rocket_tail_short_tiny",
-            "smokeEffect2": "",
-            "endSmokeViscosity": 0.05
-          },
-          {
-            "hasTracerTrail": true,
-            "rocketTailName": "emtr_jet_2",
-            "fireEffect": "fires_exhaust_jet_early_tiny",
-            "smokeEffect": "smoke_rocket_tail_short_tiny",
-            "smokeEffect2": "",
-            "endSmokeViscosity": 0.05
-          },
-          {
-            "hasTracerTrail": true,
-            "rocketTailName": "emtr_jet_3",
-            "fireEffect": "fires_exhaust_jet_early_tiny",
-            "smokeEffect": "smoke_rocket_tail_short_tiny",
-            "smokeEffect2": "",
-            "endSmokeViscosity": 0.05
-          },
-          {
-            "hasTracerTrail": true,
-            "rocketTailName": "emtr_jet_4",
-            "fireEffect": "fires_exhaust_jet_early_tiny",
-            "smokeEffect": "smoke_rocket_tail_short_tiny",
-            "smokeEffect2": "",
-            "endSmokeViscosity": 0.05
-          }
-        ]
+        }
       }
     }
   }

@@ -4,6 +4,7 @@ from "%scripts/weaponry/bulletsInfo.nut" import getBulletsSetData, getModificati
 from "%scripts/weaponry/weaponryInfo.nut" import getWeaponNameByBlkPath
 from "%scripts/weaponry/ammoRole.nut" import getShellRole, isSpecialShell, isBestShell, isFuseHeBullet
 from "%scripts/weaponry/ammoUnseen.nut" import markShellSeen
+from "%scripts/unit/unitStatus.nut" import isUnitUsable
 
 let UnitBulletsManager = require("%scripts/weaponry/unitBulletsManager.nut")
 
@@ -63,14 +64,15 @@ function getBestOwnedShellName(unit, weaponName, manager, gunInfo) {
 
 function getAntiTankView(unit, weaponName, modName, bulletType, bestName) {
   let isGuided = bulletType.startswith("atgm")
-  let isRecommended = isBestShell(unit.name, weaponName, modName)
+  let isUnitOwned = isUnitUsable(unit)
+  let isRecommended = isUnitOwned && isBestShell(unit.name, weaponName, modName)
   let isSpecial = !isRecommended && isSpecialShell(unit.name, weaponName, modName)
   let badgeKey = isRecommended ? "recommended" : isSpecial ? "special" : isGuided ? "guided" : "antiTank"
   let detail = isRecommended ? loc("weaponry/ammoRole/detail/best")
     : isGuided ? loc("weaponry/ammoRole/detail/guided")
     : bulletType.startswith("rocket") ? loc("weaponry/ammoRole/detail/unguidedRocket")
     : isSpecial ? loc($"weaponry/ammoRole/detail/{getSpecialDetailKey(bulletType)}")
-    : bestName != null && bestName != modName
+    : isUnitOwned && bestName != null && bestName != modName
         && (getShellRole(unit.name, weaponName, modName) ?? 0) > (getShellRole(unit.name, weaponName, bestName) ?? 0)
       ? loc("weaponry/ammoRole/state/inferior", { name = getModificationName(unit, bestName) })
     : ""

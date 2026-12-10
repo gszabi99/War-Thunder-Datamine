@@ -3604,6 +3604,7 @@
               "AN/APG-67",
               "AN/APG-76 / AN/ASX-1",
               "AN/APG-79",
+              "AN/APG-81",
               "AN/APG-83",
               "Thales RDY",
               "N019",
@@ -3618,6 +3619,7 @@
               "Type 1473",
               "KLJ-10A",
               "KLJ-16",
+              "KLJ-35",
               "ELTA EL/M-2001B",
               "ELTA EL/M-2052",
               "PS-37",
@@ -3892,6 +3894,40 @@
               "AN/APG-67",
               "AN/APG-79"
             ],
+            "threatFlag": "RWR SARH/IR LAUNCH"
+          },
+          {
+            "name": "F-35",
+            "detectLaunch": true,
+            "search": true,
+            "track": true,
+            "launch": false,
+            "type": "AN/APG-81"
+          },
+          {
+            "name": "F-35 LAUNCH",
+            "detectLaunch": true,
+            "search": false,
+            "track": false,
+            "launch": true,
+            "type": "AN/APG-81",
+            "threatFlag": "RWR SARH/IR LAUNCH"
+          },
+          {
+            "name": "J-35",
+            "detectLaunch": true,
+            "search": true,
+            "track": true,
+            "launch": false,
+            "type": "KLJ-35"
+          },
+          {
+            "name": "J-35 LAUNCH",
+            "detectLaunch": true,
+            "search": false,
+            "track": false,
+            "launch": true,
+            "type": "KLJ-35",
             "threatFlag": "RWR SARH/IR LAUNCH"
           },
           {
@@ -4377,6 +4413,20 @@
             "group": [
               "F-18",
               "F-18 LAUNCH"
+            ]
+          },
+          {
+            "text": "F35",
+            "group": [
+              "F-35",
+              "F-35 LAUNCH"
+            ]
+          },
+          {
+            "text": "J35",
+            "group": [
+              "J-35",
+              "J-35 LAUNCH"
             ]
           },
           {

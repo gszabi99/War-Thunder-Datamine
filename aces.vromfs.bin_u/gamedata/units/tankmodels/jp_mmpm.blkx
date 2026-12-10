@@ -2150,10 +2150,6 @@
         "triggerGroup": "primary",
         "blk": "gamedata/weapons/dummy_weapon.blk",
         "emitter": "bone_camera_gunner",
-        "readyToFireVar": "mmpm_optic_ready",
-        "readyToFireTime": 5.0,
-        "battlePositionSpeed": 8.0,
-        "lagStopForFireTime": 1.0,
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
         "barrelDP": "optic_gun_dm",
@@ -2162,16 +2158,17 @@
         "bullets": 1,
         "turret": {
           "head": "bone_camera_gunner",
-          "gun": "bone_camera_gunner"
+          "gun": "bone_camera_gunner",
+          "rotatedTurret": "bone_camera_gunner"
         },
         "limits": {
           "yaw": [
-            -90.0,
-            90.0
+            -180.0,
+            180.0
           ],
           "pitch": [
             -10.0,
-            85.0
+            15.0
           ]
         }
       },
@@ -2187,11 +2184,11 @@
         ],
         "emitterGenFmt": "bone_rocket_%02d",
         "ammoDpGenFmt": "ammo_turret_%02d_dm",
-        "recoilMultiplier": 0.1,
+        "recoilMultiplier": 0.0,
         "stopForFire": true,
-        "maxSpeedForFire": 5.0,
+        "maxSpeedForFire": 4.0,
         "readyToFireVar": "mmpm_action",
-        "readyToFireTime": 5.0,
+        "readyToFireTime": 4.0,
         "battlePositionSpeed": 8.0,
         "lagStopForFireTime": 1.0,
         "defaultYaw": 0.0,

@@ -427,7 +427,8 @@ def expo_model_tracer_updater_es(act : UpdateStageInfoAct;
             world_to_screen(cornerA + (cornerB - cornerA) * ((nearPlane - za) / (zb - za)), sp)
             minX = min(minX, sp.x)
             maxX = max(maxX, sp.x)
-  expo_model_tracer__cardBbox = float2(minX, maxX)
+    
+    expo_model_tracer__cardBbox = float2(minX, maxX)
 
 [es(tag=render, on_appear)]
 def on_tv_billboard_with_light_create_es(evt : Event;

@@ -224,8 +224,7 @@ function getUnitWeaponsByTier(unit, blkPath, tierId) {
 
   return unit.hasWeaponSlots
     ? (getSlotWeapons(unitName, getUnitWeaponSlots(unitBlk).findvalue(
-        @(s) s?.tier == tierId), tiersCount).filter(@(w) getWeaponBlkParams(unitName, w.blk).weaponBlkPath == blkPath)
-        ?? [])
+        @(s) s?.tier == tierId), tiersCount).filter(@(w) getWeaponBlkParams(unitName, w.blk).weaponBlkPath == blkPath))
     : null
 }
 
@@ -244,7 +243,7 @@ function getUnitWeaponsByPreset(unit, blkPath, presetName) {
 
   return getPresetWeaponsByPath(unitName, unitBlk,
     getUnitPresets(unitBlk).findvalue(@(p) p.name == presetName)?.blk
-  ).filter(@(w) w.blk == blkPath) ?? []
+  ).filter(@(w) w.blk == blkPath)
 }
 
 function getDefaultPresetId(unitBlk) {

@@ -77,7 +77,8 @@ function popGblkErrorPopups() {
 function attachUnitInfoPanel(handler) {
   if (handler.unitInfoPanel != null)
     return
-  handler.unitInfoPanel = createSlotInfoPanel(handler.scene, {showTabs = true, configSaveId = "infantry_camouflage"})
+  handler.unitInfoPanel = createSlotInfoPanel(handler.scene,
+    {showTabs = true, configSaveId = "infantry_camouflage", hasResearchBtn = true})
   handler.registerSubHandler(handler.unitInfoPanel)
 }
 

@@ -728,7 +728,10 @@ enumsAddTypes(g_hud_action_bar_type, {
     code = EII_AI_GUNNERS
     _name = "ai_gunners"
     _icon = "#ui/gameuiskin#ship_gunner_state_hold_fire.svg"
-    getShortcut = @(_actionItem, _hudUnitType = null) "ID_SHIP_TOGGLE_GUNNERS"
+    getShortcut = @(_actionItem, hudUnitType = null)
+      hudUnitType == HUD_UNIT_TYPE.SHIP_EX
+        ? "ID_SUBMARINE_TOGGLE_GUNNERS"
+        : "ID_SHIP_TOGGLE_GUNNERS"
     getIcon = function (actionItem, _killStreakTag = null, _unit = null, _hudUnitType = null) {
       return aiGunnersIcon?[actionItem?.userHandle ?? AI_GUNNERS_DISABLED] ?? this._icon
     }

@@ -70,7 +70,7 @@ function is_user_mission(missionBlk) {
   return missionBlk?.userMission == true 
 }
 
-let isCustomMissionFlight = Watched(false)
+let isCustomMissionFlight = hardPersistWatched("isCustomMissionFlight", false)
 
 return freeze({
   matchSearchGm

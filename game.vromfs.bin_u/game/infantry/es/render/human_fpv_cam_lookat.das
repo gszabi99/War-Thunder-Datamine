@@ -39,6 +39,7 @@ def human_fpv_cam_lookat(info : ParallelUpdateFrameDelayed;
                                                            human_weap_anim__aimStateValue : float;
                                                            var human_cam__fpvActive : bool&;
                                                            var human_cam__offsetMult : float&;
+                                                           human_weap__currentGunEid : EntityId = INVALID_ENTITY_ID;
                                                            isInVehicle : bool = false;
                                                            bipod__enabled : bool = false;
                                                            human_ladder__attached : bool = false)
@@ -78,7 +79,10 @@ def human_fpv_cam_lookat(info : ParallelUpdateFrameDelayed;
     let downOffs = height > 0.0 ? human_cam__lookDownOffs : lerp(human_cam__crawlLookDownOffs, human_cam__lookDownOffs, crawlHeight)
 
     
-    let angle = lerp(prevSt.gunAngles.y, curSt.gunAngles.y, interpK)
+    let hasNoWeapon = human_net_phys.isLocalControl && human_weap__currentGunEid == INVALID_ENTITY_ID
+    let angle = (hasNoWeapon
+        ? safe_asin(clamp(dot(phys.producedCT.wishLookDir, curSt.vertDirection), -1.0, 1.0))
+        : lerp(prevSt.gunAngles.y, curSt.gunAngles.y, interpK))
     let gunAngleOffs = (angle >= 0.0
         ? upOffs * cvt(angle, 0.0, HALF_PI, 0.0, 1.0)
         : downOffs * cvt(angle, 0.0, -HALF_PI, 0.0, 1.0))

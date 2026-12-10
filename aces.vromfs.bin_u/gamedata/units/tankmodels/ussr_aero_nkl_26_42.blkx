@@ -15,9 +15,9 @@
     0.0,
     1.0
   ],
-  "exhaustFx": "tank_exhaust_med",
-  "damagedExhaustFx": "tank_broken_exhaust",
-  "thermalExhaustFx": "tank_exhaust_nightvision",
+  "exhaustFx": "tank_modern_light_exhaust_wide",
+  "damagedExhaustFx": "tank_broken_exhaust_wide",
+  "thermalExhaustFx": "tank_exhaust_wide_nightvision",
   "dustFx": "",
   "support_unit_class": "structures/ussr_122mm_m30",
   "support_unit_tag": "artillery",
@@ -38,9 +38,9 @@
   "mass": 50000.0,
   "destroysRendInstances": true,
   "destroysTrees": true,
-  "oneTireTrackPerSide": true,
-  "tireTrackWidth": 0.2,
-  "tireTrackType": "ski_tracks",
+  "oneTireTrackPerSide": false,
+  "tireTrackWidth": 0.202,
+  "tireTrackType": "normal_tracks",
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
@@ -386,7 +386,11 @@
       "armorThickness": 20.0,
       "wheel_support_dm": {
         "armorThickness": 10.0
-      }
+      },
+      "wheel_l_05_dm": {},
+      "wheel_r_05_dm": {},
+      "wheel_l_06_dm": {},
+      "wheel_r_06_dm": {}
     },
     "gun": {
       "armorClass": "tank_barrel",
@@ -2014,7 +2018,8 @@
         "fuel_tank_l_02_dm",
         "fuel_tank_l_03_dm",
         "fuel_tank_l_04_dm",
-        "fuel_tank_l_05_dm"
+        "fuel_tank_l_05_dm",
+        "gun_barrel_01_dm"
       ],
       "effect": [
         {
@@ -2069,8 +2074,8 @@
         },
         "limits": {
           "yaw": [
-            -150.0,
-            150.0
+            -130.0,
+            130.0
           ],
           "pitch": [
             -7.0,
@@ -2169,21 +2174,31 @@
       "animationMultiplier": 0.5,
       "height": 0.0,
       "width": 0.4,
-      "trackPhysMat": "ski",
+      "trackPhysMat": "wheel",
+      "rollingFrictionNormCoeff": [
+        0.0,
+        4.0
+      ],
+      "rollingFrictionCoeff": [
+        0.04,
+        0.15
+      ],
       "fricFrontal": [
-        0.05,
-        0.05
+        0.9,
+        0.7
       ],
       "fricSideRot": [
         5.0,
         0.0,
-        3.0,
-        10.5
+        0.9,
+        0.1
       ]
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
-      "cls_body": "convex_hull"
+      "cls_body": "convex_hull",
+      "cls_body_03": "convex_hull",
+      "cls_body_04": "convex_hull"
     },
     "engine": {
       "horsePowers": 110.0,
@@ -2211,10 +2226,10 @@
     "suspension": {
       "suspensionOffsets": [
         -0.3,
-        -0.3,
+        -0.1,
         0.1
       ],
-      "defaultGearRadius": 0.1,
+      "defaultGearRadius": 0.28,
       "defaultDampeningForce": [
         8000.0,
         10000.0
@@ -2225,53 +2240,33 @@
       "brokenWheelSteeringDeflection": -10.0,
       "steeringDeflection": {
         "steeringTau": 10000.0,
+        "viscositySteeringCarts": 1.05,
         "steeringSpd": 0.8,
-        "steeringNeutralSpd": 1.75,
-        "viscositySteeringCarts": 1.05
+        "steeringNeutralSpd": 1.75
       },
       "wheelsWidth": {
-        "wheel_l_01": 0.4,
-        "wheel_l_02": 0.4,
-        "wheel_r_02": 0.4,
-        "wheel_r_01": 0.4,
-        "wheel_l_03": [
-          0.4,
-          0.4
-        ],
-        "wheel_r_04": [
-          0.4,
-          0.4
-        ]
+        "wheel_l_05": 0.202,
+        "wheel_r_05": 0.202,
+        "wheel_l_06": 0.202,
+        "wheel_r_06": 0.202
       },
       "driven": {
-        "wheel_l_01": false,
-        "wheel_r_01": false,
-        "wheel_l_02": false,
-        "wheel_r_02": false,
-        "wheel_l_03": false,
-        "wheel_r_03": false,
-        "wheel_l_04": false,
-        "wheel_r_04": false
+        "wheel_l_05": false,
+        "wheel_r_05": false,
+        "wheel_l_06": false,
+        "wheel_r_06": false
       },
-      "wheels": {
-        "wheel_l_01": true,
-        "wheel_r_01": true,
-        "wheel_l_02": true,
-        "wheel_r_02": true,
-        "wheel_l_03": true,
-        "wheel_r_03": true,
-        "wheel_l_04": true,
-        "wheel_r_04": true
+      "activeWheels": {
+        "wheel_l_05": true,
+        "wheel_r_05": true,
+        "wheel_l_06": true,
+        "wheel_r_06": true
       },
       "wheelsCarts": {
-        "wheel_l_01": "bone_roll_driver_l_01_01",
-        "wheel_l_02": "bone_roll_driver_l_01_01",
-        "wheel_r_01": "bone_roll_driver_r_01_01",
-        "wheel_r_02": "bone_roll_driver_r_01_01",
-        "wheel_l_03": "bone_roll_driver_l_01_02",
-        "wheel_l_04": "bone_roll_driver_l_01_02",
-        "wheel_r_03": "bone_roll_driver_r_01_02",
-        "wheel_r_04": "bone_roll_driver_r_01_02"
+        "wheel_l_05": "bone_roll_driver_l_01_01",
+        "wheel_l_06": "bone_roll_driver_l_01_02",
+        "wheel_r_05": "bone_roll_driver_r_01_01",
+        "wheel_r_06": "bone_roll_driver_r_01_02"
       },
       "carts": {
         "bone_roll_driver_l_01_01": {
@@ -2313,7 +2308,7 @@
     }
   },
   "PhysSys": {
-    "find": "^bone_suspension_(\\w)_(\\d+)$",
+    "find": "^bone_suspension_([lr])_(0[12])$",
     "points": {
       "lever": {
         "name": "bone_suspension_$1_$2",
@@ -2328,40 +2323,10 @@
           0.0
         ]
       },
-      "suspension_01_01": {
-        "name": "bone_suspension_$1_$2_01",
-        "limitMin": [
-          -0.5,
-          -0.5,
-          0.0
-        ],
-        "limitMax": [
-          0.5,
-          0.5,
-          0.0
-        ]
-      },
-      "wheel_01": {
+      "wheel": {
         "searchChildren": {
-          "parent": "suspension_01_01",
-          "find": "bone_wheel_",
-          "occurence": 2,
-          "limitMin": [
-            -1.0,
-            -1.0,
-            0.0
-          ],
-          "limitMax": [
-            1.0,
-            1.0,
-            0.0
-          ]
-        }
-      },
-      "wheel_02": {
-        "searchChildren": {
-          "parent": "suspension_01_01",
-          "find": "bone_wheel_",
+          "parent": "lever",
+          "find": "^bone_wheel_[lr]_0[56]$",
           "occurence": 1,
           "limitMin": [
             -1.0,
@@ -2377,34 +2342,317 @@
       }
     },
     "constraints": {
-      "edge": [
-        {
-          "from": "lever",
-          "to": "suspension_01_01",
-          "moveSecond": false,
-          "rotateSecond": true
-        },
-        {
-          "rotateSecond": true,
-          "moveSecond": false,
-          "from": "suspension_01_01",
-          "to": "wheel_01"
-        },
-        {
-          "rotateSecond": true,
-          "moveSecond": false,
-          "from": "suspension_01_01",
-          "to": "wheel_02"
-        }
-      ]
+      "edge": {
+        "from": "lever",
+        "to": "wheel",
+        "moveSecond": true,
+        "rotateSecond": false
+      }
     },
     "pointGroups": {
       "find": [
-        "(wheel_l_01|wheel_l_02|bone_suspension_l_01_01|bone_suspension_l_01)",
-        "(wheel_r_01|wheel_r_02|bone_suspension_r_01_01|bone_suspension_r_01)",
-        "(wheel_l_03|wheel_l_04|bone_suspension_l_02_01|bone_suspension_l_02)",
-        "(wheel_r_03|wheel_r_04|bone_suspension_r_02_01|bone_suspension_r_02)"
+        "^(bone_wheel_l_05|bone_suspension_l_01)$",
+        "^(bone_wheel_r_05|bone_suspension_r_01)$",
+        "^(bone_wheel_l_06|bone_suspension_l_02)$",
+        "^(bone_wheel_r_06|bone_suspension_r_02)$"
       ]
+    }
+  },
+  "hideNodes": {
+    "mask": "^ski_[lr]_0[12]$",
+    "node": [
+      "turret_01_front",
+      "turret_01_top",
+      "turret_02_front",
+      "turret_01_side",
+      "wheel_l_01",
+      "wheel_l_02",
+      "wheel_l_03",
+      "wheel_l_04",
+      "wheel_r_01",
+      "wheel_r_02",
+      "wheel_r_03",
+      "wheel_r_04"
+    ]
+  },
+  "PhysPresets": {
+    "winter": {
+      "oneTireTrackPerSide": true,
+      "tireTrackWidth": 0.2,
+      "tireTrackType": "ski_tracks",
+      "VehiclePhys": {
+        "Mass": {
+          "Empty": 1000.0,
+          "Fuel": 250.0,
+          "TakeOff": 1250.0,
+          "momentOfInertia": [
+            0.8,
+            1.4,
+            1.48
+          ],
+          "CenterOfGravity": [
+            -0.1,
+            0.5,
+            0.0
+          ],
+          "CenterOfGravityClampY": [
+            0.0,
+            0.3
+          ],
+          "AdvancedMass": false,
+          "trackMass": 40.0,
+          "engineInertialMass": 200.0
+        },
+        "tracks": {
+          "animationMultiplier": 0.5,
+          "height": 0.0,
+          "width": 0.4,
+          "trackPhysMat": "ski",
+          "fricFrontal": [
+            0.05,
+            0.05
+          ],
+          "fricSideRot": [
+            5.0,
+            0.0,
+            3.0,
+            10.5
+          ]
+        },
+        "engine": {
+          "horsePowers": 110.0,
+          "maxRPM": 1700.0,
+          "minRPM": 400.0,
+          "rpmTau": 1.9,
+          "rpmTauDown": 0.8
+        },
+        "mechanics": {
+          "maxBrakeForce": 7000.0,
+          "driveGearRadius": 0.375,
+          "mainGearRatio": 3.43,
+          "sideGearRatio": 1.0,
+          "tracked": false,
+          "haveAutobrakes": false,
+          "directBrake": true,
+          "gearRatios": {
+            "ratio": [
+              -0.1,
+              0.0,
+              0.1
+            ]
+          }
+        },
+        "suspension": {
+          "suspensionOffsets": [
+            -0.3,
+            -0.3,
+            0.1
+          ],
+          "defaultGearRadius": 0.1,
+          "defaultDampeningForce": [
+            8000.0,
+            10000.0
+          ],
+          "hasSuspensionOnDriveGear": true,
+          "dampeningRelaxationRatio": 0.4,
+          "dampeningCompressionRatio": 0.05,
+          "brokenWheelSteeringDeflection": -10.0,
+          "steeringDeflection": {
+            "steeringTau": 10000.0,
+            "steeringSpd": 0.8,
+            "steeringNeutralSpd": 1.75,
+            "viscositySteeringCarts": 1.05
+          },
+          "wheelsWidth": {
+            "wheel_l_01": 0.4,
+            "wheel_l_02": 0.4,
+            "wheel_r_02": 0.4,
+            "wheel_r_01": 0.4,
+            "wheel_l_03": [
+              0.4,
+              0.4
+            ],
+            "wheel_r_04": [
+              0.4,
+              0.4
+            ]
+          },
+          "driven": {
+            "wheel_l_01": false,
+            "wheel_r_01": false,
+            "wheel_l_02": false,
+            "wheel_r_02": false,
+            "wheel_l_03": false,
+            "wheel_r_03": false,
+            "wheel_l_04": false,
+            "wheel_r_04": false
+          },
+          "activeWheels": {
+            "wheel_l_01": true,
+            "wheel_r_01": true,
+            "wheel_l_02": true,
+            "wheel_r_02": true,
+            "wheel_l_03": true,
+            "wheel_r_03": true,
+            "wheel_l_04": true,
+            "wheel_r_04": true
+          },
+          "wheelsCarts": {
+            "wheel_l_01": "bone_roll_driver_l_01_01",
+            "wheel_l_02": "bone_roll_driver_l_01_01",
+            "wheel_r_01": "bone_roll_driver_r_01_01",
+            "wheel_r_02": "bone_roll_driver_r_01_01",
+            "wheel_l_03": "bone_roll_driver_l_01_02",
+            "wheel_l_04": "bone_roll_driver_l_01_02",
+            "wheel_r_03": "bone_roll_driver_r_01_02",
+            "wheel_r_04": "bone_roll_driver_r_01_02"
+          },
+          "carts": {
+            "bone_roll_driver_l_01_01": {
+              "maxSteer": 9.0,
+              "blockWheelsSteering": true
+            },
+            "bone_roll_driver_r_01_01": {
+              "maxSteer": 9.0,
+              "blockWheelsSteering": true
+            },
+            "bone_roll_driver_l_01_02": {
+              "maxSteer": 9.0,
+              "blockWheelsSteering": true,
+              "isInverseSteering": true
+            },
+            "bone_roll_driver_r_01_02": {
+              "maxSteer": 9.0,
+              "blockWheelsSteering": true,
+              "isInverseSteering": true
+            }
+          }
+        },
+        "floats": {
+          "propellerJet": {
+            "exhaust": [
+              -2.25,
+              1.0,
+              0.0
+            ],
+            "intake": [
+              -1.25,
+              0.4,
+              0.0
+            ],
+            "thrust": 4000.0,
+            "reverseMult": 0.35,
+            "maxVel": 19.0
+          }
+        },
+        "collisionProps": {
+          "cls_turret": "convex_hull",
+          "cls_body": "convex_hull",
+          "cls_body_01": "convex_hull",
+          "cls_body_02": "convex_hull"
+        }
+      },
+      "PhysSys": {
+        "find": "^bone_suspension_(\\w)_(\\d+)$",
+        "points": {
+          "lever": {
+            "name": "bone_suspension_$1_$2",
+            "limitMin": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "limitMax": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "suspension_01_01": {
+            "name": "bone_suspension_$1_$2_01",
+            "limitMin": [
+              -0.5,
+              -0.5,
+              0.0
+            ],
+            "limitMax": [
+              0.5,
+              0.5,
+              0.0
+            ]
+          },
+          "wheel_01": {
+            "searchChildren": {
+              "parent": "suspension_01_01",
+              "find": "bone_wheel_",
+              "occurence": 2,
+              "limitMin": [
+                -1.0,
+                -1.0,
+                0.0
+              ],
+              "limitMax": [
+                1.0,
+                1.0,
+                0.0
+              ]
+            }
+          },
+          "wheel_02": {
+            "searchChildren": {
+              "parent": "suspension_01_01",
+              "find": "bone_wheel_",
+              "occurence": 1,
+              "limitMin": [
+                -1.0,
+                -1.0,
+                0.0
+              ],
+              "limitMax": [
+                1.0,
+                1.0,
+                0.0
+              ]
+            }
+          }
+        },
+        "constraints": {
+          "edge": [
+            {
+              "from": "lever",
+              "to": "suspension_01_01",
+              "moveSecond": false,
+              "rotateSecond": true
+            },
+            {
+              "rotateSecond": true,
+              "moveSecond": false,
+              "from": "suspension_01_01",
+              "to": "wheel_01"
+            },
+            {
+              "rotateSecond": true,
+              "moveSecond": false,
+              "from": "suspension_01_01",
+              "to": "wheel_02"
+            }
+          ]
+        },
+        "pointGroups": {
+          "find": [
+            "(wheel_l_01|wheel_l_02|bone_suspension_l_01_01|bone_suspension_l_01)",
+            "(wheel_r_01|wheel_r_02|bone_suspension_r_01_01|bone_suspension_r_01)",
+            "(wheel_l_03|wheel_l_04|bone_suspension_l_02_01|bone_suspension_l_02)",
+            "(wheel_r_03|wheel_r_04|bone_suspension_r_02_01|bone_suspension_r_02)"
+          ]
+        }
+      },
+      "hideNodes": {
+        "mask": [
+          "^wheel_[lr]_0[1-6]$",
+          "^ex_armor_[lr]_0[45]$"
+        ]
+      }
     }
   },
   "chainIK": {
@@ -2870,14 +3118,14 @@
       "propellers": {
         "stage1": {
           "descendant": {
-            "start": 115.0,
-            "transition": 8.0
+            "start": 220.0,
+            "transition": 20.0
           }
         },
         "stage2": {
           "ascendant": {
-            "start": 117.0,
-            "transition": 2.0
+            "start": 220.0,
+            "transition": 20.0
           },
           "descendant": {
             "start": 300.0,
@@ -2888,6 +3136,24 @@
           "ascendant": {
             "start": 220.0,
             "transition": 150.0
+          }
+        }
+      }
+    },
+    "roll_engine_02": {
+      "jetId": 0,
+      "maxPropellerOmega": 50.0,
+      "propName1": "roll_engine_02",
+      "propName2": "roll_engine_02",
+      "propellers": {
+        "stage3": {
+          "ascendant": {
+            "start": -100.0,
+            "transition": 1.0
+          },
+          "descendant": {
+            "start": 10000.0,
+            "transition": 1.0
           }
         }
       }
@@ -3662,8 +3928,8 @@
     "sightName": "default_tank_spg",
     "headPos": [
       0.0,
-      2.5,
-      -7.0
+      3.5,
+      -8.0
     ],
     "headPosOnShooting": [
       0.0,

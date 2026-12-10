@@ -8,6 +8,8 @@ from "%rGui/components/text.nut" import mkText, pictureName
 from "%rGui/components/tutorWnd.nut" import openTutorWnd, closeTutorWnd
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
 from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth
+from "%rGui/components/tooltipCard.nut" import requestTooltipCard, hideTooltipCard
+
 import "%rGui/components/weaponryGrid.nut" as mkWeaponryGrid
 import "%rGui/components/wndNavFrame.nut" as wndNavFrame
 import "%rGui/components/button.nut" as button
@@ -16,6 +18,8 @@ import "%rGui/components/moveCursorToKey.nut" as moveCursorToKey
 import "%rGui/control/gui_buttons.nut" as JB
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
+
+const TYPE_HINT_KEY = "testFlightUnitHint"
 
 let { screen, items, itemW } = testFlightModel
 let sendAction = @(action, params = {}) eventbus_send("testFlight.action", { ...params, action })
@@ -41,7 +45,7 @@ let rowH = cssConst("optContainerCompactHeight")
 let optionsWidth = getTestFlightOptionsWidth(frameWidth, framePadding)
 let bodyWidth = frameWidth - 2 * framePadding
 let bodyHeight = contentHeight - headerSize - navBarH
-let artSize = [roundPx(bodyWidth * 0.24), roundPx(bodyWidth * 0.144)]
+let artSize = [roundPx(bodyWidth * 0.2), roundPx(bodyWidth * 0.12)]
 let artPos = [roundPx(bodyWidth * 0.015), -3 * blockInterval]
 let weaponsW = Computed(@() screen.get().weapons)
 let rowsHeight = Computed(@() shownRowsW.get().len() * (rowH + blockInterval))
@@ -71,8 +75,10 @@ let onBack = @() sendAction("back")
 let startText = Watched(loc("mainmenu/btnOk"))
 let fontNormal = fontsState.get("normal")
 
+let unitTooltipId = Computed(@() screen.get().unitTooltipId)
+
 let artwork = @() {
-  watch = art
+  watch = [art, unitTooltipId]
   key = "testFlightArtwork"
   pos = artPos
   vplace = ALIGN_BOTTOM
@@ -80,6 +86,14 @@ let artwork = @() {
   rendObj = ROBJ_IMAGE
   keepAspect = KEEP_ASPECT_FIT
   image = art.get() == "" ? null : Picture(pictureName(art.get()))
+  behavior = unitTooltipId.get() == "" ? null : Behaviors.Button
+  skipDirPadNav = true
+  onHover = unitTooltipId.get() == ""
+    ? null
+    : @(on, evt) on
+      ? requestTooltipCard(TYPE_HINT_KEY, unitTooltipId.get(), evt.targetRect)
+      : hideTooltipCard(TYPE_HINT_KEY)
+  onDetach = @() hideTooltipCard(TYPE_HINT_KEY)
 }
 
 let scrollOffsY = Watched(0)

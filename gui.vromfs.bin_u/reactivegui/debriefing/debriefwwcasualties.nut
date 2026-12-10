@@ -95,9 +95,7 @@ function unitLabel(unit, font, key) {
     function onHover(on) {
       if (!on)
         return hideTooltipCard(key)
-      let rect = gui_scene.getCompAABBbyKey(key)
-      if (rect != null)
-        showTooltipCard(key, tooltipId, rect)
+      showTooltipCard(key, tooltipId, null)
     }
     onDetach = @() hideTooltipCard(key)
   } : {}

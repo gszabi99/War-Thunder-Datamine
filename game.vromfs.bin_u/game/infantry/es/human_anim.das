@@ -906,43 +906,44 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
 
   if human_anim__gunLengthCompensationVarId != -1
     var gunLengthCompensationValue = 0.0
-    query(eid) <| $ [es] (animchar : AnimcharBaseComponent;
-                          human_anim_gun_length_compensation__lHandNodeId : int;
-                          human_anim_gun_length_compensation__rHandNodeId : int;
-                          human_anim_gun_length_compensation__handDistanceMin : float;
-                          human_anim_gun_length_compensation__handDistanceMax : float;
-                          human_anim_gun_length_compensation__spineRotationMin : float;
-                          human_anim_gun_length_compensation__spineRotationMax : float)
+    if human_weap__currentGunEid != INVALID_ENTITY_ID
+      query(eid) <| $ [es] (animchar : AnimcharBaseComponent;
+                            human_anim_gun_length_compensation__lHandNodeId : int;
+                            human_anim_gun_length_compensation__rHandNodeId : int;
+                            human_anim_gun_length_compensation__handDistanceMin : float;
+                            human_anim_gun_length_compensation__handDistanceMax : float;
+                            human_anim_gun_length_compensation__spineRotationMin : float;
+                            human_anim_gun_length_compensation__spineRotationMax : float)
 
-      if human_anim_gun_length_compensation__lHandNodeId != -1 && human_anim_gun_length_compensation__rHandNodeId != -1
-        var handDistMin = human_anim_gun_length_compensation__handDistanceMin
-        var handDistMax = human_anim_gun_length_compensation__handDistanceMax
-        var spineRotMin = human_anim_gun_length_compensation__spineRotationMin
-        var spineRotMax = human_anim_gun_length_compensation__spineRotationMax
+        if human_anim_gun_length_compensation__lHandNodeId != -1 && human_anim_gun_length_compensation__rHandNodeId != -1
+          var handDistMin = human_anim_gun_length_compensation__handDistanceMin
+          var handDistMax = human_anim_gun_length_compensation__handDistanceMax
+          var spineRotMin = human_anim_gun_length_compensation__spineRotationMin
+          var spineRotMax = human_anim_gun_length_compensation__spineRotationMax
 
-        query(human_weap__currentGunEid) <| $ [es] (human_anim_gun_length_compensation__handDistanceMin : float const?;
-                                                    human_anim_gun_length_compensation__handDistanceMax : float const?;
-                                                    human_anim_gun_length_compensation__spineRotationMin : float const?;
-                                                    human_anim_gun_length_compensation__spineRotationMax : float const?)
-          if human_anim_gun_length_compensation__handDistanceMin != null
-            handDistMin = *human_anim_gun_length_compensation__handDistanceMin
-          if human_anim_gun_length_compensation__handDistanceMax != null
-            handDistMax = *human_anim_gun_length_compensation__handDistanceMax
-          if human_anim_gun_length_compensation__spineRotationMin != null
-            spineRotMin = *human_anim_gun_length_compensation__spineRotationMin
-          if human_anim_gun_length_compensation__spineRotationMax != null
-            spineRotMax = *human_anim_gun_length_compensation__spineRotationMax
+          query(human_weap__currentGunEid) <| $ [es] (human_anim_gun_length_compensation__handDistanceMin : float const?;
+                                                      human_anim_gun_length_compensation__handDistanceMax : float const?;
+                                                      human_anim_gun_length_compensation__spineRotationMin : float const?;
+                                                      human_anim_gun_length_compensation__spineRotationMax : float const?)
+            if human_anim_gun_length_compensation__handDistanceMin != null
+              handDistMin = *human_anim_gun_length_compensation__handDistanceMin
+            if human_anim_gun_length_compensation__handDistanceMax != null
+              handDistMax = *human_anim_gun_length_compensation__handDistanceMax
+            if human_anim_gun_length_compensation__spineRotationMin != null
+              spineRotMin = *human_anim_gun_length_compensation__spineRotationMin
+            if human_anim_gun_length_compensation__spineRotationMax != null
+              spineRotMax = *human_anim_gun_length_compensation__spineRotationMax
 
-        let leftP = *animchar.nodeTree |> geomtree_getNodeWpos(human_anim_gun_length_compensation__lHandNodeId)
-        let rightP = *animchar.nodeTree |> geomtree_getNodeWpos(human_anim_gun_length_compensation__rHandNodeId)
-        let projectedLength = dot(phys.currentState.gunDir, leftP - rightP) 
-        let compensation = cvt(projectedLength, handDistMin, handDistMax, spineRotMin, spineRotMax)
+          let leftP = *animchar.nodeTree |> geomtree_getNodeWpos(human_anim_gun_length_compensation__lHandNodeId)
+          let rightP = *animchar.nodeTree |> geomtree_getNodeWpos(human_anim_gun_length_compensation__rHandNodeId)
+          let projectedLength = dot(phys.currentState.gunDir, leftP - rightP) 
+          let compensation = cvt(projectedLength, handDistMin, handDistMax, spineRotMin, spineRotMax)
 
-        let leanCoeff = cvt(lean, -45.0, 0.0, 1.0, 0.0)
-        let bodyAngleCoeff = cvt(abs(bodyAngles.x), 0.0, deg_to_rad(60.0), 0.0, 1.0)
-        let pitchCoeff = cvt(human_anim__pitch, 0.0, HALF_PI, 0.0, 1.0)
+          let leanCoeff = cvt(lean, -45.0, 0.0, 1.0, 0.0)
+          let bodyAngleCoeff = cvt(abs(bodyAngles.x), 0.0, deg_to_rad(60.0), 0.0, 1.0)
+          let pitchCoeff = cvt(human_anim__pitch, 0.0, HALF_PI, 0.0, 1.0)
 
-        gunLengthCompensationValue = compensation * (1.0 - leanCoeff) * (1.0 - bodyAngleCoeff) * (1.0 - pitchCoeff)
+          gunLengthCompensationValue = compensation * (1.0 - leanCoeff) * (1.0 - bodyAngleCoeff) * (1.0 - pitchCoeff)
     phys_vars |> setVar(human_anim__gunLengthCompensationVarId, gunLengthCompensationValue)
 
   var stateUpperBody = HumanStateUpperBody.E_READY

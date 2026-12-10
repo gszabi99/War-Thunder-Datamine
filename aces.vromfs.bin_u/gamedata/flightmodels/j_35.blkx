@@ -16,7 +16,6 @@
   "isBwOpticSight": true,
   "laserDesignator": true,
   "hasAimingPointsMemory": true,
-  "hasAutomaticBayDoor": true,
   "hasPointOfInterestMemory": true,
   "needTpsNightVision": true,
   "rwrIndicator": "KJ-8602 MFD",
@@ -100,11 +99,6 @@
   "customImage": "!#ui/unitskin#image_in_progress.ddsx",
   "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
   "DamageParts": {
-    "armor10": {
-      "cannon1_dm": {
-        "hp": 15.0
-      }
-    },
     "armor_jet_engine": {
       "engine1_dm": {
         "hp": 50.5
@@ -130,15 +124,15 @@
         "hp": 75.5
       },
       "wing_l_dm": {
-        "hp": 75.5
+        "hp": 99.0
       },
       "wing_r_dm": {
-        "hp": 75.5
+        "hp": 99.0
       }
     },
     "c_dural15": {
       "fuse1_dm": {
-        "hp": 111.8,
+        "hp": 125.5,
         "deadExplProb": 0.5
       },
       "fuse_dm": {
@@ -159,27 +153,39 @@
       "fin2_dm": {
         "hp": 50.5
       },
-      "flaperon1_l_dm": {
-        "hp": 42.8
+      "flap_l_dm": {
+        "hp": 50.2
       },
-      "flaperon1_r_dm": {
-        "hp": 42.8
+      "flap_r_dm": {
+        "hp": 50.2
       },
       "flaperon_l_dm": {
-        "hp": 42.8
+        "hp": 30.7
       },
       "flaperon_r_dm": {
-        "hp": 42.8
+        "hp": 30.7
       },
       "rudder0_dm": {
-        "hp": 33.5
+        "hp": 39.9
       },
       "rudder1_dm": {
-        "hp": 33.5
+        "hp": 39.9
+      },
+      "slat_l_dm": {
+        "hp": 50.5
+      },
+      "slat_r_dm": {
+        "hp": 50.5
       }
     },
     "dural": {
       "cover1_dm": {
+        "hp": 19.5
+      },
+      "electronic_block1_dm": {
+        "hp": 19.5
+      },
+      "optic_block1_dm": {
         "hp": 19.5
       }
     },
@@ -219,29 +225,29 @@
         "hp": 59.5
       },
       "wingcontrol_l_dm": {
-        "hp": 73.6
+        "hp": 67.3
       },
       "wingcontrol_r_dm": {
-        "hp": 80.5
+        "hp": 67.3
       }
     },
     "steel": {
       "gear_c_dm": {
-        "hp": 49.5
+        "hp": 50.8
       },
       "gear_l_dm": {
-        "hp": 49.5
+        "hp": 63.7
       },
       "gear_r_dm": {
-        "hp": 49.5
+        "hp": 63.7
       }
     },
     "steel_cooling_sys": {
       "oil1_dm": {
-        "hp": 21.5
+        "hp": 19.3
       },
       "oil2_dm": {
-        "hp": 21.5
+        "hp": 19.3
       }
     },
     "steel_pilot": {
@@ -251,65 +257,42 @@
       }
     },
     "steel_tank_armor": {
-      "tank10_dm": {
-        "hp": 40.8
-      },
-      "tank11_dm": {
-        "hp": 40.4
-      },
-      "tank12_dm": {
-        "hp": 40.4
-      },
-      "tank13_dm": {
-        "hp": 120.5
-      },
-      "tank14_dm": {
-        "hp": 120.5
-      },
       "tank1_dm": {
-        "hp": 80.4
+        "hp": 120.5
       },
       "tank2_dm": {
-        "hp": 112.0
+        "hp": 120.5
       },
       "tank3_dm": {
-        "hp": 97.7
+        "hp": 120.5
       },
       "tank4_dm": {
-        "hp": 39.5
+        "hp": 57.1
       },
       "tank5_dm": {
         "hp": 120.5
       },
       "tank6_dm": {
-        "hp": 108.7
+        "hp": 120.5
       },
       "tank7_dm": {
-        "hp": 108.6
+        "hp": 120.5
       },
       "tank8_dm": {
         "hp": 120.5
-      },
-      "tank9_dm": {
-        "hp": 40.8
-      }
-    },
-    "wood": {
-      "optic_block1_dm": {
-        "hp": 3.1
       }
     }
   },
   "DamageEffects": {
     "part": [
       {
-        "name": "cannon1_dm"
-      },
-      {
         "name": "cockpit_control1_dm"
       },
       {
         "name": "cover1_dm"
+      },
+      {
+        "name": "electronic_block1_dm"
       },
       {
         "name": "elevator0_dm",
@@ -566,7 +549,7 @@
         ]
       },
       {
-        "name": "flaperon1_l_dm",
+        "name": "flap_l_dm",
         "onHit": [
           {
             "damage": 20.0,
@@ -607,7 +590,7 @@
         ]
       },
       {
-        "name": "flaperon1_r_dm",
+        "name": "flap_r_dm",
         "onHit": [
           {
             "damage": 20.0,
@@ -1009,6 +992,88 @@
         ]
       },
       {
+        "name": "slat_l_dm",
+        "onHit": [
+          {
+            "damage": 20.0,
+            "cut": 0.1
+          },
+          {
+            "damage": 30.0,
+            "cut": 0.4
+          },
+          {
+            "damage": 50.0,
+            "cut": 0.7
+          },
+          {
+            "damage": 70.0,
+            "cut": 1.0
+          }
+        ],
+        "onKill": [
+          {
+            "cut": 1.0,
+            "nothing": 14.0
+          },
+          {
+            "damage": 20.0,
+            "cut": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 30.0,
+            "cut": 1.0,
+            "nothing": 1.0
+          },
+          {
+            "damage": 50.0,
+            "cut": 1.0
+          }
+        ]
+      },
+      {
+        "name": "slat_r_dm",
+        "onHit": [
+          {
+            "damage": 20.0,
+            "cut": 0.1
+          },
+          {
+            "damage": 30.0,
+            "cut": 0.4
+          },
+          {
+            "damage": 50.0,
+            "cut": 0.7
+          },
+          {
+            "damage": 70.0,
+            "cut": 1.0
+          }
+        ],
+        "onKill": [
+          {
+            "cut": 1.0,
+            "nothing": 14.0
+          },
+          {
+            "damage": 20.0,
+            "cut": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 30.0,
+            "cut": 1.0,
+            "nothing": 1.0
+          },
+          {
+            "damage": 50.0,
+            "cut": 1.0
+          }
+        ]
+      },
+      {
         "name": "spar1_l_dm",
         "onKill": {
           "nothing": 2.0,
@@ -1103,306 +1168,6 @@
       },
       {
         "name": "tailcontrol_dm"
-      },
-      {
-        "name": "tank10_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
-      },
-      {
-        "name": "tank11_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
-      },
-      {
-        "name": "tank12_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
-      },
-      {
-        "name": "tank13_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
-      },
-      {
-        "name": "tank14_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
       },
       {
         "name": "tank1_dm",
@@ -1826,66 +1591,6 @@
       },
       {
         "name": "tank8_dm",
-        "onHit": [
-          {
-            "fire": 0.0001,
-            "leak": 0.3
-          },
-          {
-            "damage": 3.0,
-            "fire": 0.001,
-            "leak": 0.5
-          },
-          {
-            "damage": 20.0,
-            "fire": 0.05,
-            "leak": 0.7
-          },
-          {
-            "damage": 80.0,
-            "expl": 0.5,
-            "fire": 0.01,
-            "leak": 0.9
-          },
-          {
-            "damage": 200.0,
-            "damageType": "explosion",
-            "expl": 0.5,
-            "fire": 0.5,
-            "canCut": true
-          },
-          {
-            "damage": 250.0,
-            "damageType": "explosion",
-            "spar1_l_dm": 0.5,
-            "spar1_r_dm": 0.5,
-            "expl": 1.0,
-            "canCut": true
-          }
-        ],
-        "onKill": [
-          {
-            "fire": 0.01,
-            "leak": 9.99
-          },
-          {
-            "damage": 50.0,
-            "fire": 50.0,
-            "leak": 15.0
-          },
-          {
-            "damage": 80.0,
-            "fire": 50.0,
-            "leak": 10.0
-          },
-          {
-            "damage": 200.0,
-            "expl": 1.0
-          }
-        ]
-      },
-      {
-        "name": "tank9_dm",
         "onHit": [
           {
             "fire": 0.0001,
@@ -3533,24 +3238,6 @@
       "turretNo": 0,
       "nvIndex": 2
     },
-    "TV1": {
-      "pos": [
-        1.0,
-        -1.0,
-        0.0
-      ],
-      "head": "optic1_turret",
-      "crosshairPreset": "test_crosshair",
-      "angularLimits": [
-        -30.0,
-        30.0,
-        -30.0,
-        30.0
-      ],
-      "opticType": "tv",
-      "turretNo": 0,
-      "name": "KD-88 TV"
-    },
     "TV2": {
       "pos": [
         1.0,
@@ -3569,6 +3256,25 @@
       "turretNo": 0,
       "nvIndex": 2,
       "name": "KD-88 IR"
+    },
+    "TV3": {
+      "pos": [
+        1.0,
+        -1.0,
+        0.0
+      ],
+      "head": "optic1_turret",
+      "crosshairPreset": "test_crosshair",
+      "angularLimits": [
+        -40.0,
+        40.0,
+        -15.0,
+        15.0
+      ],
+      "opticType": "tv",
+      "turretNo": 0,
+      "nvIndex": 2,
+      "name": "LS6_IR"
     },
     "Target": {
       "pos": [
@@ -3644,10 +3350,63 @@
         "blk": "gameData/FlightModels/weaponPresets/j_35_pl10.blk"
       },
       {
+        "name": "j_35_gb3",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_gb3.blk"
+      },
+      {
+        "name": "j_35_ls1000",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ls1000.blk"
+      },
+      {
+        "name": "j_35_ls6_500_ir",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ls6_500_ir.blk"
+      },
+      {
+        "name": "j_35_ls6_500",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ls6_500.blk"
+      },
+      {
+        "name": "j_35_ch_gb6a_cluster",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ch_gb6a_cluster.blk"
+      },
+      {
+        "name": "j_35_ls6_250_ir",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ls6_250_ir.blk"
+      },
+      {
+        "name": "j_35_ls6_250",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ls6_250.blk"
+      },
+      {
+        "name": "j_35_kd_88_ir",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_kd_88_ir.blk"
+      },
+      {
+        "name": "j_35_ld10",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_ld10.blk",
+        "weaponConfig": {
+          "presetType": "AIR_TO_RADAR"
+        }
+      },
+      {
         "name": "j_35_cm102",
         "blk": "gameData/FlightModels/weaponPresets/j_35_cm102.blk",
         "weaponConfig": {
           "presetType": "AIR_TO_RADAR"
+        }
+      },
+      {
+        "name": "j_35_yj91a",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_yj91a.blk",
+        "weaponConfig": {
+          "presetType": "AIR_TO_RADAR"
+        }
+      },
+      {
+        "name": "j_35_yj91as",
+        "blk": "gameData/FlightModels/weaponPresets/j_35_yj91as.blk",
+        "weaponConfig": {
+          "presetType": "AIR_TO_SEA"
         }
       }
     ]
@@ -3659,8 +3418,8 @@
     "maxDisbalance": 1500.0,
     "HideNodes": {
       "node": [
-        "gdj_1_pylon_001",
-        "pl8_launcher_001",
+        "pylon_1",
+        "pfx10_001",
         "cn_pl_12_launcher_jpft12d_001",
         "cn_pl_12_launcher_jpft12d_gear1_001",
         "cn_pl_12_launcher_jpft12d_gear2_001",
@@ -3672,31 +3431,27 @@
         "cn_pl_12_launcher_jpft12d_gear8_001",
         "cn_pl_12_launcher_jpft12d_gear9_001",
         "cn_pl_12_launcher_jpft12d_gear10_001",
-        "bomb_pylon_1",
-        "ch_df_4_launcher_012",
-        "ch_df_4_launcher_fin1_012",
-        "ch_df_4_launcher_fin2_012",
-        "ch_df_4_launcher_fin3_012",
-        "ch_df_4_launcher_fin4_012",
-        "ch_df_4_launcher_fin5_012",
-        "ch_df_4_launcher_fin6_012",
-        "bomb_pylon_1_adapter",
-        "adapter_001",
-        "aero_4a_001",
-        "cn_pl_12_launcher_jpft12d_004",
-        "cn_pl_12_launcher_jpft12d_gear1_004",
-        "cn_pl_12_launcher_jpft12d_gear2_004",
-        "cn_pl_12_launcher_jpft12d_gear3_004",
-        "cn_pl_12_launcher_jpft12d_gear4_004",
-        "cn_pl_12_launcher_jpft12d_gear5_004",
-        "cn_pl_12_launcher_jpft12d_gear6_004",
-        "cn_pl_12_launcher_jpft12d_gear7_004",
-        "cn_pl_12_launcher_jpft12d_gear8_004",
-        "cn_pl_12_launcher_jpft12d_gear9_004",
-        "cn_pl_12_launcher_jpft12d_gear10_004",
-        "apu_13_l2",
-        "rocket_adapter_001",
-        "aero_4a_003",
+        "ch_pft15_launcher_001",
+        "ch_pft15_launcher_1_001",
+        "ch_pft15_launcher_2_001",
+        "ch_pft15_launcher_3_001",
+        "ch_pft15_launcher_4_001",
+        "ch_pft15_launcher_5_001",
+        "ch_pft15_launcher_6_001",
+        "ch_pft15_launcher_7_001",
+        "ch_pft15_launcher_8_001",
+        "ch_pft15_launcher_9_001",
+        "ch_pft15_launcher_10_001",
+        "pylon_2",
+        "pylon_2_adapter",
+        "ch_df_4_launcher_002",
+        "ch_df_4_launcher_fin1_002",
+        "ch_df_4_launcher_fin2_002",
+        "ch_df_4_launcher_fin3_002",
+        "ch_df_4_launcher_fin4_002",
+        "ch_df_4_launcher_fin5_002",
+        "ch_df_4_launcher_fin6_002",
+        "pfx10_002",
         "cn_pl_12_launcher_jpft12d_002",
         "cn_pl_12_launcher_jpft12d_gear1_002",
         "cn_pl_12_launcher_jpft12d_gear2_002",
@@ -3708,7 +3463,51 @@
         "cn_pl_12_launcher_jpft12d_gear8_002",
         "cn_pl_12_launcher_jpft12d_gear9_002",
         "cn_pl_12_launcher_jpft12d_gear10_002",
-        "aero_4a_004",
+        "ch_pft15_launcher_002",
+        "ch_pft15_launcher_1_002",
+        "ch_pft15_launcher_2_002",
+        "ch_pft15_launcher_3_002",
+        "ch_pft15_launcher_4_002",
+        "ch_pft15_launcher_5_002",
+        "ch_pft15_launcher_6_002",
+        "ch_pft15_launcher_7_002",
+        "ch_pft15_launcher_8_002",
+        "ch_pft15_launcher_9_002",
+        "ch_pft15_launcher_10_002",
+        "rocket_adapter_001",
+        "cn_pl_12_launcher_jpft12d_002_2",
+        "cn_pl_12_launcher_jpft12d_gear1_002_2",
+        "cn_pl_12_launcher_jpft12d_gear2_002_2",
+        "cn_pl_12_launcher_jpft12d_gear3_002_2",
+        "cn_pl_12_launcher_jpft12d_gear4_002_2",
+        "cn_pl_12_launcher_jpft12d_gear5_002_2",
+        "cn_pl_12_launcher_jpft12d_gear6_002_2",
+        "cn_pl_12_launcher_jpft12d_gear7_002_2",
+        "cn_pl_12_launcher_jpft12d_gear8_002_2",
+        "cn_pl_12_launcher_jpft12d_gear9_002_2",
+        "cn_pl_12_launcher_jpft12d_gear10_002_2",
+        "cn_pl_12_launcher_jpft12d_002_3",
+        "cn_pl_12_launcher_jpft12d_gear1_002_3",
+        "cn_pl_12_launcher_jpft12d_gear2_002_3",
+        "cn_pl_12_launcher_jpft12d_gear3_002_3",
+        "cn_pl_12_launcher_jpft12d_gear4_002_3",
+        "cn_pl_12_launcher_jpft12d_gear5_002_3",
+        "cn_pl_12_launcher_jpft12d_gear6_002_3",
+        "cn_pl_12_launcher_jpft12d_gear7_002_3",
+        "cn_pl_12_launcher_jpft12d_gear8_002_3",
+        "cn_pl_12_launcher_jpft12d_gear9_002_3",
+        "cn_pl_12_launcher_jpft12d_gear10_002_3",
+        "pylon_3",
+        "pylon_3_adapter",
+        "800l_drop_tank_001",
+        "ch_df_4_launcher_003",
+        "ch_df_4_launcher_fin1_003",
+        "ch_df_4_launcher_fin2_003",
+        "ch_df_4_launcher_fin3_003",
+        "ch_df_4_launcher_fin4_003",
+        "ch_df_4_launcher_fin5_003",
+        "ch_df_4_launcher_fin6_003",
+        "pfx10_003",
         "cn_pl_12_launcher_jpft12d_003",
         "cn_pl_12_launcher_jpft12d_gear1_003",
         "cn_pl_12_launcher_jpft12d_gear2_003",
@@ -3720,14 +3519,60 @@
         "cn_pl_12_launcher_jpft12d_gear8_003",
         "cn_pl_12_launcher_jpft12d_gear9_003",
         "cn_pl_12_launcher_jpft12d_gear10_003",
-        "bomb_pylon_2",
-        "ch_df_4_launcher_013",
-        "ch_df_4_launcher_fin1_013",
-        "ch_df_4_launcher_fin2_013",
-        "ch_df_4_launcher_fin3_013",
-        "ch_df_4_launcher_fin4_013",
-        "ch_df_4_launcher_fin5_013",
-        "ch_df_4_launcher_fin6_013",
+        "ch_pft15_launcher_003",
+        "ch_pft15_launcher_1_003",
+        "ch_pft15_launcher_2_003",
+        "ch_pft15_launcher_3_003",
+        "ch_pft15_launcher_4_003",
+        "ch_pft15_launcher_5_003",
+        "ch_pft15_launcher_6_003",
+        "ch_pft15_launcher_7_003",
+        "ch_pft15_launcher_8_003",
+        "ch_pft15_launcher_9_003",
+        "ch_pft15_launcher_10_003",
+        "pylon_4",
+        "pylon_4_adapter",
+        "800l_drop_tank_002",
+        "ch_df_4_launcher_004",
+        "ch_df_4_launcher_fin1_004",
+        "ch_df_4_launcher_fin2_004",
+        "ch_df_4_launcher_fin3_004",
+        "ch_df_4_launcher_fin4_004",
+        "ch_df_4_launcher_fin5_004",
+        "ch_df_4_launcher_fin6_004",
+        "pfx10_004",
+        "cn_pl_12_launcher_jpft12d_004",
+        "cn_pl_12_launcher_jpft12d_gear1_004",
+        "cn_pl_12_launcher_jpft12d_gear2_004",
+        "cn_pl_12_launcher_jpft12d_gear3_004",
+        "cn_pl_12_launcher_jpft12d_gear4_004",
+        "cn_pl_12_launcher_jpft12d_gear5_004",
+        "cn_pl_12_launcher_jpft12d_gear6_004",
+        "cn_pl_12_launcher_jpft12d_gear7_004",
+        "cn_pl_12_launcher_jpft12d_gear8_004",
+        "cn_pl_12_launcher_jpft12d_gear9_004",
+        "cn_pl_12_launcher_jpft12d_gear10_004",
+        "ch_pft15_launcher_004",
+        "ch_pft15_launcher_1_004",
+        "ch_pft15_launcher_2_004",
+        "ch_pft15_launcher_3_004",
+        "ch_pft15_launcher_4_004",
+        "ch_pft15_launcher_5_004",
+        "ch_pft15_launcher_6_004",
+        "ch_pft15_launcher_7_004",
+        "ch_pft15_launcher_8_004",
+        "ch_pft15_launcher_9_004",
+        "ch_pft15_launcher_10_004",
+        "pylon_5",
+        "pylon_5_adapter",
+        "ch_df_4_launcher_005",
+        "ch_df_4_launcher_fin1_005",
+        "ch_df_4_launcher_fin2_005",
+        "ch_df_4_launcher_fin3_005",
+        "ch_df_4_launcher_fin4_005",
+        "ch_df_4_launcher_fin5_005",
+        "ch_df_4_launcher_fin6_005",
+        "pfx10_005",
         "cn_pl_12_launcher_jpft12d_005",
         "cn_pl_12_launcher_jpft12d_gear1_005",
         "cn_pl_12_launcher_jpft12d_gear2_005",
@@ -3739,16 +3584,42 @@
         "cn_pl_12_launcher_jpft12d_gear8_005",
         "cn_pl_12_launcher_jpft12d_gear9_005",
         "cn_pl_12_launcher_jpft12d_gear10_005",
-        "bomb_pylon_2_adapter",
-        "800l_drop_tank_001",
-        "bomb_pylon_4",
-        "ch_df_4_launcher_016",
-        "ch_df_4_launcher_fin1_016",
-        "ch_df_4_launcher_fin2_016",
-        "ch_df_4_launcher_fin3_016",
-        "ch_df_4_launcher_fin4_016",
-        "ch_df_4_launcher_fin5_016",
-        "ch_df_4_launcher_fin6_016",
+        "ch_pft15_launcher_005",
+        "ch_pft15_launcher_1_005",
+        "ch_pft15_launcher_2_005",
+        "ch_pft15_launcher_3_005",
+        "ch_pft15_launcher_4_005",
+        "ch_pft15_launcher_5_005",
+        "ch_pft15_launcher_6_005",
+        "ch_pft15_launcher_7_005",
+        "ch_pft15_launcher_8_005",
+        "ch_pft15_launcher_9_005",
+        "ch_pft15_launcher_10_005",
+        "rocket_adapter_002",
+        "cn_pl_12_launcher_jpft12d_005_2",
+        "cn_pl_12_launcher_jpft12d_gear1_005_2",
+        "cn_pl_12_launcher_jpft12d_gear2_005_2",
+        "cn_pl_12_launcher_jpft12d_gear3_005_2",
+        "cn_pl_12_launcher_jpft12d_gear4_005_2",
+        "cn_pl_12_launcher_jpft12d_gear5_005_2",
+        "cn_pl_12_launcher_jpft12d_gear6_005_2",
+        "cn_pl_12_launcher_jpft12d_gear7_005_2",
+        "cn_pl_12_launcher_jpft12d_gear8_005_2",
+        "cn_pl_12_launcher_jpft12d_gear9_005_2",
+        "cn_pl_12_launcher_jpft12d_gear10_005_2",
+        "cn_pl_12_launcher_jpft12d_005_3",
+        "cn_pl_12_launcher_jpft12d_gear1_005_3",
+        "cn_pl_12_launcher_jpft12d_gear2_005_3",
+        "cn_pl_12_launcher_jpft12d_gear3_005_3",
+        "cn_pl_12_launcher_jpft12d_gear4_005_3",
+        "cn_pl_12_launcher_jpft12d_gear5_005_3",
+        "cn_pl_12_launcher_jpft12d_gear6_005_3",
+        "cn_pl_12_launcher_jpft12d_gear7_005_3",
+        "cn_pl_12_launcher_jpft12d_gear8_005_3",
+        "cn_pl_12_launcher_jpft12d_gear9_005_3",
+        "cn_pl_12_launcher_jpft12d_gear10_005_3",
+        "pylon_6",
+        "pfx10_006",
         "cn_pl_12_launcher_jpft12d_006",
         "cn_pl_12_launcher_jpft12d_gear1_006",
         "cn_pl_12_launcher_jpft12d_gear2_006",
@@ -3760,77 +3631,24 @@
         "cn_pl_12_launcher_jpft12d_gear8_006",
         "cn_pl_12_launcher_jpft12d_gear9_006",
         "cn_pl_12_launcher_jpft12d_gear10_006",
-        "bomb_pylon_4_adapter",
-        "800l_drop_tank_002",
-        "bomb_pylon_5",
-        "ch_df_4_launcher_004",
-        "ch_df_4_launcher_fin1_004",
-        "ch_df_4_launcher_fin2_004",
-        "ch_df_4_launcher_fin3_004",
-        "ch_df_4_launcher_fin4_004",
-        "ch_df_4_launcher_fin5_004",
-        "ch_df_4_launcher_fin6_004",
-        "bomb_pylon_5_adapter",
-        "adapter_002",
-        "aero_4a_002",
-        "cn_pl_12_launcher_jpft12d_007",
-        "cn_pl_12_launcher_jpft12d_gear1_007",
-        "cn_pl_12_launcher_jpft12d_gear2_007",
-        "cn_pl_12_launcher_jpft12d_gear3_007",
-        "cn_pl_12_launcher_jpft12d_gear4_007",
-        "cn_pl_12_launcher_jpft12d_gear5_007",
-        "cn_pl_12_launcher_jpft12d_gear6_007",
-        "cn_pl_12_launcher_jpft12d_gear7_007",
-        "cn_pl_12_launcher_jpft12d_gear8_007",
-        "cn_pl_12_launcher_jpft12d_gear9_007",
-        "cn_pl_12_launcher_jpft12d_gear10_007",
-        "apu_13_r2",
-        "rocket_adapter_002",
-        "aero_4a_005",
-        "cn_pl_12_launcher_jpft12d_008",
-        "cn_pl_12_launcher_jpft12d_gear1_008",
-        "cn_pl_12_launcher_jpft12d_gear2_008",
-        "cn_pl_12_launcher_jpft12d_gear3_008",
-        "cn_pl_12_launcher_jpft12d_gear4_008",
-        "cn_pl_12_launcher_jpft12d_gear5_008",
-        "cn_pl_12_launcher_jpft12d_gear6_008",
-        "cn_pl_12_launcher_jpft12d_gear7_008",
-        "cn_pl_12_launcher_jpft12d_gear8_008",
-        "cn_pl_12_launcher_jpft12d_gear9_008",
-        "cn_pl_12_launcher_jpft12d_gear10_008",
-        "aero_4a_006",
-        "cn_pl_12_launcher_jpft12d_009",
-        "cn_pl_12_launcher_jpft12d_gear1_009",
-        "cn_pl_12_launcher_jpft12d_gear2_009",
-        "cn_pl_12_launcher_jpft12d_gear3_009",
-        "cn_pl_12_launcher_jpft12d_gear4_009",
-        "cn_pl_12_launcher_jpft12d_gear5_009",
-        "cn_pl_12_launcher_jpft12d_gear6_009",
-        "cn_pl_12_launcher_jpft12d_gear7_009",
-        "cn_pl_12_launcher_jpft12d_gear8_009",
-        "cn_pl_12_launcher_jpft12d_gear9_009",
-        "cn_pl_12_launcher_jpft12d_gear10_009",
-        "gdj_1_pylon_002",
-        "pl8_launcher_006",
-        "cn_pl_12_launcher_jpft12d_010",
-        "cn_pl_12_launcher_jpft12d_gear1_010",
-        "cn_pl_12_launcher_jpft12d_gear2_010",
-        "cn_pl_12_launcher_jpft12d_gear3_010",
-        "cn_pl_12_launcher_jpft12d_gear4_010",
-        "cn_pl_12_launcher_jpft12d_gear5_010",
-        "cn_pl_12_launcher_jpft12d_gear6_010",
-        "cn_pl_12_launcher_jpft12d_gear7_010",
-        "cn_pl_12_launcher_jpft12d_gear8_010",
-        "cn_pl_12_launcher_jpft12d_gear9_010",
-        "cn_pl_12_launcher_jpft12d_gear10_010",
+        "ch_pft15_launcher_006",
+        "ch_pft15_launcher_1_006",
+        "ch_pft15_launcher_2_006",
+        "ch_pft15_launcher_3_006",
+        "ch_pft15_launcher_4_006",
+        "ch_pft15_launcher_5_006",
+        "ch_pft15_launcher_6_006",
+        "ch_pft15_launcher_7_006",
+        "ch_pft15_launcher_8_006",
+        "ch_pft15_launcher_9_006",
+        "ch_pft15_launcher_10_006",
         "cap"
       ]
     },
     "HideDmParts": {
       "node": [
-        "tank13_dm",
-        "tank14_dm",
-        "cannon1_dm"
+        "tank7_dm",
+        "tank8_dm"
       ]
     },
     "WeaponSlot": [
@@ -3918,17 +3736,52 @@
             "name": "pl10_default_slot1",
             "ShowNodes": {
               "node": [
-                "gdj_1_pylon_001",
-                "pl8_launcher_001"
+                "pylon_1",
+                "pfx10_001"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10_default.blk",
-              "emitter": "pl_8_001",
+              "emitter": "ch_pl10_missile_001",
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot1",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_1",
+                "cn_pl_12_launcher_jpft12d_001",
+                "cn_pl_12_launcher_jpft12d_gear1_001",
+                "cn_pl_12_launcher_jpft12d_gear2_001",
+                "cn_pl_12_launcher_jpft12d_gear3_001",
+                "cn_pl_12_launcher_jpft12d_gear4_001",
+                "cn_pl_12_launcher_jpft12d_gear5_001",
+                "cn_pl_12_launcher_jpft12d_gear6_001",
+                "cn_pl_12_launcher_jpft12d_gear7_001",
+                "cn_pl_12_launcher_jpft12d_gear8_001",
+                "cn_pl_12_launcher_jpft12d_gear9_001",
+                "cn_pl_12_launcher_jpft12d_gear10_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pylon_1_pl_12",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           },
@@ -3938,7 +3791,7 @@
             "reqModification": "cn_pl12a",
             "ShowNodes": {
               "node": [
-                "gdj_1_pylon_001",
+                "pylon_1",
                 "cn_pl_12_launcher_jpft12d_001",
                 "cn_pl_12_launcher_jpft12d_gear1_001",
                 "cn_pl_12_launcher_jpft12d_gear2_001",
@@ -3955,7 +3808,7 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-              "emitter": "pylon_5_pl_12",
+              "emitter": "pylon_1_pl_12",
               "bullets": 1,
               "external": true,
               "separate": true,
@@ -3980,27 +3833,52 @@
             "reqModification": "cn_pl10",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_1",
-                "cn_pl_12_launcher_jpft12d_004",
-                "cn_pl_12_launcher_jpft12d_gear1_004",
-                "cn_pl_12_launcher_jpft12d_gear2_004",
-                "cn_pl_12_launcher_jpft12d_gear3_004",
-                "cn_pl_12_launcher_jpft12d_gear4_004",
-                "cn_pl_12_launcher_jpft12d_gear5_004",
-                "cn_pl_12_launcher_jpft12d_gear6_004",
-                "cn_pl_12_launcher_jpft12d_gear7_004",
-                "cn_pl_12_launcher_jpft12d_gear8_004",
-                "cn_pl_12_launcher_jpft12d_gear9_004",
-                "cn_pl_12_launcher_jpft12d_gear10_004"
+                "pylon_2",
+                "pfx10_002"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10.blk",
-              "emitter": "pl_12_missile_001",
+              "emitter": "ch_pl10_missile_002",
               "bullets": 1,
               "external": true,
               "separate": true
+            }
+          },
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot2",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "cn_pl_12_launcher_jpft12d_002",
+                "cn_pl_12_launcher_jpft12d_gear1_002",
+                "cn_pl_12_launcher_jpft12d_gear2_002",
+                "cn_pl_12_launcher_jpft12d_gear3_002",
+                "cn_pl_12_launcher_jpft12d_gear4_002",
+                "cn_pl_12_launcher_jpft12d_gear5_002",
+                "cn_pl_12_launcher_jpft12d_gear6_002",
+                "cn_pl_12_launcher_jpft12d_gear7_002",
+                "cn_pl_12_launcher_jpft12d_gear8_002",
+                "cn_pl_12_launcher_jpft12d_gear9_002",
+                "cn_pl_12_launcher_jpft12d_gear10_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
+              "rcs": 0.0125
             }
           },
           {
@@ -4009,18 +3887,18 @@
             "reqModification": "cn_pl12a",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_1",
-                "cn_pl_12_launcher_jpft12d_004",
-                "cn_pl_12_launcher_jpft12d_gear1_004",
-                "cn_pl_12_launcher_jpft12d_gear2_004",
-                "cn_pl_12_launcher_jpft12d_gear3_004",
-                "cn_pl_12_launcher_jpft12d_gear4_004",
-                "cn_pl_12_launcher_jpft12d_gear5_004",
-                "cn_pl_12_launcher_jpft12d_gear6_004",
-                "cn_pl_12_launcher_jpft12d_gear7_004",
-                "cn_pl_12_launcher_jpft12d_gear8_004",
-                "cn_pl_12_launcher_jpft12d_gear9_004",
-                "cn_pl_12_launcher_jpft12d_gear10_004"
+                "pylon_2",
+                "cn_pl_12_launcher_jpft12d_002",
+                "cn_pl_12_launcher_jpft12d_gear1_002",
+                "cn_pl_12_launcher_jpft12d_gear2_002",
+                "cn_pl_12_launcher_jpft12d_gear3_002",
+                "cn_pl_12_launcher_jpft12d_gear4_002",
+                "cn_pl_12_launcher_jpft12d_gear5_002",
+                "cn_pl_12_launcher_jpft12d_gear6_002",
+                "cn_pl_12_launcher_jpft12d_gear7_002",
+                "cn_pl_12_launcher_jpft12d_gear8_002",
+                "cn_pl_12_launcher_jpft12d_gear9_002",
+                "cn_pl_12_launcher_jpft12d_gear10_002"
               ]
             },
             "Weapon": {
@@ -4039,19 +3917,247 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_middle_jdam",
+            "name": "ls6_250_slot2",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_ljdam",
+            "name": "ls6_250_ir_slot2",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250_ir.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "ls6_500_slot2",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot2",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_heavy_middle_jdam",
+            "name": "ls6_500_ir_slot2",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500_ir.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_heavy_laser",
+            "name": "ls1000_slot2",
+            "reqModification": "cn_gb_laser_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "pylon_2_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_1000j.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_middle_ljdam",
+            "name": "gb3_slot2",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "pylon_2_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_lgb_gb250_mod_laser.blk",
+              "emitter": "lgb_ls_500j_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_uni_smal_x59",
+            "name": "kd_88_ir_slot2",
+            "reqModification": "ch_kd_88a",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "ch_df_4_launcher_002",
+                "ch_df_4_launcher_fin1_002",
+                "ch_df_4_launcher_fin2_002",
+                "ch_df_4_launcher_fin3_002",
+                "ch_df_4_launcher_fin4_002",
+                "ch_df_4_launcher_fin5_002",
+                "ch_df_4_launcher_fin6_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_kd_88_missile_ir.blk",
+              "emitter": "ch_kd_88_missile_tv_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_kh31_type_c",
+            "name": "yj91a_slot2",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "ch_df_4_launcher_002",
+                "ch_df_4_launcher_fin1_002",
+                "ch_df_4_launcher_fin2_002",
+                "ch_df_4_launcher_fin3_002",
+                "ch_df_4_launcher_fin4_002",
+                "ch_df_4_launcher_fin5_002",
+                "ch_df_4_launcher_fin6_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91a.blk",
+              "emitter": "cn_yj_91_missile_na_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
             "iconType": "arm_r27_type_b",
             "name": "cm_102_slot2",
             "reqModification": "su_arm",
             "ShowNodes": {
-              "node": "bomb_pylon_1"
+              "node": "pylon_2"
             },
             "Weapon": {
               "trigger": "atgm",
               "blk": "gamedata/weapons/rocketGuns/cn_cm_102.blk",
-              "emitter": "lgb_ls_500j_001",
+              "emitter": "lgb_ls_500j_002",
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_earth_kh31",
+            "name": "yj91as_slot2",
+            "reqModification": "asm",
+            "ShowNodes": {
+              "node": [
+                "pylon_2",
+                "ch_df_4_launcher_002",
+                "ch_df_4_launcher_fin1_002",
+                "ch_df_4_launcher_fin2_002",
+                "ch_df_4_launcher_fin3_002",
+                "ch_df_4_launcher_fin4_002",
+                "ch_df_4_launcher_fin5_002",
+                "ch_df_4_launcher_fin6_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91as.blk",
+              "emitter": "cn_yj_91_missile_na_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           }
@@ -4068,53 +4174,43 @@
             "reqModification": "cn_pl10",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_2",
-                "cn_pl_12_launcher_jpft12d_005",
-                "cn_pl_12_launcher_jpft12d_gear1_005",
-                "cn_pl_12_launcher_jpft12d_gear2_005",
-                "cn_pl_12_launcher_jpft12d_gear3_005",
-                "cn_pl_12_launcher_jpft12d_gear4_005",
-                "cn_pl_12_launcher_jpft12d_gear5_005",
-                "cn_pl_12_launcher_jpft12d_gear6_005",
-                "cn_pl_12_launcher_jpft12d_gear7_005",
-                "cn_pl_12_launcher_jpft12d_gear8_005",
-                "cn_pl_12_launcher_jpft12d_gear9_005",
-                "cn_pl_12_launcher_jpft12d_gear10_005"
+                "pylon_3",
+                "pfx10_003"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10.blk",
-              "emitter": "pylon_1_pl_12",
+              "emitter": "ch_pl10_missile_003",
               "bullets": 1,
               "external": true,
               "separate": true
             }
           },
           {
-            "iconType": "missile_air_to_air_midrange",
-            "name": "pl12a_slot3",
-            "reqModification": "cn_pl12a",
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot3",
+            "reqModification": "su_arm",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_2",
-                "cn_pl_12_launcher_jpft12d_005",
-                "cn_pl_12_launcher_jpft12d_gear1_005",
-                "cn_pl_12_launcher_jpft12d_gear2_005",
-                "cn_pl_12_launcher_jpft12d_gear3_005",
-                "cn_pl_12_launcher_jpft12d_gear4_005",
-                "cn_pl_12_launcher_jpft12d_gear5_005",
-                "cn_pl_12_launcher_jpft12d_gear6_005",
-                "cn_pl_12_launcher_jpft12d_gear7_005",
-                "cn_pl_12_launcher_jpft12d_gear8_005",
-                "cn_pl_12_launcher_jpft12d_gear9_005",
-                "cn_pl_12_launcher_jpft12d_gear10_005"
+                "pylon_3",
+                "cn_pl_12_launcher_jpft12d_003",
+                "cn_pl_12_launcher_jpft12d_gear1_003",
+                "cn_pl_12_launcher_jpft12d_gear2_003",
+                "cn_pl_12_launcher_jpft12d_gear3_003",
+                "cn_pl_12_launcher_jpft12d_gear4_003",
+                "cn_pl_12_launcher_jpft12d_gear5_003",
+                "cn_pl_12_launcher_jpft12d_gear6_003",
+                "cn_pl_12_launcher_jpft12d_gear7_003",
+                "cn_pl_12_launcher_jpft12d_gear8_003",
+                "cn_pl_12_launcher_jpft12d_gear9_003",
+                "cn_pl_12_launcher_jpft12d_gear10_003"
               ]
             },
             "Weapon": {
-              "trigger": "aam",
-              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-              "emitter": "pylon_1_pl_12",
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pylon_3_pl_12",
               "bullets": 1,
               "external": true,
               "separate": true,
@@ -4127,19 +4223,282 @@
             }
           },
           {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_slot3",
+            "reqModification": "cn_pl12a",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "cn_pl_12_launcher_jpft12d_003",
+                "cn_pl_12_launcher_jpft12d_gear1_003",
+                "cn_pl_12_launcher_jpft12d_gear2_003",
+                "cn_pl_12_launcher_jpft12d_gear3_003",
+                "cn_pl_12_launcher_jpft12d_gear4_003",
+                "cn_pl_12_launcher_jpft12d_gear5_003",
+                "cn_pl_12_launcher_jpft12d_gear6_003",
+                "cn_pl_12_launcher_jpft12d_gear7_003",
+                "cn_pl_12_launcher_jpft12d_gear8_003",
+                "cn_pl_12_launcher_jpft12d_gear9_003",
+                "cn_pl_12_launcher_jpft12d_gear10_003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
+              "emitter": "pylon_3_pl_12",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_jdam",
+            "name": "ls6_250_slot3",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_ljdam",
+            "name": "ls6_250_ir_slot3",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250_ir.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "ls6_500_slot3",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot3",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": "pylon_3"
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_heavy_middle_jdam",
+            "name": "ls6_500_ir_slot3",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500_ir.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_heavy_laser",
+            "name": "ls1000_slot3",
+            "reqModification": "cn_gb_laser_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_1000j.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_middle_ljdam",
+            "name": "gb3_slot3",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "pylon_3_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_lgb_gb250_mod_laser.blk",
+              "emitter": "lgb_ls_500j_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_uni_smal_x59",
+            "name": "kd_88_ir_slot3",
+            "reqModification": "ch_kd_88a",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "ch_df_4_launcher_003",
+                "ch_df_4_launcher_fin1_003",
+                "ch_df_4_launcher_fin2_003",
+                "ch_df_4_launcher_fin3_003",
+                "ch_df_4_launcher_fin4_003",
+                "ch_df_4_launcher_fin5_003",
+                "ch_df_4_launcher_fin6_003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_kd_88_missile_ir.blk",
+              "emitter": "ch_kd_88_missile_tv_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_kh31_type_c",
+            "name": "yj91a_slot3",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "ch_df_4_launcher_003",
+                "ch_df_4_launcher_fin1_003",
+                "ch_df_4_launcher_fin2_003",
+                "ch_df_4_launcher_fin3_003",
+                "ch_df_4_launcher_fin4_003",
+                "ch_df_4_launcher_fin5_003",
+                "ch_df_4_launcher_fin6_003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91a.blk",
+              "emitter": "cn_yj_91_missile_na_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
             "iconType": "arm_r27_type_b",
             "name": "cm_102_slot3",
             "reqModification": "su_arm",
             "ShowNodes": {
-              "node": "bomb_pylon_2"
+              "node": "pylon_3"
             },
             "Weapon": {
               "trigger": "atgm",
               "blk": "gamedata/weapons/rocketGuns/cn_cm_102.blk",
-              "emitter": "lgb_ls_500j_002",
+              "emitter": "lgb_ls_500j_003",
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_earth_kh31",
+            "name": "yj91as_slot3",
+            "reqModification": "asm",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "ch_df_4_launcher_003",
+                "ch_df_4_launcher_fin1_003",
+                "ch_df_4_launcher_fin2_003",
+                "ch_df_4_launcher_fin3_003",
+                "ch_df_4_launcher_fin4_003",
+                "ch_df_4_launcher_fin5_003",
+                "ch_df_4_launcher_fin6_003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91as.blk",
+              "emitter": "cn_yj_91_missile_na_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           }
@@ -4150,94 +4509,174 @@
         "tier": 8,
         "order": 7,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_air_to_air_midrange",
-          "name": "pl12a_default_slot4",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gameData/Weapons/rocketGuns/cn_pl12a_default_ejection.blk",
-            "emitter": "pl_12_missile_007",
-            "bullets": 1,
-            "external": false,
-            "separate": true,
-            "pylonEjectionVel": [
-              0.0,
-              -10.0,
-              0.0
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot4",
+            "reqModification": "su_arm",
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_007",
+              "bullets": 1,
+              "bayDoorIndex": 1,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_default_slot4",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_default_ejection.blk",
+              "emitter": "pl_12_missile_007",
+              "bullets": 1,
+              "bayDoorIndex": 1,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
           }
-        }
+        ]
       },
       {
         "index": 5,
         "tier": 7,
         "order": 9,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_air_to_air_midrange",
-          "name": "pl12a_slot5",
-          "reqModification": "cn_pl12a",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-            "emitter": "pl_12_missile_008",
-            "bullets": 1,
-            "external": false,
-            "separate": true,
-            "pylonEjectionVel": [
-              0.0,
-              -10.0,
-              0.0
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot5",
+            "reqModification": "su_arm",
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_008",
+              "bullets": 1,
+              "bayDoorIndex": 1,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_slot5",
+            "reqModification": "cn_pl12a",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
+              "emitter": "pl_12_missile_008",
+              "bullets": 1,
+              "bayDoorIndex": 1,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
           }
-        }
+        ]
       },
       {
         "index": 6,
         "tier": 5,
         "order": 10,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_air_to_air_midrange",
-          "name": "pl12a_slot6",
-          "reqModification": "cn_pl12a",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-            "emitter": "pl_12_missile_009",
-            "bullets": 1,
-            "external": false,
-            "separate": true,
-            "pylonEjectionVel": [
-              0.0,
-              -10.0,
-              0.0
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot6",
+            "reqModification": "su_arm",
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_009",
+              "bullets": 1,
+              "bayDoorIndex": 2,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_slot6",
+            "reqModification": "cn_pl12a",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
+              "emitter": "pl_12_missile_009",
+              "bullets": 1,
+              "bayDoorIndex": 2,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
           }
-        }
+        ]
       },
       {
         "index": 7,
         "tier": 4,
         "order": 8,
         "notUseforDisbalanceCalculation": true,
-        "WeaponPreset": {
-          "iconType": "missile_air_to_air_midrange",
-          "name": "pl12a_default_slot7",
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gameData/Weapons/rocketGuns/cn_pl12a_default_ejection.blk",
-            "emitter": "pl_12_missile_010",
-            "bullets": 1,
-            "external": false,
-            "separate": true,
-            "pylonEjectionVel": [
-              0.0,
-              -10.0,
-              0.0
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot7",
+            "reqModification": "su_arm",
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_010",
+              "bullets": 1,
+              "bayDoorIndex": 2,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_default_slot7",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_default_ejection.blk",
+              "emitter": "pl_12_missile_010",
+              "bullets": 1,
+              "bayDoorIndex": 2,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ]
+            }
           }
-        }
+        ]
       },
       {
         "index": 8,
@@ -4250,53 +4689,43 @@
             "reqModification": "cn_pl10",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_4",
-                "cn_pl_12_launcher_jpft12d_006",
-                "cn_pl_12_launcher_jpft12d_gear1_006",
-                "cn_pl_12_launcher_jpft12d_gear2_006",
-                "cn_pl_12_launcher_jpft12d_gear3_006",
-                "cn_pl_12_launcher_jpft12d_gear4_006",
-                "cn_pl_12_launcher_jpft12d_gear5_006",
-                "cn_pl_12_launcher_jpft12d_gear6_006",
-                "cn_pl_12_launcher_jpft12d_gear7_006",
-                "cn_pl_12_launcher_jpft12d_gear8_006",
-                "cn_pl_12_launcher_jpft12d_gear9_006",
-                "cn_pl_12_launcher_jpft12d_gear10_006"
+                "pylon_4",
+                "pfx10_004"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10.blk",
-              "emitter": "pylon_2_pl_12",
+              "emitter": "ch_pl10_missile_004",
               "bullets": 1,
               "external": true,
               "separate": true
             }
           },
           {
-            "iconType": "missile_air_to_air_midrange",
-            "name": "pl12a_slot8",
-            "reqModification": "cn_pl12a",
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot8",
+            "reqModification": "su_arm",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_4",
-                "cn_pl_12_launcher_jpft12d_006",
-                "cn_pl_12_launcher_jpft12d_gear1_006",
-                "cn_pl_12_launcher_jpft12d_gear2_006",
-                "cn_pl_12_launcher_jpft12d_gear3_006",
-                "cn_pl_12_launcher_jpft12d_gear4_006",
-                "cn_pl_12_launcher_jpft12d_gear5_006",
-                "cn_pl_12_launcher_jpft12d_gear6_006",
-                "cn_pl_12_launcher_jpft12d_gear7_006",
-                "cn_pl_12_launcher_jpft12d_gear8_006",
-                "cn_pl_12_launcher_jpft12d_gear9_006",
-                "cn_pl_12_launcher_jpft12d_gear10_006"
+                "pylon_4",
+                "cn_pl_12_launcher_jpft12d_004",
+                "cn_pl_12_launcher_jpft12d_gear1_004",
+                "cn_pl_12_launcher_jpft12d_gear2_004",
+                "cn_pl_12_launcher_jpft12d_gear3_004",
+                "cn_pl_12_launcher_jpft12d_gear4_004",
+                "cn_pl_12_launcher_jpft12d_gear5_004",
+                "cn_pl_12_launcher_jpft12d_gear6_004",
+                "cn_pl_12_launcher_jpft12d_gear7_004",
+                "cn_pl_12_launcher_jpft12d_gear8_004",
+                "cn_pl_12_launcher_jpft12d_gear9_004",
+                "cn_pl_12_launcher_jpft12d_gear10_004"
               ]
             },
             "Weapon": {
-              "trigger": "aam",
-              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-              "emitter": "pylon_2_pl_12",
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pylon_4_pl_12",
               "bullets": 1,
               "external": true,
               "separate": true,
@@ -4309,11 +4738,242 @@
             }
           },
           {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_slot8",
+            "reqModification": "cn_pl12a",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "cn_pl_12_launcher_jpft12d_004",
+                "cn_pl_12_launcher_jpft12d_gear1_004",
+                "cn_pl_12_launcher_jpft12d_gear2_004",
+                "cn_pl_12_launcher_jpft12d_gear3_004",
+                "cn_pl_12_launcher_jpft12d_gear4_004",
+                "cn_pl_12_launcher_jpft12d_gear5_004",
+                "cn_pl_12_launcher_jpft12d_gear6_004",
+                "cn_pl_12_launcher_jpft12d_gear7_004",
+                "cn_pl_12_launcher_jpft12d_gear8_004",
+                "cn_pl_12_launcher_jpft12d_gear9_004",
+                "cn_pl_12_launcher_jpft12d_gear10_004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
+              "emitter": "pylon_4_pl_12",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_jdam",
+            "name": "ls6_250_slot8",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_ljdam",
+            "name": "ls6_250_ir_slot8",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250_ir.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "ls6_500_slot8",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot8",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": "pylon_4"
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_heavy_middle_jdam",
+            "name": "ls6_500_ir_slot8",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500_ir.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_heavy_laser",
+            "name": "ls1000_slot8",
+            "reqModification": "cn_gb_laser_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_1000j.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_middle_ljdam",
+            "name": "gb3_slot8",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "pylon_4_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_lgb_gb250_mod_laser.blk",
+              "emitter": "lgb_ls_500j_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_uni_smal_x59",
+            "name": "kd_88_ir_slot8",
+            "reqModification": "ch_kd_88a",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "ch_df_4_launcher_004",
+                "ch_df_4_launcher_fin1_004",
+                "ch_df_4_launcher_fin2_004",
+                "ch_df_4_launcher_fin3_004",
+                "ch_df_4_launcher_fin4_004",
+                "ch_df_4_launcher_fin5_004",
+                "ch_df_4_launcher_fin6_004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_kd_88_missile_ir.blk",
+              "emitter": "ch_kd_88_missile_tv_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_kh31_type_c",
+            "name": "yj91a_slot8",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "ch_df_4_launcher_004",
+                "ch_df_4_launcher_fin1_004",
+                "ch_df_4_launcher_fin2_004",
+                "ch_df_4_launcher_fin3_004",
+                "ch_df_4_launcher_fin4_004",
+                "ch_df_4_launcher_fin5_004",
+                "ch_df_4_launcher_fin6_004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91a.blk",
+              "emitter": "cn_yj_91_missile_na_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
             "iconType": "arm_r27_type_b",
             "name": "cm_102_slot8",
             "reqModification": "su_arm",
             "ShowNodes": {
-              "node": "bomb_pylon_4"
+              "node": "pylon_4"
             },
             "Weapon": {
               "trigger": "atgm",
@@ -4322,6 +4982,38 @@
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_earth_kh31",
+            "name": "yj91as_slot8",
+            "reqModification": "asm",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "ch_df_4_launcher_004",
+                "ch_df_4_launcher_fin1_004",
+                "ch_df_4_launcher_fin2_004",
+                "ch_df_4_launcher_fin3_004",
+                "ch_df_4_launcher_fin4_004",
+                "ch_df_4_launcher_fin5_004",
+                "ch_df_4_launcher_fin6_004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91as.blk",
+              "emitter": "cn_yj_91_missile_na_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           }
@@ -4338,53 +5030,43 @@
             "reqModification": "cn_pl10",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_5",
-                "cn_pl_12_launcher_jpft12d_007",
-                "cn_pl_12_launcher_jpft12d_gear1_007",
-                "cn_pl_12_launcher_jpft12d_gear2_007",
-                "cn_pl_12_launcher_jpft12d_gear3_007",
-                "cn_pl_12_launcher_jpft12d_gear4_007",
-                "cn_pl_12_launcher_jpft12d_gear5_007",
-                "cn_pl_12_launcher_jpft12d_gear6_007",
-                "cn_pl_12_launcher_jpft12d_gear7_007",
-                "cn_pl_12_launcher_jpft12d_gear8_007",
-                "cn_pl_12_launcher_jpft12d_gear9_007",
-                "cn_pl_12_launcher_jpft12d_gear10_007"
+                "pylon_5",
+                "pfx10_005"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10.blk",
-              "emitter": "pylon_10_pl_12",
+              "emitter": "ch_pl10_missile_005",
               "bullets": 1,
               "external": true,
               "separate": true
             }
           },
           {
-            "iconType": "missile_air_to_air_midrange",
-            "name": "pl12a_slot9",
-            "reqModification": "cn_pl12a",
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot9",
+            "reqModification": "su_arm",
             "ShowNodes": {
               "node": [
-                "bomb_pylon_5",
-                "cn_pl_12_launcher_jpft12d_007",
-                "cn_pl_12_launcher_jpft12d_gear1_007",
-                "cn_pl_12_launcher_jpft12d_gear2_007",
-                "cn_pl_12_launcher_jpft12d_gear3_007",
-                "cn_pl_12_launcher_jpft12d_gear4_007",
-                "cn_pl_12_launcher_jpft12d_gear5_007",
-                "cn_pl_12_launcher_jpft12d_gear6_007",
-                "cn_pl_12_launcher_jpft12d_gear7_007",
-                "cn_pl_12_launcher_jpft12d_gear8_007",
-                "cn_pl_12_launcher_jpft12d_gear9_007",
-                "cn_pl_12_launcher_jpft12d_gear10_007"
+                "pylon_5",
+                "cn_pl_12_launcher_jpft12d_005",
+                "cn_pl_12_launcher_jpft12d_gear1_005",
+                "cn_pl_12_launcher_jpft12d_gear2_005",
+                "cn_pl_12_launcher_jpft12d_gear3_005",
+                "cn_pl_12_launcher_jpft12d_gear4_005",
+                "cn_pl_12_launcher_jpft12d_gear5_005",
+                "cn_pl_12_launcher_jpft12d_gear6_005",
+                "cn_pl_12_launcher_jpft12d_gear7_005",
+                "cn_pl_12_launcher_jpft12d_gear8_005",
+                "cn_pl_12_launcher_jpft12d_gear9_005",
+                "cn_pl_12_launcher_jpft12d_gear10_005"
               ]
             },
             "Weapon": {
-              "trigger": "aam",
-              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
-              "emitter": "pylon_10_pl_12",
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pl_12_missile_002",
               "bullets": 1,
               "external": true,
               "separate": true,
@@ -4397,11 +5079,242 @@
             }
           },
           {
+            "iconType": "missile_air_to_air_midrange",
+            "name": "pl12a_slot9",
+            "reqModification": "cn_pl12a",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "cn_pl_12_launcher_jpft12d_005",
+                "cn_pl_12_launcher_jpft12d_gear1_005",
+                "cn_pl_12_launcher_jpft12d_gear2_005",
+                "cn_pl_12_launcher_jpft12d_gear3_005",
+                "cn_pl_12_launcher_jpft12d_gear4_005",
+                "cn_pl_12_launcher_jpft12d_gear5_005",
+                "cn_pl_12_launcher_jpft12d_gear6_005",
+                "cn_pl_12_launcher_jpft12d_gear7_005",
+                "cn_pl_12_launcher_jpft12d_gear8_005",
+                "cn_pl_12_launcher_jpft12d_gear9_005",
+                "cn_pl_12_launcher_jpft12d_gear10_005"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gameData/Weapons/rocketGuns/cn_pl12a_ejection.blk",
+              "emitter": "pl_12_missile_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_jdam",
+            "name": "ls6_250_slot9",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_middle_ljdam",
+            "name": "ls6_250_ir_slot9",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_250_ir.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_bombs_large",
+            "name": "ls6_500_slot9",
+            "reqModification": "cn_glide_bomb",
+            "ShowNodes": {
+              "node": "pylon_5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "ch_gb6a_cluster_slot9",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": "pylon_5"
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_gb6a_cluster.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_heavy_middle_jdam",
+            "name": "ls6_500_ir_slot9",
+            "reqModification": "cn_glide_bomb_ir",
+            "ShowNodes": {
+              "node": "pylon_5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_6_500_ir.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_heavy_laser",
+            "name": "ls1000_slot9",
+            "reqModification": "cn_gb_laser_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_ls_1000j.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "guided_bomb_middle_ljdam",
+            "name": "gb3_slot9",
+            "reqModification": "cn_sns_bomb",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "pylon_5_adapter"
+              ]
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/cn_lgb_gb250_mod_laser.blk",
+              "emitter": "lgb_ls_500j_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_uni_smal_x59",
+            "name": "kd_88_ir_slot9",
+            "reqModification": "ch_kd_88a",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "ch_df_4_launcher_005",
+                "ch_df_4_launcher_fin1_005",
+                "ch_df_4_launcher_fin2_005",
+                "ch_df_4_launcher_fin3_005",
+                "ch_df_4_launcher_fin4_005",
+                "ch_df_4_launcher_fin5_005",
+                "ch_df_4_launcher_fin6_005"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/ch_kd_88_missile_ir.blk",
+              "emitter": "ch_kd_88_missile_tv_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_kh31_type_c",
+            "name": "yj91a_slot9",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "ch_df_4_launcher_005",
+                "ch_df_4_launcher_fin1_005",
+                "ch_df_4_launcher_fin2_005",
+                "ch_df_4_launcher_fin3_005",
+                "ch_df_4_launcher_fin4_005",
+                "ch_df_4_launcher_fin5_005",
+                "ch_df_4_launcher_fin6_005"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91a.blk",
+              "emitter": "cn_yj_91_missile_na_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
+              "rcs": 0.0125
+            }
+          },
+          {
             "iconType": "arm_r27_type_b",
             "name": "cm_102_slot9",
             "reqModification": "su_arm",
             "ShowNodes": {
-              "node": "bomb_pylon_5"
+              "node": "pylon_5"
             },
             "Weapon": {
               "trigger": "atgm",
@@ -4410,6 +5323,38 @@
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "missile_air_to_earth_kh31",
+            "name": "yj91as_slot9",
+            "reqModification": "asm",
+            "ShowNodes": {
+              "node": [
+                "pylon_5",
+                "ch_df_4_launcher_005",
+                "ch_df_4_launcher_fin1_005",
+                "ch_df_4_launcher_fin2_005",
+                "ch_df_4_launcher_fin3_005",
+                "ch_df_4_launcher_fin4_005",
+                "ch_df_4_launcher_fin5_005",
+                "ch_df_4_launcher_fin6_005"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_yj91as.blk",
+              "emitter": "cn_yj_91_missile_na_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           }
@@ -4425,17 +5370,52 @@
             "name": "pl10_default_slot10",
             "ShowNodes": {
               "node": [
-                "gdj_1_pylon_002",
-                "pl8_launcher_006"
+                "pylon_6",
+                "pfx10_006"
               ]
             },
             "Weapon": {
               "trigger": "aam",
               "blk": "gameData/Weapons/rocketGuns/cn_pl10_default.blk",
-              "emitter": "pl_8_006",
+              "emitter": "ch_pl10_missile_006",
               "bullets": 1,
               "external": true,
               "separate": true,
+              "rcs": 0.0125
+            }
+          },
+          {
+            "iconType": "arm_r27_type_s",
+            "name": "ld10_slot10",
+            "reqModification": "su_arm",
+            "ShowNodes": {
+              "node": [
+                "pylon_6",
+                "cn_pl_12_launcher_jpft12d_006",
+                "cn_pl_12_launcher_jpft12d_gear1_006",
+                "cn_pl_12_launcher_jpft12d_gear2_006",
+                "cn_pl_12_launcher_jpft12d_gear3_006",
+                "cn_pl_12_launcher_jpft12d_gear4_006",
+                "cn_pl_12_launcher_jpft12d_gear5_006",
+                "cn_pl_12_launcher_jpft12d_gear6_006",
+                "cn_pl_12_launcher_jpft12d_gear7_006",
+                "cn_pl_12_launcher_jpft12d_gear8_006",
+                "cn_pl_12_launcher_jpft12d_gear9_006",
+                "cn_pl_12_launcher_jpft12d_gear10_006"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/cn_ld10_ejection.blk",
+              "emitter": "pylon_6_pl_12",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -10.0,
+                0.0
+              ],
               "rcs": 0.0125
             }
           },
@@ -4445,18 +5425,18 @@
             "reqModification": "cn_pl12a",
             "ShowNodes": {
               "node": [
-                "gdj_1_pylon_002",
-                "cn_pl_12_launcher_jpft12d_010",
-                "cn_pl_12_launcher_jpft12d_gear1_010",
-                "cn_pl_12_launcher_jpft12d_gear2_010",
-                "cn_pl_12_launcher_jpft12d_gear3_010",
-                "cn_pl_12_launcher_jpft12d_gear4_010",
-                "cn_pl_12_launcher_jpft12d_gear5_010",
-                "cn_pl_12_launcher_jpft12d_gear6_010",
-                "cn_pl_12_launcher_jpft12d_gear7_010",
-                "cn_pl_12_launcher_jpft12d_gear8_010",
-                "cn_pl_12_launcher_jpft12d_gear9_010",
-                "cn_pl_12_launcher_jpft12d_gear10_010"
+                "pylon_6",
+                "cn_pl_12_launcher_jpft12d_006",
+                "cn_pl_12_launcher_jpft12d_gear1_006",
+                "cn_pl_12_launcher_jpft12d_gear2_006",
+                "cn_pl_12_launcher_jpft12d_gear3_006",
+                "cn_pl_12_launcher_jpft12d_gear4_006",
+                "cn_pl_12_launcher_jpft12d_gear5_006",
+                "cn_pl_12_launcher_jpft12d_gear6_006",
+                "cn_pl_12_launcher_jpft12d_gear7_006",
+                "cn_pl_12_launcher_jpft12d_gear8_006",
+                "cn_pl_12_launcher_jpft12d_gear9_006",
+                "cn_pl_12_launcher_jpft12d_gear10_006"
               ]
             },
             "Weapon": {
@@ -4489,13 +5469,163 @@
   "damagePartsToAvionicsPartsMap": {
     "avionics": [
       {
-        "avionics": "guidance",
+        "avionics": "indicators",
         "health": {
           "dm": "cockpit_control1_dm",
           "killHp": 0.01
         },
         "damage": {
           "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "controls",
+        "health": {
+          "dm": "cockpit_control1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "cockpit_control1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "guidance",
+        "health": {
+          "dm": "electronic_block1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "electronic_block1_dm",
           "damageTypeHitEffect": [
             {
               "damageType": "shatter",
@@ -4566,236 +5696,11 @@
       {
         "avionics": "weaponControls",
         "health": {
-          "dm": "cockpit_control1_dm",
+          "dm": "electronic_block1_dm",
           "killHp": 0.01
         },
         "damage": {
-          "dm": "cockpit_control1_dm",
-          "damageTypeHitEffect": [
-            {
-              "damageType": "shatter",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 11.0,
-                  "prob": 0.1
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.2
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.4
-                }
-              ]
-            },
-            {
-              "damageType": "generic",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            },
-            {
-              "damageType": "explosion",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        "avionics": "indicators",
-        "health": {
-          "dm": "cockpit_control1_dm",
-          "killHp": 0.01
-        },
-        "damage": {
-          "dm": "cockpit_control1_dm",
-          "damageTypeHitEffect": [
-            {
-              "damageType": "shatter",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 11.0,
-                  "prob": 0.1
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.2
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.4
-                }
-              ]
-            },
-            {
-              "damageType": "generic",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            },
-            {
-              "damageType": "explosion",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        "avionics": "indicators",
-        "health": {
-          "dm": "electronic_block2_dm",
-          "killHp": 0.01
-        },
-        "damage": {
-          "dm": "cockpit_control2_dm",
-          "damageTypeHitEffect": [
-            {
-              "damageType": "shatter",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 11.0,
-                  "prob": 0.1
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.2
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.4
-                }
-              ]
-            },
-            {
-              "damageType": "generic",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            },
-            {
-              "damageType": "explosion",
-              "hitEffect": [
-                {
-                  "damage": 5.0,
-                  "prob": 0.05
-                },
-                {
-                  "damage": 20.0,
-                  "prob": 0.3
-                },
-                {
-                  "damage": 35.0,
-                  "prob": 0.5
-                },
-                {
-                  "damage": 100.0,
-                  "prob": 0.7
-                }
-              ]
-            }
-          ]
-        }
-      },
-      {
-        "avionics": "guidance",
-        "health": {
-          "dm": "electronic_block2_dm",
-          "killHp": 0.01
-        },
-        "damage": {
-          "dm": "electronic_block2_dm",
+          "dm": "electronic_block1_dm",
           "damageTypeHitEffect": [
             {
               "damageType": "shatter",
@@ -5014,6 +5919,306 @@
         }
       },
       {
+        "avionics": "nightVision",
+        "health": {
+          "dm": "electronic_block1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "electronic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "optics",
+        "health": {
+          "dm": "optic_block1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "optic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "laserDesignator",
+        "health": {
+          "dm": "optic_block1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "optic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "avionics": "targetingPod",
+        "health": {
+          "dm": "optic_block1_dm",
+          "killHp": 0.01
+        },
+        "damage": {
+          "dm": "optic_block1_dm",
+          "damageTypeHitEffect": [
+            {
+              "damageType": "shatter",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 11.0,
+                  "prob": 0.1
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.2
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.4
+                }
+              ]
+            },
+            {
+              "damageType": "generic",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            },
+            {
+              "damageType": "explosion",
+              "hitEffect": [
+                {
+                  "damage": 5.0,
+                  "prob": 0.05
+                },
+                {
+                  "damage": 20.0,
+                  "prob": 0.3
+                },
+                {
+                  "damage": 35.0,
+                  "prob": 0.5
+                },
+                {
+                  "damage": 100.0,
+                  "prob": 0.7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
         "avionics": "radar",
         "health": {
           "dm": "radar_dm",
@@ -5051,15 +6256,11 @@
                   "prob": 0.05
                 },
                 {
-                  "damage": 12.0,
-                  "prob": 0.1
-                },
-                {
                   "damage": 20.0,
                   "prob": 0.3
                 },
                 {
-                  "damage": 40.0,
+                  "damage": 35.0,
                   "prob": 0.5
                 },
                 {
@@ -5076,15 +6277,11 @@
                   "prob": 0.05
                 },
                 {
-                  "damage": 12.0,
-                  "prob": 0.1
-                },
-                {
                   "damage": 20.0,
                   "prob": 0.3
                 },
                 {
-                  "damage": 40.0,
+                  "damage": 35.0,
                   "prob": 0.5
                 },
                 {
@@ -5327,7 +6524,36 @@
       "tier": 4,
       "modClass": "weapon"
     },
+    "asm": {
+      "modClass": "weapon",
+      "tier": 1
+    },
+    "cn_gb_laser_bomb": {
+      "prevModification": "asm",
+      "modClass": "weapon",
+      "tier": 2
+    },
+    "cn_glide_bomb": {
+      "prevModification": "cn_gb_laser_bomb",
+      "modClass": "weapon",
+      "tier": 3
+    },
+    "cn_glide_bomb_ir": {
+      "reqModification": "cn_glide_bomb",
+      "modClass": "weapon",
+      "tier": 4
+    },
+    "cn_sns_bomb": {
+      "modClass": "weapon",
+      "tier": 1
+    },
+    "ch_kd_88a": {
+      "prevModification": "cn_sns_bomb",
+      "modClass": "weapon",
+      "tier": 3
+    },
     "su_arm": {
+      "prevModification": "ch_kd_88a",
       "tier": 4,
       "modClass": "weapon"
     }
@@ -7052,67 +8278,67 @@
   },
   "cutting": {
     "_emtr_break_wing0_l_from": [
-      -0.538833,
-      0.420555,
-      2.015
+      -0.913524,
+      -0.0574099,
+      2.07114
     ],
     "_emtr_break_wing0_l_to": [
-      -0.538833,
-      0.420555,
-      2.65302
+      -0.913524,
+      -0.0574099,
+      2.57496
     ],
     "emtr_break_wing1_l_from": [
-      -0.538833,
-      0.420555,
-      3.61006
+      -0.913524,
+      -0.0574099,
+      3.21105
     ],
     "emtr_break_wing1_l_to": [
-      -0.538833,
-      0.420555,
-      3.97899
+      -0.913524,
+      -0.0574099,
+      3.45248
     ],
     "emtr_break_wing2_l_from": [
-      -0.538833,
-      0.420555,
-      4.53239
+      -0.913524,
+      -0.0574099,
+      4.56307
     ],
     "emtr_break_wing2_l_to": [
-      -0.538833,
-      0.420555,
-      5.10318
+      -0.913524,
+      -0.0574099,
+      4.79243
     ],
     "_emtr_break_wing0_r_from": [
-      -0.538833,
-      0.420555,
-      -2.015
+      -0.913524,
+      -0.0574099,
+      -2.07114
     ],
     "_emtr_break_wing0_r_to": [
-      -0.538833,
-      0.420555,
-      -2.65302
+      -0.913524,
+      -0.0574099,
+      -2.57496
     ],
     "emtr_break_wing1_r_from": [
-      -0.538833,
-      0.420555,
-      -3.61006
+      -0.91352,
+      -0.05741,
+      -3.21105
     ],
     "emtr_break_wing1_r_to": [
-      -0.538833,
-      0.420555,
-      -3.97899
+      -0.91352,
+      -0.05741,
+      -3.45248
     ],
     "emtr_break_wing2_r_from": [
-      -0.538833,
-      0.420555,
-      -4.53239
+      -0.91352,
+      -0.05741,
+      -4.56307
     ],
     "emtr_break_wing2_r_to": [
-      -0.538833,
-      0.420555,
-      -5.10318
+      -0.91352,
+      -0.05741,
+      -4.79243
     ],
     "emtr_break_wing_tail": [
-      -3.435,
+      -3.68184,
       0.0,
       0.0
     ],

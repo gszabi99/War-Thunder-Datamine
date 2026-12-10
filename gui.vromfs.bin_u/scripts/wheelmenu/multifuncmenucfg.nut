@@ -25,7 +25,7 @@ from "vehicleModel" import hasBayDoor, hasSchraegeMusik, hasThrustReverse, hasEx
   , getEngineControlBitMask, hasSpecialWeaponAdditionalSight, hasSensorsControl, isGearsExtended, isMouseAimRollOverride, hasMfdZoomLevels
   , hasBrightnessAdjustableDisplays
 from "weaponSelector" import has_secondary_weapons
-from "hudActionBarConst" import EII_ARTILLERY_TARGET, EII_SPECIAL_UNIT
+from "hudActionBarConst" import EII_ARTILLERY_TARGET, EII_SPECIAL_UNIT, EII_SUB_HYDROPHONE, EII_SUBMARINE_SONAR
 from "mission" import get_mission_time
 from "%scripts/dagui_natives.nut" import request_voice_message_list, is_last_voice_message_list_for_squad
 from "%scripts/dagui_library.nut" import *
@@ -263,6 +263,20 @@ let cfg = {
       { section = "weapons_ship" }
       { shortcut = [ "ID_SHIP_ACTION_BAR_ITEM_10" ] }
       null
+      null
+      voiceMessagesMenuFunc
+    ]
+  },
+
+  ["root_shipEx"] = {
+    title = "hotkeys/ID_SHOW_MULTIFUNC_WHEEL_MENU"
+    items = [
+      null
+      { section = "gunners_ship" }
+      null
+      { section = "weapons_ship" }
+      { shortcut = [ "ID_SUBMARINE_TOGGLE_PERISCOPE" ] }
+      { section = "hydroacoustics" }
       null
       voiceMessagesMenuFunc
     ]
@@ -688,6 +702,27 @@ let cfg = {
       null
     ]
   },
+
+  ["hydroacoustics"] = {
+    title = "hotkeys/ID_HYDROACOUSTICS_HEADER"
+    items = [
+      {
+        shortcut = [ "ID_SHIP_TOGGLE_HYDROPHONE_MODE" ]
+        enable = @(_) hasActionBarItem(EII_SUB_HYDROPHONE)
+      }
+      {
+        shortcut = [ "ID_SUBMARINE_SWITCH_ACTIVE_SONAR" ]
+        enable = @(_) hasActionBarItem(EII_SUBMARINE_SONAR)
+      }
+      null
+      null
+      null
+      null
+      null
+      null
+    ]
+  },
+
   ["root_human"] = {
     title = "squad_orders/orders_menu"
     items = [

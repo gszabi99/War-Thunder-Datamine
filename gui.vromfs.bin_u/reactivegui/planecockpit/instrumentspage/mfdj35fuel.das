@@ -159,7 +159,6 @@ def draw_fuel_schema(var ctx : GuiContext&; pos : float2; size : float2; data : 
   let sy = size.y
   let lineH = float(data.fontSize) * 1.2
   let blkH = 0.100
-  let bigH = 0.110
   let dy = 0.10
 
   let smallFs = is_compact ? data.fontSize - 6 : data.fontSize - 2
@@ -167,86 +166,56 @@ def draw_fuel_schema(var ctx : GuiContext&; pos : float2; size : float2; data : 
   var fc : StdGuiFontContext
   get_font_context(fc, data.fontId, 0, 0, smallFs)
 
-  // 1. I (tank7, idx=6)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.508, 0.143 + dy, 0.273, blkH, lw,
-                 "I", "{kg_to_gal(get_tank_fuel(fmw, 6))}", fc, is_compact)
+  // tank1 (idx=0) - front fuselage
+  draw_tank_norm(ctx, ox, oy, sx, sy, AXIS_X, 0.15 + dy, 0.20, blkH, lw,
+                 "1", "{kg_to_gal(get_tank_fuel(fmw, 0))}", fc, is_compact)
+  // tank2 (idx=1) - center fuselage
+  draw_tank_norm(ctx, ox, oy, sx, sy, AXIS_X, 0.28 + dy, 0.20, blkH, lw,
+                 "2", "{kg_to_gal(get_tank_fuel(fmw, 1))}", fc, is_compact)
+  // tank3 (idx=2) - center fuselage
+  draw_tank_norm(ctx, ox, oy, sx, sy, AXIS_X, 0.41 + dy, 0.20, blkH, lw,
+                 "3", "{kg_to_gal(get_tank_fuel(fmw, 2))}", fc, is_compact)
+  // tank4 (idx=3) - rear fuselage
+  draw_tank_norm(ctx, ox, oy, sx, sy, AXIS_X, 0.57 + dy, 0.10, 0.18, lw,
+                 "4", "{kg_to_gal(get_tank_fuel(fmw, 3))}", fc, is_compact)
 
-  // 2. 72A (tank3 half, idx=2)
-  let tank3fuel = get_tank_fuel(fmw, 2)
-  let tank3half = kg_to_gal(tank3fuel * 0.5)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.434, 0.272 + dy, 0.128, blkH, lw,
-                 "72A", "{tank3half}", fc, is_compact)
-
-  // 3. 72B (tank3 half)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.580, 0.272 + dy, 0.130, blkH, lw,
-                 "72B", "{tank3half}", fc, is_compact)
-
-  // FEED
   if !is_compact
-    let feedCy = oy + sy * (0.345 + dy)
-    draw_text_centered(ctx, ox + sx * 0.434, feedCy, white, "供油", fc)
-    draw_text_centered(ctx, ox + sx * 0.580, feedCy, white, "供油", fc)
+    let feedCy = oy + sy * (0.68 + dy)
+    draw_text_centered(ctx, ox + sx * 0.35, feedCy, white, "供油", fc)
+    draw_text_centered(ctx, ox + sx * 0.65, feedCy, white, "供油", fc)
 
-  // 4. 71 (tank4, idx=3)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.418, 0.431 + dy, bigH, bigH, lw,
-                 "71", "{kg_to_gal(get_tank_fuel(fmw, 3))}", fc, is_compact)
-
-  // 5. 73 (tank5, idx=4)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.595, 0.431 + dy, bigH, bigH, lw,
-                 "73", "{kg_to_gal(get_tank_fuel(fmw, 4))}", fc, is_compact)
-
-  // 6. Wing left (decorative, not mapped to FM tank)
+  // tank5 (idx=4) - left wing
   var wingL : array<float2>
-  wingL |> push(float2(ox + 0.345 * sx, oy + (0.400 + dy) * sy))
-  wingL |> push(float2(ox + 0.225 * sx, oy + (0.459 + dy) * sy))
-  wingL |> push(float2(ox + 0.225 * sx, oy + (0.604 + dy) * sy))
-  wingL |> push(float2(ox + 0.345 * sx, oy + (0.679 + dy) * sy))
+  wingL |> push(float2(ox + 0.345 * sx, oy + (0.35 + dy) * sy))
+  wingL |> push(float2(ox + 0.200 * sx, oy + (0.42 + dy) * sy))
+  wingL |> push(float2(ox + 0.200 * sx, oy + (0.58 + dy) * sy))
+  wingL |> push(float2(ox + 0.345 * sx, oy + (0.65 + dy) * sy))
   draw_wing_poly(ctx, wingL, lw)
-  let wingLcx = ox + 0.285 * sx
-  let wingLcy = oy + (0.539 + dy) * sy
-  draw_text_centered(ctx, wingLcx, wingLcy, white, "300", fc)
+  let wingLcx = ox + 0.270 * sx
+  let wingLcy = oy + (0.50 + dy) * sy
+  draw_text_centered(ctx, wingLcx, wingLcy, white, "{kg_to_gal(get_tank_fuel(fmw, 4))}", fc)
   if !is_compact
     draw_text_centered(ctx, wingLcx, wingLcy + lineH * 0.6, white, "L", fc)
 
-  // 7. Wing right (mirrored, decorative)
+  // tank6 (idx=5) - right wing
   var wingR : array<float2>
-  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.400 + dy) * sy))
-  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.225) * sx, oy + (0.459 + dy) * sy))
-  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.225) * sx, oy + (0.604 + dy) * sy))
-  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.679 + dy) * sy))
+  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.35 + dy) * sy))
+  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.200) * sx, oy + (0.42 + dy) * sy))
+  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.200) * sx, oy + (0.58 + dy) * sy))
+  wingR |> push(float2(ox + (2.0 * AXIS_X - 0.345) * sx, oy + (0.65 + dy) * sy))
   draw_wing_poly(ctx, wingR, lw)
-  let wingRcx = ox + (2.0 * AXIS_X - 0.285) * sx
-  draw_text_centered(ctx, wingRcx, wingLcy, white, "300", fc)
+  let wingRcx = ox + (2.0 * AXIS_X - 0.270) * sx
+  draw_text_centered(ctx, wingRcx, wingLcy, white, "{kg_to_gal(get_tank_fuel(fmw, 5))}", fc)
   if !is_compact
     draw_text_centered(ctx, wingRcx, wingLcy + lineH * 0.6, white, "R", fc)
 
-  // 8. LA (tank1, idx=0)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.419, 0.577 + dy, bigH, bigH, lw,
-                 "LA", "{kg_to_gal(get_tank_fuel(fmw, 0))}", fc, is_compact)
-
-  // 9. RA (tank2, idx=1)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.594, 0.577 + dy, bigH, bigH, lw,
-                 "RA", "{kg_to_gal(get_tank_fuel(fmw, 1))}", fc, is_compact)
-
-  // 10. FS (tank6 half, idx=5)
-  let tank6fuel = get_tank_fuel(fmw, 5)
-  let tank6half = kg_to_gal(tank6fuel * 0.5)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.418, 0.709 + dy, 0.096, 0.130, lw,
-                 "FS", "{tank6half}", fc, is_compact)
-
-  // 11. FSB (tank6 half)
-  draw_tank_norm(ctx, ox, oy, sx, sy, 0.595, 0.709 + dy, 0.094, 0.130, lw,
-                 "FSB", "{tank6half}", fc, is_compact)
-
-  // GN / INLET / FEED
   if !is_compact
     let gnX = pos.x + size.x * 0.02
     let gnY = pos.y + size.y * (0.14 + dy)
-    draw_text_at(ctx, gnX, gnY, green, "发动机: {fmt(":.1f", float(kg_to_gal(get_tank_fuel(fmw, 6))) * 0.1)}")
-    draw_text_at(ctx, gnX, gnY + lineH, green, "进气: {kg_to_gal(get_tank_fuel(fmw, 3))}")
-    draw_text_at(ctx, gnX, gnY + lineH * 2.0, green, "供油: {kg_to_gal(get_tank_fuel(fmw, 2))}")
+    draw_text_at(ctx, gnX, gnY, green, "前部: {kg_to_gal(get_tank_fuel(fmw, 0))}")
+    draw_text_at(ctx, gnX, gnY + lineH, green, "中部: {kg_to_gal(get_tank_fuel(fmw, 1) + get_tank_fuel(fmw, 2))}")
+    draw_text_at(ctx, gnX, gnY + lineH * 2.0, green, "后部: {kg_to_gal(get_tank_fuel(fmw, 3))}")
 
-  // DUMP CO
   if !is_compact
     let dumpCoY = pos.y + size.y * 0.88
     draw_text_at(ctx, pos.x + size.x * 0.02, dumpCoY, white, "放油")

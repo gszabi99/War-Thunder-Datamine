@@ -37,6 +37,7 @@ struct ShellParam
   vertical : bool = false
   animChar : string
   penetration : float = 0.
+  bullets : int = 1
 
 let maxCnt = 14
 let maxBulletCnt = 8
@@ -108,7 +109,8 @@ def check_container(container_blk : DataBlock&; var weapon_blk_name : string&; v
               let roll = container_blk |> datablock_getReal("rollForDemonstration", 0.)
               let offset = container_blk |> datablock_getPoint3("offsetForDemonstration", float3(0.))
               ground_weapon.emplace(ShellParam(name = clone_string(containerMesh), bulletName = clone_string(childBlkName), prio = priority, blkName = clone_string(childBlkName),
-              customCart = customCart, hideNodes <- hideNodes, roll = roll, offset = offset, presetName = clone_string(preset_name)))
+              customCart = customCart, hideNodes <- hideNodes, roll = roll, offset = offset, presetName = clone_string(preset_name),
+              bullets = container_blk |> datablock_getInt("bullets", 1)))
             res = true
       return res
   return false
@@ -151,7 +153,8 @@ def read_weapon_blk(blk : DataBlock&; blk_name : string; trigger_no : int; prese
     if check_same_shell(air_weapon, mesh, bulletName) == -1
       air_weapon.emplace(ShellParam(name = clone_string(mesh), bulletName = clone_string(bulletName), prio = prio, mass = mass, caliber = caliber,
       len = leng, blkName = clone_string(blk_name), customCart = clone_string(customCart),
-      roll = roll, offset = offset, presetName = clone_string(preset_name)))
+      roll = roll, offset = offset, presetName = clone_string(preset_name),
+      bullets = blk |> datablock_getInt("bullets", 1)))
   else
     if check_same_shell(ground_weapon, mesh, bulletName) == -1
       let priority = get_prio_by_trigger(trigger_no)
@@ -159,7 +162,8 @@ def read_weapon_blk(blk : DataBlock&; blk_name : string; trigger_no : int; prese
       check_broken_cap(blk, hideNodes)
       ground_weapon.emplace(ShellParam(name = clone_string(mesh), bulletName = clone_string(bulletName), prio = priority, mass = mass, caliber = caliber,
       len = leng, blkName = clone_string(blk_name), customCart = clone_string(customCart), hideNodes <- hideNodes, roll = roll,
-      offset = offset, presetName = clone_string(preset_name)))
+      offset = offset, presetName = clone_string(preset_name),
+      bullets = blk |> datablock_getInt("bullets", 1)))
 
 def read_weapon_preset(preset_blk : DataBlock&; var air_weapon : array<ShellParam>&; var ground_weapon : array<ShellParam>&; preset_name : string)
   let weaponBlockId = preset_blk |> datablock_getNameId("Weapon")
@@ -220,6 +224,7 @@ def spawn_shell(shell : ShellParam&; var tm : float3x4; for_tank : bool)
     set(init, "demonstrated_shell__blk", shell.blkName)
     set(init, "demonstrated_shell__presetName", shell.presetName)
     set(init, "demonstrated_shell__bulletType", shell.bulletType)
+    set(init, "demonstrated_shell__bullets", shell.bullets)
     set(init, "demonstrated_shell__unitName", shell.unitName)
     set(init, "simpleObject__hideNodes", shell.hideNodes)
     set(init, "demonstrated_shell__cart", shell.customCart)

@@ -68,15 +68,16 @@ function isModMounted(unitName, modName) {
   return (status & ES_ITEM_STATUS_MOUNTED) != 0
 }
 
+let isModificationFree = @(unitName, modName) wp_get_modification_cost(unitName, modName) == 0
+  && wp_get_modification_cost_gold(unitName, modName) == 0
+
 function isModAvailableOrFree(unitName, modName) {
-  return (shopIsModificationAvailable(unitName, modName, true)
-          || (!wp_get_modification_cost(unitName, modName) && !wp_get_modification_cost_gold(unitName, modName)))
+  return shopIsModificationAvailable(unitName, modName, true) || isModificationFree(unitName, modName)
 }
 
 function isModPurchasedOrAvailableForFree(unitName, modName) {
-  return (shopIsModificationPurchased(unitName, modName)
-          || (shopIsModificationAvailable(unitName, modName, true)
-              && !wp_get_modification_cost(unitName, modName) && !wp_get_modification_cost_gold(unitName, modName)))
+  return shopIsModificationPurchased(unitName, modName)
+    || (shopIsModificationAvailable(unitName, modName, true) && isModificationFree(unitName, modName))
 }
 
 function isWeaponModsPurchasedOrAvailableForFree(unitName, weapon) {
@@ -290,6 +291,7 @@ return freeze({
   canResearchMod
   findAnyNotResearchedMod
   isModAvailableOrFree
+  isModificationFree
   isModificationEnabled
   isWeaponModsPurchasedOrAvailableForFree
   isModUpgradeable

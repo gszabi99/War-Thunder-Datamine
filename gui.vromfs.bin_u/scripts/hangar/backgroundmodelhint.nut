@@ -84,7 +84,7 @@ function openDelayedOrModalTooltip(obj, tooltipProvider, unitName, params, isCur
   openModalInfo(obj.getParent().getParent(), handler, tooltipProvider, unitName, params, null, isCursorInBoundsOptional)
 }
 
-function fillSecondaryWeaponHint(obj, unitName, weaponBlkName, presetName) {
+function fillSecondaryWeaponHint(obj, unitName, weaponBlkName, presetName, bullets) {
   let weapon = getWeaponParamsByWeaponBlkPath(unitName, weaponBlkName)
   if (weapon == null) {
     obj.show(false)
@@ -95,6 +95,8 @@ function fillSecondaryWeaponHint(obj, unitName, weaponBlkName, presetName) {
     presetName = weapon.presetId
   let params = { blkPath = weaponBlkName, tType = weapon.trigger, presetName = presetName,
     tooltipId = weaponBlkName }
+  if (bullets > 0)
+    params.shellCount <- bullets
   let isCursorInBoundsOptional = @() isShellFocusedInHangar(weaponBlkName)
   let tooltipObj = obj.findObject("shell_click_btn") ?? obj
   openDelayedOrModalTooltip(tooltipObj, SINGLE_WEAPON, unitName, params, isCursorInBoundsOptional,
@@ -152,7 +154,7 @@ function fillBulletHint(obj, unitName, bulletName, bulletType) {
 }
 
 function fillWeaponsHint(obj, viewData) {
-  let { unitName, weaponName, presetName, bulletType } = viewData
+  let { unitName, weaponName, presetName, bulletType, bullets } = viewData
   if (unitName == "") {
     obj.show(false)
     return
@@ -160,7 +162,7 @@ function fillWeaponsHint(obj, viewData) {
 
   addShellClickButton(obj)
   if (endsWith(weaponName, ".blk"))
-    fillSecondaryWeaponHint(obj, unitName, weaponName, presetName)
+    fillSecondaryWeaponHint(obj, unitName, weaponName, presetName, bullets)
   else
     fillBulletHint(obj, unitName, weaponName, bulletType)
 }
@@ -310,6 +312,7 @@ function showWeaponTooltip(params) {
     weaponName = params.name
     presetName = params.presetName
     bulletType = params.bulletType
+    bullets = params.bullets
   }
   if (weaponsHint.isVisible) 
     weaponsHint.needUpdate = true

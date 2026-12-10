@@ -79,6 +79,34 @@ def trace_ray_to_ellipse(pos : float2; dir : float2; center : float2; radius : f
   let t = (-b + safe_sqrt(discriminant)) / (2.0 * a)
   return t
 
+
+def is_out_of_box(pos : float2; center : float2; half_size : float2)
+  let offset = pos - center
+  return abs(offset.x) > half_size.x || abs(offset.y) > half_size.y
+
+
+def trace_ray_to_box(pos : float2; dir : float2; center : float2; half_size : float2)
+  let lt = center - half_size
+  let rb = center + half_size
+
+  var tx : float
+  if dir.x > 0.0
+    tx = (rb.x - pos.x) / dir.x
+  elif dir.x < 0.0
+    tx = (lt.x - pos.x) / dir.x
+  else
+    tx = 1e10
+
+  var ty : float
+  if dir.y > 0.0
+    ty = (rb.y - pos.y) / dir.y
+  elif dir.y < 0.0
+    ty = (lt.y - pos.y) / dir.y
+  else
+    ty = 1e10
+
+  return min(tx, ty)
+
 def color_mult4(col : E3DCOLOR; transparency : float)
   let col4 = float4(Color4(col)) * transparency
   return E3DCOLOR(Color4(col4))

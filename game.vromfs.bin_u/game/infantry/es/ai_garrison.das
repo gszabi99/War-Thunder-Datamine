@@ -221,7 +221,7 @@ def garrison_update_targets(center : float3; owner : int; detect_radius : float;
   return anySeen
 
 
-[es(tag=server, no_order, REQUIRE=garrison)]
+[es(tag=server, after=sectored_capzone_update_strongpoint_owners_es, REQUIRE=garrison)]
 def garrison_update_es(info : UpdateStageInfoAct;
                        eid aka garrison_eid : EntityId;
                        transform aka zone_transform : float3x4;
@@ -297,6 +297,14 @@ def garrison_update_es(info : UpdateStageInfoAct;
   let enemyNear = has_player_in_radius(zone_transform[3], garrison__blockRadius, owner)
   if now < garrison__respawnAt || enemyNear || now < garrison__nextSpawnAt
     return
+
+  if strongpoint != null
+    var settlementAllowsSpawn = false
+    query(get_capture_zone_proxy_eid(capzone_strongpoint__settlementZoneId)) <| $ [es(REQUIRE=sectoredCapzone)] (sectored_capzone__hasContestedSector : bool;
+                                                                                                                 sectored_capzone__bothStrongpointsMatchOwner : bool)
+      settlementAllowsSpawn = !sectored_capzone__hasContestedSector && sectored_capzone__bothStrongpointsMatchOwner
+    if !settlementAllowsSpawn
+      return
 
   var freePoints = 0
   var spawnPointEid = INVALID_ENTITY_ID

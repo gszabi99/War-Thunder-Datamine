@@ -19,6 +19,7 @@ let shellQuery = ecs.SqQuery("expoShellQuery", {
     ["demonstrated_shell__unitName", ecs.TYPE_STRING, ""],
     ["demonstrated_shell__blk", ecs.TYPE_STRING, ""],
     ["demonstrated_shell__bulletType", ecs.TYPE_STRING, ""],
+    ["demonstrated_shell__bullets", ecs.TYPE_INT, 0],
   ]
 })
 
@@ -38,6 +39,7 @@ function getTracedShellInfo(eid) {
     unitName = comp.demonstrated_shell__unitName
     bulletNameOrWeaponBlk = comp.demonstrated_shell__blk
     bulletType = comp.demonstrated_shell__bulletType
+    bullets = comp.demonstrated_shell__bullets
   })
 }
 

@@ -102,6 +102,10 @@ return [
     checkAssign = false
     needShowInHelp = true
   }
+  {
+    id = "ID_SUBMARINE_TOGGLE_GUNNERS"
+    checkAssign = false
+  }
 
   {
     id = "ID_SENSORS_SUBMARINE_HEADER"

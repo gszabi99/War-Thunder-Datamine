@@ -534,7 +534,10 @@
           "setStatus": "enable",
           "control": [
             "AXIS_ELEVATOR",
-            "AXIS_MOUSE_AIM_Y"
+            "AXIS_MOUSE_AIM_Y",
+            "ID_SHOW_MULTIFUNC_WHEEL_MENU",
+            "AXIS_WHEELMENU_X",
+            "AXIS_WHEELMENU_Y"
           ]
         },
         "missionSetTimeSpeed": [
@@ -704,7 +707,8 @@
       "conditions": {
         "isRadarMode": {
           "object": "player",
-          "mode": "search"
+          "mode": "search",
+          "family": ""
         }
       },
       "actions": {
@@ -713,6 +717,34 @@
         }
       },
       "else_actions": {
+        "missionSetTimeSpeed": {
+          "speed": 0.0,
+          "realtimeTriggers": true
+        },
+        "triggerEnable": {
+          "target": "check_radar_msg_bound"
+        }
+      }
+    },
+    "check_radar_msg_bound": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.01
+        }
+      },
+      "conditions": {
+        "playerShortcutBounded": {
+          "control": "ID_SENSOR_SWITCH"
+        }
+      },
+      "actions": {
         "playHint": {
           "hintType": "standard",
           "name": "hints/aircraft_aam_sarh/check_radar",
@@ -734,7 +766,71 @@
         "triggerEnable": {
           "target": "check_radar_activate"
         }
+      },
+      "else_actions": {
+        "playHint": {
+          "hintType": "standard",
+          "name": "hints/aircraft_aam_sarh/check_radar_menu",
+          "action": "show",
+          "shouldFadeOut": false,
+          "isOverFade": false,
+          "time": -1.0,
+          "priority": 0,
+          "target_marking": 0,
+          "object_var_name": "",
+          "object_var_comp_op": "equal",
+          "object_var_value": 0,
+          "item": "ID_SHOW_MULTIFUNC_WHEEL_MENU"
+        },
+        "triggerEnable": {
+          "target": "check_radar_menu"
+        }
       }
+    },
+    "check_radar_menu": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.01
+        }
+      },
+      "conditions": {
+        "playerShortcutPressed": {
+          "control": "ID_SHOW_MULTIFUNC_WHEEL_MENU"
+        }
+      },
+      "actions": {
+        "playerControls": {
+          "setStatus": "enable",
+          "control": "ID_VOICE_MESSAGE_1"
+        },
+        "playHint": {
+          "hintType": "standard",
+          "name": "hints/aircraft_aam_sarh/check_radar_menu_choose",
+          "action": "show",
+          "shouldFadeOut": false,
+          "isOverFade": false,
+          "time": -1.0,
+          "priority": 0,
+          "target_marking": 0,
+          "object_var_name": "",
+          "object_var_comp_op": "equal",
+          "object_var_value": 0
+        },
+        "triggerEnable": {
+          "target": [
+            "check_radar_activate",
+            "check_radar_menu_remove_menu"
+          ]
+        }
+      },
+      "else_actions": {}
     },
     "check_radar_activate": {
       "is_enabled": false,
@@ -752,20 +848,40 @@
       "conditions": {
         "isRadarMode": {
           "object": "player",
-          "mode": "search"
+          "mode": "search",
+          "family": ""
         }
       },
       "actions": {
-        "missionSetTimeSpeed": {
-          "speed": 0.0,
-          "realtimeTriggers": true
-        },
-        "playerControls": {
-          "setStatus": "enable",
-          "control": "ID_SENSOR_SWITCH"
-        },
         "triggerEnable": {
           "target": "check_start"
+        }
+      },
+      "else_actions": {}
+    },
+    "check_radar_menu_remove_menu": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.1
+        }
+      },
+      "conditions": {
+        "isRadarMode": {
+          "object": "player",
+          "mode": "search",
+          "family": ""
+        }
+      },
+      "actions": {
+        "playerEmulateShortcut": {
+          "control": "ID_SHOW_MULTIFUNC_WHEEL_MENU"
         }
       },
       "else_actions": {}
@@ -1070,19 +1186,23 @@
         }
       },
       "conditions": {
-        "playerShortcutPressed": [
-          {
-            "control": "ID_SENSOR_MODE_SWITCH"
-          },
-          {
-            "control": "ID_VOICE_MESSAGE_5"
-          }
-        ]
+        "isRadarMode": {
+          "object": "player",
+          "mode": "tws",
+          "family": ""
+        }
       },
       "actions": {
         "missionSetTimeSpeed": {
           "speed": 1.0,
           "realtimeTriggers": true
+        },
+        "playerControls": {
+          "setStatus": "disable",
+          "control": [
+            "ID_SENSOR_MODE_SWITCH",
+            "ID_SHOW_MULTIFUNC_WHEEL_MENU"
+          ]
         },
         "wait": [
           {
@@ -1092,13 +1212,6 @@
             "time": 2.0
           }
         ],
-        "playerControls": {
-          "setStatus": "disable",
-          "control": [
-            "ID_SENSOR_MODE_SWITCH",
-            "ID_SHOW_MULTIFUNC_WHEEL_MENU"
-          ]
-        },
         "hudElementSelectionShade": {
           "element": ""
         },

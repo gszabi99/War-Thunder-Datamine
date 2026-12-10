@@ -17,6 +17,7 @@ from "%scripts/controls/startControls.nut" import gui_start_controls
 from "%scripts/missions/startMissionsList.nut" import guiStartCdOptions
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission
 from "%scripts/items/orders.nut" import disableOrders
+from "%scripts/wndLib/battleMsgBox.nut" import openBattleMsgBox
 from "%scripts/missions/missionsUtils.nut" import isMissionExtr
 from "%scripts/help/helpWnd.nut" import gui_modal_help
 from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
@@ -147,11 +148,8 @@ function onRestart(owner) {
   if (menuState.isMissionFailed)
     restartBriefing(owner)
   else if (get_mission_status() == MISSION_STATUS_RUNNING) {
-    owner.msgBox("question_restart_mission", loc("flightmenu/questionRestartMission"),
-    [
-      ["yes", @() restartBriefing(owner)],
-      ["no"]
-    ], "no", { cancel_fn = @() null })
+    openBattleMsgBox({ uid = "question_restart_mission", text = loc("flightmenu/questionRestartMission") },
+      @() restartBriefing(owner))
   }
   else if (is_replay_playing())
     restart_replay()
@@ -209,25 +207,18 @@ function onQuitMission(owner) {
     }
     else
       text = loc("flightmenu/questionQuitMission")
-    owner.msgBox("question_quit_mission", text,
-    [
-      ["yes", @() sendDisconnectMessage(owner)],
-      ["no"]
-    ], "no", { cancel_fn = @() null })
+    openBattleMsgBox({ uid = "question_quit_mission", text }, @() sendDisconnectMessage(owner))
   }
   else if (menuState.isMissionFailed) {
     let text = loc("flightmenu/questionQuitMission")
-    owner.msgBox("question_quit_mission", text,
-    [
-      ["yes", function() {
+    openBattleMsgBox({ uid = "question_quit_mission", text, defaultYes = true },
+      function() {
         quit_to_debriefing()
         interrupt_multiplayer(true)
         inFlightMenu(false)
         if (menuState.usePause)
           pauseGame(false)
-      }],
-      ["no"]
-    ], "yes", { cancel_fn = @() null })
+      })
   }
   else {
     quit_mission_after_complete()
@@ -244,11 +235,8 @@ function doBailout(owner) {
 
 function onBailout(owner) {
   if (canBailout()) {
-    owner.msgBox("question_bailout", getPlayerCurUnit()?.unitType.getBailoutQuestionText() ?? "",
-      [
-        ["yes", @() doBailout(owner)],
-        ["no"]
-      ], "no", { cancel_fn = @() null })
+    let text = getPlayerCurUnit()?.unitType.getBailoutQuestionText() ?? ""
+    openBattleMsgBox({ uid = "question_bailout", text }, @() doBailout(owner))
   }
   else
     resumeFlightMenuRaw(owner)

@@ -91,10 +91,10 @@ function hideStatCard(rowKey = null) {
 modalOpen.subscribe(@(isOpen) isOpen ? hideStatCard() : null)
 
 function mkStatCardInput(key, rowW) {
-  local hoverRect = null
-  let canOpen = @() hoverRect != null && !modalOpen.get() && rowW.get()?.tooltipId != null
+  local isHovered = false
+  let canOpen = @() isHovered && !modalOpen.get() && rowW.get()?.tooltipId != null
   function leave() {
-    hoverRect = null
+    isHovered = false
     hideStatCard(key)
   }
   function openCard() {
@@ -102,16 +102,16 @@ function mkStatCardInput(key, rowW) {
       return false
     hideStatCard()
     activeStatCard = key
-    requestTooltipCard(key, rowW.get().tooltipId, hoverRect, null, null, false, null, null, true)
+    requestTooltipCard(key, rowW.get().tooltipId, null, null, null, false, null, null, true)
     return true
   }
   let holdCard = mkHoldCard(key, @(on) on ? openCard() : hideStatCard(key), canOpen)
   return {
     onElemState = holdCard.onElemState
-    function onHover(on, evt) {
+    function onHover(on) {
       if (!on)
         return leave()
-      hoverRect = evt.targetRect
+      isHovered = true
       if (!showConsoleButtons.get() || !isPadLastUsed())
         openCard()
     }
