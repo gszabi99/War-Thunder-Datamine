@@ -1226,18 +1226,18 @@ enumsAddTypes(g_hud_action_bar_type, {
     isForMFM = true
 
     getTooltipText = @(actionItem = null) this.getTitle(actionItem)
- }
+  }
 
 
- AGM_RELEASE_LOCKED_TARGET = {
-  code = EII_AGM_RELEASE_LOCKED_TARGET
-  _name = "agm_release_locked_target"
-  _icon = "#ui/gameuiskin#agm_activate_seeker"
-  getHotkeyId = @() getActionDataByType(this.code, "getHotKeyId")?.hotKeyId ?? ""
-  getTitle = @(_actionItem, _killStreakTag = null) loc($"hotkeys/{this.getHotkeyId()}")
-  getShortcut = @(_actionItem, _hudUnitType = null) this.getHotkeyId()
-  getTooltipText = @(actionItem = null) this.getTitle(actionItem)
-}
+  AGM_RELEASE_LOCKED_TARGET = {
+    code = EII_AGM_RELEASE_LOCKED_TARGET
+    _name = "agm_release_locked_target"
+    _icon = "#ui/gameuiskin#agm_activate_seeker"
+    getHotkeyId = @() getActionDataByType(this.code, "getHotKeyId")?.hotKeyId ?? ""
+    getTitle = @(_actionItem, _killStreakTag = null) loc($"hotkeys/{this.getHotkeyId()}")
+    getShortcut = @(_actionItem, _hudUnitType = null) this.getHotkeyId()
+    getTooltipText = @(actionItem = null) this.getTitle(actionItem)
+  }
 
 
   SELECT_SPECIAL_WEAPON = {

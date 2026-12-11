@@ -52,50 +52,44 @@ def create_unit(template_name : string;
   if template_name.empty()
     logerr("Empty template name for unit creation")
     return INVALID_ENTITY_ID
-  var unitEid = INVALID_ENTITY_ID
   let unitName = settings_obj?.name ?? ""
   if unitName == ""
     logerr("Empty unit name for unit creation")
     return INVALID_ENTITY_ID
   var templateName = template_name
   templateName += "+unit_init_params"
-  using() <| $(var disabledTriggers : IntList)
-    unitEid = createEntity(templateName) <| $(init)
-      init |> set("unit__className", unitName)
-      init |> set("transform", transform)
-      init |> set("team", team)
-      init |> set("unit__ownsUnitId", true)
-      init |> set("setting__toGround", true)
-      init |> set("setting__dontCreateChar", settings_obj?.dontCreateChar ?? false)
+  let unitEid = createEntity(templateName) <| $(init)
+    init |> set("unit__className", unitName)
+    init |> set("transform", transform)
+    init |> set("team", team)
+    init |> set("unit__ownsUnitId", true)
+    init |> set("setting__toGround", true)
+    init |> set("setting__dontCreateChar", settings_obj?.dontCreateChar ?? false)
 
-      let mods = get_ecs_StringList(settings_obj, "mods")
-      if mods != null
-        init |> set("unit_params__modList", *mods)
-      let bulletNameList = get_ecs_StringList(settings_obj, "bulletNames")
-      if bulletNameList != null
-        init |> set("setting__bullets", *bulletNameList)
-      let bulletsCountList = get_ecs_IntList(settings_obj, "bulletsCount")
-      if bulletsCountList != null
-        init |> set("setting__bulletsCount", *bulletsCountList)
+    let mods = get_ecs_StringList(settings_obj, "mods")
+    if mods != null
+      init |> set("unit_params__modList", *mods)
+    let bulletNameList = get_ecs_StringList(settings_obj, "bulletNames")
+    if bulletNameList != null
+      init |> set("setting__bullets", *bulletNameList)
+    let bulletsCountList = get_ecs_IntList(settings_obj, "bulletsCount")
+    if bulletsCountList != null
+      init |> set("setting__bulletsCount", *bulletsCountList)
 
-      init |> set("aimer_custom_setting__checkVisibilityTarget", check_visibility_target)
-      init |> set("aimer_custom_setting__ignoreStopForFire", true)
-      init |> set("aimer_custom_setting__targetAAA", should_target_aaa)
-      init |> set("aimer_custom_setting__moveSpeedKAtShooting", move_speed_k_at_shooting)
-      disabledTriggers |> push(int(WeaponTriggerGroups.TRIGGER_GROUP_MACHINE_GUN))
-      disabledTriggers |> push(int(WeaponTriggerGroups.TRIGGER_GROUP_COAXIAL_GUN))
-      init |> set("custom_gun_properties__tiggerGroupNo", disabledTriggers)
-      init |> set("custom_gun_properties__aimMaxDist", 0.)
+    init |> set("aimer_custom_setting__checkVisibilityTarget", check_visibility_target)
+    init |> set("aimer_custom_setting__ignoreStopForFire", true)
+    init |> set("aimer_custom_setting__targetAAA", should_target_aaa)
+    init |> set("aimer_custom_setting__moveSpeedKAtShooting", move_speed_k_at_shooting)
 
-      init |> set("unit_params__rearmTimeOnField", 20.)
-      init |> set("on_death_substract_team_tickets_num", death_substract_tickets)
-      if !is_restoring_active
-        init |> set("restore_unit_by_timer__isRestoringActive", false)
-      if move_sys_trace_ri
-        init |> set("setting__moveSysTraceRI", true)
-      if target__tag != null
-        init |> set("nuclear_escalation_target__tag", *target__tag)
-      init |> set("nuclear_escalation_spaa_radar_on__threatSearchRad", settings_obj?.threatSearchRad ?? 20000.)
+    init |> set("unit_params__rearmTimeOnField", 20.)
+    init |> set("on_death_substract_team_tickets_num", death_substract_tickets)
+    if !is_restoring_active
+      init |> set("restore_unit_by_timer__isRestoringActive", false)
+    if move_sys_trace_ri
+      init |> set("setting__moveSysTraceRI", true)
+    if target__tag != null
+      init |> set("nuclear_escalation_target__tag", *target__tag)
+    init |> set("nuclear_escalation_spaa_radar_on__threatSearchRad", settings_obj?.threatSearchRad ?? 20000.)
   return unitEid
 
 def select_supply_column_target(army : int; fromPos : float3; cargoType : string) : EntityId

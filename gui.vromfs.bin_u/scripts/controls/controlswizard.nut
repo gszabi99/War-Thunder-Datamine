@@ -354,7 +354,7 @@ function isInArrayRecursive(v, arr) {
     if (v == i)
       return true
     else if (i instanceof Array && isInArrayRecursive(v, i))
-        return true
+      return true
   }
   return false
 }
@@ -852,7 +852,7 @@ let ControlsWizard = class {
         if (isKbd == null)
           isKbd = d < JOYSTICK_DEVICE_0_ID
         else if (isKbd != (d < JOYSTICK_DEVICE_0_ID))
-            return null
+          return null
     return isKbd
   }
 

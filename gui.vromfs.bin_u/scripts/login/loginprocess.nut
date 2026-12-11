@@ -1,7 +1,8 @@
 from "%scripts/g_listener_priority.nut" import LOGIN_PROCESS
 from "%scripts/matching/matchingOnline.nut" import checkShowMatchingConnect
 from "%scripts/login/loginProcessState.nut" import setCurLoginProcess, getCurLoginProcess
-from "%scripts/login/loginManager.nut" import loadLoginHandler, addLoginState, onProfileReceived
+from "%scripts/login/loginManager.nut" import addLoginState, onProfileReceived
+from "%scripts/login/loadLoginHandler.nut" import loadLoginHandler
 from "%scripts/login/loginPseudoThreadsConfig.nut" import initLoginPseudoThreadsConfig
 from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import isReadyToFullLoad, isAuthorized, isLoginStarted,

@@ -1049,7 +1049,7 @@ let WwBattleDescription = class (BaseGuiHandlerWT) {
             this.syncSquadCountry()
         }.bindenv(this))
       else if (isBattleDifferent)
-          this.reinitBattlesList(true)
+        this.reinitBattlesList(true)
     }
 
     if (this.getPlayerSide() == SIDE_NONE)

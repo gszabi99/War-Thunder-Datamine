@@ -14,7 +14,7 @@ let line = {
   rendObj = ROBJ_VECTOR_CANVAS
   lineWidth = baseLineWidth
   color = baseColor
-    commands = [
+  commands = [
     [VECTOR_LINE, 5, 25, 10, 25],
     [VECTOR_LINE, 5, 44, 10, 44],
     [VECTOR_LINE, 5, 58, 10, 58],
@@ -33,7 +33,7 @@ let ellipse = {
   lineWidth = baseLineWidth
   color = baseColor
   fillColor = Color(0, 0, 0, 0)
-    commands = [
+  commands = [
     [VECTOR_ELLIPSE, 0, 0, 30, 30],
     [VECTOR_LINE, 0, 30, 0, 35],
     [VECTOR_LINE, 0, -30, 0, -32.5],

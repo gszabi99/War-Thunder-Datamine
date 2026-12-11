@@ -135,7 +135,7 @@ function appendBranches(rangeData, headIdx, branches, brIdxTbl, prevItem = null)
     else if (rangeData[next[0]].used)
       fatal($"Cycled requirements in shop!!!  look at {rangeData[next[0]].name}")
     else if (next.len() == 1)
-        idx = next[0]
+      idx = next[0]
     else {
       idx = next[next.len() - 1]
       for (local i = next.len() - 2; i >= 0; i--)

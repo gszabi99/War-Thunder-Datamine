@@ -1,9 +1,8 @@
-import "samsung" as samsung
 import "statsd" as statsd
 import "DataBlock" as DataBlock
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%sqstd/platform.nut" import is_windows, platformId, is_gdk, isSony
+from "%sqstd/platform.nut" import is_windows, platformId, isSony
 from "%scripts/bigQuery/bigQueryClient.nut" import bqSendLoginState
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/missions/missionsStates.nut" import is_user_mission
@@ -12,41 +11,17 @@ from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent
 from "%appGlobals/login/loginState.nut" import loginState, isLoggedIn, isAuthorized, hasFullLoginState
 from "%globalScripts/systemConfig.nut" import getSystemConfigOption
 from "%globalScripts/clientState/initialState.nut" import disableNetwork
-from "steam" import steam_is_running
 from "guiMission" import get_meta_missions_info
 from "blkGetters" import get_user_skins_blk, get_user_skins_profile_blk
 from "scriptRespondent" import registerRespondent
 from "contentpacks" import getContentPackStatus, ContentPackStatus
-from "%scripts/dagui_natives.nut" import epic_is_running, ps4_is_chat_enabled, ps4_is_ugc_enabled, get_localization_blk_copy, dgs_get_argv, is_eac_inited
+from "%scripts/dagui_natives.nut" import ps4_is_chat_enabled, ps4_is_ugc_enabled, get_localization_blk_copy, is_eac_inited
 from "%globalScripts/gameModeNativeConsts.nut" import *
 from "%scripts/dagui_library.nut" import *
 from "%appGlobals/login/loginConsts.nut" import LOGIN_STATE
 from "types" import String
 
-let gfn = require_optional("gfn")
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
-
-let useDmmLogin = @() dgs_get_argv("dmm_user_id") && dgs_get_argv("dmm_token")
-
-function loadLoginHandler() {
-  local hClass = get_gui_handler("LoginWndHandler")
-  if (isSony)
-    hClass = get_gui_handler("LoginWndHandlerPs4")
-  else if (is_gdk)
-    hClass = get_gui_handler("LoginWndHandlerXboxOne")
-  else if (useDmmLogin())
-    hClass = get_gui_handler("LoginWndHandlerDMM")
-  else if (steam_is_running())
-    hClass = get_gui_handler("LoginWndHandlerSteam")
-  else if (epic_is_running())
-    hClass = get_gui_handler("LoginWndHandlerEpic")
-  else if (samsung.is_running())
-    hClass = get_gui_handler("LoginWndHandlerSamsung")
-  else if (gfn?.is_running())
-    hClass = get_gui_handler("LoginWndHandlerGfn")
-
-  loadHandler(hClass)
-}
 
 function onAuthorizeChanged() {
   if (!isAuthorized.get()) {
@@ -214,7 +189,6 @@ registerRespondent("is_logged_in", function is_logged_in() {
 })
 
 return freeze({
-  loadLoginHandler
   setLoginState
   addLoginState
   resetLogin

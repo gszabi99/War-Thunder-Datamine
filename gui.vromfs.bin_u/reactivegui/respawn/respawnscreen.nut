@@ -73,6 +73,8 @@ let optionPad = px("1@comboOptionPadding")
 let optionCellH = px("59@sf/@pf")
 let optionLabelH = px("22@sf/@pf")
 let comboH = optionCellH - optionLabelH
+let sliderH = cssConst("sliderHeight") + 2 * cssConst("sliderIncHeight")
+let dpPx = cssConst("dp")
 let sepMinH = px("0.01@scrn_tgt")
 let minChatH = px("1@minChat3LinesHeight")
 let maxChatH = px("1@maxChatHeight")
@@ -195,17 +197,21 @@ function mkOptionControl(row, itemW, cellW, navHover) {
     }
     let navHotkeys = [["Left | J:D.Left", @() stepValue(-1)], ["Right | J:D.Right", @() stepValue(1)]]
     let children = [
-      @() { watch = valueText, rendObj = ROBJ_TEXT, font = fontNormal, color = cssColors.commonTextColor, text = valueText.get(),
-        margin = [0, 0, 0, optionPad] }
-      @() { watch = shape,
+      {
+        size = FLEX
+        valign = ALIGN_CENTER
+        children = @() { watch = valueText, margin = [0, 0, 0, optionPad],
+          rendObj = ROBJ_TEXT, font = fontNormal, color = cssColors.commonTextColor, text = valueText.get() }
+      }
+      @() { watch = shape, margin = [0, 0, dpPx, 0],
         children = slider({ id, minVal = shape.get().min, maxVal = shape.get().max, step = shape.get().step,
-          isEnabled, skipDirPadNav = true }, value, onChange, [controlSize[0], comboH / 2]) }
+          isEnabled, skipDirPadNav = true }, value, onChange, [controlSize[0], sliderH]) }
     ]
     return @() {
       watch = navHover
-      size = FLEX_H
-      flow = FLOW_VERTICAL
+      size = FLEX
       hotkeys = navHover.get() ? navHotkeys : null
+      flow = FLOW_VERTICAL
       children
     }
   }

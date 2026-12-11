@@ -122,7 +122,7 @@ function getBattleState(battleInfo) {
     return battleStates.STARTED
 
   if (isBattleOutOfPlayerSlots(battleInfo) || isBattleOutOfAvailableUnits(battleInfo))
-      return battleStates.FULL
+    return battleStates.FULL
   else if (battleInfo.status == "EBS_FINISHED_APPLIED")
     return battleStates.ENDED
 

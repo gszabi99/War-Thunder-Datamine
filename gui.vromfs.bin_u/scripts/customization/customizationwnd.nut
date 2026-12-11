@@ -33,9 +33,9 @@ from "%scripts/customization/suggestedSkins.nut" import needSuggestSkin, saveSee
 from "%scripts/controls/controlsVisual.nut" import getAxisTextOrAxisName
 from "%scripts/customization/decoratorGetters.nut" import getDecorator
 from "%scripts/customization/damageDecals.nut" import getDamageDecalLabel, getDamageDecalTypeById,
-  askPurchaseDamageDecal, DAMAGE_DECALS_CATEGORY_ID, isDamageDecalUnlocked
+  askPurchaseDamageDecal, DAMAGE_DECALS_CATEGORY_ID, isDamageDecalUnlocked, getDamageDecalButtonView
 from "%scripts/customization/skinUtils.nut" import getSkinId, getPlaneBySkinId, getSkinNameBySkinId, approversUnitToPreviewLiveResource, DEFAULT_SKIN_NAME
-from "%scripts/customization/skins.nut" import clearLivePreviewParams, isAutoSkinOn, setAutoSkin, setLastSkin, getSkinsOption, getCurUserSkin
+from "%scripts/customization/skins.nut" import clearLivePreviewParams, isLiveSkinPreview, isAutoSkinOn, setAutoSkin, setLastSkin, getSkinsOption, getCurUserSkin
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient, canDoUnlock
 from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/slotInfoPanel.nut" import createSlotInfoPanel
@@ -81,8 +81,7 @@ from "unitCustomization" import get_last_skin, mirror_current_decal, get_mirror_
   , set_tank_camo_rotation, show_model_damaged, get_loaded_model_damage_state, can_save_current_skin_template, save_current_skin_template, MDS_UNDAMAGED, MDS_DAMAGED
   , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, remove_damage_decal
   , add_damage_decal, enter_damage_decal_mode, exit_damage_decal_mode
-  , get_damage_decal_angle, set_damage_decal_caliber_no, get_damage_decal_caliber_no, get_damage_decal_caliber_mm
-  , get_damage_decal_calibers_mm
+  , get_damage_decal_angle, get_damage_decal_caliber_mm
   , is_damage_decal_click_blocked, get_damage_decal_surface, DAMAGE_DECAL_SURFACE_NO_TANK, DAMAGE_DECAL_SURFACE_UNSUITABLE
 from "blkGetters" import get_user_skins_profile_blk
 from "eventbus" import eventbus_subscribe
@@ -157,8 +156,6 @@ eventbus_subscribe("delayed_download_enabled_msg", @(_) delayedDownloadEnabledMs
 
 let getShowDemonstratedShellOptionValue = @(optionId) get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY, true)
 
-let damageDecalCalibersMm = freeze(get_damage_decal_calibers_mm())
-
 register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/customization/customization.blk"
   unit = null
@@ -206,6 +203,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
 
   preSelectDecorator = null
   preSelectDecoratorSlot = -1
+  preSelectDamageDecalType = null
+  previewPlacedDamageDecalSlots = null
 
   unitInfoPanelWeak = null
   needForceShowUnitInfoPanel = false
@@ -266,6 +265,16 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       this.preSelectSlotAndDecorator(this.preSelectDecorator, this.preSelectDecoratorSlot)
       this.preSelectDecorator = null
       this.preSelectDecoratorSlot = -1
+    }
+
+    if (this.preSelectDamageDecalType != null) {
+      let listObj = this.scene.findObject(decoratorTypes.DECALS.listId)
+      let freeSlotIdx = decoratorTypes.DECALS.getFreeSlotIdx(this.unit, this.getSelectedBuiltinSkinId())
+      let slotIdx = freeSlotIdx >= 0 ? freeSlotIdx : 0
+      let slotObj = checkObj(listObj) ? listObj.getChild(slotIdx) : null
+      if (checkObj(slotObj))
+        this.openDecorationsListForSlot(slotIdx, slotObj, decoratorTypes.DECALS)
+      this.preSelectDamageDecalType = null
     }
 
     this.updateBanButton(this.initialAppliedSkinId)
@@ -396,8 +405,13 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
           colorize(skin.getRarityColor(), skin.getName()))
     }
     else if (this.previewMode & PREVIEW_MODE.DECORATOR) {
-      let typeText = loc($"trophy/unlockables_names/{this.decoratorPreview.decoratorType.resourceType}")
-      let nameText = colorize(this.decoratorPreview.getRarityColor(), this.decoratorPreview.getName())
+      let previewDamageDecal = this.previewParams?.damageDecalType != null
+        ? getDamageDecalTypeById(this.previewParams.damageDecalType) : null
+      let typeText = loc($"trophy/unlockables_names/{previewDamageDecal != null
+        ? decoratorTypes.DECALS.resourceType : this.decoratorPreview.decoratorType.resourceType}")
+      let nameText = previewDamageDecal != null
+        ? colorize("white", loc(previewDamageDecal.locId))
+        : colorize(this.decoratorPreview.getRarityColor(), this.decoratorPreview.getName())
       title = "".concat(title, typeText, " ", nameText)
     }
 
@@ -983,7 +997,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       : ""
     this.scene.findObject("skin_hint_text").setValue(skinHint)
 
-    let can_testflight = isTestFlightAvailable(this.unit) && !this.decoratorPreview
+    let isDecoratorPreview = (this.decoratorPreview != null || this.previewParams?.damageDecalType != null)
+    let can_testflight = isTestFlightAvailable(this.unit) && !isDecoratorPreview
     let can_createUserSkin = can_save_current_skin_template()
 
     bObj = this.scene.findObject("btn_load_userskin_sample")
@@ -1031,8 +1046,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
           user_skins_block = !this.previewMode && this.access_UserSkins
           tank_skin_settings = !this.previewMode && (this.isUnitTank || this.isUnitShipOrBoat || this.isUnitHuman)
 
-          previewed_decorator_div  = !isInEditMode && this.decoratorPreview
-          previewed_decorator_unit = !isInEditMode && this.decoratorPreview && this.initialUnitId && this.initialUnitId != this.unit?.name
+          previewed_decorator_div  = !isInEditMode && isDecoratorPreview
+          previewed_decorator_unit = !isInEditMode && isDecoratorPreview && this.initialUnitId && this.initialUnitId != this.unit?.name
 
           decor_layout_presets = !isInEditMode && !this.decorMenu?.isOpened && this.isUnitOwn &&
             hasFeature("CustomizationLayoutPresets") && usableSkinsCount > 1 &&
@@ -1107,14 +1122,13 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   function updateDecoratorActions(show, decoratorType) {
-    
     let isDamageDecalPlacing = this.placingDamageDecalType != null
-    let hasHints = !isDamageDecalPlacing && (decoratorType.canResize() || decoratorType.canRotate())
+    let hasHints = isDamageDecalPlacing || decoratorType.canResize() || decoratorType.canRotate()
     let hintsObj = showObjById("decals_hint", hasHints && show, this.scene)
     if (hasHints && show && checkObj(hintsObj)) {
       showObjectsByTable(hintsObj, {
-        decals_hint_rotate = decoratorType.canRotate()
-        decals_hint_resize = decoratorType.canResize()
+        decals_hint_rotate = isDamageDecalPlacing || decoratorType.canRotate()
+        decals_hint_resize = isDamageDecalPlacing || decoratorType.canResize()
       })
     }
 
@@ -1127,31 +1141,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
 
     if (showMirror || showAbsBf)
       this.updateDecoratorActionBtnStates()
-
-    this.updateDamageDecalCaliberSlider(show && isDamageDecalPlacing)
-  }
-
-  function updateDamageDecalCaliberSlider(show) {
-    let obj = showObjById("damage_decal_caliber", show, this.scene)
-    if (!show || !obj?.isValid())
-      return
-
-    let sliderObj = obj.findObject("damage_decal_caliber_slider")
-    sliderObj.min = "0"
-    sliderObj.max = (damageDecalCalibersMm.len() - 1).tostring()
-    sliderObj.setValue(get_damage_decal_caliber_no())
-    this.updateDamageDecalCaliberValueText()
-  }
-
-  function onDamageDecalCaliberChange(obj) {
-    set_damage_decal_caliber_no(clamp(obj.getValue().tointeger(), 0, damageDecalCalibersMm.len() - 1))
-    this.updateDamageDecalCaliberValueText()
-  }
-
-  function updateDamageDecalCaliberValueText() {
-    let textObj = this.scene.findObject("damage_decal_caliber_value")
-    if (textObj?.isValid())
-      textObj.setValue($"{damageDecalCalibersMm[get_damage_decal_caliber_no()]} {loc("measureUnits/mm")}")
   }
 
   function updateDecoratorActionBtnStates() {
@@ -1228,19 +1217,23 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       let labelObj = obj.findObject("label")
       labelObj.setValue($"{txtApplyDecorator}{loc("ui/colon")}")
 
-      let params = {
-        onClick = "onDecoratorItemClick"
-        onDblClick = "onDecalItemDoubleClick"
-        onCollectionBtnClick = isCollectionItem(this.decoratorPreview)
-          ? "onCollectionIconClick"
-          : null
-      }
-      let view = {
-        isTooltipByHold = showConsoleButtons.get(),
-        buttons = [ getDecorButtonView(this.decoratorPreview, this.unit, params) ]
-      }
+      let previewDamageDecal = this.previewParams?.damageDecalType != null
+        ? getDamageDecalTypeById(this.previewParams.damageDecalType) : null
+      let buttons = previewDamageDecal != null
+        ? [ getDamageDecalButtonView(previewDamageDecal, { onClick = "onDamageDecalPreviewClick" }) ]
+        : [
+            getDecorButtonView(this.decoratorPreview, this.unit, {
+              onClick = "onDecoratorItemClick"
+              onDblClick = "onDecalItemDoubleClick"
+              onCollectionBtnClick = isCollectionItem(this.decoratorPreview)
+                ? "onCollectionIconClick"
+                : null
+              }
+            )
+          ]
       let slotsObj = obj.findObject("decorator_preview_div")
-      let markup = handyman.renderCached("%gui/commonParts/imageButton.tpl", view)
+      let markup = handyman.renderCached("%gui/commonParts/imageButton.tpl",
+        { isTooltipByHold = showConsoleButtons.get(), buttons })
       this.guiScene.replaceContentFromText(slotsObj, markup, markup.len(), this)
     }
   }
@@ -1465,7 +1458,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
 
     this.decorMenu?.updateHandlerData(this.currentType, this.unit, slot.decalId, this.preSelectDecorator?.id,
       decoratorType.unlockedItemType == UNLOCKABLE_SHIP_FLAG ? [this.defaultFlag] : [],
-      slot.damageDecal?.decalType)
+      slot.damageDecal?.decalType ?? this.preSelectDamageDecalType)
     this.decorMenu?.createCategories()
 
     this.showDecoratorsList()
@@ -1476,7 +1469,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       selCategoryId = this.preSelectDecorator.category
       selGroupId = this.preSelectDecorator.group == "" ? "other" : this.preSelectDecorator.group
     }
-    else if (slot.damageDecal != null) {
+    else if (slot.damageDecal != null || this.preSelectDamageDecalType != null) {
       selCategoryId = DAMAGE_DECALS_CATEGORY_ID
       selGroupId = "other"
     }
@@ -1583,6 +1576,12 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   }
 
   onEventDamageDecalMenuItemClick = @(p) this.onDamageDecalMenuItemClick(p?.decalType)
+
+  function onDamageDecalPreviewClick(_obj) {
+    let damageDecalType = getDamageDecalTypeById(this.previewParams?.damageDecalType)
+    if (damageDecalType != null)
+      this.enterDamageDecalPlacingMode(damageDecalType)
+  }
 
   function onDamageDecalMenuItemClick(decalTypeId) {
     let damageDecalType = getDamageDecalTypeById(decalTypeId)
@@ -2111,6 +2110,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       return
 
     this.saveDecorators(false)
+    let isLiveSkinPreviewed = this.previewSkinId != null && isLiveSkinPreview(this.unit.name, this.previewSkinId)
     this.checkedNewFlight(function() {
       let backSceneParams = {
         eventbusName = "gui_start_decals"
@@ -2120,7 +2120,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
           researchTreeState = this.backSceneParams?.params?.researchTreeState
         }
       }
-      guiStartTestflight({ unit = this.unit, backSceneParams })
+      guiStartTestflight({ unit = this.unit, backSceneParams, isLiveSkinPreview = isLiveSkinPreviewed })
     })
   }
 
@@ -2364,6 +2364,11 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     let slot = add_damage_decal(x, y, this.placingDamageDecalType, get_damage_decal_caliber_mm(),
       get_damage_decal_angle())
     if (slot >= 0) {
+      if (this.previewParams?.damageDecalType != null) {
+        if (this.previewPlacedDamageDecalSlots == null)
+          this.previewPlacedDamageDecalSlots = []
+        this.previewPlacedDamageDecalSlots.append(slot)
+      }
       this.onDamageDecalsChanged()
       this.exitDamageDecalPlacingMode()
     }
@@ -2391,6 +2396,9 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   function onDestroy() {
     if (this.placingDamageDecalType != null)
       exit_damage_decal_mode()
+    if (this.previewPlacedDamageDecalSlots != null)
+      foreach (slot in this.previewPlacedDamageDecalSlots)
+        remove_damage_decal(slot)
     if (this.isValid())
       this.setDmgSkinMode(false)
     show_model_damaged(MDS_ORIGINAL)
@@ -2469,7 +2477,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   function initPreviewMode() {
     if (!this.previewParams)
       return
-    if (hangar_get_loaded_unit_name() == this.previewParams.unitName)
+    if (hangar_get_loaded_unit_name() == this.previewParams?.unitName)
       this.removeAllDecorators(false)
     if (this.previewMode == PREVIEW_MODE.UNIT || this.previewMode == PREVIEW_MODE.SKIN) {
       let skinBlockName =  "/".concat(this.previewParams.unitName, this.previewParams.skinName)
@@ -2483,10 +2491,14 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       }, this), 100)
     }
     else if (this.previewMode == PREVIEW_MODE.DECORATOR) {
-      let { resourceType, resource } = this.previewParams
-      let decoratorType = getTypeByResourceType(resourceType)
-      this.decoratorPreview = getDecorator(resource, decoratorType)
-      this.currentType = decoratorType
+      let { resourceType = null, resource = null, damageDecalType = null } = this.previewParams
+      if (damageDecalType != null)
+        this.currentType = decoratorTypes.DECALS
+      else {
+        let decoratorType = getTypeByResourceType(resourceType)
+        this.decoratorPreview = getDecorator(resource, decoratorType)
+        this.currentType = decoratorType
+      }
     }
   }
 

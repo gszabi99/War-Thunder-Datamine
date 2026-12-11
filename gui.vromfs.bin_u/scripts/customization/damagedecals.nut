@@ -9,6 +9,7 @@ from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
 from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
 from "%scripts/customization/decoratorDescription.nut" import applyDecoratorDescriptionView
+from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/dagui_library.nut" import loc, colorize, hasFeature
 from "%sqstd/string.nut" import utf8ToLower
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
@@ -36,8 +37,10 @@ function getDamageDecalTypes() {
   return damageDecalTypes
 }
 
+let isDamageDecalsAvailable = @() hasFeature("DamageDecals")
+
 function isDamageDecalsAvailableForUnit(unit) {
-  return hasFeature("DamageDecals") && (unit?.isTank() ?? false)
+  return isDamageDecalsAvailable() && (unit?.isTank() ?? false)
 }
 
 function getDamageDecalTypeById(decalTypeId) {
@@ -69,6 +72,9 @@ function mkDamageDecalHeader(locId, caliberMm) {
   return $"{loc(locId)} {caliberMm.tointeger()} {loc("measureUnits/mm")}"
 }
 
+let getDamageDecalCostText = @(cost)
+  "".concat(loc("ugm/price"), loc("ui/colon"), colorize("white", cost.getTextAccordingToBalance()))
+
 function getDamageDecalDescriptionView(damageDecalType, params = null) {
   let cfg = getDamageDecalUnlockDescCfg(damageDecalType)
   let isUnlocked = isDamageDecalUnlocked(damageDecalType)
@@ -85,10 +91,7 @@ function getDamageDecalDescriptionView(damageDecalType, params = null) {
 
   let header = mkDamageDecalHeader(locId, params?.caliberMm)
   let desc = cfg?.desc ?? ""
-
-  local price = null
-  if (cost != null)
-    price = "".concat(loc("ugm/price"), loc("ui/colon"), colorize("white", cost.getTextAccordingToBalance()))
+  let price = cost == null ? null : getDamageDecalCostText(cost)
 
   local conditions = null
   if (cfg != null) {
@@ -131,7 +134,7 @@ function getDamageDecalView(damageDecalType) {
   }
 }
 
-function getDamageDecalButtonView(damageDecalType) {
+function getDamageDecalButtonView(damageDecalType, ovr) {
   let { id, isUnlocked, image, cost, tooltipId } = getDamageDecalView(damageDecalType)
   return {
     id = $"{DAMAGE_DECALS_OBJ_ID_PREFIX}{id}"
@@ -141,6 +144,7 @@ function getDamageDecalButtonView(damageDecalType) {
     image
     cost = cost?.getTextAccordingToBalance()
     tooltipId
+    ...ovr
   }
 }
 
@@ -184,6 +188,13 @@ addTooltipTypes({
   }
 })
 
+addTooltipCardView("DAMAGE_DECAL", function(id, params, _onUpdate) {
+  let damageDecalType = getDamageDecalTypeById(id)
+  if (damageDecalType == null)
+    return null
+  return { view = getDamageDecalDescriptionView(damageDecalType, params), side = "outside" }
+})
+
 addListenersWithoutEnv({
   SignOut = @(_) clearCaches()
   BlksDataStorageLoaded = @(_) clearCaches()
@@ -193,10 +204,14 @@ return freeze({
   DAMAGE_DECALS_CATEGORY_ID
   DAMAGE_DECALS_OBJ_ID_PREFIX
   getDamageDecalTypeById
+  isDamageDecalsAvailable
   isDamageDecalsAvailableForUnit
+  getDamageDecalUnlockDescCfg
+  getDamageDecalView
   getDamageDecalButtonView
   getDamageDecalLabel
   askPurchaseDamageDecal
   isDamageDecalUnlocked
   getFilteredDamageDecalTypes
+  getDamageDecalCostText
 })

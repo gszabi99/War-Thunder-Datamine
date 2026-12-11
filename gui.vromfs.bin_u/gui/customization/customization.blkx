@@ -473,101 +473,62 @@
           "width": "pw",
           "flow": "h-flow",
           "flow-align": "reverse",
-          "frame": [
-            {
-              "id": "decals_hint",
-              "pos": "pw-w-1@buttonMargin, -h",
-              "position": "absolute",
-              "table": {
-                "class": "transpTable",
-                "tr-incsize": "2",
-                "td-incsize": "4",
-                "tr": [
-                  {
-                    "id": "decals_hint_rotate",
-                    "td": [
-                      {
-                        "cellType": "tdRight",
-                        "activeText": {
-                          "id": "push_to_rotate"
-                        }
-                      },
-                      {
-                        "cellType": "tdCenter",
-                        "activeText": {
-                          "text": "#ui/mdash"
-                        }
-                      },
-                      {
-                        "activeText": {
-                          "text": "#decals/rotate"
-                        }
+          "frame": {
+            "id": "decals_hint",
+            "pos": "pw-w-1@buttonMargin, -h",
+            "position": "absolute",
+            "table": {
+              "class": "transpTable",
+              "tr-incsize": "2",
+              "td-incsize": "4",
+              "tr": [
+                {
+                  "id": "decals_hint_rotate",
+                  "td": [
+                    {
+                      "cellType": "tdRight",
+                      "activeText": {
+                        "id": "push_to_rotate"
                       }
-                    ]
-                  },
-                  {
-                    "id": "decals_hint_resize",
-                    "td": [
-                      {
-                        "cellType": "tdRight",
-                        "activeText": {
-                          "id": "push_to_change_size"
-                        }
-                      },
-                      {
-                        "cellType": "tdCenter",
-                        "activeText": {
-                          "text": "#ui/mdash"
-                        }
-                      },
-                      {
-                        "activeText": {
-                          "text": "#decals/size"
-                        }
+                    },
+                    {
+                      "cellType": "tdCenter",
+                      "activeText": {
+                        "text": "#ui/mdash"
                       }
-                    ]
-                  }
-                ]
-              }
-            },
-            {
-              "id": "damage_decal_caliber",
-              "pos": "pw-w-1@buttonMargin, -h",
-              "position": "absolute",
-              "min-width": "1@customizationBlockWidth",
-              "padding": "1@framePadding",
-              "display": "hide",
-              "tdiv": {
-                "position": "relative",
-                "flow": "vertical",
-                "text": {
-                  "text": "#unit/bulletCaliber",
-                  "smallFont": "yes",
-                  "overlayTextColor": "silver"
-                },
-                "tdiv": {
-                  "position": "relative",
-                  "flow": "horizontal",
-                  "gap": "1@blockInterval",
-                  "slider": {
-                    "id": "damage_decal_caliber_slider",
-                    "snap-to-values": "yes",
-                    "on_change_value": "onDamageDecalCaliberChange",
-                    "sliderButton": {
-                      "display": "hide"
+                    },
+                    {
+                      "activeText": {
+                        "text": "#decals/rotate"
+                      }
                     }
-                  },
-                  "text": {
-                    "id": "damage_decal_caliber_value",
-                    "position": "relative",
-                    "top": "0.5ph-0.5h",
-                    "overlayTextColor": "silver",
-                    "text": ""
-                  }
+                  ]
+                },
+                {
+                  "id": "decals_hint_resize",
+                  "td": [
+                    {
+                      "cellType": "tdRight",
+                      "activeText": {
+                        "id": "push_to_change_size"
+                      }
+                    },
+                    {
+                      "cellType": "tdCenter",
+                      "activeText": {
+                        "text": "#ui/mdash"
+                      }
+                    },
+                    {
+                      "activeText": {
+                        "text": "#decals/size"
+                      }
+                    }
+                  ]
                 }
-              }
+              ]
             }
-          ],
+          },
           "tdiv": [
             {
               "id": "show_demonstrated_shell_nest",

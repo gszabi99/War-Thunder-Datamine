@@ -18,7 +18,6 @@ from "%scripts/firstChoice/firstChoice.nut" import getUnlockedCountries, isCount
 from "%scripts/crew/crew.nut" import getCrew, getCrewUnit, updateCrewSkillsAvailable
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
-from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
 from "%scripts/slotbar/slotbarAutoRefill.nut" import setSlotbarAutoRefill
 from "%scripts/dagui_natives.nut" import get_auto_refill
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
@@ -398,8 +397,7 @@ let MainSlotbarModel = class {
   }
 
   function onAction(msg) {
-    let { action, id = -1, countryId = -1, way = 0, tooltipId = "", rect = null } = msg
-    let owner = this.ownerWeak
+    let { action, id = -1, countryId = -1, way = 0 } = msg
     if (action == "select")
       this.selectCrew(id)
     else if (action == "country")
@@ -415,12 +413,6 @@ let MainSlotbarModel = class {
       this.pickSlotAction(msg?.actionName, msg?.seq)
     else if (action == "closeActions" && msg?.seq == this.model.screen.get().actions?.seq)
       this.closeSlotActions()
-    else if (action == "tooltip" && owner != null) {
-      if (rect != null && tooltipId != "")
-        showDargTooltip(owner, tooltipId, rect)
-      else
-        hideDargTooltip(owner)
-    }
     else if (action == "autoRefill")
       setSlotbarAutoRefill(msg.mode, msg.value)
     else if (action == "customizeCountries")

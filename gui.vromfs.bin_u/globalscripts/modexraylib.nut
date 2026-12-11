@@ -333,7 +333,7 @@ let getEngineModelName = @(infoBlk) infoBlk?.model ? loc($"engine_model/{infoBlk
 function mkEngineDesc(_partType, params, commonData) {
   let { unitBlk, getUnitFmBlk, simUnitType, findAnyModEffectValueBlk,
     getProp_horsePowers, getProp_maxHorsePowersRPM, getProp_thrust, toStr_horsePowers, toStr_thrustKgf,
-    isSecondaryModsValid
+    isModsValid
   } = commonData
   let partName = params.name
   let desc = []
@@ -362,7 +362,7 @@ function mkEngineDesc(_partType, params, commonData) {
 
     let horsePowers = getProp_horsePowers(commonData)
     let maxHorsePowersRPM = getProp_maxHorsePowersRPM(commonData)
-    if (isSecondaryModsValid && horsePowers != 0 && maxHorsePowersRPM != 0) {
+    if (isModsValid && horsePowers != 0 && maxHorsePowersRPM != 0) {
       let atRpmText = " ".concat(loc("shop/unitValidCondition"),
         round(maxHorsePowersRPM), loc("measureUnits/rpm"))
       desc.append("".concat(loc("engine_power"), colon, " ", toStr_horsePowers(horsePowers),
@@ -419,77 +419,77 @@ function mkEngineDesc(_partType, params, commonData) {
               loc($"plane_engine_cooling_type_{coolingKey}")))
           }
 
-          if (isSecondaryModsValid) {
-            
-            local powerMax = 0
-            local powerTakeoff = 0
-            local thrustMax = 0
-            local thrustTakeoff = 0
-            local thrustMaxCoef = 1
-            local afterburneThrustMaxCoef = 1
-            let engineThrustMaxBlk = engineMainBlk?.ThrustMax
+          
+          local powerMax = 0
+          local powerTakeoff = 0
+          local thrustMax = 0
+          local thrustTakeoff = 0
+          local thrustMaxCoef = 1
+          local afterburneThrustMaxCoef = 1
+          let engineThrustMaxBlk = engineMainBlk?.ThrustMax
 
-            if (engineThrustMaxBlk) {
-              thrustMaxCoef = engineThrustMaxBlk?.ThrustMaxCoeff_0_0 ?? 1
-              afterburneThrustMaxCoef = engineThrustMaxBlk?.ThrAftMaxCoeff_0_0 ?? 1
+          if (engineThrustMaxBlk) {
+            thrustMaxCoef = engineThrustMaxBlk?.ThrustMaxCoeff_0_0 ?? 1
+            afterburneThrustMaxCoef = engineThrustMaxBlk?.ThrAftMaxCoeff_0_0 ?? 1
+          }
+
+          let horsePowerValue = getFirstFound([infoBlk, engineMainBlk],
+            @(b) b?.ThrustMax.PowerMax0 ?? b?.HorsePowers ?? b?.Power, 0)
+          let thrustValue = getFirstFound([infoBlk, engineMainBlk], @(b) b?.ThrustMax.ThrustMax0, 0)
+
+          local thrustMult = 1.0
+          local thrustTakeoffMult = 1.0
+          local modeIdx = 0
+          while (true) {
+            let modeBlk = engineMainBlk?[$"Mode{++modeIdx}"]
+            if (modeBlk?.ThrustMult == null)
+              break
+            if (modeBlk?.Throttle != null && modeBlk.Throttle <= 1.0)
+              thrustMult = modeBlk.ThrustMult
+            thrustTakeoffMult = modeBlk.ThrustMult
+          }
+
+          let throttleBoost = getFirstFound([infoBlk, engineMainBlk], @(b) b?.ThrottleBoost, 0)
+          let afterburnerBoost = getFirstFound([infoBlk, engineMainBlk], @(b) b?.AfterburnerBoost, 0)
+          if (engineType == "inline" || engineType == "radial") {
+            if (throttleBoost > 1) {
+              powerMax = horsePowerValue
+              
+              powerTakeoff = horsePowerValue * throttleBoost * max(afterburnerBoost, 1.0)
             }
-
-            let horsePowerValue = getFirstFound([infoBlk, engineMainBlk],
-              @(b) b?.ThrustMax.PowerMax0 ?? b?.HorsePowers ?? b?.Power, 0)
-            let thrustValue = getFirstFound([infoBlk, engineMainBlk], @(b) b?.ThrustMax.ThrustMax0, 0)
-
-            local thrustMult = 1.0
-            local thrustTakeoffMult = 1.0
-            local modeIdx = 0
-            while (true) {
-              let modeBlk = engineMainBlk?[$"Mode{++modeIdx}"]
-              if (modeBlk?.ThrustMult == null)
-                break
-              if (modeBlk?.Throttle != null && modeBlk.Throttle <= 1.0)
-                thrustMult = modeBlk.ThrustMult
-              thrustTakeoffMult = modeBlk.ThrustMult
+            else
+              powerTakeoff = horsePowerValue
+          }
+          else if (engineType == "rocket") {
+            let sources = [infoBlk, engineMainBlk]
+            let boosterMainBlk = fmBlk?[$"Booster{partIndex}"].Main
+            if (boosterMainBlk)
+              sources.insert(1, boosterMainBlk)
+            thrustTakeoff = getFirstFound(sources, @(b) b?.Thrust ?? b?.thrust, 0)
+          }
+          else if (engineType == "turboprop" || engineType == "turboshaft") {
+            powerMax = horsePowerValue
+            thrustMax = thrustValue * thrustMult
+          }
+          else {
+            if (throttleBoost > 1 && afterburnerBoost > 1) {
+              thrustTakeoff = thrustValue * thrustTakeoffMult * afterburnerBoost
+              thrustMax = thrustValue * thrustMult
             }
+            else
+              thrustTakeoff = thrustValue * thrustTakeoffMult
+          }
 
-            let throttleBoost = getFirstFound([infoBlk, engineMainBlk], @(b) b?.ThrottleBoost, 0)
-            let afterburnerBoost = getFirstFound([infoBlk, engineMainBlk], @(b) b?.AfterburnerBoost, 0)
+          
+          powerMax = infoBlk?.power_max ?? powerMax
+          powerTakeoff = infoBlk?.power_takeoff ?? powerTakeoff
+          thrustMax = infoBlk?.thrust_max ?? thrustMax
+          thrustTakeoff = infoBlk?.thrust_takeoff ?? thrustTakeoff
+
+          if (isModsValid) {
             
             let thrustModDelta = getProp_thrust(commonData) / KGF_TO_NEWTON
             let horsepowerModDelta = getProp_horsePowers(commonData)
-            if (engineType == "inline" || engineType == "radial") {
-              if (throttleBoost > 1) {
-                powerMax = horsePowerValue
-                
-                powerTakeoff = horsePowerValue * throttleBoost * max(afterburnerBoost, 1.0)
-              }
-              else
-                powerTakeoff = horsePowerValue
-            }
-            else if (engineType == "rocket") {
-              let sources = [infoBlk, engineMainBlk]
-              let boosterMainBlk = fmBlk?[$"Booster{partIndex}"].Main
-              if (boosterMainBlk)
-                sources.insert(1, boosterMainBlk)
-              thrustTakeoff = getFirstFound(sources, @(b) b?.Thrust ?? b?.thrust, 0)
-            }
-            else if (engineType == "turboprop" || engineType == "turboshaft") {
-              powerMax = horsePowerValue
-              thrustMax = thrustValue * thrustMult
-            }
-            else {
-              if (throttleBoost > 1 && afterburnerBoost > 1) {
-                thrustTakeoff = thrustValue * thrustTakeoffMult * afterburnerBoost
-                thrustMax = thrustValue * thrustMult
-              }
-              else
-                thrustTakeoff = thrustValue * thrustTakeoffMult
-            }
-
-            
-            powerMax = infoBlk?.power_max ?? powerMax
-            powerTakeoff = infoBlk?.power_takeoff ?? powerTakeoff
-            thrustMax = infoBlk?.thrust_max ?? thrustMax
-            thrustTakeoff = infoBlk?.thrust_takeoff ?? thrustTakeoff
-
             
             if (powerMax > 0) {
               powerMax += horsepowerModDelta
@@ -515,10 +515,9 @@ function mkEngineDesc(_partType, params, commonData) {
               thrustTakeoff *= thrustMaxCoef * afterburneThrustMaxCoef
               desc.append("".concat(loc(thrustTakeoffLocId), colon, toStr_thrustKgf(thrustTakeoff)))
             }
-
-            
-            desc.append(getMassInfo(infoBlk))
           }
+
+          desc.append(getMassInfo(infoBlk))
         }
       }
     }

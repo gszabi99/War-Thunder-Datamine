@@ -156,6 +156,10 @@ function setCurSkinToHangar(unitName) {
     set_last_skin(unitName, getRealSkin(unitName))
 }
 
+let isPreviewedLiveSkin = @(skinId) hasFeature("EnableLiveSkins") && isInArray(skinId, previewedLiveSkinIds)
+
+let isLiveSkinPreview = @(unitName, skinName) isGuid(skinName) && isPreviewedLiveSkin(getSkinId(unitName, skinName))
+
 function addDownloadableLiveSkins(skins, unit) {
   let downloadableSkins = getDownloadableSkins(unit.name, decoratorTypes.SKINS)
   if (downloadableSkins.len() == 0)
@@ -254,11 +258,10 @@ function getSkinsOption(unitName, params = {}) {
       continue
 
     let skinBlockName = getSkinId(unitName, skinName)
-    let isPreviewedLiveSkin = hasFeature("EnableLiveSkins")
-      && isInArray(skinBlockName, previewedLiveSkinIds)
+    let isLiveSkinPreviewed = isPreviewedLiveSkin(skinBlockName)
     local decorator = getDecorator(skinBlockName, decoratorTypes.SKINS)
     if (!decorator) {
-      if (isPreviewedLiveSkin)
+      if (isLiveSkinPreviewed)
         decorator = Decorator(skinBlockName, decoratorTypes.SKINS)
       else
         continue
@@ -269,7 +272,7 @@ function getSkinsOption(unitName, params = {}) {
     if (!isOwn && !showLocked)
       continue
 
-    let forceVisible = skin?.forceVisible || isPreviewedLiveSkin
+    let forceVisible = skin?.forceVisible || isLiveSkinPreviewed
     if (!decorator.isVisible() && !forceVisible)
       continue
 
@@ -414,6 +417,7 @@ return {
   getSkinsOption
   getBestSkinsList
   clearLivePreviewParams
+  isLiveSkinPreview
   previewedLiveSkinIds
   getCurUnitUserSkins
   getCurUserSkin

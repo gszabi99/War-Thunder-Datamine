@@ -7,7 +7,7 @@ from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings,
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuHandler
 from "%scripts/hangarModelLoadManager.nut" import hasLoadedModel
 from "%scripts/time.nut" import TIME_DAY_IN_SECONDS
-from "%scripts/unit/unitChecks.nut" import checkUnitModsUpdate, checkSecondaryWeaponModsRecount
+from "%scripts/unit/unitChecks.nut" import checkUnitModsUpdate
 from "%scripts/unit/unitParams.nut" import getFullUnitBlk
 from "%scripts/crew/crewInfo.nut" import getCrewByAir
 from "%scripts/myStats.nut" import isStatsLoaded, isMeNewbieOnUnitType
@@ -249,7 +249,7 @@ dmViewer = {
   appliedXrayAmmo = null
   isXrayBreechShown = false
   isLoadedAmmoLoading = false
-  isSecondaryModsValid = false
+  isModsValid = false
 
   function getCurrentViewMode() { return dmViewerStorage._currentViewMode }
   function setCurrentViewMode(value) {
@@ -287,24 +287,15 @@ dmViewer = {
     this.update()
   }
 
-  function updateSecondaryMods() {
+  function updateModsValid() {
     if (this.isDebugBatchExportProcess) {
-      this.isSecondaryModsValid = true
+      this.isModsValid = true
       return
     }
 
     if (! this.unit)
       return
-    this.isSecondaryModsValid = checkUnitModsUpdate(this.unit)
-      && checkSecondaryWeaponModsRecount(this.unit)
-  }
-
-  function onEventSecondWeaponModsUpdated(params) {
-    if (! this.unit || this.unit.name != params?.unit.name)
-      return
-    this.isSecondaryModsValid = true
-    this.resetXrayCache()
-    this.reinit()
+    this.isModsValid = checkUnitModsUpdate(this.unit)
   }
 
   function resetXrayCache() {
@@ -367,7 +358,7 @@ dmViewer = {
     this.__update(mkUnitXrayData(this.unit, this.unitBlk))
     this.armorClassToSteel = this.collectArmorClassToSteelMuls()
     this.clearHint()
-    this.updateSecondaryMods()
+    this.updateModsValid()
   }
 
   function updateNoPartsNotification() {
@@ -997,7 +988,7 @@ dmViewer = {
         ediff = this.ediff
         difficulty = this.difficulty
         armorClassToSteel = this.armorClassToSteel
-        isSecondaryModsValid = this.isSecondaryModsValid
+        isModsValid = this.isModsValid
         isDebugBatchExportProcess = this.isDebugBatchExportProcess
         supportPlane
       }.__update(xrayCommonGetters))
@@ -1163,7 +1154,7 @@ dmViewer = {
   function onEventUnitModsRecount(p) {
     if (p?.unit != this.unit)
       return
-    this.updateSecondaryMods()
+    this.updateModsValid()
     this.resetXrayCache()
     this.loadedAmmo = null
   }

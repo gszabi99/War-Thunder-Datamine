@@ -106,6 +106,11 @@ function placeBesideRect(rect, w, h, side) {
     let y = rect.t - safeT > maxY - rect.b ? rect.t - h : min(maxY - h, rect.b)
     return [x, max(safeT, y)]
   }
+  if (side == "bottom") {
+    let x = clamp(rect.l - (w - (rect.r - rect.l)) / 2, safeL, max(safeL, maxX - w))
+    let y = rect.b + h <= maxY ? rect.b : max(safeT, rect.t - h)
+    return [x, y]
+  }
   let right = rect.r - modalOverlap
   let left = rect.l - w + modalOverlap
   let x = side == "left" ? (left > safeL ? left : right) : (right + w < maxX ? right : left)

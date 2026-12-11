@@ -669,7 +669,7 @@ function getUserlogViewData(logObj, isUgcAllowed) {
         if (idx == 0)
           country = c
         else if (country != c)
-            oneCountry = false
+          oneCountry = false
       }
       idx++
     }

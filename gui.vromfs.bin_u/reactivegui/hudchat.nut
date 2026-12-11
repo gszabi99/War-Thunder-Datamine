@@ -127,12 +127,12 @@ let bottomPanel = @() {
     state.inputChatVisible.set(true)
     state.canWriteToChat.subscribe(onInputToggle)
     onInputToggle(true)
-   }
-   onDetach = function() {
-     state.inputChatVisible.set(false)
-     state.canWriteToChat.unsubscribe(onInputToggle)
-     capture_kb_focus(null)
-   }
+  }
+  onDetach = function() {
+    state.inputChatVisible.set(false)
+    state.canWriteToChat.unsubscribe(onInputToggle)
+    capture_kb_focus(null)
+  }
 }
 
 

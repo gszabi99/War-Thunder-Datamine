@@ -7,7 +7,9 @@ from "%rGui/components/optionRows.nut" import mkRowsList
 from "%rGui/components/text.nut" import mkText, pictureName
 from "%rGui/components/tutorWnd.nut" import openTutorWnd, closeTutorWnd
 from "%rGui/gamercard/gamercard.nut" import mkGamercardTop, mkGamercardBottom
-from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth
+from "%rGui/components/slotbar/mainSlotbar.nut" import mkMainSlotbar
+from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth,
+  TEST_FLIGHT_SLOTBAR_OWNER
 from "%rGui/components/tooltipCard.nut" import requestTooltipCard, hideTooltipCard
 
 import "%rGui/components/weaponryGrid.nut" as mkWeaponryGrid
@@ -35,7 +37,7 @@ let shownRowsW = Computed(@() rowsW.get().filter(@(row) items.get()?[row.itemId]
 let activeRowIdW = Watched(null)
 let frameWidth = px("1@rw")
 let frameTop = cssConst("minYposWindow")
-let contentHeight = sh(100) - frameTop - cssConst("bottomBarHeight")
+let hasSlotbar = Computed(@() screen.get().hasSlotbar)
 let hangarBlur = wndBlurPanel.__merge({ rendObj = wndBlurPanel.rendObj == null ? null : ROBJ_WORLD_BLUR })
 let framePadding = cssConst("framePadding")
 let headerSize = cssConst("frameTopPadding")
@@ -44,7 +46,8 @@ let blockInterval = cssConst("blockInterval")
 let rowH = cssConst("optContainerCompactHeight")
 let optionsWidth = getTestFlightOptionsWidth(frameWidth, framePadding)
 let bodyWidth = frameWidth - 2 * framePadding
-let bodyHeight = contentHeight - headerSize - navBarH
+let bodyHeight = Computed(@() sh(100) - frameTop
+  - cssConst(hasSlotbar.get() ? "wndWithSlotbarBottomOffset" : "bottomBarHeight") - headerSize - navBarH)
 let artSize = [roundPx(bodyWidth * 0.2), roundPx(bodyWidth * 0.12)]
 let artPos = [roundPx(bodyWidth * 0.015), -3 * blockInterval]
 let weaponsW = Computed(@() screen.get().weapons)
@@ -97,10 +100,14 @@ let artwork = @() {
 }
 
 let scrollOffsY = Watched(0)
+unitTooltipId.subscribe(function(_) {
+  scrollOffsY.set(0)
+  activeRowIdW.set(null)
+})
 function options() {
   let isAvailable = available.get()
   return {
-    watch = [available, reason, weaponsHeight]
+    watch = [available, reason, weaponsHeight, bodyHeight]
     key = "testFlightOptions"
     size = [optionsWidth, FLEX]
     hplace = ALIGN_CENTER
@@ -109,14 +116,14 @@ function options() {
     padding = isAvailable ? [blockInterval, 0, 0, 0] : 0
     gap = blockInterval
     children = isAvailable ? [weaponGrid.grid, scrollBox({
-      size = [optionsWidth, max(1, bodyHeight - weaponsHeight.get() - 2 * blockInterval)]
+      size = [optionsWidth, max(1, bodyHeight.get() - weaponsHeight.get() - 2 * blockInterval)]
       contentHeight = rowsHeight
       scrollOffsY
     }, rows)] : mkText(reason.get(), fontNormal, cssColors.commonTextColor, {
       key = "testFlightUnavailableReason"
       hplace = ALIGN_CENTER
       vplace = ALIGN_CENTER
-      pos = [0, -0.1 * bodyHeight]
+      pos = [0, -0.1 * bodyHeight.get()]
     })
   }
 }
@@ -134,7 +141,16 @@ let wishlist = @() {
   }, @() sendAction("wishlist"))
 }
 
+let slotbar = {
+  key = "testFlightSlotbar"
+  hplace = ALIGN_CENTER
+  vplace = ALIGN_BOTTOM
+  margin = [0, 0, cssConst("slotbarOffset"), 0]
+  children = @() mkMainSlotbar(TEST_FLIGHT_SLOTBAR_OWNER, { hasShoulderHotkeys = false })
+}
+
 return @() {
+  watch = [hasSlotbar, bodyHeight]
   size = FLEX
   function onAttach() {
     scrollOffsY.set(0)
@@ -147,13 +163,13 @@ return @() {
     wndNavFrame({
       title
       width = frameWidth
-      height = contentHeight
+      height = bodyHeight.get() + headerSize + navBarH
       pos = [px("1@bw"), frameTop]
       navBarH
       hasBlur = false
       onClose = onBack
       closeHotkey = $"^Esc | {JB.B}"
-      content = { size = [FLEX, bodyHeight], children = [artwork, options] }
+      content = { size = [FLEX, bodyHeight.get()], children = [artwork, options] }
       navLeft = [
         button({ id = "testFlightBack", text = loc("mainmenu/btnBack"), hintKey = JB.B, margin = 0 }, onBack)
         button({ id = "testFlightBuilder", text = loc("mainmenu/btnBuilder"), margin = 0,
@@ -168,6 +184,7 @@ return @() {
         onClick = @() sendAction("start")
       })]
     })
+    hasSlotbar.get() ? slotbar : null
     @() mkGamercardTop({ onBack })
     @() mkGamercardBottom()
   ]

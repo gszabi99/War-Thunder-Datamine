@@ -1875,7 +1875,7 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     lifeTime = 5.0
   }
 
-NEED_STOP_FOR_RADAR = {
+  NEED_STOP_FOR_RADAR = {
     hintType = g_hud_hint_types.COMMON
     locId     = "hints/need_stop_for_radar"
     showEvent = "hint:need_stop_for_radar"

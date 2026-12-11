@@ -187,7 +187,7 @@
         0.0
       ],
       "suffix": "3",
-      "dmName": "machine_gunner_dm",
+      "dmName": "gunner_dm",
       "deadHeadAttitudeMin": -55.0,
       "deadHeadAttitudeMax": -40.0,
       "ikNode": [
@@ -1805,21 +1805,18 @@
   "tank_crew": {
     "changeTimeMult": 1.0,
     "gunner": {
-      "dmPart": "commander_dm",
-      "role": [
-        "tank_gunner",
-        "commander"
-      ],
-      "substitute": "machine_gunner"
+      "dmPart": "gunner_dm",
+      "role": "tank_gunner",
+      "substitute": "commander"
     },
     "driver": {
       "dmPart": "driver_dm",
       "role": "driver",
-      "substitute": "machine_gunner"
+      "substitute": "commander"
     },
-    "machine_gunner": {
-      "dmPart": "machine_gunner_dm",
-      "role": "radio_gunner"
+    "commander": {
+      "dmPart": "commander_dm",
+      "role": "commander"
     }
   },
   "MetaParts": {
@@ -2140,6 +2137,7 @@
   },
   "class_tags": {},
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "dummy": true,
@@ -2193,7 +2191,7 @@
         "barrelDP": "gun_barrel_dm",
         "createGunEffects": true,
         "parkForReload": true,
-        "speedYaw": 85.0,
+        "speedYaw": 40.0,
         "speedPitch": 40.0,
         "fireConeAngle": [
           1.0,
@@ -2230,7 +2228,7 @@
         "turret": {
           "head": "bone_turret",
           "gun": "bone_gun",
-          "gunnerDm": "commander_dm",
+          "gunnerDm": "gunner_dm",
           "horDriveDm": "drive_turret_h_dm",
           "shootingDmPart": "fire_control_system_dm",
           "rotatedTurret": "bone_turret"
@@ -2642,6 +2640,7 @@
       "node": [
         "bone_gun",
         "bone_roll_01",
+        "bone_roll_02",
         "bone_roll_03",
         "bone_roll_04",
         "bone_roll_05",
@@ -2649,8 +2648,11 @@
         "bone_roll_07",
         "bone_roll_08",
         "bone_roll_09",
+        "bone_roll_10",
+        "bone_roll_11",
         "bone_turret_01",
-        "bone_turret_02"
+        "bone_turret_02",
+        "antenna_target_location"
       ]
     }
   },
@@ -4209,7 +4211,6 @@
     "manual_extinguisher": {},
     "tank_tool_kit": {},
     "new_tank_horizontal_aiming": {},
-    "new_tank_vertical_aiming": {},
     "art_support": {},
     "tank_new_gun": {},
     "tank_medical_kit": {
@@ -4219,6 +4220,8 @@
       "image": "!#ui/gameuiskin#tank_reinforcement_jp.avif"
     },
     "140mm_mpm_mr": {},
+    "airstrike": {},
+    "improved_optics": {},
     "night_vision_system": {
       "image": "!#ui/gameuiskin#thermal_sight.avif",
       "animation": "video/unitModifications/night_vision_system_thermal.ivf",

@@ -1058,7 +1058,7 @@ for (local i = 0; i < NUM_TRANSMISSIONS_MAX; ++i) {
   let isTransmissionAlertComputed = IsTransmissionOilAlert[i]
   textParamsMapSecondary[AirParamsSecondary.TRANSMISSION_1 + i] <- {
     titleComputed = WatchedRo(loc($"HUD/TRANSMISSION_OIL_SHORT{indexStr}"))
-   valueComputed = Computed(@() generateTransmissionStateTextFunction(transmissionOilStateComputed.get()))
+    valueComputed = Computed(@() generateTransmissionStateTextFunction(transmissionOilStateComputed.get()))
     alertStateCaptionComputed = Computed(@() isTransmissionAlertComputed.get() ?  HudColorState.HIGH_ALERT : HudColorState.ACTIV)
     alertValueStateComputed = Computed(@() isTransmissionAlertComputed.get() ?  HudColorState.HIGH_ALERT : HudColorState.ACTIV)
   }

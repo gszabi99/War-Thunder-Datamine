@@ -48,7 +48,7 @@ def create_back_model(unit_name : string;
       init |> set("background_model__placingType", positioning)
       init |> set("background_model__expo_anchor", anchor)
       init |> set("background_model__need_hull_collision", need_collision)
-      init |> set("background_model__need_prism_collision", need_collision && cd.unitType == UnitType.UT_Airplane)
+      init |> set("background_model__need_prism_collision", need_collision && (cd.unitType == UnitType.UT_Airplane || cd.unitType == UnitType.UT_HeavyVehicle))
       init |> set("background_model__canChange", can_change)
   return res
 

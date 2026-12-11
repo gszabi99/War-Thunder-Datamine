@@ -40,6 +40,10 @@ let hmdKaiser = createScriptComponent("%rGui/planeHmds/hmdKaiser.das", {
 let hmdMig35 = createScriptComponent("%rGui/planeHmds/hmdMig35.das", {
   fontId = Fonts.hud
 })
+let hmdMig35Cn = createScriptComponent("%rGui/planeHmds/hmdMig35.das", {
+  fontId = Fonts.hud
+  chinaLang = true
+})
 let hmdT = createScriptComponent("%rGui/planeHmds/hmdT.das", {
   fontId = Fonts.hud
 })
@@ -72,6 +76,7 @@ let hmdSetting = Watched({
   isTkxGen1 = false,
   isKaiser = false,
   isMig35 = false,
+  isChinaLang = false,
   isT = false,
   isHmdsGen3 = false,
   ilsInHmdPanelBlk = null,
@@ -102,6 +107,7 @@ function hmdSettingsUpd(blk) {
     isTkxGen1 = blk.getBool("hmdTkxGen1", false),
     isKaiser = blk.getBool("hmdKaiser", false),
     isMig35 = blk.getBool("hmdMig35", false),
+    isChinaLang = blk.getBool("chinaLang", false),
     isT = blk.getBool("hmdT", false),
     isHmdsGen3 = blk.getBool("hmdHmdsGen3", false),
     ilsInHmdPanelBlk = blk.getBlockByName("cockpit")?.getBlockByName("ilsInHmdPanel"),
@@ -111,7 +117,7 @@ function hmdSettingsUpd(blk) {
 let isVisible = Computed(@() (HmdVisibleAAM.get() || HmdSensorVisible.get() || HmdVisible.get()) && !HmdBlockIls.get())
 let planeHmd = @(width, height) function() {
   let { isShel, isSura, isVtas, isJhmcsGen1, isDashGen3, isIhadss, isMetric, isCobraHmd, isScorpionHmcs, isTopOwl, isTopSight, isStrikerHmd, isStrikerHss,
-    isScorpionHmd, isF106, isAh56, isHssReticle, isTargo, isJhmcsGen2, isZ10, isTkxGen1, isKaiser, isMig35, isT, isHmdsGen3,
+    isScorpionHmd, isF106, isAh56, isHssReticle, isTargo, isJhmcsGen2, isZ10, isTkxGen1, isKaiser, isMig35, isChinaLang, isT, isHmdsGen3,
     ilsInHmdPanelBlk} = hmdSetting.get()
   return {
     watch = [hmdSetting, isVisible]
@@ -137,7 +143,7 @@ let planeHmd = @(width, height) function() {
       (isZ10 ? hmdZ10(width, height) : null),
       (isTkxGen1 ? hmdTkxGen1(width, height) : null),
       (isKaiser ? hmdKaiser(width, height) : null),
-      (isMig35 ? hmdMig35(width, height) : null),
+      (isMig35 ? (isChinaLang ? hmdMig35Cn : hmdMig35)(width, height) : null),
       (isT ? hmdT(width, height) : null),
       (isHmdsGen3 ? hmdHmdsGen3(width, height).__update({ ilsInHmdPanelBlk }) : null),
     ] : null

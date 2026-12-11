@@ -113,7 +113,7 @@ function mkLock(statusLock, lockText, size) {
 }
 
 function mkDecalTile(tile, size, sf) {
-  let { id, image, ratio, statusLock, lockText, tooltipId } = tile
+  let { id, image, ratio = 1, statusLock, lockText = null, tooltipId } = tile
   let key = $"decal_{id}"
   let imgBox = roundPx(0.9 * size)
   let r = (ratio ?? 1) > 0 ? ratio : 1

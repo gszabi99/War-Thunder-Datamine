@@ -351,7 +351,7 @@ let WwOperationLog = class (BaseGuiHandlerWT) {
       if (logBox.isInside(visibleBox))
         scrollTargetId = logObj?.id
       else if (scrollTargetId)
-          break
+        break
     }
 
     return scrollTargetId

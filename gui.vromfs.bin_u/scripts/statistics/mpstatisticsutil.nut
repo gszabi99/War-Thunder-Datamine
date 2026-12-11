@@ -316,7 +316,7 @@ function buildMpTable(table, markupData, hdr, numRows = 1, params = {}) {
         if (hdr[j] == "country")
           country = item
         else if (!isRowEmpty && ("team" in tableData))
-            country = get_mp_country_by_team(tableData.team)
+          country = get_mp_country_by_team(tableData.team)
 
         local icon = ""
         if (!isRowEmpty && country != "")

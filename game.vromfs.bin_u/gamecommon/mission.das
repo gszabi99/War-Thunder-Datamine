@@ -1,9 +1,13 @@
 require ecs
+require ecs.safe
 require Unit
 require IGroundModel
 require Mission
 require app
 require %game.events
+require DagorSystem
+require Weapon
+require daslib/enum_trait
 
 [es(on_event=EventMissionUnload)]
 def unload_mission_entities(evt : Event)
@@ -66,19 +70,23 @@ def set_aimers_custom_settings_es(evt : Event;
 [es(tag=server, on_appear, REQUIRE=unit_tag__gm)]
 def set_custom_gun_properties_settings_es(evt : Event;
                                           var unit__ref : UnitRef&;
-                                          custom_gun_properties__tiggerGroupNo : IntList;
-                                          custom_gun_properties__aimMinDist : float;
-                                          custom_gun_properties__aimMaxDist : float;
-                                          custom_gun_properties__attackMaxDist : float;
-                                          custom_gun_properties__attackMinHeight : float;
-                                          custom_gun_properties__attackMaxHeight : float)
+                                          custom_gun_properties__groups : Array)
   var gm = unit__ref.unit |> as_gm()
-  for triggerNo in custom_gun_properties__tiggerGroupNo
-    (*gm) |> set_gun_properties_from_mission(triggerNo, false, custom_gun_properties__aimMaxDist,
-                                             custom_gun_properties__aimMinDist,
-                                             custom_gun_properties__attackMaxDist,
-                                             custom_gun_properties__attackMinHeight,
-                                             custom_gun_properties__attackMaxHeight)
+  for it in custom_gun_properties__groups
+    let props = it as Object
+    if props == null
+      continue
+    let groupName = props?.triggerGroup ?? ""
+    let triggerGroup = to_enum(type<WeaponTriggerGroups>, groupName, WeaponTriggerGroups.TRIGGER_GROUP_NUM)
+    if triggerGroup == WeaponTriggerGroups.TRIGGER_GROUP_NUM
+      logerr("custom_gun_properties: unknown trigger group '{groupName}'")
+      continue
+    (*gm) |> set_gun_properties_from_mission(int(triggerGroup), false,
+                                             props?.aimMaxDist ?? -1.,
+                                             props?.aimMinDist ?? -1.,
+                                             props?.attackMaxDist ?? -1.,
+                                             props?.attackMinHeight ?? -1.,
+                                             props?.attackMaxHeight ?? -1.)
 
 [es(tag=server, on_event=CmdInitComponent, REQUIRE=(unit_tag__gm, disable_radar_on_start))]
 def disable_radar_on_start_es(evt : Event;

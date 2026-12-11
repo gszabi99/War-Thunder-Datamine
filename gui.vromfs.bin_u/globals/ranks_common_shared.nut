@@ -469,9 +469,10 @@ function get_unit_spawn_score_weapon_mul(unitname, weapon, bulletArray, presetTb
     }
   }
 
-  let { hasWeaponMods = false, hasSpecialItem = false } = presetTbl
+  let { hasWeaponMods = false, specialItemSpawnCostMul = 0.0 } = presetTbl
   let loadoutAdd = (hasWeaponMods ? get_spawn_score_param("weapon_mods_spawn_cost_add", 0.0) : 0.0)
-    + (hasSpecialItem ? get_spawn_score_param("special_item_spawn_cost_add", 0.0) : 0.0)
+    + (specialItemSpawnCostMul != 0.0
+      ? get_spawn_score_param("special_item_spawn_cost_add", 0.0) * specialItemSpawnCostMul : 0.0)
 
   return 1.0 + (bulletsMul - 1.0) + (weaponMul - 1.0) + loadoutAdd
 }

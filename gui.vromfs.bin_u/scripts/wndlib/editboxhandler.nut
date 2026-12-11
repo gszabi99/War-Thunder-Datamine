@@ -118,7 +118,7 @@ let EditBoxHandler = class (BaseGuiHandler) {
     if (this.value || this.canCancel)
       BaseGuiHandler.goBack.call(this)
     else if (this.cancelFunc)
-        call_for_handler(this.owner, this.cancelFunc)
+      call_for_handler(this.owner, this.cancelFunc)
   }
 
   function afterModalDestroy() {

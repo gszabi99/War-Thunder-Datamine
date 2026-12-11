@@ -2551,7 +2551,7 @@
         "ChainfireTime": 0.0,
         "DelayAfterShoot": 5.0,
         "AttackMaxRadius": 2000.0,
-        "accuracyAir": 0.0,
+        "accuracyAir": 1.0,
         "accuracyGnd": 1.5,
         "errMeasureVel": 0.0,
         "errMeasureVelFast": 0.0,
@@ -2559,6 +2559,8 @@
         "errMeasureVelDir": 0.0,
         "errTargettingOn100kmph": 0.0,
         "errTargetting": 3.0,
+        "targetPriorityDefault": -1,
+        "targetPriorityMin": -1,
         "turret": {
           "head": "bone_turret",
           "gun": "bone_gun",
@@ -2585,7 +2587,48 @@
             -3.0,
             20.0
           ]
-        }
+        },
+        "targetPriority": [
+          {
+            "massRange": [
+              0.0,
+              60000.0
+            ],
+            "velRange": [
+              0.0,
+              30.0
+            ],
+            "altRange": [
+              -20000.0,
+              20000.0
+            ],
+            "heightAboveSurfaceRange": [
+              3.0,
+              60.0
+            ],
+            "distRange": [
+              0.0,
+              2000.0
+            ],
+            "priority": -1,
+            "reactionTime": 3.0
+          },
+          {
+            "massRange": [
+              0.0,
+              300000.0
+            ],
+            "altRange": [
+              -20000.0,
+              20000.0
+            ],
+            "heightAboveSurfaceRange": [
+              3.0,
+              100000.0
+            ],
+            "priority": -2
+          }
+        ]
       },
       {
         "trigger": "gunner1",
@@ -2655,7 +2698,7 @@
         "speedPitch": 90.0,
         "bullets": 250,
         "fireConeAngle": 5.0,
-        "ChainfireTime": 0.5,
+        "ChainfireTime": 2.0,
         "DelayAfterShoot": 2.0,
         "accuracyAir": 1.5,
         "accuracyGnd": 0.0,
@@ -2666,6 +2709,8 @@
         "errTargettingOn100kmph": 0.0,
         "errTargetting": 3.0,
         "forestallTime": 0.1,
+        "targetPriorityDefault": -1,
+        "targetPriorityMin": -1,
         "turret": {
           "head": "bone_mg_aa_h_01",
           "gun": "bone_mg_aa_v_01",
@@ -2680,7 +2725,48 @@
             -10.0,
             60.0
           ]
-        }
+        },
+        "targetPriority": [
+          {
+            "massRange": [
+              0.0,
+              300000.0
+            ],
+            "velRange": [
+              0.0,
+              50.0
+            ],
+            "altRange": [
+              -20000.0,
+              20000.0
+            ],
+            "heightAboveSurfaceRange": [
+              3.0,
+              500.0
+            ],
+            "distRange": [
+              0.0,
+              1500.0
+            ],
+            "priority": -1,
+            "reactionTime": 3.0
+          },
+          {
+            "massRange": [
+              0.0,
+              300000.0
+            ],
+            "altRange": [
+              -20000.0,
+              20000.0
+            ],
+            "heightAboveSurfaceRange": [
+              3.0,
+              100000.0
+            ],
+            "priority": -2
+          }
+        ]
       }
     ],
     "hideNodes": {
@@ -2991,7 +3077,7 @@
               "ChainfireTime": 0.0,
               "DelayAfterShoot": 5.0,
               "AttackMaxRadius": 2000.0,
-              "accuracyAir": 0.0,
+              "accuracyAir": 1.0,
               "accuracyGnd": 1.5,
               "errMeasureVel": 0.0,
               "errMeasureVelFast": 0.0,
@@ -2999,6 +3085,8 @@
               "errMeasureVelDir": 0.0,
               "errTargettingOn100kmph": 0.0,
               "errTargetting": 3.0,
+              "targetPriorityDefault": -1,
+              "targetPriorityMin": -1,
               "turret": {
                 "head": "bone_turret",
                 "gun": "bone_gun",
@@ -3025,7 +3113,48 @@
                   -3.0,
                   20.0
                 ]
-              }
+              },
+              "targetPriority": [
+                {
+                  "massRange": [
+                    0.0,
+                    60000.0
+                  ],
+                  "velRange": [
+                    0.0,
+                    30.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    60.0
+                  ],
+                  "distRange": [
+                    0.0,
+                    2000.0
+                  ],
+                  "priority": -1,
+                  "reactionTime": 3.0
+                },
+                {
+                  "massRange": [
+                    0.0,
+                    300000.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    100000.0
+                  ],
+                  "priority": -2
+                }
+              ]
             },
             {
               "trigger": "gunner1",
@@ -3095,7 +3224,7 @@
               "speedPitch": 90.0,
               "bullets": 250,
               "fireConeAngle": 5.0,
-              "ChainfireTime": 0.5,
+              "ChainfireTime": 2.0,
               "DelayAfterShoot": 2.0,
               "accuracyAir": 1.5,
               "accuracyGnd": 0.0,
@@ -3106,6 +3235,8 @@
               "errTargettingOn100kmph": 0.0,
               "errTargetting": 3.0,
               "forestallTime": 0.1,
+              "targetPriorityDefault": -1,
+              "targetPriorityMin": -1,
               "turret": {
                 "head": "bone_mg_aa_h_01",
                 "gun": "bone_mg_aa_v_01",
@@ -3120,7 +3251,48 @@
                   -10.0,
                   60.0
                 ]
-              }
+              },
+              "targetPriority": [
+                {
+                  "massRange": [
+                    0.0,
+                    300000.0
+                  ],
+                  "velRange": [
+                    0.0,
+                    50.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    500.0
+                  ],
+                  "distRange": [
+                    0.0,
+                    1500.0
+                  ],
+                  "priority": -1,
+                  "reactionTime": 3.0
+                },
+                {
+                  "massRange": [
+                    0.0,
+                    300000.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    100000.0
+                  ],
+                  "priority": -2
+                }
+              ]
             },
             {
               "trigger": "gunner4",
@@ -3147,7 +3319,7 @@
               "ChainfireTime": 0.0,
               "DelayAfterShoot": 5.0,
               "AttackMaxRadius": 2000.0,
-              "accuracyAir": 0.0,
+              "accuracyAir": 1.0,
               "accuracyGnd": 1.5,
               "errMeasureVel": 0.0,
               "errMeasureVelFast": 0.0,
@@ -3155,6 +3327,8 @@
               "errMeasureVelDir": 0.0,
               "errTargettingOn100kmph": 0.0,
               "errTargetting": 3.0,
+              "targetPriorityDefault": -1,
+              "targetPriorityMin": -1,
               "turret": {
                 "head": "bone_grenade",
                 "gun": "bone_grenade"
@@ -3168,7 +3342,48 @@
                   0.0,
                   0.0
                 ]
-              }
+              },
+              "targetPriority": [
+                {
+                  "massRange": [
+                    0.0,
+                    60000.0
+                  ],
+                  "velRange": [
+                    0.0,
+                    30.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    60.0
+                  ],
+                  "distRange": [
+                    0.0,
+                    2000.0
+                  ],
+                  "priority": -1,
+                  "reactionTime": 3.0
+                },
+                {
+                  "massRange": [
+                    0.0,
+                    300000.0
+                  ],
+                  "altRange": [
+                    -20000.0,
+                    20000.0
+                  ],
+                  "heightAboveSurfaceRange": [
+                    3.0,
+                    100000.0
+                  ],
+                  "priority": -2
+                }
+              ]
             }
           ],
           "hideNodes": {

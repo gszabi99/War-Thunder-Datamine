@@ -1,6 +1,6 @@
 import "%appGlobals/style/cssColors.nut" as cssColors
 from "%rGui/dagui/units.nut" import px
-from "%rGui/components/text.nut" import pictureName
+from "%rGui/components/text.nut" import pictureName, hasImageExt
 from "%appGlobals/aimPointSelectorState.nut" import aimPointSelector, aimPointSelectorHovered, getAimPointSelectorPos
 from "eventbus" import eventbus_send
 from "%rGui/globals/ui_library.nut" import *
@@ -58,7 +58,8 @@ let mkSlot = @(slot) watchElemState(@(sf) {
     {
       size = itemSize
       rendObj = ROBJ_IMAGE
-      image = slot.img == null ? null : Picture($"{pictureName(slot.img)}:{itemSize}:{itemSize}:P")
+      image = slot.img == null ? null
+        : Picture(hasImageExt(slot.img) ? $"{pictureName(slot.img)}:{itemSize}:{itemSize}:P" : pictureName(slot.img))
       halign = ALIGN_RIGHT
       valign = ALIGN_BOTTOM
       padding = countOffs

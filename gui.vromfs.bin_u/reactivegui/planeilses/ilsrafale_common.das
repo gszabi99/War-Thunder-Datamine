@@ -113,7 +113,7 @@ def init_hmd(var state : CommonState&; var canvas : Canvas&; var fmw : FlightMod
       tracking.screenPosValid = true
       tracking.screenPos = canvas.toRelPos(screenPos)
 
-    if world_to_hmd_screen(spi.pos, screenPos)
+    if world_to_hmd_screen(spi.pos, screenPos, false)
       spi.screenPosValid = true
       spi.screenPos = canvas.toRelPos(screenPos)
 

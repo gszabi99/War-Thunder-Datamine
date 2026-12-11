@@ -189,7 +189,7 @@ return [
   }
   {
     id = "ID_SHIP_NEXT_BULLET_TYPE"
-     checkAssign = false
+    checkAssign = false
   }
 
   {

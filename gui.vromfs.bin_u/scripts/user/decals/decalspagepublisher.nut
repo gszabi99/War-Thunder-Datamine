@@ -16,7 +16,9 @@ from "%scripts/user/skins/decoratorGroupsTree.nut" import getTreeSelection, getT
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%scripts/user/decals/decalsView.nut" import getDecalsCache, getFavoriteDecalsList, getDecalsTreeData,
   getShownTreeIds, getDecalItemsView, getDecalInfoView, getDecalButtonsView, getFavoriteBtnText, loadDecalSelection,
-  saveDecalSelection, useDecal, toggleFavoriteDecal
+  saveDecalSelection, useDecal, getFilteredDamageDecals, getDamageDecalInfoView,
+  getDamageDecalButtonsView, useDamageDecal, previewDamageDecal, toggleFavoriteDecalId
+from "%scripts/customization/damageDecals.nut" import getDamageDecalTypeById, askPurchaseDamageDecal
 from "%scripts/dagui_library.nut" import *
 
 let { decoratorTypes } = require("%scripts/customization/decoratorBaseType.nut")
@@ -46,11 +48,15 @@ function selectRow(p, itemId, isForced) {
 function refreshTree(p) {
   let { decals, filterOptions, treeData } = p
   let filteredDecals = filterDecorators(decals, decoratorTypes.DECALS, filterOptions)
-  p.hasDecals = filteredDecals.len() > 0
+  let filteredDamageDecals = getFilteredDamageDecals(filterOptions)
+  let hasDamageDecals = filteredDamageDecals.len() > 0
+  p.hasDecals = filteredDecals.len() > 0 || hasDamageDecals
   if (!p.hasDecals)
     return
-  let filteredFavorites = filterDecorators(getFavoriteDecalsList(), decoratorTypes.DECALS, filterOptions)
-  let shownIds = getShownTreeIds(filteredDecals, filteredFavorites)
+  let favorites = decoratorTypes.DECALS.getFavorites()
+  let favoritesCount = filterDecorators(getFavoriteDecalsList(), decoratorTypes.DECALS, filterOptions).len()
+    + getFilteredDamageDecals(filterOptions, favorites).len()
+  let shownIds = getShownTreeIds(filteredDecals, favoritesCount > 0, hasDamageDecals)
   treeData.each(@(item) item.hidden = !shownIds.contains(item.id))
   selectRow(p, p.selectedRow ?? p.selectedCategory, true)
 }
@@ -77,12 +83,15 @@ function mkDecalsPageState(openId, decalsCache, treeData, selection) {
 
 let getShownDecal = @(p) !p.isDecalShown ? null
   : p.decals.findvalue(@(v) v.decal.id == p.selectedDecal)?.decal
+let getShownDamageDecalType = @(p) !p.isDecalShown ? null : getDamageDecalTypeById(p.selectedDecal)
 
-function getButtonsView(decal) {
-  let { canBuy, canFav, shown } = getDecalButtonsView(decal)
-  let isFav = canFav && isUnlockFav(decal.unlockId)
+function getButtonsView(decal, damageDecalType) {
+  let { canBuy, canFav, cost, unlockId, favoriteId, shown } = damageDecalType != null
+    ? getDamageDecalButtonsView(damageDecalType)
+    : getDecalButtonsView(decal)
+  let isFav = canFav && isUnlockFav(unlockId)
   let buyText = !canBuy ? ""
-    : "".concat(loc("mainmenu/btnOrder"), " (", decal.getCost().getTextAccordingToBalance(), ")")
+    : "".concat(loc("mainmenu/btnOrder"), " (", cost.getTextAccordingToBalance(), ")")
   return [
     canBuy ? { id = "btn_buy_decorator", text = resolveColorTags(buyText) } : null
     shown.btn_use_decorator ? { id = "btn_use_decorator", text = loc("decorator/use/decal") } : null
@@ -100,12 +109,13 @@ function getButtonsView(decal) {
       tooltip = locByVendor(isFav ? "mainmenu/UnlockAchievementsRemoveFromFavorite/hint"
         : "mainmenu/UnlockAchievementsToFavorite/hint")
     }
-    shown.btn_add_favorite ? { id = "btn_add_favorite", text = getFavoriteBtnText(decal.id) } : null
+    shown.btn_add_favorite ? { id = "btn_add_favorite", text = getFavoriteBtnText(favoriteId) } : null
   ].filter(@(b) b != null)
 }
 
-function getInfoView(decal) {
-  let { image, title, desc, hasProgress, progress, mainCond, multDesc, conds, price } = getDecalInfoView(decal)
+function getInfoView(decal, damageDecalType) {
+  let view = damageDecalType != null ? getDamageDecalInfoView(damageDecalType) : getDecalInfoView(decal)
+  let { image, title, desc, hasProgress, progress, mainCond, multDesc, conds, price } = view
   return {
     image
     progress = hasProgress ? progress / 1000.0 : null
@@ -114,6 +124,7 @@ function getInfoView(decal) {
 
 function getDecalsPageView(p) {
   let decal = getShownDecal(p)
+  let damageDecalType = decal == null ? getShownDamageDecalType(p) : null
   return {
     openId = p.openId
     totalText = loc("profile/decals/totalReceived", { count = p.totalReceived })
@@ -123,8 +134,8 @@ function getDecalsPageView(p) {
     selectedRow = p.selectedRow
     tiles = p.tiles
     selectedDecal = p.selectedDecal
-    info = decal == null ? null : getInfoView(decal)
-    buttons = decal == null ? [] : getButtonsView(decal)
+    info = decal == null && damageDecalType == null ? null : getInfoView(decal, damageDecalType)
+    buttons = decal == null && damageDecalType == null ? [] : getButtonsView(decal, damageDecalType)
   }
 }
 
@@ -162,15 +173,23 @@ function showPage(openId) {
   publish()
 }
 
-let buttonActions = freeze({
+let decalButtonActions = freeze({
   btn_buy_decorator = @(decal) askPurchaseDecorator(decal, null)
-  btn_use_decorator = useDecal
+  btn_use_decorator = @(decal) useDecal(decal)
   btn_preview = @(decal) decal.doPreview()
   btn_go_to_collection = @(decal) broadcastEvent("GotoCollection", decal.id)
-  btn_marketplace_find_coupon = findDecoratorCouponOnMarketplace
+  btn_marketplace_find_coupon = @(decal) findDecoratorCouponOnMarketplace(decal)
   btn_marketplace_consume_coupon = @(decal) askConsumeDecoratorCoupon(decal, null)
   checkbox_favorites = @(decal) toggleUnlockFav(decal.unlockId)
-  btn_add_favorite = toggleFavoriteDecal
+  btn_add_favorite = @(decal) toggleFavoriteDecalId(decal.id)
+})
+
+let damageDecalButtonActions = freeze({
+  btn_buy_decorator = @(ddType) askPurchaseDamageDecal(ddType)
+  btn_use_decorator = @(ddType) useDamageDecal(ddType)
+  btn_preview = @(ddType) previewDamageDecal(ddType)
+  checkbox_favorites = @(ddType) toggleUnlockFav(ddType?.unlockId)
+  btn_add_favorite = @(ddType) toggleFavoriteDecalId(ddType.decalType)
 })
 
 let pageActions = freeze({
@@ -202,9 +221,15 @@ let pageActions = freeze({
   }
   function button(params) {
     let decal = getShownDecal(page)
-    if (decal == null || getButtonsView(decal).findvalue(@(b) b.id == params.id) == null)
+    let damageDecalType = decal == null ? getShownDamageDecalType(page) : null
+    if (decal == null && damageDecalType == null)
       return
-    buttonActions[params.id](decal)
+    if (getButtonsView(decal, damageDecalType).findvalue(@(b) b.id == params.id) == null)
+      return
+    if (decal != null)
+      decalButtonActions[params.id](decal)
+    else
+      damageDecalButtonActions[params.id](damageDecalType)
     publish()
   }
 })

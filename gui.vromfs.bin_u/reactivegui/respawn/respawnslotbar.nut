@@ -4,10 +4,11 @@ from "%rGui/components/unitSlot.nut" import mkUnitSlot, unitSlotSize
 from "%rGui/components/slotbar/slotsRow.nut" import mkSlotsRow
 from "%rGui/components/battleButtonView.nut" import battleButtonBg, mkBattleButtonText
 from "%rGui/components/text.nut" import mkText, pictureName
-from "%rGui/components/tooltip.nut" import withHoverTooltip
-from "%rGui/components/tooltipCard.nut" import showTooltipCard, hideTooltipCard
+from "%rGui/components/tooltip.nut" import withHoverTooltip, isPadLastUsed
+from "%rGui/ctrlsState.nut" import showConsoleButtons
+from "%rGui/respawn/respawnUnitHoldWnd.nut" import openUnitHold, closeUnitHold,
+  releaseUnitHold, isCursorOnUnitHold
 from "%rGui/respawn/respawnHoldCard.nut" import mkHoldCard
-from "%rGui/respawn/respawnUnitHoldWnd.nut" import openUnitHold, closeUnitHold, releaseUnitHold
 from "%appGlobals/respawn/respawnSlotbarState.nut" import respawnSlotbar
 from "%rGui/respawn/respawnSpareChoice.nut" import hasSpareChoice, openSpareChoice, removeSpareChoice
 from "eventbus" import eventbus_send, eventbus_subscribe
@@ -71,14 +72,14 @@ function onSpareChoice(has) {
 }
 hasSpareChoice.subscribe(onSpareChoice)
 
-let mkCardHover = @(key, tooltipId) @(on, evt) on
-  ? showTooltipCard(key, tooltipId, evt.targetRect)
-  : hideTooltipCard(key)
+let mkCardHover = @(key, tooltipId) @(on) on
+  ? (showConsoleButtons.get() && isPadLastUsed()
+      ? null : openUnitHold({ key, tooltipId, isHold = false }))
+  : releaseUnitHold()
 
 function sendHoldCard(params) {
   if (!params?.isHold)
-    return releaseUnitHold()
-  hideTooltipCard(params.key)
+    return isCursorOnUnitHold() ? null : closeUnitHold()
   openUnitHold(params)
 }
 let holdCard = mkHoldCard(sendHoldCard, slotsW)
@@ -88,7 +89,8 @@ eventbus_subscribe("respawn.hideTooltipCard", function(p) {
   if (p?.closeHeld)
     closeUnitHold()
   else
-    releaseUnitHold()
+    
+    releaseUnitHold(false)
 })
 
 let getSlotTooltipId = @(id) slotsW.get().findvalue(@(s) s.idInCountry == id)?.view?.tooltipId ?? ""
@@ -123,12 +125,17 @@ function mkSlot(slot, idx, padTop, rowH) {
       size = slotSize
       isSelected = idInCountry == selectedIdW.get()
       onClick = @(_) onSlotClick(idInCountry)
-      onDoubleClick = @() sendAction("spawn", { id = idInCountry })
+      function onDoubleClick() {
+        let key = slotKey(idInCountry)
+        closeUnitHold()
+        holdCard.onDetach(key)
+        sendAction("spawn", { id = idInCountry })
+      }
       onHover
       onElemState = @(sf) holdCard.onElemState(slotKey(idInCountry), @() getSlotTooltipId(idInCountry), sf)
       function onDetach() {
         let key = slotKey(idInCountry)
-        hideTooltipCard(key)
+        closeUnitHold()
         holdCard.onDetach(key)
       }
       onCrewClick = @() sendAction("select", { id = idInCountry })
@@ -257,7 +264,7 @@ function mkAdditionalUnit(unit) {
     behavior = Behaviors.Button
     onClick = @() isEnabled ? sendAction("additionalUnit", { unitName }) : null
     onHover = mkCardHover(key, tooltipId)
-    onDetach = @() hideTooltipCard(key)
+    onDetach = @() closeUnitHold()
     children = [
       mkText(unitFullName, unitFont, cssColors.commonTextColor, { hplace = ALIGN_CENTER })
       {

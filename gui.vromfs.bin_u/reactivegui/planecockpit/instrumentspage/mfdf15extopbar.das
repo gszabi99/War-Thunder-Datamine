@@ -12,8 +12,8 @@ require FlightControl
 // F-15EX top UFCD bar: button-style cells with gaps
 let white = E3DCOLOR(0xFFFFFFFF)
 let f15Green = E3DCOLOR(0xFF00DD00)
-let f15Bg = E3DCOLOR(0xFF0A0A0A)
-let btnBg = E3DCOLOR(0xFF151515)
+let f15Bg = E3DCOLOR(0xFF000000)
+let btnBg = E3DCOLOR(0xFF000000)
 
 struct CanvasParams
   fontId : int = -1

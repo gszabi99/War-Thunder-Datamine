@@ -10,7 +10,7 @@ from "%rGui/respawn/respawnHoldCard.nut" import mkHoldCard
 from "%rGui/respawn/respawnShellGraphCard.nut" import openShellGraphCard, closeShellGraphCard, getShellGraphCard,
   clearShellHoverBlock, isShellHoverBlocked
 from "%rGui/respawn/respawnStyle.nut" import respawnHeaderH, respawnItemHeaderBg, respawnHeaderDivLine, RESPAWN_ITEM_HEADER_CELLS
-from "json" import parse_json
+from "json" import parse_json, object_to_json_string
 import "regexp2"
 import "%rGui/components/moveCursorToKey.nut" as moveCursorToKey
 import "%rGui/style/fontsState.nut" as fontsState
@@ -138,6 +138,7 @@ function mkWeaponryGrid(p) {
   let cellKey = @(id) $"{keyPrefix}Weapon_{id}"
   let headerKey = @(id) $"{keyPrefix}WeaponHeader_{id}"
   local hoveredCellId = null
+  let isCellHovered = Watched(false)
   local shownTooltipId = null
   local tooltipCellKey = null
   local isWeaponHold = false
@@ -159,9 +160,12 @@ function mkWeaponryGrid(p) {
       return
     tooltipCellKey = key
     isWeaponHold = isHold
-    let showShell = hasShellGraph && parse_json(tooltipId)?.ttype == "MODIFICATION"
+    let parsedTtId = parse_json(tooltipId)
+    let showShell = hasShellGraph && parsedTtId?.ttype == "MODIFICATION"
       ? @(view, side) openShellGraphCard(key, tooltipId, rect, side, view, isHold) : null
-    return requestTooltipCard(key, tooltipId, rect, @() null, null, false, isHold ? 0 : null, showShell, true)
+    let cardId = hasShellGraph ? tooltipId
+      : object_to_json_string(parsedTtId.__merge({ noDaguiFallback = true }), false)
+    return requestTooltipCard(key, cardId, rect, @() null, null, false, isHold ? 0 : null, showShell, true)
   }
 
   let holdCard = mkHoldCard(@(params) params?.isHold
@@ -178,6 +182,7 @@ function mkWeaponryGrid(p) {
   function resetPad() {
     hideCellTooltip()
     hoveredCellId = null
+    isCellHovered.set(false)
     holdCard.cancel()
   }
   
@@ -213,6 +218,7 @@ function mkWeaponryGrid(p) {
         
         if (isHover != (hoveredCellId == id) || (isHover && hoverTooltipId != shownTooltipId)) {
           hoveredCellId = isHover ? id : null
+          isCellHovered.set(isHover)
           shownTooltipId = isHover ? hoverTooltipId : null
           let graph = getShellGraphCard()
           if (graph == null || (isHover && !graph.isHold && (graph.key != key || graph.tooltipId != hoverTooltipId)))
@@ -270,6 +276,11 @@ function mkWeaponryGrid(p) {
   let padStep = @(diff) hoveredCellId == null ? null
     : sendAction("weaponStep", { id = hoveredCellId, diff, isPad = true })
   let padHotkeys = freeze([["^J:LB", @() padStep(-1)], ["^J:RB", @() padStep(1)]])
+  let padStepKeys = @() {
+    watch = isCellHovered
+    zOrder = Layers.Upper
+    hotkeys = isCellHovered.get() ? padHotkeys : null
+  }
 
   
   local isBoxesSent = false
@@ -292,7 +303,6 @@ function mkWeaponryGrid(p) {
     key = gridKey
     size = weaponsW.get() == null ? 0 : [stretch ? FLEX : modCellX(weaponsW.get().width), getHeight()]
     minWidth = weaponsW.get() == null ? 0 : modCellX(weaponsW.get().width)
-    hotkeys = weaponsW.get() == null ? null : padHotkeys
     behavior = Behaviors.RecalcHandler
     onRecalcLayout = reportBoxes
     function onAttach() {
@@ -310,6 +320,7 @@ function mkWeaponryGrid(p) {
     }
     children = weaponsW.get() == null ? null
       : [
+        padStepKeys,
         ...weaponsW.get().headers.map(@(hd, idx) mkHeaderRow(hd, idx, weaponsW.get().sizeMultiplier, hasUnitInfoW?.get() ?? false, headerKey, sendAction, keyPrefix)),
         ...weaponsW.get().cells.map(@(c) mkCell(c, weaponsW.get().itemWidth, weaponsW.get().sizeMultiplier))
       ]

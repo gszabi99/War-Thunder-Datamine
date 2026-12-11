@@ -460,7 +460,7 @@ lbCategoryTypes.__update({
 
     isSortDefaultFilter = isSortDefaultFilterAlwaysTrue
 
-   showFieldFilter = [
+    showFieldFilter = [
       GAME_EVENT_TYPE.TM_NONE_RACE,
       GAME_EVENT_TYPE.TM_ELO_PERSONAL,
       GAME_EVENT_TYPE.TM_ELO_GROUP,

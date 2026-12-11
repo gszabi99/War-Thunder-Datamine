@@ -11,14 +11,18 @@ from "%scripts/missionBuilder/changeAircraftForBuilder.nut" import changeAircraf
 from "%scripts/options/dargOptionsModal.nut" import DargOptionsModal
 from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals, isDargModalOverShell
 from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
-from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth
+from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, getTestFlightOptionsWidth,
+  TEST_FLIGHT_SLOTBAR_OWNER
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getTorpedoAutoUpdateDepthByDiff
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, handlersManager
 from "%scripts/unit/unitWeaponryInfo.nut" import getCurrentPreset, bombNbr, hasCountermeasures, hasBombDelayExplosion
 from "%scripts/options/optionsManager.nut" import isTripleColorSmokeAvailable
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
 from "%scripts/customization/skins.nut" import setCurSkinToHangar, isAutoSkinOn, getAutoSkin
+from "%scripts/slotbar/mainSlotbarModel.nut" import MainSlotbarModel
+from "%scripts/user/playerCountry.nut" import switchProfileCountry
+from "%scripts/crew/crewInfo.nut" import getCrewByAir
 from "%scripts/options/optionsExt.nut" import set_option, get_option
 from "%scripts/missionBuilder/testFlightBQInfo.nut" import sendStartTestFlightToBq
 from "%scripts/unit/unitInfo.nut" import getUnitName, getBattleTypeByUnit
@@ -79,10 +83,12 @@ let TestFlight = class (DargOptionsModal) {
 
   unitId = null
   unit = null
+  isLiveSkinPreview = false
   source = ""
   weaponsSelector = null
   hasStarted = false
   needWeaponsTutor = true
+  slotbarActions = ["sec_weapons", "weapons", "crew", "info", "repair"]
 
   getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "testFlight" }]
 
@@ -91,6 +97,48 @@ let TestFlight = class (DargOptionsModal) {
     if (this.unit == null)
       return this.goBack()
 
+    this.initSlotbar()
+    this.setupUnit()
+  }
+
+  function initSlotbar() {
+    let crew = getCrewByAir(this.unit)
+    if (isInFlight() || crew == null || this.isLiveSkinPreview)
+      return
+    switchProfileCountry(this.unit.shopCountry)
+    this.slotbarWeak = MainSlotbarModel(this, TEST_FLIGHT_SLOTBAR_OWNER, {
+      crewId = crew.id
+      showEmptySlot = false
+      showNewSlot = false
+      needPresetsPanel = false
+      modalPreferredSide = "center"
+      canOpenOtherWindows = true
+      afterSlotbarSelect = this.onSlotbarSelect
+    }).weakref()
+  }
+
+  onSlotbarSelect = @() this.getSlotbar() == null ? null : this.doWhenActiveOnce("setUnitFromSlotbar")
+
+  function setUnitFromSlotbar() {
+    let crewUnit = this.getCurSlotUnit()
+    if (crewUnit == null || crewUnit == this.unit)
+      return
+    this.doApply()
+    this.unit = crewUnit
+    this.unitId = crewUnit.name
+    this.storeUnitInStartParams()
+    this.setupUnit()
+  }
+
+  function storeUnitInStartParams() {
+    let params = handlersManager.getLastBaseHandlerStartParams()?.params
+    if (params != null)
+      handlersManager.setLastBaseHandlerStartParamsByHandler(this.getclass(), params.__merge({ unitId = this.unitId }))
+  }
+
+  function setupUnit() {
+    this.weaponsSelector?.detach()
+    this.weaponsSelector = null
     testFlightModel.reset()
     this.optionsContainers = []
     let unit = this.unit
@@ -102,6 +150,7 @@ let TestFlight = class (DargOptionsModal) {
       canUseBuilder = this.isBuilderAvailable()
       reason = available ? "" : this.getCantFlyText(unit)
       needPadCursor = !is_mouse_last_time_used()
+      hasSlotbar = this.getSlotbar() != null
       unitTooltipId = getTooltipType("UNIT").getTooltipId(unit.name)
     }
     testFlightModel.screen.mutate(@(s) s.__update(fields))
@@ -410,6 +459,7 @@ let TestFlight = class (DargOptionsModal) {
 
   function onDifficultyChange(_obj) {
     this.setDifficultyOption()
+    this.getSlotbar()?.updateRow()
     this.showLinkedOption(USEROPT_GUN_VERTICAL_TARGETING, this.optionsConfig.diffCode != g_difficulty.ARCADE.diffCode)
     this.updateOption(USEROPT_TORPEDO_DIVE_DEPTH)
     this.updateFuelAmount()
@@ -526,6 +576,7 @@ let TestFlight = class (DargOptionsModal) {
     DargOptionsModal.onSceneDetach.call(this)
     this.weaponsSelector?.detach()
     this.weaponsSelector = null
+    this.destroySlotbar()
   }
 
   function onEventBeforeOpenWeaponryPresetsWnd(_) {

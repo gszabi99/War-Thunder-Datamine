@@ -83,7 +83,7 @@ addEnumWeaponryTypes({
 
 
   MODIFICATION = {
-   type = weaponsItem.modification
+    type = weaponsItem.modification
     getLocName = @(unit, item, limitedName = false) getModificationName(unit, item.name, limitedName)
     getUnlockCost = getUnlockCostImpl
     getCost = getCostImpl

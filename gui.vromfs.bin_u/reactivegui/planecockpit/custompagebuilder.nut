@@ -3,6 +3,8 @@ import "%rGui/planeCockpit/weaponPage/ah64WpnPage.nut" as ah64Wpn
 import "%rGui/planeCockpit/targetingPage/mfdSu27Pod.nut" as su27Pod
 import "%rGui/planeCockpit/targetingPage/mfdPlatan.nut" as platan
 import "%rGui/planeCockpit/targetingPage/mfdCamSu35Ols.nut" as su35Ols
+import "%rGui/planeCockpit/targetingPage/mfdMig35Ols.nut" as mig35OlsPage
+from "%rGui/planeCockpit/targetingPage/mfdLitening2.nut" import litening2
 import "%rGui/planeCockpit/weaponPage/ef2000WpnPage.nut" as ef2000Wpn
 import "%rGui/planeCockpit/instrumentsPage/planeAttitude.nut" as planeAttitude
 import "%rGui/planeCockpit/instrumentsPage/BaeHawkFltPage.nut" as BaeHawkFlt
@@ -460,6 +462,12 @@ let mfdCamSu35Ols = @(pos, size) {
   children = su35Ols(size[0], size[1])
 }
 
+let mfdCamMig35Ols = @(pos, size) {
+  pos
+  size
+  children = mig35OlsPage(size[0], size[1])
+}
+
 let pageByName = {
   yellow,
   red,
@@ -506,6 +514,12 @@ let pageByName = {
   hsiPage,
   mfdCamPlatan,
   mfdCamSu35Ols,
+  mfdCamMig35Ols,
+  mfdCamLitening2 = @(pos, size) {
+    pos
+    size
+    children = litening2(size[0], size[1], 1.0, 1.0)
+  },
   f35Targeting = mfdCameraPage,
   j35Targeting = mfdCameraPage,
   f16cAttitude,

@@ -56,7 +56,7 @@ function mkSlot(crewData, p) {
         needCrewModificators = true
         crewId = crew?.id
         hideRepairInfo = isUnitOverrided
-        modalPreferredSide = "center"
+        modalPreferredSide = "bottom"
       }
     }).__merge(p?.getCrewParams(crew) ?? {}))
   }

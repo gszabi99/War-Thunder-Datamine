@@ -26,6 +26,7 @@ let dangerousAltThreshold = 350.0
 struct PropStorage
   fontId : int
   fontSize : int = 18
+  chinaLang : bool = false
 
 class Component : Canvas
   isValid : bool = false
@@ -73,6 +74,7 @@ class Component : Canvas
   defaultFontSize : int = 18
   baseLineW : float = 2.0
   axisRatioYX : float = 1.0
+  isChinese : bool = false
 
   def Component(var guiCtx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; props : PropStorage&)
     Canvas`Canvas(self, guiCtx, rdata, rstate)
@@ -181,6 +183,7 @@ class Component : Canvas
     setScale(float2(canvasSize.y))
     defaultFontSize = floori(20.0 * float(rdata.size.y) / 1080.0)
     setFontSize(defaultFontSize)
+    isChinese = props.chinaLang
     isValid = true
 
 
@@ -276,7 +279,8 @@ class Component : Canvas
   def drawLaunchPermission()
     if !inLaunchZone && !hasLockedTarget
       return
-    drawStrAnchored(float2(0.0, 0.12), "ПР", AnchorHorz.Center, AnchorVert.Top)
+    let prStr = isChinese ? "允射" : "ПР"
+    drawStrAnchored(float2(0.0, 0.12), prStr, AnchorHorz.Center, AnchorVert.Top)
 
 
   // S11 - tracked target diamond (world-linked via world_to_hmd_screen)
@@ -435,3 +439,4 @@ def render(var guiCtx : GuiContext&; rdata : ElemRenderData& const; rstate : Ren
 def setup(props : Properties&; var propStorage : PropStorage&)
   propStorage.fontId = getInt(props, "fontId", 0)
   propStorage.fontSize = getInt(props, "fontSize", 18)
+  propStorage.chinaLang = getBool(props, "chinaLang", false)

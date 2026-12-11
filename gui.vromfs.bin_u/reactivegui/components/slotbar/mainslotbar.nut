@@ -1,5 +1,6 @@
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/unitSlot.nut" import mkUnitSlot, unitSlotSize
@@ -7,6 +8,7 @@ from "%rGui/components/slotbar/slotsRow.nut" import mkSlotsRow
 from "%rGui/components/text.nut" import mkText, mkIconPicture
 from "%rGui/components/blurPanel.nut" import blurPanel
 from "%rGui/components/tooltip.nut" import withHoverTooltip
+from "%rGui/components/tooltipCard.nut" import requestTooltipCard, hideTooltipCard
 from "%rGui/components/checkBoxImg.nut" import checkBoxImg, mkCheckBoxImgPic
 from "%rGui/components/gamepadFocusFrame.nut" import mkFocusFrame
 from "%rGui/components/actionsList.nut" import mkActionsList
@@ -58,7 +60,8 @@ let actionsMinW = px("1@mainMenuButtonWidth") + 2 * cssConst("actionsListPadding
 
 const DBL_CLICK_SEC = 0.4
 
-function mkMainSlotbar(owner) {
+function mkMainSlotbar(owner, slotbarParams = {}) {
+  let { hasShoulderHotkeys = true } = slotbarParams
   let { screen, itemW } = getMainSlotbarModel(owner)
   let sendAction = @(action, params = {}) eventbus_send(MAIN_SLOTBAR_ACTION, { ...params, owner, action })
   let slotKey = @(id) $"{owner}Slot{id}"
@@ -158,8 +161,9 @@ function mkMainSlotbar(owner) {
         onClick
         onRightClick = @(_) activate()
         onDoubleClick
-        onHover = (viewW.get().view?.tooltipId ?? "") == "" ? null : @(on) sendAction("tooltip", on
-          ? { tooltipId = viewW.get().view.tooltipId, rect = gui_scene.getCompAABBbyKey(key) } : {})
+        onHover = (viewW.get().view?.tooltipId ?? "") == "" ? null
+          : @(on, evt) on ? requestTooltipCard(key, viewW.get().view.tooltipId, evt.targetRect) : hideTooltipCard(key)
+        onDetach = @() hideTooltipCard(key)
       })
     }
   }
@@ -275,7 +279,7 @@ function mkMainSlotbar(owner) {
     let countries = countriesW.get()
     let labels = countries.map(@(c) tabLabel(loc(c.countryFull)))
     let refillWidth = showRepairBoxW.get() ? 2 * (autoRefillBoxSize[0] + autoRefillBoxMargin[3]) : 0
-    let shoulderWidth = 4 * blockInterval + (showConsoleButtons.get() ? 2 * shoulderSize : 0)
+    let shoulderWidth = 4 * blockInterval + (hasShoulderHotkeys && showConsoleButtons.get() ? 2 * shoulderSize : 0)
     let available = barW - topH - autoRefillMargin[1] - refillWidth - shoulderWidth
     let fixedTabWidth = flagSize[0] + 2 * tabPad + blockInterval + 2 * dpPx
     let needsShort = labels.reduce(@(width, label) width + fixedTabWidth + label.textW, 0) > available
@@ -291,8 +295,9 @@ function mkMainSlotbar(owner) {
 
   function mkShoulder(padKey, way) {
     let step = @() sendAction("countryStep", { way })
-    let hotkeys = [[$"^{padKey}", step]]
-    let icon = mkImageCompByDargKey(padKey, null, { height = shoulderSize, vplace = ALIGN_CENTER })
+    let hotkeys = hasShoulderHotkeys ? [[$"^{padKey}", step]] : null
+    let icon = hasShoulderHotkeys ? mkImageCompByDargKey(padKey, null, { height = shoulderSize, vplace = ALIGN_CENTER })
+      : null
     return @() {
       watch = showConsoleButtons
       key = $"{owner}CountryStep{way}"
@@ -462,7 +467,6 @@ function mkMainSlotbar(owner) {
       let actions = screen.get().actions
       if (actions != null)
         closeActions(actions)
-      sendAction("tooltip")
     }
     children = [
       slotbarBg

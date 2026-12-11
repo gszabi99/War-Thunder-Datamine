@@ -37,7 +37,7 @@ import "%appGlobals/style/cssColors.nut" as cssColors
 
 const TIMERS_TIMER = "tooltipCardTimers"
 const LEAVE_TIMER = "tooltipCardLeave"
-
+const LEAVE_GRACE_SEC = 0.15
 const CONSOLE_SLOT_SEC = 0.8
 
 let panelW = cssConst("modalInfoWindowWidth")
@@ -82,7 +82,8 @@ function showTooltipCard(key, tooltipId, rect, onNoCard = null, onCard = null, d
   return true
 }
 
-let showUnitPickerCard = @(key, tooltipId, rect) showTooltipCard(key, tooltipId, rect, null, null, true)
+let showUnitPickerCard = @(key, tooltipId, rect)
+  showTooltipCard(key, tooltipId, rect, null, null, true)
 
 function hideShownCard() {
   if (shown == null)
@@ -124,12 +125,16 @@ function leaveTooltipCard(key) {
   let req = pending
   if (req?.key != key)
     return
-  gui_scene.resetTimeout(0, @() pending == req && !req.overCard ? hideTooltipCard(key) : null, LEAVE_TIMER)
+  gui_scene.resetTimeout(LEAVE_GRACE_SEC, @() pending == req && !req.overCard ? hideTooltipCard(key) : null, LEAVE_TIMER)
 }
 
 let mkUnitPanel = @(view, width, timers, imageCut, statsScroll, mkTooltipInput, dismissOnClick)
-  mkUnitInfoPanel(view, width, { keyPrefix = "unitCard", timersW = view?.timers == null ? null : timers,
-    imageCut, statsScroll, mkTooltipInput, isUnitPickerForm = dismissOnClick })
+  mkUnitInfoPanel(view, width, {
+    keyPrefix = "unitCard"
+    timersW = view?.timers == null ? null : timers
+    isUnitPickerForm = dismissOnClick
+    imageCut, statsScroll, mkTooltipInput
+  })
 
 let wrapUnitCard = @(view, panel) {
   size = [panelW, SIZE_TO_CONTENT]
@@ -163,12 +168,14 @@ function mkFittedUnitCard(view, timers, maxH, scrollOffset = null, mkTooltipInpu
 }
 
 function mkUnitCardTooltip(view, timers, rect, side, scrollOffset = null, mkTooltipInput = null, dismissOnClick = false) {
-  let maxH = (side == "center" && rect != null
-    ? max(rect.t - safeT, sh(100) - safeT - rect.b)
+  let maxH = ((side == "center" || side == "bottom") && rect != null
+    ? side == "bottom" ? sh(100) - safeT - rect.b
+      : max(rect.t - safeT, sh(100) - safeT - rect.b)
     : sh(100) - 2 * safeT
   ) - 2 * (margin + dpPx)
-  let card = side == "center" || scrollOffset != null
-    ? mkFittedUnitCard(view, timers, maxH, scrollOffset, mkTooltipInput, dismissOnClick)
+  let fittedScroll = scrollOffset != null ? scrollOffset : side == "bottom" ? Watched(0) : null
+  let card = side == "center" || fittedScroll != null
+    ? mkFittedUnitCard(view, timers, maxH, fittedScroll, mkTooltipInput, dismissOnClick)
     : mkUnitCard(view, timers, 0, null, mkTooltipInput, dismissOnClick)
   return { rect, side, bgOvr = unitCardBg, content = card }
 }
@@ -189,6 +196,8 @@ function showUnitCard(owner, tooltipId, rect, side, view, timers) {
       skipDirPadNav = true
       function onHover(on) {
         if (pending != req)
+          return
+        if (req.overCard == on)
           return
         req.overCard = on
         if (!on)
@@ -293,6 +302,7 @@ let cardShowers = freeze({
     showCardTooltip({ key, rect, side, content = mkUnlockBlock(view,
       cssConst("unlockBlockWidth") - 2 * cssConst("framePadding")) })
   DECORATION = @(key, _id, rect, side, view, _timers) showTooltip({ key, rect, side, content = mkDecorationTooltip(view) })
+  DAMAGE_DECAL = @(key, _id, rect, side, view, _timers) showTooltip({ key, rect, side, content = mkDecorationTooltip(view) })
   UNIT = showUnitCard
   WEAPON = showWeaponCard
   SPARE = showShellCard

@@ -126,14 +126,13 @@ let CampaignChapter = class (BaseGuiHandlerWT) {
     this.mainOptionsMode = params?.returnOptionsMode ?? this.mainOptionsMode
   }
 
-  function setWndGameMode() {
-    if (this.mainGameMode < 0)
-      BaseGuiHandlerWT.setWndGameMode.call(this)
-  }
-
-  function setWndOptionsMode() {
-    if (this.mainOptionsMode < 0)
-      BaseGuiHandlerWT.setWndOptionsMode.call(this)
+  function onSceneActivate(show) {
+    let { mainGameMode, mainOptionsMode } = this
+    BaseGuiHandlerWT.onSceneActivate.call(this, show)
+    if (mainGameMode >= 0)
+      this.mainGameMode = mainGameMode
+    if (mainOptionsMode >= 0)
+      this.mainOptionsMode = mainOptionsMode
   }
 
   function initChapter() {

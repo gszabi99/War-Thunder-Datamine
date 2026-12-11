@@ -15,6 +15,8 @@ const WRAP_RESERVE = 4
 
 const LINE_SPACING = 2
 
+const IMAGE_EXTS = [".svg", ".avif"]
+
 let mkText = @[pure, nodiscard] (text, font, color, ovr = {}) { rendObj = ROBJ_TEXT, text, font, color }.__update(ovr)
 
 function textArea(text, font, color, ovr = {}) {
@@ -56,6 +58,8 @@ let pictureName = @[pure, nodiscard] (image) image.startswith("#") ? image.slice
   : image.startswith("!#") || image.startswith("@!") || image.startswith("!@") ? $"!{image.slice(2)}"
   : image
 
+let hasImageExt = @[pure, nodiscard] (image) IMAGE_EXTS.findindex(@(ext) image.endswith(ext)) != null
+
 
 let mkIconPicture = @(image, w, h = null) Picture(image.endswith(".svg")
   ? $"{pictureName(image)}:{w}:{h ?? w}:K"
@@ -69,5 +73,6 @@ return freeze({
   mkLinkContent
   mulAlpha
   pictureName
+  hasImageExt
   mkIconPicture
 })

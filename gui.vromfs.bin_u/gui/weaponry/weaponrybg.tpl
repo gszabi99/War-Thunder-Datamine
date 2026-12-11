@@ -107,6 +107,9 @@ modBlockHeaderRow {
             tooltip:t='#weaponry/ammoLoad/resetToRecommended'
             on_click:t='onAmmoResetToRecommended'
             display:t='hide'
+            focusBtnName:t='A'
+            btnName:t=''
+            ButtonImg {}
           }
         }
         <</hasAmmoStatus>>

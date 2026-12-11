@@ -542,14 +542,19 @@ let mkShadeLine = @(pos) {
     bgcolor = SHADE_LINE_COLOR, position = shadeLinePos })
 }
 
+let gcHalfW = cssConst("topGcPanelWidth")
+
 let mkHolder = @(children, isLeft) {
-  pos = [isLeft ? 0 : roundPx(rwPx / 2.0 + toBattlePlaceW / 2.0), 0]
-  size = [isLeft ? roundPx(rwPx / 2.0 - toBattlePlaceW / 2.0) : SIZE_TO_CONTENT, gcH]
+  pos = isLeft
+          ? [roundPx(rwPx / 2.0 - toBattlePlaceW / 2.0) - gcHalfW, 0]
+          : [roundPx(rwPx / 2.0 + toBattlePlaceW / 2.0), 0]
+  size = [gcHalfW, gcH]
   halign = isLeft ? ALIGN_RIGHT : ALIGN_LEFT
   children = {
+    size = isLeft ? [SIZE_TO_CONTENT, FLEX] : [pw(100), ph(100)]
     flow = FLOW_HORIZONTAL
     gap = btnGap
-    padding = [0, btnGap + (isLeft ? dpPx : 0), 0, btnGap]
+    padding = [0, isLeft ? btnGap + dpPx : 0, 0, btnGap]
     children
   }
 }
@@ -608,10 +613,9 @@ function mkGamercardTop(p = {}) {
           imageButton({ id = "gc_BattlePassProgress", action = "battlePass", image = "#ui/gameuiskin#item_type_bp.svg",
             tooltip = @() loc("battlePass/btn_buy"), saturateW = Computed(@() gamercardView.get()?.hasBattlePass ?? false),
             skipDirPadNav })
+          { size = [flex(), ph(100)] }
+          mkTopMenuSections(topMenuRightView, { separator, skipDirPadNav, gap = btnGap })
         ], false)
-        
-        { pos = [roundPx((screenW - rwPx) / 2.0) - infoLeft, 0], hplace = ALIGN_RIGHT,
-          children = mkTopMenuSections(topMenuRightView, { separator, skipDirPadNav, gap = btnGap }) }
       ]
     }
   ]

@@ -648,9 +648,19 @@ ammoResetButton {
   background-image:#ui/gameuiskin#refresh.svg;
   background-svg-size:0.3@modCellHeight - 8@sf/@pf, 0.3@modCellHeight - 8@sf/@pf;
   background-color:@weaponPresetColor;
+  css-hier-invalidate:yes;
 }
 ammoResetButton:hover {
   background-color:@white;
+}
+ammoResetButton > ButtonImg {
+  display:hide;
+}
+[show_console_buttons=yes] ammoResetButton:hover > ButtonImg {
+  display:show;
+}
+[show_console_buttons=yes] ammoResetButton:hover {
+  background-color:@transparent;
 }
 
 changeShellHint {

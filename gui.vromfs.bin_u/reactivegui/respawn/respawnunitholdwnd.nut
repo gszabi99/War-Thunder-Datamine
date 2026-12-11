@@ -11,6 +11,7 @@ import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
 
 const WND_KEY = "respawnUnitHold"
 const TIMERS_TIMER = "respawnUnitHoldTimers"
+const HOVER_POLL_SEC = 0.05
 
 let viewW = Watched(null)
 let childW = Watched(null)
@@ -42,6 +43,11 @@ function closeUnitHold() {
 let requestView = @(r) eventbus_send("tooltipCard.request", { key = r.key, tooltipId = r.params.tooltipId, respawnUnitHold = true })
 
 function openUnitHold(params) {
+  
+  
+  if (request?.params.key == params?.key && request?.params.tooltipId == params?.tooltipId
+      && request?.params.isHold == params?.isHold)
+    return
   closeUnitHold()
   if (parse_json(params.tooltipId)?.ttype != "UNIT")
     return
@@ -60,8 +66,18 @@ function isCursorOnUnitHold() {
   return cursorInTooltip(viewW.get(), x, y) || cursorInTooltip(childW.get(), x, y) || graph.keepsHover(x, y)
 }
 
-function releaseUnitHold() {
-  if (isCursorOnUnitHold())
+function isCursorOnUnitHoldOrInitiator() {
+  let { x, y } = darg.get_mouse_cursor_pos()
+  return cursorInTooltip(viewW.get(), x, y)
+    || cursorInTooltip(childW.get(), x, y)
+    || graph.keepsHover(x, y)
+    || cursorInTooltip(request?.params.key, x, y)
+}
+
+
+
+function releaseUnitHold(keepInitiator = true) {
+  if (keepInitiator ? isCursorOnUnitHoldOrInitiator() : isCursorOnUnitHold())
     return
   closeUnitHold()
 }
@@ -131,35 +147,56 @@ modalOwner.subscribe(function(key) {
   let anchor = request.params.key
   let scrollOffset = request.scrollOffset
   let onScroll = @(_) request?.key == key ? closeChild() : null
-  let closeKeys = mkBattleCloseKeys(function() {
-    if (request?.key != key || graph.closeOnBack())
-      return
-    if (child?.graphId != null) {
-      let childAnchor = child.anchorKey
-      closeChild()
-      if (isPadLastUsed())
-        darg.move_mouse_cursor(childAnchor, true)
-      return
-    }
-    closeUnitHold()
-    darg.move_mouse_cursor(anchor, false)
-  })
+  let isHoldCard = request.params.isHold
+  let closeKeys = isHoldCard
+    ? mkBattleCloseKeys(function() {
+        if (request?.key != key || graph.closeOnBack())
+          return
+        if (child?.graphId != null) {
+          let childAnchor = child.anchorKey
+          closeChild()
+          if (isPadLastUsed())
+            darg.move_mouse_cursor(childAnchor, true)
+          return
+        }
+        closeUnitHold()
+        darg.move_mouse_cursor(anchor, false)
+      })
+      : null
+  let pollHover = @() request?.key == key ? releaseUnitHold() : gui_scene.clearTimer(key)
   addModalWindow({
     key = WND_KEY
-    blockControls = true
+    blockControls = isHoldCard
+    
+    passive = !isHoldCard
+    behavior = isHoldCard ? Behaviors.Button : null
+    stopMouse = isHoldCard
+    stopHotkeys = isHoldCard
     function onAttach() {
       scrollOffset.subscribe(onScroll)
-      sendModalOpen(true)
+      if (isHoldCard)
+        sendModalOpen(true)
+      else
+        
+        
+        gui_scene.setInterval(HOVER_POLL_SEC, pollHover, key)
     }
     onClick = @() request?.key == key && !hasDaguiModalOverBattle.get() && isCursorOnCard() ? closeUnitHold() : null
     hotkeys = null
     function onDetach() {
       scrollOffset.unsubscribe(onScroll)
-      sendModalOpen(false)
+      gui_scene.clearTimer(key)
+      if (isHoldCard)
+        sendModalOpen(false)
       if (request?.key == key && viewW.get()?.key == key)
         closeUnitHold()
     }
-    children = [@() tooltipComp(viewW), @() tooltipComp(childW), graph.component, closeKeys]
+    children = [
+      @() tooltipComp(viewW)
+      @() tooltipComp(childW)
+      graph.component
+      closeKeys
+    ]
   })
 })
 
@@ -183,7 +220,20 @@ eventbus_subscribe("tooltipCard.view", function(p) {
   if (view?.timers != null)
     gui_scene.setInterval(1.0, @() eventbus_send("tooltipCard.timers",
       { key, tooltipId = params.tooltipId, unitName, viewTimers = view.timers }), TIMERS_TIMER)
-  viewW.set(tooltip.__update({ key }))
+
+  let bgOvr = params.isHold ? tooltip.bgOvr : tooltip.bgOvr.__merge({
+    behavior = Behaviors.Button
+    stopMouse = true
+    skipDirPadNav = true
+    function onHover(on) {
+      if (!on)
+        releaseUnitHold()
+    }
+    function onClick(_evt = null) {
+      closeUnitHold()
+    }
+  })
+  viewW.set(tooltip.__update({ key, bgOvr }))
 })
 
 eventbus_subscribe("tooltipCard.view", function(p) {
@@ -208,7 +258,14 @@ eventbus_subscribe("tooltipCard.view", function(p) {
   let tooltip = graphId == null ? build(current.rect, side, p.view)
     : mkShellTooltip(current.rect, side, p.view,
       @(id) graph.mkLink(id, @() child == current && current.graphId == graphId, current.isHold))
-  childW.set(tooltip.__update({ content = tooltip.content.__update({ key = "respawnUnitHoldChild" }) }))
+  childW.set(tooltip.__update({
+    content = tooltip.content.__update({ key = "respawnUnitHoldChild" })
+    bgOvr = tooltip.bgOvr.__merge({
+      behavior = Behaviors.Button
+      stopMouse = true
+      skipDirPadNav = true
+    })
+  }))
   if (p?.tierRevealDelay != null)
     gui_scene.resetTimeout(p.tierRevealDelay, @() child == current ? requestChild(current, true) : null, current.childKey)
 })

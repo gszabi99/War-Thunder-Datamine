@@ -266,7 +266,7 @@ class DecorMenuHandler (BaseGuiHandlerWT) {
   function getDamageDecalButtons(damageDecalTypes) {
     let curSlotDamageDecalType = this.curSlotDamageDecalType
     let curDecorType = this.curDecorType
-    return damageDecalTypes.map(@(t) getDamageDecalButtonView(t).__update({
+    return damageDecalTypes.map(@(t) getDamageDecalButtonView(t, {
       highlighted = t.decalType == curSlotDamageDecalType
       favoriteBtn = true
       isFavorite = curDecorType.isInFavorites(t.decalType)

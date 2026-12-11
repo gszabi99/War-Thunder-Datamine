@@ -27,7 +27,7 @@ modalWindowsGeneration.subscribe(@(_) gui_scene.requestHoverUpdate())
 
 function onModalWindowsChange() {
   modalWindowsGeneration.set(modalWindowsGeneration.get() + 1)
-  hasDargModalWindows.set(modalWindows.len() > 0)
+  hasDargModalWindows.set(modalWindows.findvalue(@(w) w?.passive != true) != null)
 }
 
 function removeModalWindow(key) {

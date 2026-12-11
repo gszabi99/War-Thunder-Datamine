@@ -25,7 +25,19 @@
       "disable_radar_on_start",
       "unit_death_substract_team_tickets"
     ],
-    "physical_tracks__dontCreateTracks": true
+    "physical_tracks__dontCreateTracks": true,
+    "custom_gun_properties__groups:array": {
+      "group:object": [
+        {
+          "triggerGroup": "TRIGGER_GROUP_MACHINE_GUN",
+          "aimMaxDist": 1500.0
+        },
+        {
+          "triggerGroup": "TRIGGER_GROUP_COAXIAL_GUN",
+          "aimMaxDist": 0.0
+        }
+      ]
+    }
   },
   "nuclear_escalation_spaa_with_threat_radar": {
     "_use": "nuclear_escalation_tank",

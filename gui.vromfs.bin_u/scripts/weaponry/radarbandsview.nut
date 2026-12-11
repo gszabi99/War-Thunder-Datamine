@@ -79,9 +79,9 @@ function getUnitsListView(targets, filterTargetType = null) {
       unitTypeIco = unit?.isInShop ? getUnitClassIco(unit) : null
       unitName = unit?.isInShop ? getUnitName(unitId)
         : loc($"{unitId}_1", unitId)
-       additionalInfo = radarTypes.len() == 0 ? ""
-         : loc("ui/comma").join(radarTypes.map(@(v) loc($"radarType/{v}")))
-       even = idx % 2 == 0
+      additionalInfo = radarTypes.len() == 0 ? ""
+        : loc("ui/comma").join(radarTypes.map(@(v) loc($"radarType/{v}")))
+      even = idx % 2 == 0
     })
     idx++
   }

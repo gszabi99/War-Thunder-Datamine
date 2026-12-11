@@ -1324,7 +1324,7 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
       if (pos[i] < topMenuBorders[i][0] * rootSize[i])
         pos[i] = (topMenuBorders[i][0] * rootSize[i]).tointeger()
       else if (pos[i] + size[i] > topMenuBorders[i][1] * rootSize[i])
-          pos[i] = (topMenuBorders[i][1] * rootSize[i] - size[i]).tointeger()
+        pos[i] = (topMenuBorders[i][1] * rootSize[i] - size[i]).tointeger()
 
     obj.pos = $"{pos[0]}, {pos[1]}"
     obj.size = $"{size[0]}, {size[1]}"
