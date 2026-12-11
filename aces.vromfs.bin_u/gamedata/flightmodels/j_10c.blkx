@@ -3594,6 +3594,10 @@
         "blk": "gamedata/flightModels/weaponPresets/j_10c_pl8.blk"
       },
       {
+        "name": "j_10c_pl10",
+        "blk": "gamedata/flightModels/weaponPresets/j_10c_pl10.blk"
+      },
+      {
         "name": "j_10c_pl12",
         "blk": "gamedata/flightModels/weaponPresets/j_10c_pl12.blk"
       },
@@ -4026,24 +4030,45 @@
         "index": 1,
         "tier": 11,
         "order": 1,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "pl8_default",
-          "ShowNodes": {
-            "node": [
-              "gdj_1_pylon_001",
-              "pl8_launcher_001"
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "pl8_default",
+            "ShowNodes": {
+              "node": [
+                "gdj_1_pylon_001",
+                "pl8_launcher_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl8b_default.blk",
+              "emitter": "pl_8_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/cn_pl8b_default.blk",
-            "emitter": "pl_8_001",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_1_pylon_001",
+                "pl8_launcher_001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
+              "emitter": "pl_8_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       },
       {
         "index": 2,
@@ -4063,6 +4088,25 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/cn_pl8b.blk",
+              "emitter": "pl_8_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_6_pylon_001",
+                "pl8_launcher_002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
               "emitter": "pl_8_002",
               "bullets": 1,
               "external": true,
@@ -4600,7 +4644,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "ch_gb6a_cluster",
             "reqModification": "cn_sns_bomb",
             "ShowNodes": {
@@ -4868,6 +4912,25 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/cn_pl8b.blk",
+              "emitter": "pl_8_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_6_pylon_003",
+                "pl8_launcher_003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
               "emitter": "pl_8_003",
               "bullets": 1,
               "external": true,
@@ -5174,7 +5237,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "ch_gb6a_cluster",
             "reqModification": "cn_sns_bomb",
             "ShowNodes": {
@@ -6019,6 +6082,25 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_6_pylon_004",
+                "pl8_launcher_004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
+              "emitter": "pl_8_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "pl12_slot9",
             "reqModification": "cn_pl12",
@@ -6318,7 +6400,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "ch_gb6a_cluster",
             "reqModification": "cn_sns_bomb",
             "ShowNodes": {
@@ -6397,6 +6479,25 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/cn_pl8b.blk",
+              "emitter": "pl_8_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_6_pylon_002",
+                "pl8_launcher_005"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
               "emitter": "pl_8_005",
               "bullets": 1,
               "external": true,
@@ -6934,7 +7035,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "ch_gb6a_cluster",
             "reqModification": "cn_sns_bomb",
             "ShowNodes": {
@@ -7188,24 +7289,45 @@
         "index": 11,
         "tier": 1,
         "order": 2,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "pl8_default",
-          "ShowNodes": {
-            "node": [
-              "gdj_1_pylon_002",
-              "pl8_launcher_006"
-            ]
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "pl8_default",
+            "ShowNodes": {
+              "node": [
+                "gdj_1_pylon_002",
+                "pl8_launcher_006"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl8b_default.blk",
+              "emitter": "pl_8_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           },
-          "Weapon": {
-            "trigger": "aam",
-            "blk": "gamedata/weapons/rocketGuns/cn_pl8b_default.blk",
-            "emitter": "pl_8_006",
-            "bullets": 1,
-            "external": true,
-            "separate": true
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "pl10",
+            "reqModification": "cn_pl10",
+            "ShowNodes": {
+              "node": [
+                "gdj_1_pylon_002",
+                "pl8_launcher_006"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/cn_pl10.blk",
+              "emitter": "pl_8_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
           }
-        }
+        ]
       }
     ]
   },
@@ -8177,12 +8299,18 @@
     "cn_pl12": {
       "reqModification": "cn_pl8b",
       "modClass": "weapon",
-      "tier": 3
+      "tier": 2
     },
     "cn_pl12a": {
       "reqModification": "cn_pl12",
-      "tier": 4,
+      "tier": 3,
       "modClass": "weapon"
+    },
+    "cn_pl10": {
+      "reqModification": "cn_pl12a",
+      "tier": 4,
+      "modClass": "weapon",
+      "addMrank": 1
     },
     "cn_yings_3a": {
       "modClass": "weapon",

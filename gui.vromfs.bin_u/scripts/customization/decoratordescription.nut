@@ -166,12 +166,8 @@ function applyDecoratorDescriptionView(obj, handler, view) {
   if (imageBox == null)
     iObj.getParent().show(false)
   else {
-    let { image, size, textTop, textMinWidth, imagePos = null } = imageBox
+    let { image, size, textTop, textMinWidth } = imageBox
     iObj["background-image"] = image
-    if (imagePos != null) {
-      iObj["background-repeat"] = "part"
-      iObj["background-position"] = imagePos
-    }
     if (size != null) {
       let iDivObj = iObj.getParent()
       iDivObj.height = size[1]

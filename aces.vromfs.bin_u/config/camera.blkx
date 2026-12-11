@@ -2481,10 +2481,7 @@
     "tiltShakeMultiplierForShips": 0.0,
     "mouseSpeedMul": 0.4,
     "condition": {
-      "and": {
-        "isSubmarine": {},
-        "isUnderwater": {}
-      }
+      "isPeriscopeActive": {}
     }
   },
   "commander_view": {
@@ -5497,9 +5494,9 @@
     "ship": {
       "camName": [
         "tps_ship",
-        "aim_ground",
-        "aim_ground_from_sight",
         "weapon_aim_camera",
+        "camera_periscope",
+        "camera_binoculars_targeting",
         "hydrophone",
         "sonar"
       ]
@@ -5635,7 +5632,7 @@
     "transitionFadeOutTime": 0.2,
     "viscosity": 0.1,
     "condition": {
-      "isShip": {}
+      "canUseHydrophone": {}
     }
   },
   "sonar": {
@@ -5649,7 +5646,9 @@
     "cameraControlViewRadius": 0.0,
     "cameraUpOffset": -5.0,
     "condition": {
-      "isShip": {}
+      "not": {
+        "isSubmarine": {}
+      }
     }
   }
 }

@@ -4593,6 +4593,10 @@
         "blk": "gamedata/flightModels/weaponPresets/fa_18e_block_2_aim_9m.blk"
       },
       {
+        "name": "fa_18e_block_2_aim_9x_2",
+        "blk": "gamedata/flightModels/weaponPresets/fa_18e_block_2_aim_9x_2.blk"
+      },
+      {
         "name": "fa_18e_block_2_aim_120c",
         "blk": "gamedata/flightModels/weaponPresets/fa_18e_block_2_aim_120c.blk"
       },
@@ -4917,18 +4921,33 @@
         "index": 1,
         "tier": 11,
         "order": 1,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "aim_9m_default_slot1",
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
-            "emitter": "aim_9l_1",
-            "bullets": 1
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "aim_9m_default_slot1",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9l_1",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "aim_9x_slot1",
+            "reqModification": "us_aim_9x_block_2",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9x_block_2_sidewinder.blk",
+              "emitter": "aim_9l_1",
+              "bullets": 1
+            }
           }
-        }
+        ]
       },
       {
         "index": 2,
@@ -4950,6 +4969,25 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+              "emitter": "aim_9l_2",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "aim_9x_slot2",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": [
+                "pylon1_lau",
+                "lau_127ea_launcher_2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9x_block_2_sidewinder.blk",
               "emitter": "aim_9l_2",
               "bullets": 1
             }
@@ -5290,7 +5328,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot2",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -5438,6 +5476,21 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/us_lau_115ca_aim9m_x2.blk",
+              "emitter": "lau_115a_1",
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "aim_9x_x2_slot3",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/us_lau_115ca_aim9x_block_2_x2.blk",
               "emitter": "lau_115a_1",
               "external": true,
               "separate": true
@@ -6056,7 +6109,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot3",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -6089,7 +6142,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot3",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -6306,6 +6359,21 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/us_lau_115ca_aim9m_x2.blk",
+              "emitter": "lau_115a_2",
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "aim_9x_x2_slot4",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/us_lau_115ca_aim9x_block_2_x2.blk",
               "emitter": "lau_115a_2",
               "external": true,
               "separate": true
@@ -6924,7 +6992,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot4",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -6957,7 +7025,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot4",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -7492,6 +7560,21 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/us_lau_115ca_aim9m_x2.blk",
+              "emitter": "lau_115a_3",
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "aim_9x_x2_slot8",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": "pylon4"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/us_lau_115ca_aim9x_block_2_x2.blk",
               "emitter": "lau_115a_3",
               "external": true,
               "separate": true
@@ -8110,7 +8193,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot8",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -8143,7 +8226,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot8",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -8343,6 +8426,21 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/us_lau_115ca_aim9m_x2.blk",
+              "emitter": "lau_115a_4",
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "aim_9x_x2_slot9",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": "pylon5"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/us_lau_115ca_aim9x_block_2_x2.blk",
               "emitter": "lau_115a_4",
               "external": true,
               "separate": true
@@ -8961,7 +9059,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot9",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -8994,7 +9092,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot9",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -9216,6 +9314,25 @@
               "external": true,
               "separate": true,
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+              "emitter": "aim_9l_3",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "aim_9x_slot10",
+            "reqModification": "us_aim_9x_block_2",
+            "ShowNodes": {
+              "node": [
+                "pylon6_lau",
+                "lau_127ea_launcher_3"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9x_block_2_sidewinder.blk",
               "emitter": "aim_9l_3",
               "bullets": 1
             }
@@ -9556,7 +9673,7 @@
             }
           },
           {
-            "iconType": "glide_guided_bomb_long_range_small",
+            "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot10",
             "reqModification": "us_agm154_jsow",
             "ShowNodes": {
@@ -9693,18 +9810,33 @@
         "index": 11,
         "tier": 1,
         "order": 2,
-        "WeaponPreset": {
-          "iconType": "missile_type_f_air_to_air",
-          "name": "aim_9m_default_slot11",
-          "Weapon": {
-            "trigger": "aam",
-            "external": true,
-            "separate": true,
-            "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
-            "emitter": "aim_9l_4",
-            "bullets": 1
+        "WeaponPreset": [
+          {
+            "iconType": "missile_type_f_air_to_air",
+            "name": "aim_9m_default_slot11",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9l_4",
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "aim_9x_slot11",
+            "reqModification": "us_aim_9x_block_2",
+            "Weapon": {
+              "trigger": "aam",
+              "external": true,
+              "separate": true,
+              "blk": "gamedata/weapons/rocketGuns/us_aim9x_block_2_sidewinder.blk",
+              "emitter": "aim_9l_4",
+              "bullets": 1
+            }
           }
-        }
+        ]
       }
     ]
   },
@@ -10758,13 +10890,13 @@
       "group": "countermeasures",
       "tier": 1
     },
-    "us_arm": {
+    "us_agm_84d": {
       "prevModification": "countermeasures_belt_pack",
       "modClass": "weapon",
-      "tier": 3
+      "tier": 2
     },
-    "us_agm_84d": {
-      "prevModification": "us_arm",
+    "us_arm": {
+      "prevModification": "us_agm_84d",
       "modClass": "weapon",
       "tier": 4
     },
@@ -10834,13 +10966,19 @@
     },
     "us_aim_120c": {
       "reqModification": "us_aim_9m",
-      "tier": 3,
+      "tier": 2,
       "modClass": "weapon"
     },
     "us_aim_120d": {
       "reqModification": "us_aim_120c",
-      "tier": 4,
+      "tier": 3,
       "modClass": "weapon"
+    },
+    "us_aim_9x_block_2": {
+      "reqModification": "us_aim_120d",
+      "tier": 4,
+      "modClass": "weapon",
+      "addMrank": 1
     }
   },
   "user_skin": {

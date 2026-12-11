@@ -4,6 +4,8 @@ from "%rGui/planeIlses/ilsConstants.nut" import mpsToKmh, weaponTriggerName
 from "%rGui/hud/targetTrackerState.nut" import TargetRadius, TargetX, TargetY
 from "%rGui/planeState/planeToolsState.nut" import AimLockDist, AimLockValid, RocketMode, BombCCIPMode, MfdCameraZoom
 from "%rGui/airState.nut" import IsInsideLaunchZoneYawPitch, IsInsideLaunchZoneDist, TurretYaw, TurretPitch, RocketsSalvo, BombsSalvo
+  , IsAgmLaunchZoneVisible, IsZoomedAgmLaunchZoneVisible, FovYaw, FovPitch
+  , AgmLaunchZoneYawMin, AgmLaunchZoneYawMax, AgmLaunchZonePitchMin, AgmLaunchZonePitchMax
 from "%rGui/planeState/planeWeaponState.nut" import CurWeaponName, ShellCnt, SelectedTrigger, HasOperatedShell
 from "%rGui/rocketAamAimState.nut" import GuidanceLockState
 from "%sqstd/math_ex.nut" import degToRad
@@ -744,6 +746,50 @@ let opticCompass = @(){
 let AtgmMode = Computed(@() SelectedTrigger.get() == weaponTriggerName.AGM_TRIGGER)
 let isAAMMode = Computed(@() GuidanceLockState.get() > GuidanceLockResult.RESULT_STANDBY)
 let GunMode = Computed(@() !RocketMode.get() && !BombCCIPMode.get() && !AtgmMode.get() && !isAAMMode.get())
+
+function agmLaunchZone(_width, _height) {
+  return @() {
+    watch = [AtgmMode, IsAgmLaunchZoneVisible, IsZoomedAgmLaunchZoneVisible,
+      AgmLaunchZoneYawMin, AgmLaunchZoneYawMax, AgmLaunchZonePitchMin, AgmLaunchZonePitchMax,
+      TurretYaw, TurretPitch, FovYaw, FovPitch, IsInsideLaunchZoneYawPitch]
+    size = FLEX
+    rendObj = ROBJ_VECTOR_CANVAS
+    color = baseColor
+    lineWidth = baseLineWidth
+    animations = [
+      { prop = AnimProp.opacity, from = 1, to = -1, duration = 0.5, loop = true, easing = InOutSine, trigger = "launch_zone_blink" }
+    ]
+    behavior = Behaviors.RtPropUpdate
+    update = function() {
+      if (AtgmMode.get() && IsAgmLaunchZoneVisible.get() && !IsInsideLaunchZoneYawPitch.get())
+        anim_start("launch_zone_blink")
+      else
+        anim_request_stop("launch_zone_blink")
+      return {}
+    }
+    commands = (function() {
+      if (!AtgmMode.get() || !IsAgmLaunchZoneVisible.get() || !IsZoomedAgmLaunchZoneVisible.get())
+        return []
+      let rawLeft  = (AgmLaunchZoneYawMin.get() * 100.0 - TurretYaw.get() * 100.0) * FovYaw.get() + 50.0
+      let rawRight = (AgmLaunchZoneYawMax.get() * 100.0 - TurretYaw.get() * 100.0) * FovYaw.get() + 50.0
+      let rawLower = 100.0 - (AgmLaunchZonePitchMin.get() * 100.0 - TurretPitch.get() * 100.0) * FovPitch.get() - 50.0
+      let rawUpper = 100.0 - (AgmLaunchZonePitchMax.get() * 100.0 - TurretPitch.get() * 100.0) * FovPitch.get() - 50.0
+      if (rawLeft >= 100.0 || rawRight <= 0.0 || rawUpper >= 100.0 || rawLower <= 0.0)
+        return []
+      let left  = clamp(rawLeft, 0.0, 100.0)
+      let right = clamp(rawRight, 0.0, 100.0)
+      let upper = clamp(rawUpper, 0.0, 100.0)
+      let lower = clamp(rawLower, 0.0, 100.0)
+      return [
+        [VECTOR_LINE, left,  upper, right, upper],
+        [VECTOR_LINE, right, upper, right, lower],
+        [VECTOR_LINE, right, lower, left,  lower],
+        [VECTOR_LINE, left,  lower, left,  upper]
+      ]
+    })()
+  }
+}
+
 let shellName = @(){
   watch = [CurWeaponName, GunMode]
   size = SIZE_TO_CONTENT
@@ -1037,6 +1083,7 @@ function root(width, height) {
       frame
       climbSpeed
       targetMark()
+      agmLaunchZone(width, height)
       atgmLaunchPermitted
       distToTarget
       speed

@@ -81,6 +81,8 @@ from "unitCustomization" import get_last_skin, mirror_current_decal, get_mirror_
   , set_tank_camo_rotation, show_model_damaged, get_loaded_model_damage_state, can_save_current_skin_template, save_current_skin_template, MDS_UNDAMAGED, MDS_DAMAGED
   , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, remove_damage_decal
   , add_damage_decal, enter_damage_decal_mode, exit_damage_decal_mode
+  , get_damage_decal_angle, set_damage_decal_caliber_no, get_damage_decal_caliber_no, get_damage_decal_caliber_mm
+  , get_damage_decal_calibers_mm
   , is_damage_decal_click_blocked, get_damage_decal_surface, DAMAGE_DECAL_SURFACE_NO_TANK, DAMAGE_DECAL_SURFACE_UNSUITABLE
 from "blkGetters" import get_user_skins_profile_blk
 from "eventbus" import eventbus_subscribe
@@ -155,8 +157,7 @@ eventbus_subscribe("delayed_download_enabled_msg", @(_) delayedDownloadEnabledMs
 
 let getShowDemonstratedShellOptionValue = @(optionId) get_gui_option_in_mode(optionId, OPTIONS_MODE_GAMEPLAY, true)
 
-let damageDecalCalibersMm = freeze([30, 45, 50, 57, 76, 85, 100, 120, 130, 150])
-const DEFAULT_DAMAGE_DECAL_CALIBER_IDX = 4
+let damageDecalCalibersMm = freeze(get_damage_decal_calibers_mm())
 
 register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
   sceneBlkName = "%gui/customization/customization.blk"
@@ -173,7 +174,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
 
   editableDecoratorId = null
   placingDamageDecalType = null
-  damageDecalCaliberIdx = DEFAULT_DAMAGE_DECAL_CALIBER_IDX
 
   skinList = null
   curSlot = 0
@@ -908,7 +908,6 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       unlocked
       emptySlot
       image = damageDecalType != null ? damageDecalType.image : viewDecoratorType.getImage(decorator)
-      imagePos = damageDecalType?.imagePos
       slotText = unlocked && emptySlot ? "#ui/empty" : null
       rarityColor = decorator?.isRare() ? decorator.getRarityColor() : null
       tooltipText = buttonTooltip
@@ -1140,19 +1139,19 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
     let sliderObj = obj.findObject("damage_decal_caliber_slider")
     sliderObj.min = "0"
     sliderObj.max = (damageDecalCalibersMm.len() - 1).tostring()
-    sliderObj.setValue(this.damageDecalCaliberIdx)
+    sliderObj.setValue(get_damage_decal_caliber_no())
     this.updateDamageDecalCaliberValueText()
   }
 
   function onDamageDecalCaliberChange(obj) {
-    this.damageDecalCaliberIdx = clamp(obj.getValue().tointeger(), 0, damageDecalCalibersMm.len() - 1)
+    set_damage_decal_caliber_no(clamp(obj.getValue().tointeger(), 0, damageDecalCalibersMm.len() - 1))
     this.updateDamageDecalCaliberValueText()
   }
 
   function updateDamageDecalCaliberValueText() {
     let textObj = this.scene.findObject("damage_decal_caliber_value")
     if (textObj?.isValid())
-      textObj.setValue($"{damageDecalCalibersMm[this.damageDecalCaliberIdx]} {loc("measureUnits/mm")}")
+      textObj.setValue($"{damageDecalCalibersMm[get_damage_decal_caliber_no()]} {loc("measureUnits/mm")}")
   }
 
   function updateDecoratorActionBtnStates() {
@@ -2362,7 +2361,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       this.msgBox("damage_decal_unsuitable_surface", loc("decals/damageDecals/unsuitableSurface"), [["ok"]], "ok")
       return
     }
-    let slot = add_damage_decal(x, y, this.placingDamageDecalType, damageDecalCalibersMm[this.damageDecalCaliberIdx], 0.0)
+    let slot = add_damage_decal(x, y, this.placingDamageDecalType, get_damage_decal_caliber_mm(),
+      get_damage_decal_angle())
     if (slot >= 0) {
       this.onDamageDecalsChanged()
       this.exitDamageDecalPlacingMode()

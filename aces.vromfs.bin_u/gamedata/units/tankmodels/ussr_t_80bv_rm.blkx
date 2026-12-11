@@ -38,7 +38,6 @@
   "mass": 50000.0,
   "destroysRendInstances": true,
   "destroysTrees": true,
-  "radarCanLockTargetFromTPV": false,
   "type": "typeMediumTank",
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
@@ -69,9 +68,6 @@
   "smokeScreenFx": "smokescreen_no_therm_small",
   "smokeVisibilityType1": "visual",
   "smokeVisibilityType2": "optic",
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress",
-  "customTooltipImage": "ui/aircrafts/image_in_progress",
   "DamageParts": {
     "formatVersion": 2,
     "armorClass": "RHAHH_tank_modern",
@@ -163,6 +159,9 @@
       "superstructure_bottom_dm": {
         "armorThickness": 20.0
       },
+      "ex_armor_body_l_14_dm": {
+        "armorThickness": 10.0
+      },
       "superstructure_top_dm": {
         "armorThickness": 20.0,
         "armorClass": "titanium_alloy_vt6"
@@ -199,6 +198,9 @@
       "turret_02_side_dm": {
         "armorThickness": 30.0,
         "createSecondaryShatters": false
+      },
+      "turret_02_back_dm": {
+        "armorThickness": 5.0
       },
       "turret_07_front_dm": {
         "armorThickness": 30.0,
@@ -452,7 +454,8 @@
       "hidableInXrayViewer": true,
       "tandemPrechargeArmorQuality": 2.0,
       "ex_era_turret_03_dm": {},
-      "ex_era_turret_01_dm": {}
+      "ex_era_turret_01_dm": {},
+      "ex_era_turret_04_dm": {}
     },
     "relict_era_turret_side_box": {
       "armorClass": "ERA_Relict",
@@ -570,11 +573,7 @@
       "createSecondaryShatters": false,
       "hidableInViewer": true,
       "turret_10_side_dm": {},
-      "turret_02_back_dm": {
-        "hidableInViewer": false
-      },
       "turret_07_bottom_dm": {},
-      "ex_armor_body_l_14_dm": {},
       "ex_armor_body_r_14_dm": {},
       "ex_armor_turret_05_dm": {},
       "ex_armor_turret_04_dm": {},
@@ -585,7 +584,7 @@
       "ex_armor_turret_13_dm": {},
       "turret_01_bottom_dm": {
         "armorThickness": 30.0,
-        "armorClass": "RHA_tank_modern"
+        "armorClass": "RHAHH_tank_modern"
       },
       "turret_01_top_dm": {
         "armorThickness": 10.0,
@@ -2564,7 +2563,7 @@
     "Weapon": [
       {
         "trigger": "gunner0",
-        "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80BVM_user_cannon.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80U_e1_user_cannon.blk",
         "emitter": "bone_gun_barrel",
         "flash": "emtr_gun_flame",
         "useEmitter": true,
@@ -2582,7 +2581,7 @@
         "aimForOperatedShell": true,
         "autoLoader": true,
         "speedYaw": 40.0,
-        "speedPitch": 40.0,
+        "speedPitch": 4.4,
         "fireConeAngle": 1.0,
         "bullets": 38,
         "salvoAmount": 100.0,
@@ -2796,23 +2795,15 @@
     }
   },
   "sensors": {
-    "sensor": [
-      {
-        "blk": "gamedata/sensors/fr_leclerc_auto_target_tracker.blk",
-        "turretIndex": 0,
-        "designationTurretIndex": 0,
-        "dmPart": "optic_gun_dm"
-      },
-      {
-        "blk": "gamedata/sensors/LaserBeamRidingSensor.blk"
-      }
-    ]
+    "sensor": {
+      "blk": "gamedata/sensors/LaserBeamRidingSensor.blk"
+    }
   },
   "VehiclePhys": {
     "Mass": {
-      "Empty": 44500.0,
+      "Empty": 45500.0,
       "Fuel": 1500.0,
-      "TakeOff": 46000.0,
+      "TakeOff": 47000.0,
       "momentOfInertia": [
         2.5,
         2.5,
@@ -2858,11 +2849,11 @@
       "cls_body": "convex_hull"
     },
     "engine": {
-      "horsePowers": 1250.0,
+      "horsePowers": 1400.0,
       "maxRPM": 3154.0,
       "minRPM": 800.0,
       "manufacturer": "klimov",
-      "model": "gtd_1250",
+      "model": "gtd_1400",
       "type": "gasturbine",
       "torqFormula": {
         "a": -0.1444444,
@@ -3766,10 +3757,10 @@
     ]
   },
   "cockpit": {
-    "zoomOutFov": 18.5,
+    "zoomOutFov": 27.54,
     "zoomInFov": 6.14,
-    "sightFov": 8.0,
-    "sightName": "sosna_u",
+    "sightFov": 13.5,
+    "sightName": "1g_46",
     "headPos": [
       0.0,
       3.5,
@@ -3869,12 +3860,6 @@
         "sensors": {
           "sensor": [
             {
-              "blk": "gamedata/sensors/fr_leclerc_auto_target_tracker.blk",
-              "turretIndex": 0,
-              "designationTurretIndex": 0,
-              "dmPart": "optic_gun_dm"
-            },
-            {
               "blk": "gamedata/sensors/LaserBeamRidingSensor.blk"
             },
             {
@@ -3896,12 +3881,13 @@
       "modClass": "protection",
       "tier": 1
     },
-    "USSR_APDS_FS": {},
     "125mm_ussr_HE": {},
+    "125mm_ussr_APDS_FS": {},
     "125mm_ussr_ATGM": {
       "maxToRespawn": 28
     },
     "125mm_ussr_3BM42_APDS_FS": {},
+    "125mm_ussr_APDS_FS_ammo_pack": {},
     "125mm_ussr_ATGM_ammo_pack": {
       "tier": 3
     },
@@ -3915,7 +3901,7 @@
           "Weapon": [
             {
               "trigger": "gunner0",
-              "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80BVM_user_cannon.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80U_e1_user_cannon.blk",
               "emitter": "bone_gun_barrel",
               "flash": "emtr_gun_flame",
               "useEmitter": true,
@@ -3933,7 +3919,7 @@
               "aimForOperatedShell": true,
               "autoLoader": true,
               "speedYaw": 40.0,
-              "speedPitch": 40.0,
+              "speedPitch": 4.4,
               "fireConeAngle": 1.0,
               "bullets": 38,
               "salvoAmount": 100.0,
@@ -4209,8 +4195,8 @@
           },
           "commanderViewThermal": {
             "resolution": [
-              800,
-              600
+              1200,
+              800
             ],
             "noiseFactor": 0.04
           },
@@ -4655,33 +4641,37 @@
     "model": "arena",
     "verAngles": [
       -10.0,
-      20.0
+      15.0
     ],
     "horAngles": [
-      50.0,
-      -68.0
+      -68.0,
+      50.0
     ],
-    "reactionTime": 0.04,
+    "reactionTime": 0.05,
     "reloadTime": 0.3,
     "targetSpeed": [
       70.0,
       700.0
     ],
     "shotCount": 29,
-    "RightModule_8": {
+    "RightModule_7": {
       "sensorPos": [
         -1.5,
-        1.0,
-        0.0
+        0.0,
+        -0.5
       ],
       "horAngles": [
         104.0,
         134.0
       ],
-      "emitter": "bone_rocket_09",
+      "emitterGenRange": [
+        7,
+        8
+      ],
+      "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -4698,7 +4688,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -4763,7 +4753,7 @@
         }
       }
     },
-    "RightModule_10": {
+    "RightModule_9": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -4774,13 +4764,13 @@
         140.0
       ],
       "emitterGenRange": [
-        10,
-        11
+        9,
+        10
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -4797,7 +4787,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -4862,7 +4852,7 @@
         }
       }
     },
-    "RightModule_12": {
+    "RightModule_11": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -4873,13 +4863,13 @@
         149.0
       ],
       "emitterGenRange": [
-        12,
-        13
+        11,
+        12
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -4896,7 +4886,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -4961,7 +4951,7 @@
         }
       }
     },
-    "RightModule_14": {
+    "RightModule_13": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -4972,13 +4962,13 @@
         172.0
       ],
       "emitterGenRange": [
-        14,
-        15
+        13,
+        14
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -4995,7 +4985,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5060,7 +5050,7 @@
         }
       }
     },
-    "RightModule_16": {
+    "RightModule_15": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -5071,13 +5061,13 @@
         180.0
       ],
       "emitterGenRange": [
-        16,
-        17
+        15,
+        16
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5094,7 +5084,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5159,7 +5149,7 @@
         }
       }
     },
-    "RightModule_18": {
+    "RightModule_17": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -5170,13 +5160,13 @@
         -146.0
       ],
       "emitterGenRange": [
-        18,
-        19
+        17,
+        18
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5193,7 +5183,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5258,7 +5248,7 @@
         }
       }
     },
-    "RightModule_28": {
+    "RightModule_27": {
       "sensorPos": [
         -1.5,
         0.0,
@@ -5269,13 +5259,13 @@
         -68.0
       ],
       "emitterGenRange": [
-        28,
-        30
+        27,
+        29
       ],
       "emitterGenFmt": "bone_rocket_%02d",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5292,7 +5282,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5370,7 +5360,7 @@
       "emitter": "bone_rocket_01",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5387,7 +5377,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5465,7 +5455,7 @@
       "emitter": "bone_rocket_02",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5482,7 +5472,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5560,7 +5550,7 @@
       "emitter": "bone_rocket_03",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5577,7 +5567,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5655,7 +5645,7 @@
       "emitter": "bone_rocket_04",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5672,7 +5662,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5750,7 +5740,7 @@
       "emitter": "bone_rocket_05",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5767,7 +5757,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5845,7 +5835,7 @@
       "emitter": "bone_rocket_06",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5862,7 +5852,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -5927,7 +5917,7 @@
         }
       }
     },
-    "RightModule_20": {
+    "RightModule_19": {
       "sensorPos": [
         -1.5,
         1.0,
@@ -5937,10 +5927,10 @@
         -170.0,
         -140.0
       ],
-      "emitter": "bone_rocket_20",
+      "emitter": "bone_rocket_19",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -5957,102 +5947,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
-      "blastDistance": 2.0,
-      "targets": {
-        "fpv": {
-          "speed": [
-            2.0,
-            200.0
-          ],
-          "size": [
-            0.1,
-            4.0
-          ],
-          "self": false,
-          "ally": false
-        },
-        "shells": {
-          "speed": [
-            70.0,
-            700.0
-          ],
-          "size": [
-            0.075,
-            0.75
-          ],
-          "self": false,
-          "ally": false
-        }
-      },
-      "ammo": {
-        "mass": 7.0,
-        "explosiveType": "tg_40",
-        "explosiveMass": 2.0,
-        "damage": {
-          "shatter": {
-            "useRealShatters": true,
-            "countPortion": 1.0,
-            "segment": [
-              {
-                "radiusScale": 1.5,
-                "penetrationScale": 1.0,
-                "damageScale": 1.0,
-                "angles": [
-                  0.0,
-                  2.0
-                ],
-                "countPortion": 0.7
-              },
-              {
-                "radiusScale": 1.5,
-                "penetrationScale": 1.0,
-                "damageScale": 1.0,
-                "angles": [
-                  2.5,
-                  5.0
-                ],
-                "countPortion": 0.5
-              }
-            ]
-          },
-          "shatterDamage": {
-            "breachConeAngle": 45.0
-          }
-        }
-      }
-    },
-    "RightModule_27": {
-      "sensorPos": [
-        -1.5,
-        1.0,
-        0.0
-      ],
-      "horAngles": [
-        -115.0,
-        -85.0
-      ],
-      "emitter": "bone_rocket_27",
-      "verAngles": [
-        -10.0,
-        20.0
-      ],
-      "distance": 10.0,
-      "sensorDistance": 50.0,
-      "reloadTime": 0.3,
-      "shotCount": 1,
-      "inaccuracy": [
-        0.01,
-        0.01,
-        0.01
-      ],
-      "additionalHeight": 5.0,
-      "explosiveAiming": true,
-      "shotFx": "muzzle_ground_40mm",
-      "explosionFx": "muzzle_ground_40mm",
-      "mountNode": "bone_turret",
-      "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6124,13 +6019,13 @@
         0.0
       ],
       "horAngles": [
-        -123.0,
-        -93.0
+        -115.0,
+        -85.0
       ],
       "emitter": "bone_rocket_26",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6147,7 +6042,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6219,13 +6114,13 @@
         0.0
       ],
       "horAngles": [
-        -130.0,
-        -100.0
+        -123.0,
+        -93.0
       ],
       "emitter": "bone_rocket_25",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6242,7 +6137,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6314,13 +6209,13 @@
         0.0
       ],
       "horAngles": [
-        -137.0,
-        -107.0
+        -130.0,
+        -100.0
       ],
       "emitter": "bone_rocket_24",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6337,7 +6232,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6409,13 +6304,13 @@
         0.0
       ],
       "horAngles": [
-        -145.0,
-        -115.0
+        -137.0,
+        -107.0
       ],
       "emitter": "bone_rocket_23",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6432,7 +6327,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6504,13 +6399,13 @@
         0.0
       ],
       "horAngles": [
-        -152.0,
-        -122.0
+        -145.0,
+        -115.0
       ],
       "emitter": "bone_rocket_22",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6527,7 +6422,7 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {
@@ -6599,13 +6494,13 @@
         0.0
       ],
       "horAngles": [
-        -159.0,
-        -129.0
+        -152.0,
+        -122.0
       ],
       "emitter": "bone_rocket_21",
       "verAngles": [
         -10.0,
-        20.0
+        15.0
       ],
       "distance": 10.0,
       "sensorDistance": 50.0,
@@ -6622,7 +6517,102 @@
       "explosionFx": "muzzle_ground_40mm",
       "mountNode": "bone_turret",
       "mesh": "aps_arena_rocket",
-      "reactionTime": 0.04,
+      "reactionTime": 0.05,
+      "blastDistance": 2.0,
+      "targets": {
+        "fpv": {
+          "speed": [
+            2.0,
+            200.0
+          ],
+          "size": [
+            0.1,
+            4.0
+          ],
+          "self": false,
+          "ally": false
+        },
+        "shells": {
+          "speed": [
+            70.0,
+            700.0
+          ],
+          "size": [
+            0.075,
+            0.75
+          ],
+          "self": false,
+          "ally": false
+        }
+      },
+      "ammo": {
+        "mass": 7.0,
+        "explosiveType": "tg_40",
+        "explosiveMass": 2.0,
+        "damage": {
+          "shatter": {
+            "useRealShatters": true,
+            "countPortion": 1.0,
+            "segment": [
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  0.0,
+                  2.0
+                ],
+                "countPortion": 0.7
+              },
+              {
+                "radiusScale": 1.5,
+                "penetrationScale": 1.0,
+                "damageScale": 1.0,
+                "angles": [
+                  2.5,
+                  5.0
+                ],
+                "countPortion": 0.5
+              }
+            ]
+          },
+          "shatterDamage": {
+            "breachConeAngle": 45.0
+          }
+        }
+      }
+    },
+    "RightModule_20": {
+      "sensorPos": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "horAngles": [
+        -159.0,
+        -129.0
+      ],
+      "emitter": "bone_rocket_20",
+      "verAngles": [
+        -10.0,
+        15.0
+      ],
+      "distance": 10.0,
+      "sensorDistance": 50.0,
+      "reloadTime": 0.3,
+      "shotCount": 1,
+      "inaccuracy": [
+        0.01,
+        0.01,
+        0.01
+      ],
+      "additionalHeight": 5.0,
+      "explosiveAiming": true,
+      "shotFx": "muzzle_ground_40mm",
+      "explosionFx": "muzzle_ground_40mm",
+      "mountNode": "bone_turret",
+      "mesh": "aps_arena_rocket",
+      "reactionTime": 0.05,
       "blastDistance": 2.0,
       "targets": {
         "fpv": {

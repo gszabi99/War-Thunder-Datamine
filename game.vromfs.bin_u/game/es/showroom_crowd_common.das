@@ -1,9 +1,11 @@
 module showroom_crowd_common shared public
 
 require ecs
+require ecs.soa_template
 require math
 require math.base
 require DagorMath
+require DagorSystem
 require Dacoll
 require PhysMat
 require RendInst
@@ -39,6 +41,10 @@ let SIDE_COUNT = 4
 
 
 let LONG_VEHICLE_LENGTH = 20.0 
+let CROWD_STOP_DIST = 1.0 
+let CROWD_EXHIBIT_PADDING = 0.6 
+let CROWD_BOT_SPACING = 2.0 
+let CROWD_MAX_VIEWERS = 2 
 
 
 def side_bit(side : int) : int
@@ -55,22 +61,11 @@ def exhibit_to_world(box : ExhibitBox; p : float2) : float2
   return box.center.xz + box.axisX * p.x + box.axisZ * p.y
 
 
-def side_normal(box : ExhibitBox; side : int) : float2
-  return (side < SIDE_Z_POS ? box.axisX : box.axisZ) * (side % 2 == 0 ? 1.0 : -1.0)
-
-
 def side_point(box : ExhibitBox; side : int; stop_dist : float) : float2
   let outSign = side % 2 == 0 ? 1.0 : -1.0
   if side < SIDE_Z_POS
     return exhibit_to_world(box, float2(outSign * (box.half.x + stop_dist), 0.0))
   return exhibit_to_world(box, float2(0.0, outSign * (box.half.y + stop_dist)))
-
-
-def side_facing(box : ExhibitBox; p : float2) : int
-  let lp = exhibit_to_local(box, p)
-  if abs(lp.x) - box.half.x >= abs(lp.y) - box.half.y
-    return lp.x >= 0.0 ? SIDE_X_POS : SIDE_X_NEG
-  return lp.y >= 0.0 ? SIDE_Z_POS : SIDE_Z_NEG
 
 def exhibit_contains(box : ExhibitBox; p : float2; pad : float) : bool
   let lp = exhibit_to_local(box, p)
@@ -107,7 +102,7 @@ def exhibit_segment_hit(box : ExhibitBox; from, to : float2; pad : float) : bool
 def private shell_world_bounds(transform : float3x4;
                                bbox_min, bbox_max : float3;
                                scale : float;
-                               var lo, hi : float3&) : bool
+                               var lo, hi : float3&)
   lo = float3(FLT_MAX, FLT_MAX, FLT_MAX)
   hi = float3(-FLT_MAX, -FLT_MAX, -FLT_MAX)
   for cx in fixed_array(bbox_min.x, bbox_max.x)
@@ -116,14 +111,12 @@ def private shell_world_bounds(transform : float3x4;
         let w = transform * (float3(cx, cy, cz) * scale)
         lo = min(lo, w)
         hi = max(hi, w)
-  return hi.x - lo.x >= 0.01 || hi.z - lo.z >= 0.01
 
 struct private ShellRow
   eid : EntityId
   unitName : string
   pos : float3
   forTank : bool
-  loaded : bool
   lo : float3
   hi : float3
 
@@ -147,13 +140,12 @@ def private collect_shell_rows(var rows : array<ShellRow>)
     if !simpleObject__visible
       return
     var lo, hi : float3
-    let loaded = shell_world_bounds(transform, simpleObject__bboxMin, simpleObject__bboxMax, simpleObject__scale, lo, hi)
+    shell_world_bounds(transform, simpleObject__bboxMin, simpleObject__bboxMax, simpleObject__scale, lo, hi)
     rows |> push(ShellRow(
       eid = eid,
       unitName = demonstrated_shell__unitName,
       pos = transform[3],
       forTank = demonstrated_shell__forTank,
-      loaded = loaded,
       lo = lo,
       hi = hi))
   query() <| $ [es(REQUIRE=demonstrated_shell)] (eid : EntityId;
@@ -177,7 +169,7 @@ def private collect_shell_rows(var rows : array<ShellRow>)
     if !hasShell
       return
     var lo, hi : float3
-    row.loaded = shell_world_bounds(transform, simpleObject__bboxMin, simpleObject__bboxMax, simpleObject__scale, lo, hi)
+    shell_world_bounds(transform, simpleObject__bboxMin, simpleObject__bboxMax, simpleObject__scale, lo, hi)
     row.lo = lo
     row.hi = hi
     rows |> push(row)
@@ -192,9 +184,6 @@ struct private ShellGroup
   axisZ : float2
   lo : float3
   hi : float3
-  total : int
-  loaded : int
-
 
 
 
@@ -221,17 +210,11 @@ def private add_to_group(row : ShellRow; vehicles : array<VehicleRef>; var group
       axisX = planeIdx >= 0 ? vehicles[planeIdx].axisX : float2(1.0, 0.0),
       axisZ = planeIdx >= 0 ? vehicles[planeIdx].axisZ : float2(0.0, 1.0),
       lo = float3(FLT_MAX, FLT_MAX, FLT_MAX),
-      hi = float3(-FLT_MAX, -FLT_MAX, -FLT_MAX),
-      total = 0,
-      loaded = 0))
+      hi = float3(-FLT_MAX, -FLT_MAX, -FLT_MAX)))
     idx = length(groups) - 1
   assume group = groups[idx]
-  group.total += 1
   if uint(row.eid) < uint(group.eid)
     group.eid = row.eid
-  if !row.loaded
-    return
-  group.loaded += 1
   group.lo.y = min(group.lo.y, row.lo.y)
   group.hi.y = max(group.hi.y, row.hi.y)
   for cx in fixed_array(row.lo.x, row.hi.x)
@@ -264,7 +247,7 @@ def private open_long_side_only(vehicle_box : ExhibitBox; set_center, set_half :
 
 
 
-def gather_exhibits(var exhibits : array<ExhibitBox>)
+def private gather_exhibits(var exhibits : array<ExhibitBox>)
   var inscope vehicles : array<VehicleRef>
   query() <| $ [es(REQUIRE=background_model__expo_anchor)] (eid : EntityId;
                                                             transform : float3x4;
@@ -273,8 +256,6 @@ def gather_exhibits(var exhibits : array<ExhibitBox>)
                                                             background_model__unitName : string;
                                                             background_model__isShip : bool)
     let size = background_model__bboxMax - background_model__bboxMin
-    if size.x <= 0.0 || size.z <= 0.0
-      return 
     let worldCenter = transform * ((background_model__bboxMin + background_model__bboxMax) * 0.5)
     let scaleX = length(transform[0])
     let scaleZ = length(transform[2])
@@ -303,16 +284,12 @@ def gather_exhibits(var exhibits : array<ExhibitBox>)
   for row in rows
     add_to_group(row, vehicles, groups)
   for group in groups
-    if group.loaded == 0
-      continue
     let setCenter = group.axisX * ((group.lo.x + group.hi.x) * 0.5) + group.axisZ * ((group.lo.z + group.hi.z) * 0.5)
     let setHalf = float2(group.hi.x - group.lo.x, group.hi.z - group.lo.z) * 0.5
     if group.planeIdx >= 0
       
       let idx = vehicles[group.planeIdx].exhibitIdx
       exhibits[idx].closedSides |= side_of_shell_set(exhibits[idx], setCenter, setHalf)
-    if group.loaded != group.total
-      continue
     var box = ExhibitBox(
       eid = group.eid,
       center = float3(setCenter.x, (group.lo.y + group.hi.y) * 0.5, setCenter.y),
@@ -326,26 +303,44 @@ def gather_exhibits(var exhibits : array<ExhibitBox>)
         box.closedSides = side_bit(SIDE_X_NEG) 
     exhibits |> push(box)
 
+def private make_exhibit_box(eid : EntityId; center : float3; axis_x, axis_z, half : float2) : ExhibitBox
+  return ExhibitBox(eid = eid, center = center, axisX = axis_x, axisZ = axis_z, half = half)
+
+def gather_crowd_exhibits(var exhibits : array<ExhibitBox>)
+  query() <| $ [es] (eid : EntityId;
+                     showroom_crowd_exhibit__center : float3;
+                     showroom_crowd_exhibit__axisX : float2;
+                     showroom_crowd_exhibit__axisZ : float2;
+                     showroom_crowd_exhibit__half : float2)
+    let box = make_exhibit_box(eid, showroom_crowd_exhibit__center, showroom_crowd_exhibit__axisX,
+      showroom_crowd_exhibit__axisZ, showroom_crowd_exhibit__half)
+    exhibits |> push(box)
+
+def get_crowd_exhibit(exhibit_eid : EntityId; var box : ExhibitBox&) : bool
+  var found = false
+  query(exhibit_eid) <| $ [es] (showroom_crowd_exhibit__center : float3;
+                                showroom_crowd_exhibit__axisX : float2;
+                                showroom_crowd_exhibit__axisZ : float2;
+                                showroom_crowd_exhibit__half : float2)
+    found = true
+    box = make_exhibit_box(exhibit_eid, showroom_crowd_exhibit__center, showroom_crowd_exhibit__axisX,
+      showroom_crowd_exhibit__axisZ, showroom_crowd_exhibit__half)
+  return found
+
 let private AISLE_MAX_GAP = 5.0 
 let MAX_FLOOR_STEP = 0.4 
 
 
 
-struct SideStop
-  side : int
-  pos : float3
-
-def free_side_stops(box : ExhibitBox;
-                    exhibits : array<ExhibitBox>;
-                    stop_dist : float;
-                    clearance : float;
-                    floor_ref : float3;
-                    floor_check_dist : float;
-                    var stops : array<SideStop>)
+def private free_side_stops(box : ExhibitBox;
+                            exhibits : array<ExhibitBox>;
+                            floor_ref : float3;
+                            var stops : array<float3>)
+  let clearance = CROWD_STOP_DIST + 0.05
   for side in range(SIDE_COUNT)
     if exhibit_side_closed(box, side)
       continue
-    let p2 = side_point(box, side, stop_dist)
+    let p2 = side_point(box, side, CROWD_STOP_DIST)
     var blocked = false
     for other in exhibits
       if other.eid != box.eid && exhibit_contains(other, p2, clearance)
@@ -354,35 +349,78 @@ def free_side_stops(box : ExhibitBox;
     if blocked
       continue
     var p = float3(p2.x, floor_ref.y, p2.y)
-    if !snap_to_ground(p) || (length(p.xz - floor_ref.xz) < floor_check_dist && abs(p.y - floor_ref.y) > MAX_FLOOR_STEP)
+    if !snap_to_ground(p) || abs(p.y - floor_ref.y) > MAX_FLOOR_STEP
       continue
-    stops |> push(SideStop(side = side, pos = p))
+    stops |> push(p)
+
+[soa_template]
+struct CrowdPointOfInterest
+  crowd_poi__pos : float3
+  crowd_poi__normal : float2
+  crowd_poi__exhibitEid : EntityId
+  crowd_poi__occupant : EntityId
+
+[soa_def]
+def create_crowd_points(var eids : EidList&)
+  find_query() <| $ [soa_blk, es(REQUIRE=showroom_crowd__unitTemplate)] (transform : float3x4;
+                                                                         var pois : CrowdPointOfInterest_SOA)
+    var inscope exhibits : array<ExhibitBox>
+    gather_exhibits(exhibits)
+    let center = transform[3]
+    var floorPos = center
+    for box in exhibits
+      if exhibit_contains(box, center.xz, 0.0)
+        
+        let beside = side_point(box, SIDE_X_POS, CROWD_STOP_DIST)
+        floorPos = float3(beside.x, center.y, beside.y)
+        break
+    if !snap_to_ground(floorPos)
+      logwarn("showroom_crowd: no floor under the spawner, no stop points")
+      return true
+    pois |> clear()
+    var inscope stops : array<float3>
+    for box in exhibits
+      let exhibitEid = box.eid
+      addSubTemplate(exhibitEid, "showroom_crowd_exhibit") <| $(var init : ComponentsInitializer)
+        set(init, "showroom_crowd_exhibit__center", box.center)
+        set(init, "showroom_crowd_exhibit__axisX", box.axisX)
+        set(init, "showroom_crowd_exhibit__axisZ", box.axisZ)
+        set(init, "showroom_crowd_exhibit__half", box.half)
+      eids |> push(exhibitEid)
+      stops |> clear()
+      free_side_stops(box, exhibits, floorPos, stops)
+      for stop in stops
+        pois |> push() <| CrowdPointOfInterest(
+          crowd_poi__pos = stop,
+          crowd_poi__normal = normalize(stop.xz - box.center.xz),
+          crowd_poi__exhibitEid = exhibitEid,
+          crowd_poi__occupant = INVALID_ENTITY_ID)
+    return true
+
+[soa_def]
+def take_point(var pois : CrowdPointOfInterest_SOA; poi : int; visitor_eid : EntityId)
+  if poi >= 0 && poi < length(pois)
+    pois[poi].crowd_poi__occupant = visitor_eid
+
+[soa_def]
+def release_point(var pois : CrowdPointOfInterest_SOA; poi : int; visitor_eid : EntityId)
+  if poi >= 0 && poi < length(pois) && pois[poi].crowd_poi__occupant == visitor_eid
+    pois[poi].crowd_poi__occupant = INVALID_ENTITY_ID
+
+[soa_def]
+def poi_exhibit(pois : CrowdPointOfInterest_SOA; poi : int) : EntityId
+  return (poi >= 0 && poi < length(pois)) ? pois[poi].crowd_poi__exhibitEid : INVALID_ENTITY_ID
 
 
-struct CrowdOccupant
-  eid : EntityId
-  pos : float3
-  spot : float3
-  claim : EntityId 
-  side : int 
-
-def taken_side_mask(exhibit_eid, self_eid : EntityId; occupants : array<CrowdOccupant>) : int
-  var mask = 0
-  for o in occupants
-    if o.eid != self_eid && o.claim == exhibit_eid && o.side >= 0
-      mask |= side_bit(o.side)
-  return mask
-
-
+[soa_def]
 def facing_side_busy(box : ExhibitBox;
-                     side : int;
+                     n : float2;
                      exhibits : array<ExhibitBox>;
                      self_eid : EntityId;
-                     occupants : array<CrowdOccupant>) : bool
-  let n = side_normal(box, side)
+                     pois : CrowdPointOfInterest_SOA) : bool
   let t = float2(-n.y, n.x)
-  let sideCoord = dot(box.center.xz, n) + (side < SIDE_Z_POS ? box.half.x : box.half.y)
-  let sideHalf = side < SIDE_Z_POS ? box.half.y : box.half.x
+  let sideCoord = dot(box.center.xz, n) + abs(dot(box.axisX, n)) * box.half.x + abs(dot(box.axisZ, n)) * box.half.y
+  let sideHalf = abs(dot(box.axisX, t)) * box.half.x + abs(dot(box.axisZ, t)) * box.half.y
   for other in exhibits
     if other.eid == box.eid
       continue
@@ -391,9 +429,8 @@ def facing_side_busy(box : ExhibitBox;
     let gap = dot(other.center.xz, n) - alongN - sideCoord
     if gap < 0.0 || gap > AISLE_MAX_GAP || abs(dot(other.center.xz - box.center.xz, t)) >= sideHalf + alongT
       continue
-    let taken = taken_side_mask(other.eid, self_eid, occupants)
-    for m in range(SIDE_COUNT)
-      if dot(side_normal(other, m), n) < -0.7 && (taken & side_bit(m)) != 0
+    for p in pois
+      if p.crowd_poi__exhibitEid == other.eid && p.crowd_poi__occupant != INVALID_ENTITY_ID && p.crowd_poi__occupant != self_eid && dot(p.crowd_poi__normal, n) < -0.7
         return true
   return false
 

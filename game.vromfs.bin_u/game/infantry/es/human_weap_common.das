@@ -316,8 +316,8 @@ def is_human_allowed_shooting(eid : EntityId; attached_gun_eid : EntityId; human
     return false
   query(eid) <| $ [es] (isInVehicle : bool = false; isShootingAllowed : bool = true;
                         human_weap__blockAiming : bool = false; human_vehicle__isHoldingGunPassenger : bool = false;
-                        human_weap__inspectEndTime : float = -1.0)
-    res = (isShootingAllowed && !human_weap__blockAiming &&
+                        human_weap__inspectEndTime : float = -1.0; expoVisitor : Tag const?)
+    res = (expoVisitor == null && isShootingAllowed && !human_weap__blockAiming &&
           (!isInVehicle || human_vehicle__isHoldingGunPassenger) &&
           (get_sync_time() > human_weap__inspectEndTime))
   return res
@@ -1448,7 +1448,7 @@ def create_gun_for_entity_impl(eid : EntityId;
                                weap_templ_name : string;
                                init_comps : Object const?;
                                create : block<(n : string; var ci : ComponentsInitializer) : EntityId>)
-  if weap_templ_name == ""
+  if weap_templ_name == "" || has(eid, "expoVisitor")
     return INVALID_ENTITY_ID
 
   var name = weap_templ_name

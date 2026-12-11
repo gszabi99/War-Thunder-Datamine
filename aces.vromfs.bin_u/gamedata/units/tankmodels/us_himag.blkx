@@ -1715,22 +1715,6 @@
         "loader_03_dm",
         "radio_station_dm",
         "driver_controls_dm",
-        "fuel_tank_dm",
-        "fuel_tank_01_dm",
-        "fuel_tank_02_dm",
-        "fuel_tank_03_dm",
-        "fuel_tank_04_dm",
-        "fuel_tank_05_dm",
-        "fuel_tank_r_01_dm",
-        "fuel_tank_r_02_dm",
-        "fuel_tank_r_03_dm",
-        "fuel_tank_r_04_dm",
-        "fuel_tank_r_05_dm",
-        "fuel_tank_l_01_dm",
-        "fuel_tank_l_02_dm",
-        "fuel_tank_l_03_dm",
-        "fuel_tank_l_04_dm",
-        "fuel_tank_l_05_dm",
         "drive_turret_v_dm",
         "drive_turret_h_dm",
         "drive_turret_v_01_dm",
@@ -2015,11 +1999,13 @@
         "gunnerDm": "gunner_dm",
         "secondGunnerDm": "commander_dm",
         "verDriveDm": [
+          "auxiliary_power_unit_dm",
           "drive_turret_v_dm",
           "turret_hydraulics_dm",
           "turret_hydraulics_01_dm"
         ],
         "horDriveDm": [
+          "auxiliary_power_unit_dm",
           "drive_turret_h_dm",
           "turret_hydraulics_dm",
           "turret_hydraulics_01_dm"
@@ -2219,15 +2205,15 @@
   },
   "auxiliaryPowerUnit": {
     "dmPart": "auxiliary_power_unit_dm",
-    "isAlwaysOn": false,
+    "isAlwaysOn": true,
     "startDelay": 2.0,
     "stopDelay": 1.5,
     "chargingTime": 30.0,
     "node": "emtr_exhaust_apu",
     "runFx": "smoke_exhaust_p_small_add_fx",
-    "sfxStart": "apu_diesel_start",
-    "sfxRun": "apu_diesel",
-    "sfxStop": "apu_diesel_stop"
+    "sfxStart": "apu_turbine_start",
+    "sfxRun": "apu_turbine",
+    "sfxStop": "apu_turbine_stop"
   },
   "ammo": {
     "combustionTime": 10.0,

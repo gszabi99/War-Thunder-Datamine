@@ -5,7 +5,6 @@ require %rGui.utils.weaponslots_common
 require %rGui.utils.constants_common
 
 require %daslib/enum_trait
-require %daslib/match
 require app
 require DagorDataBlock
 require DagorMath
@@ -128,13 +127,10 @@ class Component : Canvas
       wc.Weapons.countBullets(int(WeaponTriggerType.CANNONS_TRIGGER)) +
       wc.Weapons.countBullets(int(WeaponTriggerType.ADDITIONAL_GUNS_TRIGGER)))
     stationType = props.stationType
-    match stationType
-      if StationType.F_18C
-        stations = new StationsF18C()
-      if StationType.F_18E
-        stations = new StationsF18E()
-      if _
-        stations = new StationsF18C()
+    if stationType == StationType.F_18E
+      stations = new StationsF18E()
+    else
+      stations = new StationsF18C()
 
 
   def drawWeaponLabel(slot : WeaponSlot; isNts : bool; hasAdapter : bool = false)
@@ -394,19 +390,14 @@ class Component : Canvas
   def drawOutline()
     var underWingStationCount : int
     var stationOb, stationIb : float
-    match stationType
-      if StationType.F_18C
-        underWingStationCount = 2
-        stationOb = 0.33
-        stationIb = 0.66
-      if StationType.F_18E
-        underWingStationCount = 3
-        stationOb = 0.22
-        stationIb = 0.77
-      if _
-        underWingStationCount = 2
-        stationOb = 0.33
-        stationIb = 0.66
+    if stationType == StationType.F_18E
+      underWingStationCount = 3
+      stationOb = 0.22
+      stationIb = 0.77
+    else
+      underWingStationCount = 2
+      stationOb = 0.33
+      stationIb = 0.66
 
     drawPolyLine(shapes.outline.to_array())
     drawPolyLine(shapes.outline.to_array().inv_x())

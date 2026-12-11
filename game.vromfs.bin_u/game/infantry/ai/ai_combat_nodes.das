@@ -1527,6 +1527,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
   runShootVel : float = 0.0
   runShellId : PropsId = PropsId()
   runBallisticCoef : float = 1.0
+  runLaunchAngle : float = 0.0
   runShootRange : float2 = float2()
   runTicketIdx : int = -1
   runIsSimplified : bool = false
@@ -1625,6 +1626,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
                                         combatFiringAntiAircraft : bool = false;
                                         combatFiringLowAircrafts : bool = false;
                                         combatBallisticCoef : float = 0.0;
+                                        gun__launchVerticalAngle : float = 0.0;
                                         specialAIWeaponType : int = 0)
             gunEid = checkGunEid
             runShootGuided = specialAIWeaponType == int(SpecialAIWeaponType.ATGM_MPADS_LAUNCHERS)
@@ -1641,6 +1643,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
                   runShootVel = speed
             runShellId = gun__curShellId
             runBallisticCoef = combatBallisticCoef
+            runLaunchAngle = gun__launchVerticalAngle
             runShootRange = combatFiringRange
             runAgentTransform = transform
             let invTr = inverse(transform)
@@ -1864,6 +1867,7 @@ class FindPiercableEnemyVehicle : BehNodeAdapter
               if runBestEid == INVALID_ENTITY_ID || runBestScore < runTargetScore
                 runBestEid = targetEid
                 runBestScore = runTargetScore
+                aimShootHitPos.y -= length(aimShootHitPos.xz - runShootPos.xz) * tan(runLaunchAngle)
                 runBestLocalPos = inverse(transform) * aimShootHitPos
                 runBestShootPos = inverse(runAgentTransform) * runShootPos
                 runBestStance = runShootStance

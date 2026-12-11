@@ -95,9 +95,7 @@ addTopMenuRightSideSections([
         buttonsList.WARPOINTS
         buttonsList.WISHLIST
         buttonsList.SPEC_EVENTS
-
-
-
+        buttonsList.SHOWROOM
         buttonsList.INVENTORY
         buttonsList.ITEMS_SHOP
         buttonsList.WORKSHOP

@@ -1469,10 +1469,12 @@ let optionsMap = {
     descr.id = "headphonesSnapshotWide"
     descr.title = loc("options/headphonesSnapshotWide")
     descr.hint = "".concat(loc("guiHints/headphonesSnapshotWide"), "\n\n", colorize("warningTextColor", loc("guiHints/headphonesSnapshotWideSoundModsWarning")))
-    descr.values = [-2,-1, 0, 1, 2, 3, 4, 5]
-    descr.items  = ["#controls/off", "#controls/on", "#options/headphones_1", "#options/headphones_2", "#options/headphones_3", "#options/headphones_4", "#options/headphones_5", "#options/headphones_6"]
-    descr.value = u.find_in_array(descr.values, get_option_int(OPTION_SOUND_SPEAKERS_WIDE_SNAPSHOT), -2)
-    descr.defaultValue = -2
+    let isForcedOn = is_headphones_snapshot_forced_on()
+    let firstIdx = isForcedOn ? 1 : 0
+    descr.values = [-2,-1, 0, 1, 2, 3, 4, 5].slice(firstIdx)
+    descr.items  = ["#controls/off", "#controls/on", "#options/headphones_1", "#options/headphones_2", "#options/headphones_3", "#options/headphones_4", "#options/headphones_5", "#options/headphones_6"].slice(firstIdx)
+    descr.value = u.find_in_array(descr.values, get_headphones_snapshot_mode(), -2)
+    descr.defaultValue = isForcedOn ? -1 : -2
     descr.optionCb = "onHeadphonesPresetChanged"
     descr.enabled <- !isEnabledCustomSoundMods()
   },
@@ -4771,10 +4773,7 @@ let optionsSetMap = {
     if (optionIdx >= 0 && u.isBool(value))
       set_option_bool(optionIdx, value)
   },
-  [USEROPT_SOUND_SPEAKERS_WIDE_SNAPSHOT] = function(value, descr, _optionId) {
-    set_option_int(OPTION_SOUND_SPEAKERS_WIDE_SNAPSHOT, descr.values[value])
-    activate_headphohes_wide_snapshot(descr.values[value])
-  },
+  [USEROPT_SOUND_SPEAKERS_WIDE_SNAPSHOT] = @(value, descr, _optionId) set_headphones_snapshot_mode(descr.values[value]),
   [USEROPT_COMMANDER_CAMERA_IN_VIEWS] = @(value, _descr, _optionId) set_commander_camera_in_views(value),
   [USEROPT_TAKEOFF_MODE] = function(value, descr, optionId) {
     if (descr.values.len() > 1 && (value in descr.values))

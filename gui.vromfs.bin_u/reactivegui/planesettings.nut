@@ -23,9 +23,9 @@ function loadPageList(page_list_blk, blks_to_set, custom_pages_blks) {
   for (local j = 0; j < page_list_blk.blockCount(); ++j) {
     let pageBlk = page_list_blk.getBlock(j)
     let typeStr = pageBlk.getStr("type", "")
-    if (typeStr == "custom")
+    if (typeStr == "custom" || pageBlk.getStr("pageName", "") != "")
       custom_pages_blks.append(pageBlk)
-    else
+    if (typeStr != "custom")
       blks_to_set[typeStr] <- pageBlk
   }
 }

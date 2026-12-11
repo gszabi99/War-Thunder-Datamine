@@ -112,6 +112,11 @@ let extHintLocKeyByType = {
   antenna_target_tagging_mount = "xray_ext_hint/antenna_target_tagging"
   fire_director_mount = "xray_ext_hint/fire_director"
   rangefinder_mount = "xray_ext_hint/rangefinder"
+  ballast_tank = "xray_ext_hint/ballast_tank"
+  air_tank = "xray_ext_hint/air_tank"
+  battery = "xray_ext_hint/battery"
+  periscope = "xray_ext_hint/periscope"
+  hydroplane_gear = "xray_ext_hint/hydroplane_gear"
 }
 
 eventbus_subscribe("on_check_protection", @(p) broadcastEvent("ProtectionAnalysisResult", p))

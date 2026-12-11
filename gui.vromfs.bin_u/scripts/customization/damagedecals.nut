@@ -30,7 +30,6 @@ function getDamageDecalTypes() {
       locId = typeBlk?.nameLocId ?? typeBlk.getBlockName()
       unlockId = typeBlk?.unlockId
       image = typeBlk?.image ?? ""
-      imagePos = typeBlk?.imagePos
     }))
     damageDecalTypes = freeze(types)
   }
@@ -74,14 +73,13 @@ function getDamageDecalDescriptionView(damageDecalType, params = null) {
   let cfg = getDamageDecalUnlockDescCfg(damageDecalType)
   let isUnlocked = isDamageDecalUnlocked(damageDecalType)
   let cost = !isUnlocked ? getDamageDecalCost(damageDecalType) : null
-  let { image, imagePos, locId } = damageDecalType
+  let { image, locId } = damageDecalType
   let imageBox = image != ""
     ? {
         image
         size = ["1@itemIconBlockHeight", "1@itemIconBlockHeight"]
         textMinWidth = "0.5@sf"
         textTop = "1@itemIconBlockHeight"
-        imagePos
       }
     : null
 
@@ -123,26 +121,24 @@ function getDamageDecalDescriptionView(damageDecalType, params = null) {
 
 function getDamageDecalView(damageDecalType) {
   let isUnlocked = isDamageDecalUnlocked(damageDecalType)
-  let { image, imagePos, decalType } = damageDecalType
+  let { image, decalType } = damageDecalType
   return {
     id = decalType
     isUnlocked
     image
-    imagePos
     cost = isUnlocked ? null : getDamageDecalCost(damageDecalType)
     tooltipId = getTooltipType("DAMAGE_DECAL").getTooltipId(decalType)
   }
 }
 
 function getDamageDecalButtonView(damageDecalType) {
-  let { id, isUnlocked, image, imagePos, cost, tooltipId } = getDamageDecalView(damageDecalType)
+  let { id, isUnlocked, image, cost, tooltipId } = getDamageDecalView(damageDecalType)
   return {
     id = $"{DAMAGE_DECALS_OBJ_ID_PREFIX}{id}"
     decoratorId = id
     ratio = 1
     unlocked = isUnlocked
     image
-    imagePos
     cost = cost?.getTextAccordingToBalance()
     tooltipId
   }

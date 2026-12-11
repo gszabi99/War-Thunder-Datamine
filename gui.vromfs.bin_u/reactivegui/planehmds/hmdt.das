@@ -13,6 +13,7 @@ require RadarHud
 require %rGui.utils.canvas_common
 require %rGui.utils.constants_common
 require %rGui.utils.helpers_common
+require %rGui.planeHmds.hmdNstsi50_common
 require DagorMathUtils
 require strings
 require GuidanceLock
@@ -457,6 +458,7 @@ class Component : Canvas
     drawTargetMark()
     drawLockedTargetMark()
     drawPointOfInterest()
+    draw_das_tracks(self, *unit, float2(0.4))
     restoreViewport()
     popAxes()
 

@@ -2,6 +2,7 @@ module human_common shared
 
 require ecs
 require DngHuman
+require HumanPhys
 require DagorMath
 require Mission
 
@@ -53,3 +54,9 @@ def move_human_to_wish_pos(var human_net_phys : HumanActor; wishPos : float3)
   let ccdToPos = ccdTm * ccdPos
   let totalOffset = ccdToPos - prevWorldCcdPos
   return humanPhys |> human_phys_processCcdOffset(ccdTm, ccdToPos, totalOffset, collRad - ccdRad, speedCollisionHardness, true, ccdPos)
+
+def is_human_move_blocked(phys : HumanPhys) : bool
+  let minMoveSpeed = 0.1
+  let moved = float3(phys.currentState.location.P - phys.previousState.location.P)
+  let moveVel = moved.xz / max(phys.timeStep, 1e-3) - phys.currentState.standingVelocity.xz
+  return phys.currentState.isWishToMove && length_sq(moveVel) <= minMoveSpeed * minMoveSpeed

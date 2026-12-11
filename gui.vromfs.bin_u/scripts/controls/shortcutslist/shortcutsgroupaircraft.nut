@@ -1179,6 +1179,11 @@ return [
     checkAssign = false
   }
   {
+    id = "ID_MIXTURE_AUTO"
+    filterShow = [ControlHelpersMode.EM_FULL_REAL]
+    checkAssign = false
+  }
+  {
     id = "prop_pitch"
     type = CONTROL_TYPE.AXIS
     filterShow = [ControlHelpersMode.EM_FULL_REAL]

@@ -6,8 +6,8 @@ from "%rGui/planeState/planeFlyState.nut" import Roll, ClimbSpeed, Tangage, Spee
 from "%rGui/planeIlses/ilsCompasses.nut" import compassWrap
 from "%rGui/planeState/planeWeaponState.nut" import CurWeaponName, ShellCnt, SelectedTrigger, SelectedWeapSlot, TriggerPulled
 from "%rGui/airState.nut" import IsHighRateOfFire, RocketsSalvo, BombsSalvo, IsAgmLaunchZoneVisible, IlsAtgmLaunchEdge1X, IlsAtgmLaunchEdge1Y, IlsAtgmLaunchEdge2X
-  , IlsAtgmLaunchEdge2Y, IlsAtgmLaunchEdge3X, IlsAtgmLaunchEdge3Y, IlsAtgmLaunchEdge4X, IlsAtgmLaunchEdge4Y, IsInsideLaunchZoneYawPitch, IsInsideLaunchZoneDist
-  , TurretYaw
+  , IlsAtgmLaunchEdge2Y, IlsAtgmLaunchEdge3Y, IsInsideLaunchZoneYawPitch, IsInsideLaunchZoneDist
+  , TurretYaw, AgmLaunchZoneYawMin, AgmLaunchZoneYawMax, AgmLaunchZonePitchMin, AgmLaunchZonePitchMax
 from "%rGui/rocketAamAimState.nut" import IlsTrackerVisible, IlsTrackerX, IlsTrackerY, GuidanceLockState
 from "guidanceConstants" import GuidanceLockResult
 from "dagor.workcycle" import setInterval, clearTimer
@@ -470,20 +470,50 @@ let selectedStation = @(){
 
 function agmLaunchZone(width, height) {
   return @() {
-    watch = [AtgmMode, IsAgmLaunchZoneVisible]
+    watch = [AtgmMode, IsAgmLaunchZoneVisible, AimLockValid, IlsAtgmLaunchEdge1X, IlsAtgmLaunchEdge1Y, IlsAtgmLaunchEdge2X,
+      IlsAtgmLaunchEdge2Y, IlsAtgmLaunchEdge3Y, IlsColor, IlsLineScale,
+      IsInsideLaunchZoneYawPitch, AgmLaunchZoneYawMin, AgmLaunchZoneYawMax, AgmLaunchZonePitchMin, AgmLaunchZonePitchMax]
     size = FLEX
-    children = AtgmMode.get() && IsAgmLaunchZoneVisible.get() ? @(){
-      watch = [IlsAtgmLaunchEdge1X, IlsAtgmLaunchEdge2X, IlsColor]
-      size = FLEX
-      rendObj = ROBJ_VECTOR_CANVAS
-      color = IlsColor.get()
-      commands = [
-        [VECTOR_LINE, IlsAtgmLaunchEdge1X.get() / width * 100.0, IlsAtgmLaunchEdge1Y.get() / height * 100.0, IlsAtgmLaunchEdge2X.get() / width * 100.0, IlsAtgmLaunchEdge2Y.get() / height * 100.0],
-        [VECTOR_LINE, IlsAtgmLaunchEdge2X.get() / width * 100.0, IlsAtgmLaunchEdge2Y.get() / height * 100.0, IlsAtgmLaunchEdge4X.get() / width * 100.0, IlsAtgmLaunchEdge4Y.get() / height * 100.0],
-        [VECTOR_LINE, IlsAtgmLaunchEdge3X.get() / width * 100.0, IlsAtgmLaunchEdge3Y.get() / height * 100.0, IlsAtgmLaunchEdge4X.get() / width * 100.0, IlsAtgmLaunchEdge4Y.get() / height * 100.0],
-        [VECTOR_LINE, IlsAtgmLaunchEdge3X.get() / width * 100.0, IlsAtgmLaunchEdge3Y.get() / height * 100.0, IlsAtgmLaunchEdge1X.get() / width * 100.0, IlsAtgmLaunchEdge1Y.get() / height * 100.0]
-      ]
-    } : null
+    children = AtgmMode.get() && IsAgmLaunchZoneVisible.get() ? (function() {
+      let hasEdgeData = AimLockValid.get() && (IlsAtgmLaunchEdge1X.get() != 0 || IlsAtgmLaunchEdge1Y.get() != 0
+        || IlsAtgmLaunchEdge2X.get() != 0 || IlsAtgmLaunchEdge2Y.get() != 0)
+      local left, right, upper, lower
+      if (hasEdgeData) {
+        left  = IlsAtgmLaunchEdge1X.get() / width * 100.0
+        upper = IlsAtgmLaunchEdge1Y.get() / height * 100.0
+        right = IlsAtgmLaunchEdge2X.get() / width * 100.0
+        lower = IlsAtgmLaunchEdge3Y.get() / height * 100.0
+      }
+      else {
+        left  = max(0.0, AgmLaunchZoneYawMin.get()) * 100.0
+        right = min(1.0, AgmLaunchZoneYawMax.get()) * 100.0
+        upper = 100.0 - min(1.0, AgmLaunchZonePitchMax.get()) * 100.0
+        lower = 100.0 - max(0.0, AgmLaunchZonePitchMin.get()) * 100.0
+      }
+      return {
+        size = FLEX
+        rendObj = ROBJ_VECTOR_CANVAS
+        color = IlsColor.get()
+        lineWidth = baseLineWidth * IlsLineScale.get()
+        animations = [
+          { prop = AnimProp.opacity, from = 1, to = -1, duration = 0.5, loop = true, easing = InOutSine, trigger = "agm_zone_blink" }
+        ]
+        behavior = Behaviors.RtPropUpdate
+        update = function() {
+          if (!IsInsideLaunchZoneYawPitch.get())
+            anim_start("agm_zone_blink")
+          else
+            anim_request_stop("agm_zone_blink")
+          return {}
+        }
+        commands = [
+          [VECTOR_LINE, left,  upper, right, upper],
+          [VECTOR_LINE, right, upper, right, lower],
+          [VECTOR_LINE, right, lower, left,  lower],
+          [VECTOR_LINE, left,  lower, left,  upper]
+        ]
+      }
+    })() : null
   }
 }
 

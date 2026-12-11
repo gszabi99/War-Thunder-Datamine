@@ -1,0 +1,696 @@
+{
+  "rocketGun": true,
+  "preset_cost": 20,
+  "bullets": 1,
+  "shotFreq": 1000.25,
+  "sound": "weapon.rocketgun_132",
+  "helicopterGroup": 2,
+  "mesh": "su_kh_59mk2_missile_na",
+  "mesh_deployed": "su_kh_59mk2_missile",
+  "shellAnimChar": "su_kh_59mk2_missile_char",
+  "bombCart": "bomb_cart_kh59",
+  "tags": {},
+  "rocket": {
+    "dragCx": 0.025,
+    "bulletName": "su_kh_59mk2_cluster",
+    "iconType": "glide_bomb_cluster_heat",
+    "useStartSpeed": true,
+    "endSpeed": 2000.0,
+    "price": 3000.0,
+    "statType": "hydra",
+    "maxDeltaAngle": 0.02,
+    "thrustDeviation": 0.01,
+    "gunnerFilterMaxDistMult": 0.12,
+    "caliber": 0.4,
+    "length": 4.2,
+    "WdK": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "CxK": 2.3,
+    "brakeTime": [
+      1.0,
+      2.0
+    ],
+    "brakeCxK": 0.0,
+    "brakeArm": 0.0,
+    "wingAreaMult": 5.75,
+    "finsAoaHor": 0.15,
+    "finsAoaVer": 0.15,
+    "distFromCmToStab": 0.25,
+    "mass": 770.0,
+    "timeLife": 1050.0,
+    "startSpeed": 0.0,
+    "machMax": 0.9,
+    "maxDistance": 290000.0,
+    "minDistance": 2000.0,
+    "rangeMax": 290000.0,
+    "loadFactorMax": 5.0,
+    "guidanceType": "optical",
+    "rollStabilization": true,
+    "rollStabilizationDelay": 0.5,
+    "explosiveType": "tg_40",
+    "explosiveMass": 0.11,
+    "damageCaliber": 0.042,
+    "fuseDelayDist": [
+      3.5,
+      1.0
+    ],
+    "explodeTreshold": [
+      0.25,
+      0.3
+    ],
+    "fireEffect": "",
+    "smokeEffect": "smoke_exhaust_air",
+    "smokeEffect2": "",
+    "hazeEffect": "",
+    "endSmokeViscosity": 0.05,
+    "effectOffset": [
+      -1.35,
+      0.0,
+      0.0
+    ],
+    "opticSightFov": [
+      12.0,
+      2.9
+    ],
+    "gunnerOpticsName": "KH-59MK2",
+    "damageMass": 0.934,
+    "hasProximityFuse": true,
+    "normalizationPreset": "heat",
+    "ricochetPreset": "heat_fs",
+    "groundRicochetPreset": "bomb_ground",
+    "secondaryShattersPreset": "ap",
+    "stabilityThreshold": 0.5,
+    "stabilityCaliberToArmorThreshold": 5.0,
+    "stabilityReductionAfterRicochet": 0.3,
+    "stabilityReductionAfterPenetration": 0.15,
+    "bulletType": "heat_cluster_bomb",
+    "cumulativeSecondaryShattersPreset": "heat_fs",
+    "explodeOnRendinst": true,
+    "fresnel": [
+      0.23,
+      0.1,
+      2.0
+    ],
+    "shellCollision": true,
+    "explosionEffect": "explosion_cluster_hit",
+    "groundCollisionEffect": "",
+    "ricochetEffect": "",
+    "waterCollisionEffect": "explosion_cluster_hit",
+    "waterRicochetEffect": "",
+    "groundRicochetEffect": "",
+    "explosionPatchRadius": 0.0,
+    "rendinstDamageRadius": 0.0,
+    "propulsion0": {
+      "fireDelay": 0.6,
+      "impulse0": {
+        "time": 1050.0,
+        "force": 4400.0,
+        "massLost": 86.0
+      }
+    },
+    "signature": {
+      "infraRed": {
+        "rocketEngineBand": 1
+      },
+      "radar": {
+        "multiplier": 0.3
+      }
+    },
+    "guidance": {
+      "uncageBeforeLaunch": true,
+      "warmUpTime": 0.3,
+      "acquisitionTime": 0.1,
+      "workTime": 3600.0,
+      "useTrippleClickLockInTpv": true,
+      "applyExtraDifficultyParameters": true,
+      "inertialNavigation": true,
+      "indicateOnHud": false,
+      "reacquireTarget": true,
+      "lockMode": "LOAL+LOBL",
+      "breakLockMaxTime": 1500.0,
+      "inertialNavigationDriftSpeed": 2.2,
+      "selfHomingAutopilot": {
+        "altitudeHoldEnabled": true,
+        "timeToHitToAltitude0": [
+          0.0,
+          600.0
+        ],
+        "altitudeHoldTargetElevation": -11.0,
+        "altitudeHoldTargetOmegaMax": 1.5,
+        "altitudeDiffToClimb": 0.2,
+        "altitudeRateRateToClimb": 0.15,
+        "climbDiffToAccelMult": 0.025,
+        "altitudeHoldAngleLimith": [
+          -20.0,
+          15.0
+        ],
+        "courseErrorAngleToAccelMult": 1.5,
+        "courseErrorFinalAngleCorrection": 1.25,
+        "timeOut": 2.0,
+        "propNavMult": 4.0,
+        "reqAccelMax": 10.0,
+        "baseIndSpeed": 1800.0,
+        "accelControlProp": 0.024143,
+        "accelControlIntg": 0.041667,
+        "accelControlDiff": 0.002518,
+        "accelControlIntgLim": 1.0
+      },
+      "table0": {
+        "altitude": 500.0,
+        "fighterMach": [
+          0.4,
+          0.8
+        ],
+        "targetMach": [
+          0.1,
+          0.1
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          5000.0,
+          5000.0,
+          5000.0,
+          5000.0
+        ],
+        "rangeMax": [
+          290000.0,
+          290000.0,
+          290000.0,
+          290000.0
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          1050.0,
+          1050.0,
+          1050.0,
+          1050.0
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
+      },
+      "opticalSeeker": {
+        "targetSignatureType": "optic",
+        "rangeBand8": 1000.0,
+        "groundVehiclesAsTarget": true,
+        "surfaceAsTarget": true,
+        "boundaryTrack": true,
+        "constantDesignationSourceType": "",
+        "fov": 0.1,
+        "minAngleToSun": 0.0,
+        "targetRadiusMin": 1.5,
+        "rangeBand0": 12000.0,
+        "rangeMax": 120000.0,
+        "rangeSurface": 120000.0,
+        "lockAngleMax": 30.0,
+        "angleMax": 40.0,
+        "rateMax": 7.0,
+        "prolongationTimeMax": 1.0,
+        "designationSourceType": [
+          "ins",
+          "camera",
+          "shellFpv"
+        ]
+      }
+    },
+    "ballisticsTable": {
+      "velocity500m": [
+        500.0,
+        280.0
+      ]
+    },
+    "fpvModeSettings": {
+      "hasNightVision": false,
+      "hasFPVMode": true,
+      "horLimit": [
+        -25.0,
+        25.0
+      ],
+      "verLimit": [
+        -40.0,
+        20.0
+      ],
+      "zoomMinMax": [
+        12.0,
+        2.9
+      ],
+      "rateMax": [
+        5.0,
+        5.0
+      ]
+    },
+    "cumulativeDamage": {
+      "armorPower": 200.0,
+      "distance": 1.5,
+      "damage": 100.0,
+      "onHitChanceMultFire": 25.0
+    },
+    "proximityFuse": {
+      "timeOut": 1.5,
+      "radius": 150.0,
+      "detectAirUnits": false,
+      "detectGroundUnits": false,
+      "detectGround": true
+    },
+    "clusterMunition": {
+      "radius": 18.0,
+      "maxElongation": 5.0,
+      "count": 268,
+      "maxDirectHits": 3,
+      "fxCount": 70,
+      "collisionFxDelayMax": 0.5,
+      "releaseFx": "explosion_cluster_deploy"
+    },
+    "armorpower": {
+      "ArmorPower0m": [
+        3.0,
+        10.0
+      ],
+      "ArmorPower100m": [
+        3.0,
+        100.0
+      ],
+      "ArmorPower7000m": [
+        3.0,
+        7000.0
+      ],
+      "ArmorPower10000m": [
+        0.0,
+        10000.0
+      ]
+    },
+    "hitpower": {
+      "HitPower0m": [
+        1.0,
+        500.0
+      ],
+      "HitPower10000m": [
+        1.0,
+        10000.0
+      ]
+    },
+    "stabilityRicochetModifier": {
+      "mod1": [
+        0.0,
+        0.5
+      ],
+      "mod2": [
+        15.0,
+        0.7
+      ],
+      "mod3": [
+        30.0,
+        0.99
+      ]
+    },
+    "pressureDamage": {
+      "damageType": "pressure"
+    },
+    "DamageParts": {
+      "body": {
+        "hp": 50.0,
+        "armorClass": "tank_structural_steel",
+        "armorThickness": 1.0
+      }
+    },
+    "DamageEffects": {
+      "part": {
+        "name": "body",
+        "onHit": [
+          {
+            "shellState": "inFlight",
+            "expl": 1.0
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "expl": 0.05,
+            "fire": 0.45,
+            "break": 0.5,
+            "damage": 3.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": [
+              "generic",
+              "genericLongRod"
+            ],
+            "expl": 0.5,
+            "fire": 0.3,
+            "break": 0.2,
+            "damage": 30.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": "explosion",
+            "expl": 0.45,
+            "fire": 0.45,
+            "break": 0.1,
+            "damage": 50.0,
+            "fHitCritical": true
+          },
+          {
+            "shellState": "onUnit",
+            "damageType": "cumulative",
+            "expl": 0.4,
+            "fire": 0.4,
+            "break": 0.1,
+            "damage": 100.0,
+            "fHitCritical": true
+          }
+        ],
+        "onKill": [
+          {
+            "shellState": "inFlight",
+            "destruction": 1.0
+          },
+          {
+            "shellState": "onUnit",
+            "expl": 0.05,
+            "fire": 0.05,
+            "break": 0.9,
+            "fHitCritical": true
+          }
+        ]
+      }
+    },
+    "collisions": {
+      "default": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "horLandMesh": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "soil": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "dirt": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "road": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "roadSoil": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "bricks_red": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "steppe": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "sand": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "duneSand": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "roadSand": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "quickSand": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "snow": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ice": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "roadSnow": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "snowLower": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "glass": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "wood": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "steel": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "transparentMetal": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "metal": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ships": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ship_metal": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ship_armor": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "tank_structural_steel": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "aluminum_armor": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "tank_rubber_screens": {
+        "fx": "hit_81_105mm_metal_ap",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "buildings": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "verLandMesh": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "concrete": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "rocks": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "rocksSlippery": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "fabric": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "stone_snow": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ceramic": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "glass_car": {
+        "fx": "",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "paper": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "plastic": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "rubber": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "sandbag_biege": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "sandbag_grey": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "softSteelDoor": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "softWoodDoor": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "soil_brown": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "soil_sand": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "steel_thin": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "stone": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "stone_biege": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "stone_white": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "window_wood": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "wood_aim_transparent": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "wood_solid": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "airfield": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "concrete_snow": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "football_ramp": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "rocksSlipperyHigh": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "glass_small": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      },
+      "ship_wood": {
+        "fx": "explosion_cluster_hit",
+        "ricochetFx": "",
+        "pierceFx": ""
+      }
+    }
+  },
+  "GameModeRestrictions": {
+    "air_arcade": {
+      "allowed": true
+    },
+    "air_realistic": {
+      "allowed": true
+    },
+    "air_simulation": {
+      "allowed": true
+    },
+    "nuclear_escalation": {
+      "allowed": true
+    }
+  }
+}

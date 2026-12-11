@@ -3847,6 +3847,25 @@
       "nvIndex": 2,
       "name": "KH-38T"
     },
+    "TV4": {
+      "pos": [
+        3.9,
+        0.9,
+        0.0
+      ],
+      "head": "optic1_turret",
+      "crosshairPreset": "test_crosshair",
+      "angularLimits": [
+        -25.0,
+        25.0,
+        -40.0,
+        20.0
+      ],
+      "opticType": "tv",
+      "turretNo": 1,
+      "nvIndex": 2,
+      "name": "KH-59MK2"
+    },
     "Target": {
       "pos": [
         1.0,
@@ -4054,6 +4073,22 @@
       {
         "name": "mig_35_grom2",
         "blk": "gamedata/flightModels/weaponPresets/mig_35_grom2.blk"
+      },
+      {
+        "name": "mig_35_kh_69",
+        "blk": "gamedata/flightModels/weaponPresets/mig_35_kh_69.blk"
+      },
+      {
+        "name": "mig_35_kh_69_cluster",
+        "blk": "gamedata/flightModels/weaponPresets/mig_35_kh_69_cluster.blk"
+      },
+      {
+        "name": "mig_35_kh_59mk2",
+        "blk": "gamedata/flightModels/weaponPresets/mig_35_kh_59mk2.blk"
+      },
+      {
+        "name": "mig_35_kh_59mk2_cluster",
+        "blk": "gamedata/flightModels/weaponPresets/mig_35_kh_59mk2_cluster.blk"
       },
       {
         "name": "mig_35_rbk_500_ao_2_5rtm",
@@ -5162,7 +5197,7 @@
             }
           },
           {
-            "iconType": "guided_bomb_small_jdam",
+            "iconType": "guided_bomb_large_laser_cluster_heat",
             "name": "kab_500l_k",
             "reqModification": "su_kab_laser",
             "ShowNodes": {
@@ -5341,6 +5376,130 @@
               "external": true,
               "separate": true,
               "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special",
+            "name": "kh_69",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_001",
+                "aku_58_b001",
+                "aku_58_fin1_b001",
+                "aku_58_fin2_b001",
+                "aku_58_fin3_b001",
+                "aku_58_fin4_b001",
+                "aku_58_fin5_b001",
+                "aku_58_fin6_b001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69.blk",
+              "emitter": "aku_58_kh_29l_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
+            "name": "kh_69_cluster",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_001",
+                "aku_58_b001",
+                "aku_58_fin1_b001",
+                "aku_58_fin2_b001",
+                "aku_58_fin3_b001",
+                "aku_58_fin4_b001",
+                "aku_58_fin5_b001",
+                "aku_58_fin6_b001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69_cluster.blk",
+              "emitter": "aku_58_kh_29l_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_default",
+            "name": "kh_59mk2",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_001",
+                "aku_58_b001",
+                "aku_58_fin1_b001",
+                "aku_58_fin2_b001",
+                "aku_58_fin3_b001",
+                "aku_58_fin4_b001",
+                "aku_58_fin5_b001",
+                "aku_58_fin6_b001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2.blk",
+              "emitter": "aku_58_kh_29l_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_cluster_heat",
+            "name": "kh_59mk2_cluster",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_001",
+                "aku_58_b001",
+                "aku_58_fin1_b001",
+                "aku_58_fin2_b001",
+                "aku_58_fin3_b001",
+                "aku_58_fin4_b001",
+                "aku_58_fin5_b001",
+                "aku_58_fin6_b001"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2_cluster.blk",
+              "emitter": "aku_58_kh_29l_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -6168,7 +6327,7 @@
             }
           },
           {
-            "iconType": "guided_bomb_small_jdam",
+            "iconType": "guided_bomb_large_laser_cluster_heat",
             "name": "kab_500l_k",
             "reqModification": "su_kab_laser",
             "ShowNodes": {
@@ -6391,6 +6550,130 @@
               "external": true,
               "separate": true,
               "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special",
+            "name": "kh_69",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_002",
+                "aku_58_b002",
+                "aku_58_fin1_b002",
+                "aku_58_fin2_b002",
+                "aku_58_fin3_b002",
+                "aku_58_fin4_b002",
+                "aku_58_fin5_b002",
+                "aku_58_fin6_b002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69.blk",
+              "emitter": "aku_58_kh_29l_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
+            "name": "kh_69_cluster",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_002",
+                "aku_58_b002",
+                "aku_58_fin1_b002",
+                "aku_58_fin2_b002",
+                "aku_58_fin3_b002",
+                "aku_58_fin4_b002",
+                "aku_58_fin5_b002",
+                "aku_58_fin6_b002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69_cluster.blk",
+              "emitter": "aku_58_kh_29l_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_default",
+            "name": "kh_59mk2",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_002",
+                "aku_58_b002",
+                "aku_58_fin1_b002",
+                "aku_58_fin2_b002",
+                "aku_58_fin3_b002",
+                "aku_58_fin4_b002",
+                "aku_58_fin5_b002",
+                "aku_58_fin6_b002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2.blk",
+              "emitter": "aku_58_kh_29l_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_cluster_heat",
+            "name": "kh_59mk2_cluster",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_002",
+                "aku_58_b002",
+                "aku_58_fin1_b002",
+                "aku_58_fin2_b002",
+                "aku_58_fin3_b002",
+                "aku_58_fin4_b002",
+                "aku_58_fin5_b002",
+                "aku_58_fin6_b002"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2_cluster.blk",
+              "emitter": "aku_58_kh_29l_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -7317,7 +7600,7 @@
             }
           },
           {
-            "iconType": "guided_bomb_small_jdam",
+            "iconType": "guided_bomb_large_laser_cluster_heat",
             "name": "kab_500l_k",
             "reqModification": "su_kab_laser",
             "ShowNodes": {
@@ -7540,6 +7823,130 @@
               "external": true,
               "separate": true,
               "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special",
+            "name": "kh_69",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_003",
+                "aku_58_b003",
+                "aku_58_fin1_b003",
+                "aku_58_fin2_b003",
+                "aku_58_fin3_b003",
+                "aku_58_fin4_b003",
+                "aku_58_fin5_b003",
+                "aku_58_fin6_b003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69.blk",
+              "emitter": "aku_58_kh_29l_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
+            "name": "kh_69_cluster",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_003",
+                "aku_58_b003",
+                "aku_58_fin1_b003",
+                "aku_58_fin2_b003",
+                "aku_58_fin3_b003",
+                "aku_58_fin4_b003",
+                "aku_58_fin5_b003",
+                "aku_58_fin6_b003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69_cluster.blk",
+              "emitter": "aku_58_kh_29l_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_default",
+            "name": "kh_59mk2",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_003",
+                "aku_58_b003",
+                "aku_58_fin1_b003",
+                "aku_58_fin2_b003",
+                "aku_58_fin3_b003",
+                "aku_58_fin4_b003",
+                "aku_58_fin5_b003",
+                "aku_58_fin6_b003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2.blk",
+              "emitter": "aku_58_kh_29l_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_cluster_heat",
+            "name": "kh_59mk2_cluster",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_003",
+                "aku_58_b003",
+                "aku_58_fin1_b003",
+                "aku_58_fin2_b003",
+                "aku_58_fin3_b003",
+                "aku_58_fin4_b003",
+                "aku_58_fin5_b003",
+                "aku_58_fin6_b003"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2_cluster.blk",
+              "emitter": "aku_58_kh_29l_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -8288,7 +8695,7 @@
             }
           },
           {
-            "iconType": "guided_bomb_small_jdam",
+            "iconType": "guided_bomb_large_laser_cluster_heat",
             "name": "kab_500l_k",
             "reqModification": "su_kab_laser",
             "ShowNodes": {
@@ -8467,6 +8874,130 @@
               "external": true,
               "separate": true,
               "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special",
+            "name": "kh_69",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_004",
+                "aku_58_b004",
+                "aku_58_fin1_b004",
+                "aku_58_fin2_b004",
+                "aku_58_fin3_b004",
+                "aku_58_fin4_b004",
+                "aku_58_fin5_b004",
+                "aku_58_fin6_b004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69.blk",
+              "emitter": "aku_58_kh_29l_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
+            "name": "kh_69_cluster",
+            "reqModification": "su_grom",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_004",
+                "aku_58_b004",
+                "aku_58_fin1_b004",
+                "aku_58_fin2_b004",
+                "aku_58_fin3_b004",
+                "aku_58_fin4_b004",
+                "aku_58_fin5_b004",
+                "aku_58_fin6_b004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_69_cluster.blk",
+              "emitter": "aku_58_kh_29l_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.5,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_default",
+            "name": "kh_59mk2",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_004",
+                "aku_58_b004",
+                "aku_58_fin1_b004",
+                "aku_58_fin2_b004",
+                "aku_58_fin3_b004",
+                "aku_58_fin4_b004",
+                "aku_58_fin5_b004",
+                "aku_58_fin6_b004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2.blk",
+              "emitter": "aku_58_kh_29l_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "iconType": "glide_bomb_cluster_heat",
+            "name": "kh_59mk2_cluster",
+            "reqModification": "su_27sm_x29td",
+            "ShowNodes": {
+              "node": [
+                "aku_58_adapter_004",
+                "aku_58_b004",
+                "aku_58_fin1_b004",
+                "aku_58_fin2_b004",
+                "aku_58_fin3_b004",
+                "aku_58_fin4_b004",
+                "aku_58_fin5_b004",
+                "aku_58_fin6_b004"
+              ]
+            },
+            "Weapon": {
+              "trigger": "atgm",
+              "blk": "gamedata/weapons/rocketGuns/su_kh_59mk2_cluster.blk",
+              "emitter": "aku_58_kh_29l_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,

@@ -1,16 +1,18 @@
 require ecs
 require ecs.safe
+require ecs.soa_template
 require math
 require math.base
 require DagorMath
 require math.random
 require DagorSystem
-require AppTime
 require Unit
 require Mission
 require daslib.strings_boost
 require %game.unit.unit_events
 require %appGame.es.showroom_crowd_common
+require %appGame.wt_events
+require %appGame.expo_showcase
 
 let private PAINTABLE_WEAR_SUBTEMPLATE = "civil_visitor_paintable_wear"
 let private PAINTED_MATERIAL_ID = 1
@@ -30,10 +32,6 @@ def private visitor_tm_facing(pos : float3; dir : float2) : float3x4
   var tm : float3x4
   make_tm(dir_to_quat(dir3), pos, tm)
   return tm
-
-
-def private visitor_tm_at_point(points : array<float3>; point_dirs : array<float2>; idx : int) : float3x4
-  return idx < length(point_dirs) ? visitor_tm_facing(points[idx], point_dirs[idx]) : visitor_tm(points[idx])
 
 def private srgb_to_linear(c : float) : float
   return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
@@ -189,97 +187,76 @@ def private build_look(bodies : Array;
         painted = true
     wear |> set(slot, painted ? "{wearTemplate}+{PAINTABLE_WEAR_SUBTEMPLATE}" : wearTemplate)
 
-struct private ViewCandidate
+struct private StaticViewPoint
+  poiIdx : int
   exhibitIdx : int
-  side : int
-  pos : float3
 
 
 
 
-
-
+[soa_def]
 def private static_view_points(exhibits : array<ExhibitBox>;
-                               floor_y : float;
                                count : int;
-                               stop_dist : float;
-                               exhibit_padding : float;
-                               bot_spacing : float;
-                               max_viewers : int;
-                               var points : array<float3>;
-                               var point_eids : array<EntityId>;
-                               var point_sides : array<int>;
-                               var point_dirs : array<float2>)
-  points |> clear()
-  point_eids |> clear()
-  point_sides |> clear()
-  point_dirs |> clear()
-  var inscope cands : array<ViewCandidate>
-  var inscope stops : array<SideStop>
-  let clearance = max(exhibit_padding, stop_dist + 0.05)
-  for ei in range(length(exhibits))
-    stops |> clear()
-    
-    free_side_stops(exhibits[ei], exhibits, stop_dist, clearance, float3(0.0, floor_y, 0.0), FLT_MAX, stops)
-    for sp in stops
-      cands |> push(ViewCandidate(exhibitIdx = ei, side = sp.side, pos = sp.pos))
-
+                               var pois : CrowdPointOfInterest_SOA;
+                               reserver_eid : EntityId;
+                               var picked : array<StaticViewPoint>)
+  picked |> clear()
   var inscope viewers : array<int>
   viewers |> resize(length(exhibits))
-  
-  var inscope placedOccupants : array<CrowdOccupant>
   var inscope order : array<int>
   for ei in range(length(exhibits))
     order |> push(ei)
 
-  
-  let spacingSq = square(max(bot_spacing, 0.01))
-  while length(points) < count
-    let before = length(points)
+  let spacingSq = square(CROWD_BOT_SPACING)
+  while length(picked) < count
+    let before = length(picked)
     order |> shuffle()
     for ei in order
-      if length(points) >= count
+      if length(picked) >= count
         break
-      if viewers[ei] >= max_viewers
+      if viewers[ei] >= CROWD_MAX_VIEWERS
         continue
       var pick = -1
       var ties = 0
-      for ci in range(length(cands))
-        if cands[ci].exhibitIdx != ei
+      for pi in range(length(pois))
+        if pois[pi].crowd_poi__exhibitEid != exhibits[ei].eid || pois[pi].crowd_poi__occupant != INVALID_ENTITY_ID
           continue
         var tooClose = false
-        for placed in points
-          if length_sq(placed.xz - cands[ci].pos.xz) < spacingSq
+        for placed in picked
+          if length_sq(pois[placed.poiIdx].crowd_poi__pos.xz - pois[pi].crowd_poi__pos.xz) < spacingSq
             tooClose = true
             break
-        if tooClose || facing_side_busy(exhibits[ei], cands[ci].side, exhibits, INVALID_ENTITY_ID, placedOccupants)
+        if tooClose || facing_side_busy(exhibits[ei], pois[pi].crowd_poi__normal, exhibits, INVALID_ENTITY_ID, pois)
           continue
         ties += 1
         if rnd_int(0, ties - 1) == 0
-          pick = ci
+          pick = pi
       if pick < 0
         continue
       viewers[ei] += 1
-      points |> push(cands[pick].pos)
-      point_eids |> push(exhibits[ei].eid)
-      point_sides |> push(cands[pick].side)
-      point_dirs |> push(normalize(exhibits[ei].center.xz - cands[pick].pos.xz)) 
-      placedOccupants |> push(CrowdOccupant(
-        eid = exhibits[ei].eid,
-        pos = cands[pick].pos,
-        spot = cands[pick].pos,
-        claim = exhibits[ei].eid,
-        side = cands[pick].side))
-    if length(points) == before
+      picked |> push(StaticViewPoint(poiIdx = pick, exhibitIdx = ei))
+      pois[pick].crowd_poi__occupant = reserver_eid
+    if length(picked) == before
       break
 
-def private spawn_visitors(spawner_eid : EntityId;
-                           points : array<float3>;
-                           point_eids : array<EntityId>;
-                           point_sides : array<int>;
-                           point_dirs : array<float2>;
-                           unit_template : string;
+def private create_visitor(visitor_template : string;
                            team : int;
+                           tm : float3x4;
+                           poi : int;
+                           look_at : float3;
+                           look : block<(var init : ComponentsInitializer) : void>)
+  createEntity(visitor_template) <| $(var init : ComponentsInitializer)
+    set(init, "transform", tm)
+    set(init, "civil_visitor__poi", poi)
+    set(init, "civil_visitor__lookAt", look_at)
+    set(init, "team", team)
+    invoke(look, init)
+
+def private spawn_visitors(visitor_template : string;
+                           team : int;
+                           tms : array<float3x4>;
+                           pois : array<int>;
+                           look_ats : array<float3>;
                            looks : Object;
                            palette_albedo_srgb : Object)
   var inscope paletteColors : table<string; array<float3>>
@@ -291,7 +268,7 @@ def private spawn_visitors(spawner_eid : EntityId;
         colors |> push(colorKv.value ?? float3(1.0, 1.0, 1.0))
     paletteColors[clone_string(slotKv.key)] <- colors
 
-  var inscope quotas <- group_quotas(looks, length(points))
+  var inscope quotas <- group_quotas(looks, length(tms))
   var pointIdx = 0
   var groupIdx = -1
   for groupKv in looks
@@ -306,7 +283,7 @@ def private spawn_visitors(spawner_eid : EntityId;
     if bodies == null || outfit == null || length(*bodies) == 0 || idleClips == null || length(*idleClips) == 0
       logerr("showroom_crowd: look group '{groupName}' has no bodies, outfit or idleClipSeconds")
       continue
-    let quota = min(quotas[groupIdx], length(points) - pointIdx)
+    let quota = min(quotas[groupIdx], length(tms) - pointIdx)
     var inscope bodyUse : array<int>
     bodyUse |> resize(length(*bodies))
     var inscope slotUse : array<array<int>>
@@ -332,15 +309,9 @@ def private spawn_visitors(spawner_eid : EntityId;
           if comboNo >= 0
             seenModels[comboNo] = true
           build_look(*bodies, *outfit, paletteColors, bodyNo, itemNos, itemColorUse, slotColorUse, wear, paints)
-          createEntity(unit_template) <| $(var init : ComponentsInitializer)
-            set(init, "transform", visitor_tm_at_point(points, point_dirs, pointIdx))
-            if pointIdx < length(point_eids)
-              set(init, "civil_visitor__exhibitEid", point_eids[pointIdx])
-              set(init, "civil_visitor__exhibitSide", point_sides[pointIdx])
-            set(init, "team", team)
+          create_visitor(visitor_template, team, tms[pointIdx], pois[pointIdx], look_ats[pointIdx]) <| $(var init : ComponentsInitializer)
             set(init, "human_equipment__wearTemplates", wear)
             set(init, "civil_visitor__wearPaints", paints)
-            set(init, "civil_visitor__spawnerEid", spawner_eid)
             if idleTagPrefix != ""
               set(init, "civil_visitor__idleTagPrefix", idleTagPrefix)
             using() <| $(var clipSeconds : FloatList)
@@ -351,87 +322,52 @@ def private spawn_visitors(spawner_eid : EntityId;
               set(init, "civil_visitor__startIdleVariant", startIdleVariant)
       pointIdx += 1
 
-[es(tag=server, on_event=EventLevelLoaded)]
-def showroom_crowd_level_loaded_es(evt : Event;
-                                   var showroom_crowd__loadedAt : float&)
-  showroom_crowd__loadedAt = get_sync_time()
+[es(on_appear, REQUIRE=showroom_crowd_exhibit__half)]
+def showroom_crowd_exhibit_appear_es(evt : Event;
+                                     eid : EntityId)
+  remove_expo_showcase_pending(eid)
 
-
-
-
-[es(tag=server, no_order)]
-def showroom_crowd_spawn_es(info : UpdateStageInfoAct;
-                            eid : EntityId;
+[soa_es, es]
+def showroom_crowd_spawn_es(evt : EventExpoShowcaseReady;
+                            eid aka spawner_eid : EntityId;
                             transform : float3x4;
+                            var pois : CrowdPointOfInterest_SOA;
+                            showroom_crowd__unitTemplate : string;
+                            showroom_crowd__team : int;
                             showroom_crowd__count : int;
                             showroom_crowd__radius : float;
                             showroom_crowd__minBotDist : float;
                             showroom_crowd__obstaclePadding : float;
                             showroom_crowd__spawnExhibitPadding : float;
-                            showroom_crowd__static : bool;
-                            showroom_crowd__stopDist : float;
-                            showroom_crowd__exhibitPadding : float;
-                            showroom_crowd__botSpacing : float;
-                            showroom_crowd__maxViewers : int;
-                            showroom_crowd__team : int;
-                            showroom_crowd__unitTemplate : string;
-                            showroom_crowd__settleTime : float;
-                            showroom_crowd__maxWait : float;
-                            var showroom_crowd__spawned : bool&;
-                            var showroom_crowd__loadedAt : float&;
-                            var showroom_crowd__exhibitCount : int&;
-                            var showroom_crowd__changedAt : float&)
-  if showroom_crowd__spawned || showroom_crowd__loadedAt < 0.0
-    return
-  let now = info.curTime
-
+                            showroom_crowd__static : bool)
   var inscope exhibits : array<ExhibitBox>
-  gather_exhibits(exhibits)
-  if length(exhibits) != showroom_crowd__exhibitCount
-    showroom_crowd__exhibitCount = length(exhibits)
-    showroom_crowd__changedAt = now
-  let settled = !empty(exhibits) && now - showroom_crowd__changedAt >= showroom_crowd__settleTime
-  let timedOut = now - showroom_crowd__loadedAt >= showroom_crowd__maxWait
-  if !settled && !timedOut
-    return
+  gather_crowd_exhibits(exhibits)
 
   let center = transform[3]
-  var points : array<float3>
-  var pointEids : array<EntityId>
-  var pointSides : array<int>
-  var pointDirs : array<float2>
+  var inscope tms : array<float3x4>
+  var inscope poiIdxs : array<int>
+  var inscope lookAts : array<float3>
   if showroom_crowd__static
-    var floorPos = center
-    for box in exhibits
-      if exhibit_contains(box, center.xz, 0.0)
-        
-        let beside = side_point(box, SIDE_X_POS, showroom_crowd__stopDist)
-        floorPos = float3(beside.x, center.y, beside.y)
-        break
-    if snap_to_ground(floorPos)
-      static_view_points(exhibits, floorPos.y, showroom_crowd__count, showroom_crowd__stopDist, showroom_crowd__exhibitPadding,
-                         showroom_crowd__botSpacing, showroom_crowd__maxViewers, points, pointEids, pointSides, pointDirs)
-      if timedOut && empty(points)
-        logwarn("showroom_crowd: no stop point after {showroom_crowd__maxWait} s, the static crowd waits again")
-    elif timedOut
-      logwarn("showroom_crowd: no floor under the spawner, no stop points")
-    if length(points) < showroom_crowd__count && (!timedOut || empty(points))
-      
-      showroom_crowd__changedAt = now
-      if timedOut
-        showroom_crowd__loadedAt = now
+    var inscope picked : array<StaticViewPoint>
+    static_view_points(exhibits, showroom_crowd__count, pois, spawner_eid, picked)
+    if empty(picked)
+      logwarn("showroom_crowd: no stop point at {length(exhibits)} exhibits")
       return
-  if timedOut && !settled
-    logwarn("showroom_crowd: {length(exhibits)} exhibits after {showroom_crowd__maxWait} s, the crowd starts anyway")
-  showroom_crowd__spawned = true
-
-  if !showroom_crowd__static
+    for pick in picked
+      assume point = pois[pick.poiIdx]
+      tms |> push(visitor_tm_facing(point.crowd_poi__pos, -point.crowd_poi__normal))
+      poiIdxs |> push(pick.poiIdx)
+      lookAts |> push(exhibits[pick.exhibitIdx].center)
+    if length(tms) < showroom_crowd__count
+      logwarn("showroom_crowd: placed only {length(tms)}/{showroom_crowd__count} stop points")
+  else
     var obstacles : array<float3>
     query() <| $ [es(REQUIRE=unit__ref)] (transform aka obstacle_transform : float3x4)
       obstacles |> push(obstacle_transform[3])
 
-    for _attempt in range(showroom_crowd__count * 30)
-      if length(points) >= showroom_crowd__count
+    let attempts = showroom_crowd__count * 30
+    for _attempt in range(attempts)
+      if length(tms) >= showroom_crowd__count
         break
       let ang = rnd_float(0.0, 2.0 * PI)
       let rad = showroom_crowd__radius * sqrt(rnd_float(0.0, 1.0))
@@ -448,28 +384,25 @@ def showroom_crowd_spawn_es(info : UpdateStageInfoAct;
           rejected = true
           break
       if !rejected
-        for other in points
-          if length_sq(other - pos) < square(showroom_crowd__minBotDist)
+        for other in tms
+          if length_sq(other[3] - pos) < square(showroom_crowd__minBotDist)
             rejected = true
             break
       if !rejected
-        points |> push(pos)
+        tms |> push(visitor_tm(pos))
+        poiIdxs |> push(-1)
+        lookAts |> push(pos)
+    if length(tms) < showroom_crowd__count
+      logwarn("showroom_crowd: placed only {length(tms)}/{showroom_crowd__count} bots after {attempts} attempts")
 
-  if length(points) < showroom_crowd__count
-    if showroom_crowd__static
-      logwarn("showroom_crowd: placed only {length(points)}/{showroom_crowd__count} stop points")
-    else
-      logwarn("showroom_crowd: placed only {length(points)}/{showroom_crowd__count} bots after {showroom_crowd__count * 30} attempts")
-
+  let visitorTemplate = showroom_crowd__static ? showroom_crowd__unitTemplate : "{showroom_crowd__unitTemplate}+roaming_visitor"
   var looksFound = false
   find_query() <| $ [es] (showroom_crowd__looks : Object; showroom_crowd__paletteAlbedoSrgb : Object)
-    spawn_visitors(eid, points, pointEids, pointSides, pointDirs, showroom_crowd__unitTemplate, showroom_crowd__team, showroom_crowd__looks, showroom_crowd__paletteAlbedoSrgb)
+    spawn_visitors(visitorTemplate, showroom_crowd__team, tms, poiIdxs, lookAts, showroom_crowd__looks, showroom_crowd__paletteAlbedoSrgb)
     looksFound = true
     return true
   if !looksFound
     logerr("showroom_crowd: no entity with showroom_crowd__looks and showroom_crowd__paletteAlbedoSrgb, visitors use the template look")
-    for pointNo in range(length(points))
-      createEntity(showroom_crowd__unitTemplate) <| $(var init : ComponentsInitializer)
-        set(init, "transform", visitor_tm_at_point(points, pointDirs, pointNo))
-        set(init, "team", showroom_crowd__team)
-        set(init, "civil_visitor__spawnerEid", eid)
+    for pointNo in range(length(tms))
+      create_visitor(visitorTemplate, showroom_crowd__team, tms[pointNo], poiIdxs[pointNo], lookAts[pointNo]) <| $(var _init : ComponentsInitializer)
+        pass

@@ -976,3 +976,6 @@ struct EventExpoModelPlaced {}
 struct EventExpoTeleport
   pos : float3
   dir : float3
+
+[event(broadcast)]
+struct EventExpoShowcaseReady {}

@@ -1,12 +1,15 @@
 import "%rGui/planeCockpit/instrumentsPage/ah64FltPage.nut" as ah64Flt
 import "%rGui/planeCockpit/weaponPage/ah64WpnPage.nut" as ah64Wpn
 import "%rGui/planeCockpit/targetingPage/mfdSu27Pod.nut" as su27Pod
+import "%rGui/planeCockpit/targetingPage/mfdPlatan.nut" as platan
+import "%rGui/planeCockpit/targetingPage/mfdCamSu35Ols.nut" as su35Ols
 import "%rGui/planeCockpit/weaponPage/ef2000WpnPage.nut" as ef2000Wpn
 import "%rGui/planeCockpit/instrumentsPage/planeAttitude.nut" as planeAttitude
 import "%rGui/planeCockpit/instrumentsPage/BaeHawkFltPage.nut" as BaeHawkFlt
 import "%rGui/planeCockpit/instrumentsPage/mfdF16cAttitude.nut" as f16cAttitude
 import "%rGui/planeCockpit/instrumentsPage/mfdF15exHsiTews.nut" as f15exHsiTews
 from "%rGui/utils/builders.nut" import createScriptComponentWithPos
+from "%rGui/planeMfdCamera.nut" import mfdCameraPage
 from "%rGui/planeState/planeToolsState.nut" import CustomPages, CustomPagesBlk
 from "%rGui/planeCockpit/weaponPage/f15cWpnPage.nut" import f15cWpn, f15jWpn, f15exWpn
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath, getCachedDasScriptByPath
@@ -190,6 +193,7 @@ inputByPageName.f35Map <- f35PageInput
 inputByPageName.f35Rwr <- f35PageInput
 
 inputByPageName.j35Radar <- j35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/radarPage/mfdJ35Radar.das" })
+inputByPageName.j35Targeting <- j35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/targetingPage/mfdJ35Targeting.das" })
 inputByPageName.j35Rwr <- j35PageInput
 
 const j35MechScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Mech.das"
@@ -444,6 +448,18 @@ function hsiPage(pos, size) {
   }
 }
 
+let mfdCamPlatan = @(pos, size) {
+  pos
+  size
+  children = platan(size[0], size[1], CustomPagesBlk.get()?.mfdCamPlatan?.chinaLang ?? false)
+}
+
+let mfdCamSu35Ols = @(pos, size) {
+  pos
+  size
+  children = su35Ols(size[0], size[1])
+}
+
 let pageByName = {
   yellow,
   red,
@@ -488,6 +504,10 @@ let pageByName = {
   mfdMig21Radar,
   mfdF102Radar,
   hsiPage,
+  mfdCamPlatan,
+  mfdCamSu35Ols,
+  f35Targeting = mfdCameraPage,
+  j35Targeting = mfdCameraPage,
   f16cAttitude,
   mfdOraoInstruments,
   mfdOraoHorizonCompass,
@@ -562,13 +582,13 @@ function mfdCustomPages() {
   foreach (name, placements in customPages) {
     if (name in controlsByName)
       continue
+    let input = getMfdPageInput(name)
+    if (input != null)
+      getDasScriptByPath(input.scriptPath)
     let buildPage = pageByName?[name]
     if (buildPage == null) {
-      let input = getMfdPageInput(name)
       if (input == null)
         logerr($"MFD custom page not found: {name}")
-      else
-        getDasScriptByPath(input.scriptPath)
       continue
     }
 

@@ -46,8 +46,8 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
   // Position strictly right of origin, between 1st and 2nd ring
   let scpX = origin.x + radius * 0.65
   let scpH = radius * 0.59
-  let scpBot = origin.y + scpH * 0.5
-  let scpTop = origin.y - scpH * 0.5
+  let scpBot = origin.y + radius * 0.07
+  let scpTop = scpBot - scpH
   let tickLen = radius * 0.03
   let majorTickLen = radius * 0.05
   let arrowW = radius * 0.035
@@ -206,8 +206,8 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
   draw_sector_radar(ctx, data, radarPos, radarSize, heading, barY, isCompact)
   if !isCompact
     // Elevation scope inside frame viewport
-    let elevOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
-    let elevRadius = size.y * 0.59
+    let elevOrigin = pos + float2(size.x * 0.5, size.y * 0.88)
+    let elevRadius = size.y * 0.72
     draw_elevation_scope(ctx, data, elevOrigin, elevRadius)
   ctx |> restore_viewport()
 
@@ -392,9 +392,9 @@ def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float
 
 
 def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2; size : float2; compass : float; barY : float; is_compact : bool)
-  let radius = size.y * 0.59
+  let radius = size.y * 0.72
   let radius2 = float2(radius)
-  let origin = pos + float2(size.x * 0.5, size.y * 0.63)
+  let origin = pos + float2(size.x * 0.5, size.y * 0.88)
 
   // Own ship marker: upward triangle
   let triH = radius * 0.06
@@ -458,7 +458,7 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
     let ringNm = roundi(distMaxNm * ringFrac)
     let ringLbl = "{ringNm}"
     let ringLblBox = get_str_bbox(ringLbl, ringLbl |> length(), fctxRing)
-    let lblAngle = -PI * 0.25
+    let lblAngle = -PI * 0.75
     let lblPos = origin + float2(cos(lblAngle), sin(lblAngle)) * rr
     ctx |> set_color(colCyan)
     ctx |> goto_xy(lblPos.x - ringLblBox.width.x * 0.5, lblPos.y + ringLblBox.width.y * 0.5)

@@ -415,7 +415,7 @@ let weaponDistanceGrid = @() {
 
 function agmLaunchZoneSu25T(width, height) {
   return @() {
-    watch = [IsAgmLaunchZoneVisible, IlsColor]
+    watch = [IsAgmLaunchZoneVisible, IlsColor, IsInsideLaunchZoneYawPitch]
     size = FLEX
     children = IsAgmLaunchZoneVisible.get() ? function() {
       let edgesX = [IlsAtgmLaunchEdge1X.get(), IlsAtgmLaunchEdge2X.get(), IlsAtgmLaunchEdge3X.get(), IlsAtgmLaunchEdge4X.get()]
@@ -432,6 +432,17 @@ function agmLaunchZoneSu25T(width, height) {
         color = IlsColor.get()
         fillColor = Color(0, 0, 0, 0)
         lineWidth = baseLineWidth * IlsLineScale.get()
+        animations = [
+          { prop = AnimProp.opacity, from = 1, to = -1, duration = 0.5, loop = true, easing = InOutSine, trigger = "su25t_agm_zone_blink" }
+        ]
+        behavior = Behaviors.RtPropUpdate
+        update = function() {
+          if (!IsInsideLaunchZoneYawPitch.get())
+            anim_start("su25t_agm_zone_blink")
+          else
+            anim_request_stop("su25t_agm_zone_blink")
+          return {}
+        }
         commands = [
           [VECTOR_ELLIPSE, (minX + maxX) * 0.5 / width * 100.0, (minY + maxY) * 0.5 / height * 100.0,
             (maxX - minX) * 0.5 / width * 100.0, (maxY - minY) * 0.5 / height * 100.0]

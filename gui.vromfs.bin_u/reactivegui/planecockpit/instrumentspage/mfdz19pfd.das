@@ -1,4 +1,3 @@
-require %daslib.match
 require %gameLibs.das.math.base
 require %rGui.planeCockpit.instrumentsPage.mfdZ19_common
 require %rGui.utils.avionics_common
@@ -39,17 +38,15 @@ let
 
 
 def get_heading_label(deg : int) : string
-  match deg
-    if 0
-      return "N"
-    if 90
-      return "E"
-    if 180
-      return "S"
-    if 270
-      return "W"
-    if _
-      return fmt(":02d", deg / 10)
+  if deg == 0
+    return "N"
+  elif deg == 90
+    return "E"
+  elif deg == 180
+    return "S"
+  elif deg == 270
+    return "W"
+  return fmt(":02d", deg / 10)
 
 
 class Component : Canvas

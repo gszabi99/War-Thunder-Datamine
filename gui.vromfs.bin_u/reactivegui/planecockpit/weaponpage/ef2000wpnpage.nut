@@ -896,7 +896,7 @@ let weapons = function() {
       continue
     }
     if (triggerName == weaponTriggerName.AAM_TRIGGER && weaponSlotCnt > 0) {
-      weaponsChildren.append(bomb(posWeapons[weaponSlot], selected))
+      weaponsChildren.append(mraam(posWeapons[weaponSlot], selected))
       weaponsLabels.append(label("AAM", posLabels[weaponSlot]))
       continue
     }

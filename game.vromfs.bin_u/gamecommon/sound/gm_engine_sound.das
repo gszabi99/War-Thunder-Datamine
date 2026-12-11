@@ -190,7 +190,7 @@ def gm_engine_sound_init_es(evt : CmdInitComponent;
                             var gm_engine_sound__start_inside_name : das_string&;
                             var gm_engine_sound__stop_inside_name : das_string&)
   gm_engine_sound_init(evt.modelBlk,
-                       unit__playerId == get_local_player_no(),
+                       unit__playerId == get_local_player_no() && int(evt.data.supportUnitIdx) < 0,
                        eid,
                        unit__ref,
                        unit__className,

@@ -18,6 +18,7 @@ require GuidanceLock
 require Plane
 require Localization
 require %rGui.utils.weaponslots_common
+require %rGui.planeHmds.hmdNstsi50_common
 
 let rangeScaleMaxDefault = 10.0
 let dangerousAltThreshold = 350.0
@@ -418,6 +419,7 @@ class Component : Canvas
     drawPylons()
     drawDangerousAlt()
     drawRadarScanZone()
+    draw_das_tracks(self, *unit, float2(0.3, 0.4))
     drawTargetMark()
     drawLockedTargetMark()
 

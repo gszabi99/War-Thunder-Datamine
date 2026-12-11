@@ -273,6 +273,11 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_NEXT_VIEW_SHIP"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
     id = "ID_TARGETING_HOLD_SHIP"
     checkAssign = false
   }

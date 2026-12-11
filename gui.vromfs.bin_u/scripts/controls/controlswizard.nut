@@ -263,6 +263,7 @@ let aircraft_controls_wizard_config = [
     { id = "ID_PROP_PITCH_AUTO", filterShow = [ControlHelpersMode.EM_FULL_REAL] }
     { id = "mixture", type = CONTROL_TYPE.AXIS, isSlider = true, buttonRelative = true
       filterShow = [ControlHelpersMode.EM_FULL_REAL] }
+    { id = "ID_MIXTURE_AUTO", filterShow = [ControlHelpersMode.EM_FULL_REAL] }
     { id = "radiator", type = CONTROL_TYPE.AXIS, isSlider = true, buttonRelative = true
       filterShow = [ControlHelpersMode.EM_FULL_REAL] }
     { id = "oil_radiator", type = CONTROL_TYPE.AXIS, isSlider = true, buttonRelative = true,

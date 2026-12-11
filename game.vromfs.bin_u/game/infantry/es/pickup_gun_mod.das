@@ -29,7 +29,7 @@ def switch_weap_mod(eid : EntityId; itemEid : EntityId; curGunEid : EntityId; cu
   return true
 
 
-[es(tag=server)]
+[es(tag=server, REQUIRE_NOT=expoVisitor)]
 def pickup_gun_mod_es(evt : CmdInventoryPickupGunMod;
                       eid : EntityId;
                       human_weap__currentGunSlot : int;

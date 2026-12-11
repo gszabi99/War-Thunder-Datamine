@@ -786,7 +786,8 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
 
   let velDelta = lerp(phys.previousState.velocity - phys.previousState.standingVelocity,
                       phys.currentState.velocity - phys.currentState.standingVelocity, float3(interpK))
-  var spd = length(velDelta.xz)
+  let moveBlocked = is_human_move_blocked(phys)
+  var spd = moveBlocked ? 0.0 : length(velDelta.xz)
   var isClimbing = human_net_phys__isClimbing
   var animHeight = lerp(phys.previousState.height, phys.currentState.height, interpK)
 
@@ -836,6 +837,9 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
                    phys.currentState.moveState == HUMoveState.EMS_ROTATE_LEFT ? HumanStateMove.E_ROTATE_LEFT :
                    phys.currentState.moveState == HUMoveState.EMS_ROTATE_RIGHT ? HumanStateMove.E_ROTATE_RIGHT :
                    HumanStateMove.E_STILL)
+  if moveBlocked && (stateMove == HumanStateMove.E_MOVE || stateMove == HumanStateMove.E_RUN ||
+                     stateMove == HumanStateMove.E_SPRINT)
+    stateMove = HumanStateMove.E_STILL
 
   let isRotatingLeft = stateMove == HumanStateMove.E_ROTATE_LEFT
   let isRotatingRight = stateMove == HumanStateMove.E_ROTATE_RIGHT
@@ -1073,7 +1077,8 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
   let stateJump = !inJumping ? StateJump.E_NOT_JUMP : ((fwdStopped || inLongJump) ? StateJump.E_FROM_STAND : StateJump.E_FROM_RUN)
 
   let prevHorzSpeedVar = phys_vars |> getVar(human_anim__horizontalSpeedVarId)
-  let newHorzSpeedVar = approach(prevHorzSpeedVar, length(float3(phys.currentState.velocity.x, 0.0, phys.currentState.velocity.z)), dt, human_anim__horizontalVelocityViscosity)
+  let horzSpeed = moveBlocked ? 0.0 : length(float3(phys.currentState.velocity.x, 0.0, phys.currentState.velocity.z))
+  let newHorzSpeedVar = approach(prevHorzSpeedVar, horzSpeed, dt, human_anim__horizontalVelocityViscosity)
   phys_vars |> setVar(human_anim__horizontalSpeedVarId, newHorzSpeedVar)
 
   var state = HumanAnimStateResult(-1, -1)

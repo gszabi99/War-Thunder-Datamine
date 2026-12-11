@@ -19,8 +19,6 @@
   "damagedExhaustFx": "tank_broken_exhaust_wide",
   "thermalExhaustFx": "tank_exhaust_wide_nightvision",
   "dustFx": "",
-  "support_unit_class": "structures/ussr_122mm_m30",
-  "support_unit_tag": "artillery",
   "useSimpleDeathConditionsAndEffects": false,
   "subclass": "heavyVehicle",
   "onRadarAs": "ifv",
@@ -42,6 +40,7 @@
   "oneTireTrackPerSide": false,
   "tireTrackWidth": 0.202,
   "tireTrackType": "normal_tracks",
+  "type": "typeLightTank",
   "partDamageFx": "part_damage",
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
@@ -224,16 +223,16 @@
     "armour_part": {
       "armorClass": "RHA_tank",
       "superstructure_front_dm": {
-        "armorThickness": 10.0
+        "armorThickness": 5.0
       },
       "turret_top_dm": {
-        "armorThickness": 10.0
+        "armorThickness": 5.0
       },
       "turret_01_bottom_dm": {
-        "armorThickness": 10.0
+        "armorThickness": 5.0
       },
       "ex_armor_01_dm": {
-        "armorThickness": 5.0
+        "armorThickness": 6.0
       }
     },
     "glass_parts": {
@@ -1985,7 +1984,7 @@
         -0.1,
         0.1
       ],
-      "defaultGearRadius": 0.28,
+      "defaultGearRadius": 0.34,
       "defaultDampeningForce": [
         8000.0,
         10000.0
@@ -3874,6 +3873,7 @@
       "flash": "emtr_gun_flame_01",
       "defaultYaw": 0.0,
       "defaultPitch": 0.0,
+      "maxAdditionalPitch": 0.0,
       "breechDP": "gun_barrel_dm",
       "speedYaw": 90.0,
       "speedPitch": 90.0,
@@ -3907,8 +3907,8 @@
           150.0
         ],
         "pitch": [
-          -7.0,
-          20.0
+          -15.0,
+          42.0
         ]
       }
     },

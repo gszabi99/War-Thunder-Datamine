@@ -14,6 +14,7 @@ require FlightControl
 require FlightModelWrap
 require HeroManager
 require math
+require Mission
 require %gameLibs.das.math.base
 require RadarHud
 require Plane
@@ -634,7 +635,28 @@ class Component : Canvas
     let halfSize = float2(
       max(0.5 * (azMax - azMin) * relPerRad, 0.5 * size.x),
       max(0.5 * (elMax - elMin) * relPerRad, 0.5 * size.y))
+
     drawBox(center - halfSize, center + halfSize)
+
+  def drawAgmLaunchZone(pos : float2; size : float2)
+    if !get_agm_launch_zone_visible()
+      return
+
+    var aimPos = float2(0.0)
+    if !getAgmAimIlsPos(aimPos)
+      if !getTargetIlsPos(aimPos)
+        return
+
+    let center = pos + aimPos
+    let halfSize = float2(0.10 * size.x, 0.36 * size.y)
+    let lt = center - halfSize
+    let rb = center + halfSize
+
+    let noseInZone = abs(aimPos.x) < halfSize.x && abs(aimPos.y) < halfSize.y
+    let totalTime = float(get_total_time())
+    let isBlink = !noseInZone && fract(2.0 * totalTime) < 0.5
+    if !isBlink
+      drawBox(lt, rb)
 
   def drawRocketMode(pos : float2; size : float2)
     drawRocketSight(pos, 0.05 * size.x)
@@ -642,7 +664,7 @@ class Component : Canvas
     drawTargetRange(pos + float2(-0.3 * size.x, 0.3 * size.y), float2(0.15 * size.x, 0.08 * size.y))
 
   def drawAGMMode(pos : float2; size : float2)
-    drawSensorFovFrame(pos, float2(0.25 * size.x, 0.25 * size.y))
+    drawAgmLaunchZone(pos, size)
     drawAgmSight(pos, 0.05 * size.x)
     drawTargetLosIndex(pos, 0.04 * size.x)
     drawTargetRange(pos + float2(-0.3 * size.x, 0.3 * size.y), float2(0.15 * size.x, 0.08 * size.y))

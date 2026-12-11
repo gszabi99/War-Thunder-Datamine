@@ -33,7 +33,7 @@
   "haveActiveSonar": false,
   "haveEchoVision": true,
   "submergedDepth": 3.5,
-  "periscopeDepth": 12.0,
+  "periscopeDepth": 10.0,
   "cruiseDepth": -1.0,
   "torpedoLaunchMaxDepth": 20.0,
   "mineSetMaxDepth": 30.0,
@@ -62,9 +62,6 @@
   "canReloadNonGuns": true,
   "depthTraceWarningDepth": 5.0,
   "depthTraceCriticalDepth": 2.0,
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress.ddsx",
-  "customTooltipImage": "!#ui/aircrafts/image_in_progress.avif",
   "hideNodesInDmg": {
     "node": "flag"
   },
@@ -1188,65 +1185,65 @@
       ]
     },
     "ballastTanks": {
-      "volumeFactor": 4.55,
-      "fillTimeOnZeroSpeed": 16.0,
-      "fillTimeOnFullSpeed": 15.0,
-      "emptyTime": 15.0
+      "volumeFactor": 3.64,
+      "fillTimeOnZeroSpeed": 28.37,
+      "fillTimeOnFullSpeed": 25.22,
+      "emptyTime": 45.0
     },
     "engines": {
       "maxSpeed": 4.12,
-      "surfaceSlowMult": 2.124,
+      "surfaceSlowMult": 2.125,
       "maxReverseSpeed": 2.28,
-      "horsePowers": 3500.0,
+      "horsePowers": 1600.0,
       "speedToTime": {
         "row": [
           [
-            0.46,
-            11.5
+            0.4,
+            12.4
           ],
           [
-            1.03,
-            9.4
+            1.0,
+            9.7
           ],
           [
             1.6,
-            8.7
-          ],
-          [
-            2.28,
             8.8
           ],
           [
-            2.85,
-            10.1
+            2.3,
+            8.7
           ],
           [
-            3.54,
-            14.2
+            2.9,
+            9.5
           ],
           [
-            3.88,
-            25.5
+            3.5,
+            15.0
+          ],
+          [
+            3.9,
+            32.0
           ]
         ]
       },
       "reverseSpeedToTime": {
         "row": [
           [
-            0.57,
-            8.5
+            0.6,
+            12.4
           ],
           [
-            1.14,
-            7.3
+            1.1,
+            10.3
           ],
           [
-            1.71,
-            7.0
+            1.7,
+            9.7
           ],
           [
-            2.28,
-            7.7
+            2.3,
+            11.6
           ]
         ]
       },
@@ -1443,7 +1440,7 @@
     "submerging": 3.0
   },
   "depthPid": {
-    "pK": 0.9226,
+    "pK": 0.7519,
     "iK": 0.0,
     "integralLimit": 0.0,
     "dK": 5.0,
@@ -1473,7 +1470,7 @@
   },
   "shipDamageControl": {
     "shipDamageControlEnabled": true,
-    "shipDamageControlCoeff": 0.091
+    "shipDamageControlCoeff": 0.054
   },
   "commonWeapons": {
     "Weapon": [
@@ -1612,7 +1609,6 @@
         "breechDP": "auxiliary_caliber_gun_01_dm",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
-        "isBulletBelt": true,
         "speedYaw": 75.0,
         "speedPitch": 65.0,
         "bullets": 2000,
@@ -1731,7 +1727,6 @@
         "breechDP": "auxiliary_caliber_gun_02_dm",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
-        "isBulletBelt": true,
         "speedYaw": 75.0,
         "speedPitch": 65.0,
         "bullets": 2000,
@@ -1900,6 +1895,12 @@
     "102mm_usa_navy_mk16_special_common": {},
     "102mm_usa_navy_mk16_special_common_ammo_pack": {},
     "ship_torpedoes": {},
+    "torpedoes_movement_mode": {
+      "effects": {
+        "distToLive": 4115.0,
+        "maxSpeedInWater": -7.72
+      }
+    },
     "ship_mines": {
       "tier": 3
     }
@@ -2710,27 +2711,6 @@
           "torpedo_12_dm": {
             "count": 1
           }
-        },
-        {
-          "damageEffect": "ammunition_torpedoes",
-          "isStock": true,
-          "torpedo_13_dm": {
-            "count": 1
-          }
-        },
-        {
-          "damageEffect": "ammunition_torpedoes",
-          "isStock": true,
-          "torpedo_14_dm": {
-            "count": 1
-          }
-        },
-        {
-          "damageEffect": "ammunition_torpedoes",
-          "isStock": true,
-          "torpedo_15_dm": {
-            "count": 1
-          }
         }
       ]
     },
@@ -2801,6 +2781,27 @@
           "damageEffect": "ammunition_torpedoes",
           "isStock": true,
           "torpedo_21_dm": {
+            "count": 1
+          }
+        },
+        {
+          "damageEffect": "ammunition_torpedoes",
+          "isStock": true,
+          "torpedo_13_dm": {
+            "count": 1
+          }
+        },
+        {
+          "damageEffect": "ammunition_torpedoes",
+          "isStock": true,
+          "torpedo_14_dm": {
+            "count": 1
+          }
+        },
+        {
+          "damageEffect": "ammunition_torpedoes",
+          "isStock": true,
+          "torpedo_15_dm": {
             "count": 1
           }
         }
@@ -2910,8 +2911,8 @@
       100.0,
       2020.0
     ],
-    "waterMassVel": -3757.0,
-    "waterMassMult": 33.0,
+    "waterMassVel": -5401.0,
+    "waterMassMult": 44.0,
     "additionalWaterDeathThreshold": 2798267.0,
     "additionalWaterShouldDiePercent": 0.527,
     "additionalSideWaterThreshold": 607996.0,

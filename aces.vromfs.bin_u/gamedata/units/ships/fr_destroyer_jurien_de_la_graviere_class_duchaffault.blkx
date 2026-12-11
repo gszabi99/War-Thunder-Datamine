@@ -3091,8 +3091,8 @@
         },
         "limits": {
           "yaw": [
-            -144.0,
-            144.0
+            -180.0,
+            180.0
           ],
           "pitch": [
             -10.0,
@@ -3101,7 +3101,7 @@
         },
         "limitsTable": {
           "lim1": [
-            -144.0,
+            -180.0,
             -33.0,
             -5.0,
             35.0
@@ -3114,11 +3114,33 @@
           ],
           "lim3": [
             33.0,
-            144.0,
+            180.0,
             -5.0,
             35.0
           ]
         },
+        "limitsDeadzone": [
+          {
+            "yaw": [
+              -180.0,
+              -160.0
+            ],
+            "pitch": [
+              -5.0,
+              35.0
+            ]
+          },
+          {
+            "yaw": [
+              160.0,
+              180.0
+            ],
+            "pitch": [
+              -5.0,
+              35.0
+            ]
+          }
+        ],
         "gunStabilizer": {
           "hasVerticalGunFreeMode": true,
           "hasHorizontal": true,
@@ -3168,8 +3190,8 @@
         },
         "limits": {
           "yaw": [
-            -144.0,
-            144.0
+            -180.0,
+            180.0
           ],
           "pitch": [
             -10.0,
@@ -3178,7 +3200,7 @@
         },
         "limitsTable": {
           "lim1": [
-            -144.0,
+            -180.0,
             -33.0,
             -5.0,
             35.0
@@ -3191,11 +3213,33 @@
           ],
           "lim3": [
             33.0,
-            144.0,
+            180.0,
             -5.0,
             35.0
           ]
         },
+        "limitsDeadzone": [
+          {
+            "yaw": [
+              -180.0,
+              -160.0
+            ],
+            "pitch": [
+              -5.0,
+              35.0
+            ]
+          },
+          {
+            "yaw": [
+              160.0,
+              180.0
+            ],
+            "pitch": [
+              -5.0,
+              35.0
+            ]
+          }
+        ],
         "gunStabilizer": {
           "hasVerticalGunFreeMode": true,
           "hasHorizontal": true,
@@ -5952,33 +5996,6 @@
     },
     "ammo2": {
       "weaponTrigger": "gunner1",
-      "explosionEvent": "ammo_explosion_2",
-      "fireEvent": "ammo_fire_2",
-      "fireParamsPreset": "ship_ammo_fire_total",
-      "elevator": "elevator_02_dm",
-      "dstrElevatorDisablesShooting": false,
-      "splashDamageConstraint": 3000.0,
-      "shatterRadiusConstraint": 0.01,
-      "shareDelay": 15,
-      "shareTime": 20,
-      "shareCount": 2,
-      "shareDuration": 120,
-      "shells": {
-        "entityMunition": "shells",
-        "fatalFire": false,
-        "fatalExplosion": false,
-        "damageEffect": "ammunition_storage_shells",
-        "ammunition_storage_shells_02_dm": {}
-      },
-      "charges": {
-        "entityMunition": "charges",
-        "fatalFire": true,
-        "damageEffect": "ammunition_storage_charges",
-        "ammunition_storage_charges_02_dm": {}
-      }
-    },
-    "ammo3": {
-      "weaponTrigger": "gunner2",
       "explosionEvent": "ammo_explosion_3",
       "fireEvent": "ammo_fire_3",
       "fireParamsPreset": "ship_ammo_fire_total",
@@ -6002,6 +6019,33 @@
         "fatalFire": true,
         "damageEffect": "ammunition_storage_charges",
         "ammunition_storage_charges_03_dm": {}
+      }
+    },
+    "ammo3": {
+      "weaponTrigger": "gunner2",
+      "explosionEvent": "ammo_explosion_2",
+      "fireEvent": "ammo_fire_2",
+      "fireParamsPreset": "ship_ammo_fire_total",
+      "elevator": "elevator_02_dm",
+      "dstrElevatorDisablesShooting": false,
+      "splashDamageConstraint": 3000.0,
+      "shatterRadiusConstraint": 0.01,
+      "shareDelay": 15,
+      "shareTime": 20,
+      "shareCount": 2,
+      "shareDuration": 120,
+      "shells": {
+        "entityMunition": "shells",
+        "fatalFire": false,
+        "fatalExplosion": false,
+        "damageEffect": "ammunition_storage_shells",
+        "ammunition_storage_shells_02_dm": {}
+      },
+      "charges": {
+        "entityMunition": "charges",
+        "fatalFire": true,
+        "damageEffect": "ammunition_storage_charges",
+        "ammunition_storage_charges_02_dm": {}
       }
     },
     "ammo4": {

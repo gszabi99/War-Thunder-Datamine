@@ -13,7 +13,9 @@ require Weapon
 require WTDamageModel
 require WTHangar
 require level
+require %appGame.shell_demonstration_common
 require %appGame.wt_events
+require %appGame.expo_showcase
 require GuiOptions
 require WTBallistics
 require app
@@ -49,7 +51,6 @@ let maxShotFreq = 50.
 let targetsRotation = 0. * DEG_TO_RAD
 let tankBulletRotation = -90. * DEG_TO_RAD
 let tankTargetMinGap = 0.5
-let tankShellMinGap = 1.25
 
 def get_prio_by_trigger(trigger_no : int)
   if trigger_no == int(WeaponTriggerType.AGM_TRIGGER)
@@ -216,7 +217,7 @@ def create_list_of_demonstrated_shell(unit_blk : DataBlock&; var air_weapon : ar
 def spawn_shell(shell : ShellParam&; var tm : float3x4; for_tank : bool)
   drop_object_on_ground_normal(tm, true, 3.)
   tm[3].y += 0.5
-  createEntity("demonstrated_shell") <| $(var init : ComponentsInitializer)
+  let shellEid = createEntity("demonstrated_shell") <| $(var init : ComponentsInitializer)
     set(init, "simpleObject__resName", shell.name)
     set(init, "transform", tm)
     set(init, "demonstrated_shell__caliber", shell.caliber)
@@ -234,6 +235,7 @@ def spawn_shell(shell : ShellParam&; var tm : float3x4; for_tank : bool)
     set(init, "demonstrated_shell__forTank", for_tank)
     set(init, "demonstrated_shell__isVertical", shell.vertical)
     set(init, "simpleObject__charName", shell.animChar)
+  add_expo_showcase_pending(shellEid)
 
 def sort_shells(var shells : array<ShellParam>&)
   sort(shells) <| $(a, b)
@@ -345,9 +347,10 @@ def create_cart(cart_templ : string; transform : float3x4; shell_eid : EntityId;
   rotyTM(angle, rotTm)
   ctm = ctm * rotTm
   drop_object_on_ground_normal(ctm, true, 1.)
-  createEntity(cart_templ) <| $(var init : ComponentsInitializer)
+  let cartEid = createEntity(cart_templ) <| $(var init : ComponentsInitializer)
     set(init, "transform", ctm)
     set(init, "bomb_cart__shellEid", shell_eid)
+  add_expo_showcase_pending(cartEid)
 
 [es(on_appear)]
 def on_demonstrated_shell_appear(evt : Event;
@@ -389,6 +392,11 @@ def on_demonstrated_shell_appear(evt : Event;
           if cartTempl != ""
             create_cart(cartTempl, transform, eid, demonstrated_shell__forTank ? tankBulletRotation : 0.)
             break
+
+[es(on_appear, REQUIRE=demonstrated_shell, after=on_demonstrated_shell_appear, after=on_shell_cart_appear)]
+def expo_showcase_shell_appear_es(evt : Event;
+                                  eid : EntityId)
+  remove_expo_showcase_pending(eid)
 
 [es(on_appear)]
 def on_shell_cart_appear(evt : Event;
@@ -452,7 +460,8 @@ def on_demonstrated_shell_visible_update(evt : EventUpdateDemonstratedShellVisib
           init_demonstrated_shells_impl(blk, unit__ref)
       elif unit__ref.unit.isTank
         if datablock_load(blk, "gamedata/units/{unit__ref.unit.props.fileName}.blk")
-          init_demonstrated_tank_bullets_impl(blk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z)
+          init_demonstrated_tank_bullets_impl(blk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z,
+            get_tank_shells_hangar_side_offset(unit__ref.unit.boundingBox.boxMax.z))
 
 def check_same_bullet(var list : array<ShellParam>&; check_name : string)
   return find_index_if(list) <| $(p) : bool
@@ -582,14 +591,15 @@ def init_demonstrated_tank_bullets(evt : CmdInitComponent;
   if !guioptions_getBool("OPTIONS_MODE_GAMEPLAY", "USEROPT_SHOW_DEMONSTRATED_SHELL_TANK", true)
     return
   assume unitBlk = *evt.modelBlk
-  init_demonstrated_tank_bullets_impl(unitBlk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z)
+  init_demonstrated_tank_bullets_impl(unitBlk, unit__ref.unit.modBlk, unit__ref.unit.unitTm, unit__ref.unit.boundingBox.boxMax.z,
+    get_tank_shells_hangar_side_offset(unit__ref.unit.boundingBox.boxMax.z))
 
 
 def init_demonstrated_tank_bullets_impl(blk : DataBlock&;
                                         mod_blk : DataBlock const?;
                                         transform : float3x4;
                                         edge_dist : float;
-                                        side_mult : float = 2.5;
+                                        side_offset : float;
                                         side : float = 1.;
                                         unit_name : string = "")
   var bulletList : array<ShellParam>
@@ -601,7 +611,7 @@ def init_demonstrated_tank_bullets_impl(blk : DataBlock&;
   let cnt = min(length(bulletList), maxBulletCnt)
   let offset = 1.0
   let outward = transform[2] * side
-  let shellDist = max(edge_dist * side_mult, edge_dist + tankShellMinGap)
+  let shellDist = edge_dist + side_offset
   let minTargetEdgeX = edge_dist + tankTargetMinGap - shellDist
   for bullet, i in bulletList, range(0, cnt)
     bullet.unitName = clone_string(unit_name)
@@ -624,10 +634,10 @@ def init_demonstrated_tank_bullets_expo(evt : EventExpoModelPlaced;
   if background_model__isPlane || background_model__isShip || !is_shell_demonstration_enabled()
     return
   resolve_unit_creation_data_from_name(background_model__unitName,  true) <| $(cd : UnitCreationData)
-    let is_left = background_model__placingType != "fwd_right" && background_model__placingType != "center" && background_model__placingType != "pivot"
+    let is_left = is_tank_shells_on_left(background_model__placingType)
     let side = is_left ? 1. : -1.
     let edgeDist = is_left ? background_model__bboxMax.z : -background_model__bboxMin.z
-    init_demonstrated_tank_bullets_impl(cd.modelBlk, null, transform, edgeDist, 1.5, side, background_model__unitName)
+    init_demonstrated_tank_bullets_impl(cd.modelBlk, null, transform, edgeDist, get_tank_shells_side_offset(edgeDist), side, background_model__unitName)
 
 def choose_bullet_target(penetration : float; caliber : float; bullet_type : string; transform : float3x4; min_edge_x : float)
   query() <| $ [es] (bullet_targets_params : Array)

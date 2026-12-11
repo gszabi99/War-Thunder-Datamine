@@ -103,6 +103,11 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_SUBMARINE_NEXT_BULLET_TYPE"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
     id = "ID_SUBMARINE_TOGGLE_GUNNERS"
     checkAssign = false
   }
@@ -120,6 +125,11 @@ return [
   {
     id = "ID_SUBMARINE_VIEW_HEADER"
     type = CONTROL_TYPE.SECTION
+  }
+  {
+    id = "ID_NEXT_VIEW_SUBMARINE"
+    checkAssign = false
+    needShowInHelp = true
   }
   {
     id = "submarine_zoom"
@@ -200,6 +210,26 @@ return [
     id = "ID_SUBMARINE_KILLSTREAK_WHEEL_MENU"
     showFunc = hasXInputDevice
     checkAssign = false
+  }
+  {
+    id = "ID_SUBMARINE_ACTION_BAR_ITEM_1"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
+    id = "ID_SUBMARINE_ACTION_BAR_ITEM_2"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
+    id = "ID_SUBMARINE_ACTION_BAR_ITEM_3"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
+    id = "ID_SUBMARINE_ACTION_BAR_ITEM_4"
+    checkAssign = false
+    needShowInHelp = true
   }
   {
     id = "ID_SUBMARINE_ACTION_BAR_ITEM_6"

@@ -5,6 +5,7 @@ require DngHuman
 require DagorMath
 require MotionMatching
 require %game.events
+require %appGame.infantry.es.human_common
 
 
 [es(tag=gameClient, after=after_net_phys_sync, before=mm_trajectory_prediction)]
@@ -13,7 +14,7 @@ def motion_matching_set_wish_speed(act : ParallelUpdateFrameDelayed;
                                    var mm_trajectory__wishLinearVelocity : float3&)
   assume phys = human_net_phys.phys
   assume currentState = phys.currentState
-  if phys.currentState.isWishToMove
+  if phys.currentState.isWishToMove && !is_human_move_blocked(phys)
     if int(currentState.moveState) >= int(HUMoveState.EMS_NUM)
       return
     var wishMoveState = currentState.moveState

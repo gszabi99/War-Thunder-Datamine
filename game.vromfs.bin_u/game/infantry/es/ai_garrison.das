@@ -298,7 +298,7 @@ def garrison_update_es(info : UpdateStageInfoAct;
   if now < garrison__respawnAt || enemyNear || now < garrison__nextSpawnAt
     return
 
-  if strongpoint != null
+  if strongpoint != null && garrison__respawnAt >= 0.0
     var settlementAllowsSpawn = false
     query(get_capture_zone_proxy_eid(capzone_strongpoint__settlementZoneId)) <| $ [es(REQUIRE=sectoredCapzone)] (sectored_capzone__hasContestedSector : bool;
                                                                                                                  sectored_capzone__bothStrongpointsMatchOwner : bool)

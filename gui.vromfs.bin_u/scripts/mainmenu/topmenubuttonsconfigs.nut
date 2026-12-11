@@ -380,14 +380,12 @@ let list = {
     image = @() "#ui/gameuiskin#event_hub_icon.svg"
     unseenIcon = @() SEEN.SPEC_EVENTS
   }
-
-
-
-
-
-
-
-
+  SHOWROOM = {
+    text = @() "#mainmenu/exhibition_center"
+    onClickFunc = @(_obj, _handler) eventbus_send("suggestVisitShowroom")
+    image = @() "#ui/gameuiskin#expo_center_icon.svg"
+    isHidden = @(...) !isInMenu.get()
+  }
   WINDOW_HELP = {
     text = @() "#flightmenu/btnControlsHelp"
     onClickFunc = function(_obj, handler) {

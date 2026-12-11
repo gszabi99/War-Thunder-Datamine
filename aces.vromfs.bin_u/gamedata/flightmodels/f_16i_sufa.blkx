@@ -3614,6 +3614,10 @@
         "blk": "gamedata/flightModels/weaponPresets/f_16i_sufa_aim_9m.blk"
       },
       {
+        "name": "f_16i_sufa_python_4",
+        "blk": "gamedata/flightModels/weaponPresets/f_16i_sufa_python_4.blk"
+      },
+      {
         "name": "f_16i_sufa_6x_aim_120b",
         "blk": "gamedata/flightModels/weaponPresets/f_16i_sufa_6x_aim_120b.blk"
       },
@@ -3939,6 +3943,19 @@
             }
           },
           {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot1",
+            "reqModification": "il_python_4",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
+              "emitter": "aim_9e_001",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "aim_120b_slot1",
             "reqModification": "us_aim_120b",
@@ -4022,6 +4039,25 @@
             }
           },
           {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot2",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon1",
+                "launcher_aim9_2"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
+              "emitter": "aim_9e_002",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "aim_120b_slot2",
             "reqModification": "us_aim_120b",
@@ -4097,6 +4133,25 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder.blk",
+              "emitter": "aim_9e_003",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot3",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon3",
+                "launcher_aim9_3"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
               "emitter": "aim_9e_003",
               "bullets": 1,
               "external": true,
@@ -5475,6 +5530,25 @@
             }
           },
           {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot10",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon7",
+                "launcher_aim9_4"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
+              "emitter": "aim_9e_004",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "aim_120b_slot10",
             "reqModification": "us_aim_120b",
@@ -5969,6 +6043,25 @@
             }
           },
           {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot11",
+            "reqModification": "il_python_4",
+            "ShowNodes": {
+              "node": [
+                "pylon8",
+                "launcher_aim9_5"
+              ]
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
+              "emitter": "aim_9e_005",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_midrange",
             "name": "aim_120b_slot11",
             "reqModification": "us_aim_120b",
@@ -6030,6 +6123,19 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9e_006",
+              "bullets": 1,
+              "external": true,
+              "separate": true
+            }
+          },
+          {
+            "iconType": "missile_type_air_to_air_type_f_python",
+            "name": "python_4_slot12",
+            "reqModification": "il_python_4",
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/il_python_4.blk",
               "emitter": "aim_9e_006",
               "bullets": 1,
               "external": true,
@@ -7200,20 +7306,6 @@
       "tier": 4,
       "reqModification": "il_spice_250_1000"
     },
-    "gr_litening_pod": {
-      "modClass": "weapon",
-      "tier": 1
-    },
-    "us_gbu_laser": {
-      "reqModification": "gr_litening_pod",
-      "modClass": "weapon",
-      "tier": 2
-    },
-    "us_gbu_15v1": {
-      "modClass": "weapon",
-      "tier": 3,
-      "prevModification": "us_gbu_laser"
-    },
     "M60_air_targets": {},
     "M60_armor_targets": {},
     "M60_stealth": {},
@@ -7226,7 +7318,6 @@
     },
     "is_delilah": {
       "prevModification": "M60_new_gun",
-      "reqModification": "us_gbu_15v1",
       "modClass": "weapon",
       "tier": 3
     },
@@ -7253,6 +7344,27 @@
       "reqModification": "us_aim_120b",
       "tier": 4,
       "modClass": "weapon"
+    },
+    "gr_litening_pod": {
+      "modClass": "weapon",
+      "tier": 1
+    },
+    "us_gbu_laser": {
+      "reqModification": "gr_litening_pod",
+      "modClass": "weapon",
+      "tier": 2
+    },
+    "us_gbu_15v1": {
+      "modClass": "weapon",
+      "tier": 3,
+      "prevModification": "us_gbu_laser"
+    },
+    "il_python_4": {
+      "reqModification": "us_aim_120c",
+      "prevModification": "us_gbu_15v1",
+      "tier": 4,
+      "modClass": "weapon",
+      "addMrank": 1
     }
   },
   "user_skin": {

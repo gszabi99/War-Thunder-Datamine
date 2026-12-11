@@ -920,7 +920,7 @@ def can_loot_container(eid : EntityId;
 
 def can_pickup_items(eid : EntityId)
   var canPickupItems = false
-  query(eid) <| $ [es] (human__canPickupItems : bool = true)
+  query(eid) <| $ [es(REQUIRE_NOT=expoVisitor)] (human__canPickupItems : bool = true)
     canPickupItems = human__canPickupItems
   return canPickupItems
 

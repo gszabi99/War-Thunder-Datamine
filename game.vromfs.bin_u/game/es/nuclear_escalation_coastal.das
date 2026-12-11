@@ -295,6 +295,7 @@ def coastal_battery_update_es(act : UpdateStageInfoAct;
                               coastal_battery__reserveMargin : float;
                               coastal_battery__holdTime : float;
                               coastal_battery__idleTime : float;
+                              coastal_battery__prepTime : float;
                               coastal_battery__respawnTime : float;
                               var coastal_battery__state : int&;
                               var coastal_battery__nextTick : float&;
@@ -460,7 +461,7 @@ def coastal_battery_update_es(act : UpdateStageInfoAct;
       
       var refillPending = false
       for launcherEid in launchers
-        query(launcherEid) <| $ [es] (var unit__ref : UnitRef&; coastal_launcher__rearmTime : float)
+        query(launcherEid) <| $ [es] (var unit__ref : UnitRef&)
           var ammo = 0
           var full = 0
           foreach_primary_gun(unit__ref.unit.weap.Weapons) <| $(var weapon)
@@ -468,7 +469,7 @@ def coastal_battery_update_es(act : UpdateStageInfoAct;
             full += weapon.fullBullets
           if ammo >= full
             return
-          if curTime - coastal_battery__deployedAt < coastal_launcher__rearmTime  
+          if curTime - coastal_battery__deployedAt < coastal_battery__prepTime
             refillPending = true
             return
           foreach_primary_gun(unit__ref.unit.weap.Weapons) <| $(var weapon)
@@ -524,7 +525,7 @@ def coastal_battery_update_es(act : UpdateStageInfoAct;
             capacity += ammo
 
       
-      if !empty(aimed)
+      if !empty(aimed) && curTime - coastal_battery__deployedAt >= coastal_battery__prepTime
         if coastal_battery__firstAimedAt < 0.
           coastal_battery__firstAimedAt = curTime
         if capacity >= need || length(aimed) == withAmmo || curTime - coastal_battery__firstAimedAt >= coastal_battery__waitTime

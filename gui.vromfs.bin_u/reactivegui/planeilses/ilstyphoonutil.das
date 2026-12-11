@@ -8,10 +8,15 @@ require math
 require DagorMath
 require FlightModelWrap
 require Mission
+require Sensors
 require strings
+require WTCamera
+
+require %rGui.utils.avionics_common as avionics
 
 let transparentColor = E3DCOLOR(Color4(float4(0, 0, 0, 0)))
 let dlMarkColor = E3DCOLOR(uint4(100, 100, 10, 255)) // rgba(100, 100, 10, 1)
+let mawMarkColor = E3DCOLOR(uint4(255, 0, 0, 255))
 
 struct CanvasParams
   color : E3DCOLOR = E3DCOLOR(0xFFFFFFFF)
@@ -37,6 +42,14 @@ def foreach_targets(blk : block<(unit : Unit? const const#) : void>)
   get_all_units() <| $(units : array<Unit?> const#)
     for u in units
       invoke(blk, u)
+
+def draw_diamond(var ctx : GuiContext&; pos : float2; size : float; line_width : float; color : E3DCOLOR)
+  let diamond <- to_array_move(fixed_array(
+    pos + float2(size, 0.),
+    pos + float2(0., size),
+    pos + float2(-size, 0.),
+    pos + float2(0., -size)))
+  ctx |> render_line_aa(diamond, true, line_width, float2(0.), color)
 
 def draw_radar_mark(var ctx : GuiContext&; rdata : ElemRenderData& const; data : CanvasParams&; is_ils : bool)
   let hero = get_controlled_hero()
@@ -82,19 +95,9 @@ def draw_radar_mark(var ctx : GuiContext&; rdata : ElemRenderData& const; data :
         ctx |> render_line_aa(l3, true, data.lineWidth, float2(0.), data.color)
         ctx |> render_line_aa(l4, true, data.lineWidth, float2(0.), data.color)
       elif target.isEnemy
-        let diamond <- to_array_move(fixed_array(
-          screenPos + float2(markSize, 0.),
-          screenPos + float2(0., markSize),
-          screenPos + float2(-markSize, 0.),
-          screenPos + float2(0., -markSize)))
-        ctx |> render_line_aa(diamond, true, data.lineWidth, float2(0.), data.color)
+        draw_diamond(ctx, screenPos, markSize, data.lineWidth, data.color)
         if target.isDetected
-          let diamond2 <- to_array_move(fixed_array(
-            screenPos + float2(markSize * 1.3, 0.),
-            screenPos + float2(0., markSize * 1.3),
-            screenPos + float2(-markSize * 1.3, 0.),
-            screenPos + float2(0., -markSize * 1.3)))
-          ctx |> render_line_aa(diamond2, true, data.lineWidth, float2(0.), data.color)
+          draw_diamond(ctx, screenPos, markSize * 1.3, data.lineWidth, data.color)
       else
         ctx |> render_ellipse_aa(screenPos, float2(markSize), data.lineWidth, data.color, transparentColor)
       if target.losSpeed < 3000.
@@ -144,10 +147,41 @@ def draw_datalink_marks(var ctx : GuiContext&, rdata : ElemRenderData& const, da
         ctx |> goto_xy(screenPos.x + markSize + ctx |> hdpx(10.0), screenPos.y + strBox.width.y * 0.5)
         ctx |> draw_str_scaled(1.0, name, name |> length())
 
+def private is_missile_source(object_id : uint) : bool
+  var isUnit = false
+  var unitId = 0u
+  decode_target_signature_source(object_id, isUnit, unitId)
+  return !isUnit
+
+def private draw_maw_tracks(var ctx : GuiContext&; rdata : ElemRenderData& const; data : CanvasParams&)
+  let hero = get_controlled_hero()
+  if hero == null || hero.isDelayed
+    return
+  let projectionDist = 1.0e6
+  let markSize = data.markSize * 0.5
+  let cameraPos = get_camera_orig_pos()
+  let isBlinkVisible = fract(float(get_total_time()) * 2.) >= 0.5
+  let limits = avionics::LimitsBox(center = rdata.pos + 0.5 * rdata.size, halfSize = 0.5 * rdata.size - float2(markSize * 1.5))
+  for sensor in hero.sensors.getActiveSensors()
+    let mlws = as_mlws(sensor)
+    if mlws == null || sensor.isDamaged || !mlws.props.showWorldMarkers
+      continue
+    for target in mlws.state.targets
+      if !is_missile_source(target.objectId)
+        continue
+      var screenPos : float2
+      if !world_to_hmd_screen(cameraPos + projectionDist * target.dirNormGlob, screenPos, false)
+        continue
+      var clampedPos : float2
+      if !avionics::clamp_pos(screenPos, clampedPos, limits) && !isBlinkVisible
+        continue
+      ctx |> render_rectangle_aa(clampedPos - float2(markSize), clampedPos + float2(markSize), ctx |> hdpx(data.lineWidth), mawMarkColor, transparentColor)
+
 [export, unused_argument(rstate)]
 def draw_hmd_radar_mark(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
   draw_radar_mark(ctx, rdata, data, false)
   draw_datalink_marks(ctx, rdata, data)
+  draw_maw_tracks(ctx, rdata, data)
 
 [export, unused_argument(rstate)]
 def draw_ils_radar_mark(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)

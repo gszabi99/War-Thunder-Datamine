@@ -3407,6 +3407,10 @@
         "blk": "gamedata/flightModels/weaponPresets/ef_2000_block_10_aim_9m_x2.blk"
       },
       {
+        "name": "ef_2000_block_10_de_aim2000_iris_t_x2",
+        "blk": "gamedata/flightModels/weaponPresets/ef_2000_block_10_de_aim2000_iris_t_x2.blk"
+      },
+      {
         "name": "ef_2000_block_10_aim_120",
         "blk": "gamedata/flightModels/weaponPresets/ef_2000_block_10_aim_120.blk"
       },
@@ -3766,6 +3770,22 @@
               "separate": true,
               "bullets": 1
             }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "de_aim2000_iris_t_slot1",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": "pylon_2"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/de_aim2000_iris_t.blk",
+              "emitter": "aim_9e_001",
+              "external": true,
+              "separate": true,
+              "bullets": 1
+            }
           }
         ]
       },
@@ -3846,6 +3866,28 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "de_aim2000_iris_t_slot2",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "mfrl_001"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_4_off"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/de_aim2000_iris_t.blk",
+              "emitter": "aim_9e_002",
+              "external": true,
+              "separate": true,
+              "bullets": 1
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_group",
             "name": "aim_9m_slot2_x2",
             "reqModification": "us_aim_9m",
@@ -3863,6 +3905,33 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/tmc_eurofighter_aim_9m.blk",
+              "emitter": "tmc_launcher_001",
+              "external": true,
+              "separate": true
+            },
+            "BannedWeaponPreset": {
+              "slot": 3,
+              "preset": "paveway_iv_slot3_x2"
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "de_aim2000_iris_t_slot2_x2",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": [
+                "pylon_4",
+                "tmc_launcher_001",
+                "tmc_launcher_001_mfrl_l",
+                "tmc_launcher_001_mfrl_r"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_4_off"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/tmc_eurofighter_de_aim2000_iris_t.blk",
               "emitter": "tmc_launcher_001",
               "external": true,
               "separate": true
@@ -5357,6 +5426,28 @@
             }
           },
           {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "de_aim2000_iris_t_slot12",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "mfrl_002"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_3_off"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/de_aim2000_iris_t.blk",
+              "emitter": "aim_9e_003",
+              "external": true,
+              "separate": true,
+              "bullets": 1
+            }
+          },
+          {
             "iconType": "missile_type_f_air_to_air_group",
             "name": "aim_9m_slot12_x2",
             "reqModification": "us_aim_9m",
@@ -5374,6 +5465,33 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/containers/tmc_eurofighter_aim_9m.blk",
+              "emitter": "tmc_launcher_002",
+              "external": true,
+              "separate": true
+            },
+            "BannedWeaponPreset": {
+              "slot": 11,
+              "preset": "paveway_iv_slot11_x2"
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air_group",
+            "name": "de_aim2000_iris_t_slot12_x2",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": [
+                "pylon_3",
+                "tmc_launcher_002",
+                "tmc_launcher_002_mfrl_l",
+                "tmc_launcher_002_mfrl_r"
+              ]
+            },
+            "HideNodes": {
+              "node": "pylon_3_off"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/containers/tmc_eurofighter_de_aim2000_iris_t.blk",
               "emitter": "tmc_launcher_002",
               "external": true,
               "separate": true
@@ -5727,6 +5845,22 @@
             "Weapon": {
               "trigger": "aam",
               "blk": "gamedata/weapons/rocketGuns/us_aim9m_sidewinder_default.blk",
+              "emitter": "aim_9e_004",
+              "external": true,
+              "separate": true,
+              "bullets": 1
+            }
+          },
+          {
+            "iconType": "missile_type_c_air_to_air",
+            "name": "de_aim2000_iris_t_slot13",
+            "reqModification": "de_aim2000",
+            "ShowNodes": {
+              "node": "pylon_1"
+            },
+            "Weapon": {
+              "trigger": "aam",
+              "blk": "gamedata/weapons/rocketGuns/de_aim2000_iris_t.blk",
               "emitter": "aim_9e_004",
               "external": true,
               "separate": true,
@@ -7035,18 +7169,24 @@
       "modClass": "weapon"
     },
     "us_aim_9m": {
-      "tier": 2,
+      "tier": 1,
       "modClass": "weapon"
     },
     "us_aim_120b": {
       "reqModification": "us_aim_9m",
-      "tier": 3,
+      "tier": 2,
       "modClass": "weapon"
     },
     "us_aim_120c": {
       "reqModification": "us_aim_120b",
-      "tier": 4,
+      "tier": 3,
       "modClass": "weapon"
+    },
+    "de_aim2000": {
+      "reqModification": "us_aim_120c",
+      "tier": 4,
+      "modClass": "weapon",
+      "addMrank": 1
     }
   },
   "user_skin": {

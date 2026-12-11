@@ -44,9 +44,6 @@
   "explosionFx": "tank_explosion",
   "fireFx": "ground_model_fire",
   "drowningCheckHeightMultiplier": 0.3,
-  "customClassIco": "!#ui/gameuiskin#image_in_progress_ico.svg",
-  "customImage": "!#ui/unitskin#image_in_progress",
-  "customTooltipImage": "ui/aircrafts/image_in_progress",
   "ikGunner": [
     {
       "model": "japan_gunner_late_char",
@@ -2150,6 +2147,7 @@
         "triggerGroup": "primary",
         "blk": "gamedata/weapons/dummy_weapon.blk",
         "emitter": "bone_camera_gunner",
+        "customParent": "bone_gun",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
         "barrelDP": "optic_gun_dm",
@@ -2157,14 +2155,13 @@
         "speedPitch": 80.0,
         "bullets": 1,
         "turret": {
-          "head": "bone_camera_gunner",
-          "gun": "bone_camera_gunner",
-          "rotatedTurret": "bone_camera_gunner"
+          "head": "bone_roll_11",
+          "gun": "bone_camera_gunner"
         },
         "limits": {
           "yaw": [
-            -180.0,
-            180.0
+            -0.0,
+            0.0
           ],
           "pitch": [
             -10.0,
@@ -2196,7 +2193,6 @@
         "barrelDP": "gun_barrel_dm",
         "createGunEffects": true,
         "parkForReload": true,
-        "autoLoader": true,
         "speedYaw": 85.0,
         "speedPitch": 40.0,
         "fireConeAngle": [

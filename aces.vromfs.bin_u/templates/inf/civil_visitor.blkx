@@ -2,12 +2,19 @@
   "civil_visitor_unit": {
     "_use": "base_equipped_soldier",
     "unit__className": "infantry/civil_visitor",
-    "_replicated": [
-      "civil_visitor__wearPaints",
-      "civil_visitor__idleTag"
+    "civil_visitor__idleVariant": 0,
+    "civil_visitor__startIdleVariant": 1,
+    "civil_visitor__idleTagPrefix": "museum_idle_",
+    "civil_visitor__state": 3,
+    "civil_visitor__poi": -1,
+    "civil_visitor__lookAt": [
+      0.0,
+      0.0,
+      0.0
     ],
-    "civil_visitor__idleTag": "",
+    "civil_visitor__clipEndAt": 0.0,
     "civil_visitor:tag": {},
+    "expoVisitor:tag": {},
     "human__useBaseEquip:tag": {},
     "human_equipment__initialEquip:object": {},
     "human_equipment__wearTemplates:object": {
@@ -18,55 +25,8 @@
       "boots": "attachable_wear_civil_male3_shoes_item"
     },
     "civil_visitor__wearPaints:object": {},
-    "_group": [
-      {
-        "_tags": "server",
-        "civil_visitor__idleVariant": 0,
-        "civil_visitor__startIdleVariant": 1,
-        "civil_visitor__idleTagPrefix": "museum_idle_",
-        "civil_visitor__seriesElapsed": 0.0,
-        "civil_visitor__seriesBudget": 0.0,
-        "civil_visitor__state": 0,
-        "civil_visitor__stateEndAt": -1.0,
-        "civil_visitor__viewPos": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "civil_visitor__waypoint": [
-          0.0,
-          0.0
-        ],
-        "civil_visitor__planGoal": [
-          0.0,
-          0.0
-        ],
-        "civil_visitor__planAt": -1.0,
-        "civil_visitor__blockedSince": -1.0,
-        "civil_visitor__progressPos": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "civil_visitor__progressAt": 0.0,
-        "civil_visitor__exhibitSide": -1,
-        "civil_visitor__wander": false,
-        "civil_visitor__sideChecked": false,
-        "civil_visitor__idleClipSeconds:list<r>": {},
-        "civil_visitor__spawnerEid:eid": {},
-        "civil_visitor__exhibitEid:eid": {},
-        "civil_visitor__visited:list<eid>": {}
-      },
-      {
-        "_tags": "render",
-        "motion_matching__dataBaseTemplateName": "civil_mm_database",
-        "civil_visitor__tagIdleTag": "",
-        "civil_visitor__tagApplied": false,
-        "nodes_los__considerAsVisibleTimeFriendly": -1.0,
-        "nodes_los__considerAsVisibleTimeEnemy": -1.0,
-        "nodes_los__alwaysShowMarkerFriendlyDistSq": -1.0
-      }
-    ],
+    "civil_visitor__idleClipSeconds:list<r>": {},
+    "civil_visitor__blockerEid:eid": {},
     "human_weap__weapTemplates:object": {
       "primary": "",
       "secondary": "",
@@ -74,7 +34,15 @@
       "melee": "",
       "grenade": ""
     },
-    "inventory__itemCreateTemplates:object": {}
+    "inventory__itemCreateTemplates:object": {},
+    "_group": {
+      "_tags": "render",
+      "motion_matching__dataBaseTemplateName": "civil_mm_database",
+      "civil_visitor__tagIdleVariant": -1,
+      "nodes_los__considerAsVisibleTimeFriendly": -1.0,
+      "nodes_los__considerAsVisibleTimeEnemy": -1.0,
+      "nodes_los__alwaysShowMarkerFriendlyDistSq": -1.0
+    }
   },
   "civil_mm_database": {
     "_use": "soldier_mm_database",
@@ -125,270 +93,335 @@
     "camouflage_override:array": {}
   },
   "showroom_civil_looks": {
-    "_group": {
-      "_tags": "server",
-      "showroom_crowd__looks:object": {
-        "male:object": {
-          "share": 0.75,
-          "idleClipSeconds:array": {
-            "clip": [
-              214.83,
-              72.33,
-              56.33,
-              150.0,
-              111.0
-            ]
-          },
-          "bodies:array": {
-            "body:object": [
-              {
-                "face": "attachable_wear_c_male_head_36_item",
-                "hands": "attachable_wear_hands_long_item"
-              },
-              {
-                "face": "attachable_wear_c_male_head_37_item",
-                "hands": "attachable_wear_hands_long_item"
-              },
-              {
-                "face": "attachable_wear_s_male_head_16_item",
-                "hands": "attachable_wear_hands_long_item"
-              }
-            ]
-          },
-          "outfit:object": {
-            "tunic:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_male1_sweatshirt_item",
-                  "paintBaseAlbedoLinear": 0.218
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male2_jacket_item",
-                  "paintBaseAlbedoLinear": 0.304
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male3_jacket_item",
-                  "paintBaseAlbedoLinear": 0.32
-                }
-              ]
-            },
-            "pants:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_male1_jeans_item",
-                  "paintBaseAlbedoLinear": 0.15
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male2_pants_item",
-                  "paintBaseAlbedoLinear": 0.44
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male3_pants_item",
-                  "paintBaseAlbedoLinear": 0.474
-                }
-              ]
-            },
-            "boots:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_male1_boots_item",
-                  "paintBaseAlbedoLinear": 0.422
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male2_boots_item"
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_male3_shoes_item"
-                }
-              ]
-            }
-          }
+    "showroom_crowd__looks:object": {
+      "male:object": {
+        "share": 0.75,
+        "idleClipSeconds:array": {
+          "clip": [
+            214.83,
+            72.33,
+            56.33,
+            150.0,
+            111.0
+          ]
         },
-        "female:object": {
-          "share": 0.25,
-          "idleTagPrefix": "museum_idle_f_",
-          "startIdleVariant": 5,
-          "idleClipSeconds:array": {
-            "clip": [
-              85.33,
-              65.73,
-              78.3,
-              32.03,
-              61.83
-            ]
-          },
-          "bodies:array": {
-            "body:object": [
+        "bodies:array": {
+          "body:object": [
+            {
+              "face": "attachable_wear_c_male_head_36_item",
+              "hands": "attachable_wear_hands_long_item"
+            },
+            {
+              "face": "attachable_wear_c_male_head_37_item",
+              "hands": "attachable_wear_hands_long_item"
+            },
+            {
+              "face": "attachable_wear_s_male_head_16_item",
+              "hands": "attachable_wear_hands_long_item"
+            }
+          ]
+        },
+        "outfit:object": {
+          "tunic:array": {
+            "item:object": [
               {
-                "face": "attachable_wear_c_female_head_39_item",
-                "hands": ""
+                "wearTemplate": "attachable_wear_civil_male1_sweatshirt_item",
+                "paintBaseAlbedoLinear": 0.218
               },
               {
-                "face": "attachable_wear_c_female_head_40_item",
-                "hands": ""
+                "wearTemplate": "attachable_wear_civil_male2_jacket_item",
+                "paintBaseAlbedoLinear": 0.304
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_male3_jacket_item",
+                "paintBaseAlbedoLinear": 0.32
               }
             ]
           },
-          "outfit:object": {
-            "tunic:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_female1_hudi_item",
-                  "paintBaseAlbedoLinear": 0.508
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_female_3_jacket_item",
-                  "paintBaseAlbedoLinear": 0.769,
-                  "paintMaterialId": 0
-                }
-              ]
-            },
-            "pants:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_female1_pants_item",
-                  "paintBaseAlbedoLinear": 0.44
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_female3_trousers_item",
-                  "paintBaseAlbedoLinear": 0.44
-                }
-              ]
-            },
-            "boots:array": {
-              "item:object": [
-                {
-                  "wearTemplate": "attachable_wear_civil_female1_boots_item",
-                  "paintBaseAlbedoLinear": 0.776
-                },
-                {
-                  "wearTemplate": "attachable_wear_civil_female3_boots_item",
-                  "paintBaseAlbedoLinear": 0.776
-                }
-              ]
-            }
+          "pants:array": {
+            "item:object": [
+              {
+                "wearTemplate": "attachable_wear_civil_male1_jeans_item",
+                "paintBaseAlbedoLinear": 0.15
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_male2_pants_item",
+                "paintBaseAlbedoLinear": 0.44
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_male3_pants_item",
+                "paintBaseAlbedoLinear": 0.474
+              }
+            ]
+          },
+          "boots:array": {
+            "item:object": [
+              {
+                "wearTemplate": "attachable_wear_civil_male1_boots_item",
+                "paintBaseAlbedoLinear": 0.422
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_male2_boots_item"
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_male3_shoes_item"
+              }
+            ]
           }
         }
       },
-      "showroom_crowd__paletteAlbedoSrgb:object": {
-        "tunic:object": {
-          "navy": [
-            0.11,
-            0.15,
-            0.27
-          ],
-          "burgundy": [
-            0.33,
-            0.09,
-            0.12
-          ],
-          "forest_green": [
-            0.14,
-            0.24,
-            0.16
-          ],
-          "mustard": [
-            0.58,
-            0.44,
-            0.14
-          ],
-          "light_gray": [
-            0.56,
-            0.56,
-            0.56
-          ],
-          "charcoal": [
-            0.14,
-            0.14,
-            0.15
-          ],
-          "beige": [
-            0.62,
-            0.55,
-            0.43
-          ],
-          "sky_blue": [
-            0.36,
-            0.51,
-            0.66
-          ],
-          "brick": [
-            0.5,
-            0.21,
-            0.15
-          ],
-          "olive": [
-            0.32,
-            0.32,
-            0.17
+      "female:object": {
+        "share": 0.25,
+        "idleTagPrefix": "museum_idle_f_",
+        "startIdleVariant": 5,
+        "idleClipSeconds:array": {
+          "clip": [
+            85.33,
+            65.73,
+            78.3,
+            32.03,
+            61.83
           ]
         },
-        "pants:object": {
-          "dark_denim": [
-            0.09,
-            0.15,
-            0.27
-          ],
-          "denim": [
-            0.2,
-            0.3,
-            0.45
-          ],
-          "black": [
-            0.07,
-            0.07,
-            0.08
-          ],
-          "khaki": [
-            0.5,
-            0.44,
-            0.31
-          ],
-          "brown": [
-            0.26,
-            0.18,
-            0.12
-          ],
-          "gray": [
-            0.34,
-            0.34,
-            0.35
-          ],
-          "olive": [
-            0.27,
-            0.28,
-            0.17
+        "bodies:array": {
+          "body:object": [
+            {
+              "face": "attachable_wear_c_female_head_39_item",
+              "hands": ""
+            },
+            {
+              "face": "attachable_wear_c_female_head_40_item",
+              "hands": ""
+            }
           ]
         },
-        "boots:object": {
-          "black": [
-            0.06,
-            0.06,
-            0.06
-          ],
-          "dark_brown": [
-            0.21,
-            0.13,
-            0.08
-          ],
-          "tan": [
-            0.52,
-            0.37,
-            0.22
-          ],
-          "gray": [
-            0.33,
-            0.33,
-            0.34
-          ],
-          "navy": [
-            0.09,
-            0.11,
-            0.19
-          ]
+        "outfit:object": {
+          "tunic:array": {
+            "item:object": [
+              {
+                "wearTemplate": "attachable_wear_civil_female1_hudi_item",
+                "paintBaseAlbedoLinear": 0.508
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_female_3_jacket_item",
+                "paintBaseAlbedoLinear": 0.769,
+                "paintMaterialId": 0
+              }
+            ]
+          },
+          "pants:array": {
+            "item:object": [
+              {
+                "wearTemplate": "attachable_wear_civil_female1_pants_item",
+                "paintBaseAlbedoLinear": 0.44
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_female3_trousers_item",
+                "paintBaseAlbedoLinear": 0.44
+              }
+            ]
+          },
+          "boots:array": {
+            "item:object": [
+              {
+                "wearTemplate": "attachable_wear_civil_female1_boots_item",
+                "paintBaseAlbedoLinear": 0.776
+              },
+              {
+                "wearTemplate": "attachable_wear_civil_female3_boots_item",
+                "paintBaseAlbedoLinear": 0.776
+              }
+            ]
+          }
         }
       }
+    },
+    "showroom_crowd__paletteAlbedoSrgb:object": {
+      "tunic:object": {
+        "navy": [
+          0.11,
+          0.15,
+          0.27
+        ],
+        "burgundy": [
+          0.33,
+          0.09,
+          0.12
+        ],
+        "forest_green": [
+          0.14,
+          0.24,
+          0.16
+        ],
+        "mustard": [
+          0.58,
+          0.44,
+          0.14
+        ],
+        "light_gray": [
+          0.56,
+          0.56,
+          0.56
+        ],
+        "charcoal": [
+          0.14,
+          0.14,
+          0.15
+        ],
+        "beige": [
+          0.62,
+          0.55,
+          0.43
+        ],
+        "sky_blue": [
+          0.36,
+          0.51,
+          0.66
+        ],
+        "brick": [
+          0.5,
+          0.21,
+          0.15
+        ],
+        "olive": [
+          0.32,
+          0.32,
+          0.17
+        ]
+      },
+      "pants:object": {
+        "dark_denim": [
+          0.09,
+          0.15,
+          0.27
+        ],
+        "denim": [
+          0.2,
+          0.3,
+          0.45
+        ],
+        "black": [
+          0.07,
+          0.07,
+          0.08
+        ],
+        "khaki": [
+          0.5,
+          0.44,
+          0.31
+        ],
+        "brown": [
+          0.26,
+          0.18,
+          0.12
+        ],
+        "gray": [
+          0.34,
+          0.34,
+          0.35
+        ],
+        "olive": [
+          0.27,
+          0.28,
+          0.17
+        ]
+      },
+      "boots:object": {
+        "black": [
+          0.06,
+          0.06,
+          0.06
+        ],
+        "dark_brown": [
+          0.21,
+          0.13,
+          0.08
+        ],
+        "tan": [
+          0.52,
+          0.37,
+          0.22
+        ],
+        "gray": [
+          0.33,
+          0.33,
+          0.34
+        ],
+        "navy": [
+          0.09,
+          0.11,
+          0.19
+        ]
+      }
     }
+  },
+  "roaming_visitor": {
+    "civil_visitor__state": 3,
+    "_tracked": "civil_visitor__state",
+    "civil_visitor__stateEndAt": -1.0,
+    "civil_visitor__waypoint": [
+      0.0,
+      0.0
+    ],
+    "civil_visitor__planGoal": [
+      0.0,
+      0.0
+    ],
+    "civil_visitor__planAt": -1.0,
+    "civil_visitor__blockedSince": -1.0,
+    "civil_visitor__progressPos": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "civil_visitor__progressAt": 0.0,
+    "civil_visitor__wander": false,
+    "civil_visitor__sideChecked": false,
+    "roaming_visitor:tag": {},
+    "civil_visitor__visited:list<eid>": {}
+  },
+  "showroom_crowd_exhibit": {
+    "showroom_crowd_exhibit__center": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "showroom_crowd_exhibit__axisX": [
+      1.0,
+      0.0
+    ],
+    "showroom_crowd_exhibit__axisZ": [
+      0.0,
+      1.0
+    ],
+    "showroom_crowd_exhibit__half": [
+      0.0,
+      0.0
+    ]
+  },
+  "expo_bot_pathway_blocker": {
+    "expo_bot_pathway_blocker__center": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "expo_bot_pathway_blocker__axisX": [
+      1.0,
+      0.0
+    ],
+    "expo_bot_pathway_blocker__axisZ": [
+      0.0,
+      1.0
+    ],
+    "expo_bot_pathway_blocker__half": [
+      0.0,
+      0.0
+    ],
+    "expo_bot_pathway_blocker__owner:eid": {}
+  },
+  "expo_bot_pathway_blocker_follow": {
+    "_use": "expo_bot_pathway_blocker",
+    "expo_bot_pathway_blocker__followOwner:tag": {}
   },
   "showroom_crowd_spawner": {
     "transform": [
@@ -413,39 +446,17 @@
         0.0
       ]
     ],
-    "_group": {
-      "_tags": "server",
-      "showroom_crowd__static": true,
-      "showroom_crowd__count": 8,
-      "showroom_crowd__radius": 14.0,
-      "showroom_crowd__minBotDist": 2.0,
-      "showroom_crowd__obstaclePadding": 4.0,
-      "showroom_crowd__spawnExhibitPadding": 1.5,
-      "showroom_crowd__team": 1,
-      "showroom_crowd__unitTemplate": "civil_visitor_unit",
-      "showroom_crowd__settleTime": 2.5,
-      "showroom_crowd__maxWait": 30.0,
-      "showroom_crowd__spawned": false,
-      "showroom_crowd__loadedAt": -1.0,
-      "showroom_crowd__exhibitCount": -1,
-      "showroom_crowd__changedAt": 0.0,
-      "showroom_crowd__stopDist": 1.0,
-      "showroom_crowd__walkSpeed": [
-        1.1,
-        1.25
-      ],
-      "showroom_crowd__exhibitPadding": 0.6,
-      "showroom_crowd__botSpacing": 2.0,
-      "showroom_crowd__stuckTime": 5.0,
-      "showroom_crowd__turnSpeed": 150.0,
-      "showroom_crowd__turnTimeout": 8.0,
-      "showroom_crowd__maxViewers": 2,
-      "showroom_crowd__idleSeries": [
-        40.0,
-        130.0
-      ],
-      "showroom_crowd__startDelay": 6.0,
-      "showroom_crowd__retryDelay": 2.0
-    }
+    "showroom_crowd__static": true,
+    "showroom_crowd__count": 8,
+    "showroom_crowd__radius": 14.0,
+    "showroom_crowd__minBotDist": 2.0,
+    "showroom_crowd__obstaclePadding": 4.0,
+    "showroom_crowd__spawnExhibitPadding": 1.5,
+    "showroom_crowd__team": 1,
+    "showroom_crowd__unitTemplate": "civil_visitor_unit",
+    "crowd_poi__pos:list<p3>": {},
+    "crowd_poi__normal:list<p2>": {},
+    "crowd_poi__exhibitEid:list<eid>": {},
+    "crowd_poi__occupant:list<eid>": {}
   }
 }

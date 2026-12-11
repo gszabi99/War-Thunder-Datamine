@@ -5,7 +5,6 @@ require %rGui.utils.constants_common
 require %rGui.utils.radar_common
 
 require %gameLibs.das.math.base
-require %daslib.match
 require %game.utils.utils_common
 require app
 require DagorMath
@@ -428,13 +427,12 @@ class Component : Canvas
     let pos = float2(-0.4, 0.15)
     var modeStr = ""
     var subModeStr = ""
-    match masterMode
-      if MasterMode.DGFT
-        modeStr = "DGFT"
-      if MasterMode.AA
-        modeStr = "INTC"
-      if MasterMode.AG
-        modeStr = "AG"
+    if masterMode == MasterMode.DGFT
+      modeStr = "DGFT"
+    elif masterMode == MasterMode.AA
+      modeStr = "INTC"
+    elif masterMode == MasterMode.AG
+      modeStr = "AG"
 
     if mode == WeaponMode.AG_BOMB_CCIP || mode == WeaponMode.AG_ROCKET || mode == WeaponMode.AG_GUN
       subModeStr = "CCIP"
@@ -515,20 +513,19 @@ class Component : Canvas
 
   def drawCcip()
     var impactPoint : ScreenPos
-    match mode
-      if WeaponMode.AG_ROCKET
-        if fcm.isRocketImpactValid
-          impactPoint.isScreenPosValid = true
-          worldPosToHud(fcm.rocketImpactPosition, impactPoint.screenPos)
-      if WeaponMode.AG_GUN
-        if fcm.isCannonImpactValid
-          impactPoint.isScreenPosValid = true
-          worldPosToHud(fcm.cannonImpactPosition, impactPoint.screenPos)
-      if WeaponMode.AG_BOMB_CCIP || WeaponMode.AG_BOMB_CCRP
+    if mode == WeaponMode.AG_ROCKET
+      if fcm.isRocketImpactValid
         impactPoint.isScreenPosValid = true
-        worldPosToHud(fcm.bombImpactPosition, impactPoint.screenPos)
-      if _
-        return
+        worldPosToHud(fcm.rocketImpactPosition, impactPoint.screenPos)
+    elif mode == WeaponMode.AG_GUN
+      if fcm.isCannonImpactValid
+        impactPoint.isScreenPosValid = true
+        worldPosToHud(fcm.cannonImpactPosition, impactPoint.screenPos)
+    elif mode == WeaponMode.AG_BOMB_CCIP || mode == WeaponMode.AG_BOMB_CCRP
+      impactPoint.isScreenPosValid = true
+      worldPosToHud(fcm.bombImpactPosition, impactPoint.screenPos)
+    else
+      return
     if !impactPoint.isScreenPosValid
       return
     var clampedPos : float2
