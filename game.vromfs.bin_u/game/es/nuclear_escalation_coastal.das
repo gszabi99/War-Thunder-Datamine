@@ -11,6 +11,7 @@ require math.base
 require math.random
 require %game.utils.utils_common
 require %game.unit.unit_events
+require %appGame.es.remove_rendinst_in_area_common
 
 
 let TICK_INTERVAL = 0.5
@@ -72,11 +73,14 @@ def create_coastal_battery(name : string; template_name : string) : EntityId
     init |> set("coastal_battery__name", name)
     init |> set("coastal_battery__template", template_name)
   query(batteryEid) <| $ [es] (var coastal_battery__moveAreas : Point3List&)
+    var areaNames : array<string>
     for idx in range(1, 100)
       let area = move_area_name(name, idx)
       if get_area_id(area) < 0
         break
       coastal_battery__moveAreas |> push(get_area_center_by_name(area))
+      areaNames |> push(area)
+    remove_rendinst_in_areas(areaNames)
     if empty(coastal_battery__moveAreas)
       logerr("Coastal battery {name}: no move areas (expected {move_area_name(name, 1)}, ...)")
     if is_dbg_log_enabled()

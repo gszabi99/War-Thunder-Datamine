@@ -24,12 +24,6 @@ struct Ccip
   ilsPosValid : bool
   ilsPos : float2
 
-struct PointOfInterest
-  isSet : bool
-  pos : float3
-  ilsPosValid : bool
-  ilsPos : float2
-
 class Component : FA18CockpitElementBase
   tvvPos : float2
   gunBoresightPos : float2

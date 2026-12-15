@@ -481,5 +481,6 @@ return freeze({
   checkSpeechCountryUnitLocalizationPackageAndAskDownload
   checkPackageAndAskDownload
   checkPackageAndAskDownloadByTimes
+  request_packages_and_restart
   updateContentPacks
 })

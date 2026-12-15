@@ -38,7 +38,7 @@ const html_escapes = {
   '>': '&gt;'
 }
 
-const dagui_markup_re = /<color=[^>]*>|<\/color>|[&<>]/gi
+const dagui_markup_re = /<color=[#@][^<>]*>|<\/color>|[&<>]/gi
 
 function dagui_color_tag_to_html(tag) {
   if (tag.startsWith('</'))

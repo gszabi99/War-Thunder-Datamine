@@ -473,7 +473,8 @@ def calc_shoot_pitch(actor : HumanActor;
                      at_time : float;
                      tm : float3x4;
                      var pitch : float&;
-                     is_hero : bool)
+                     is_hero : bool;
+                     vert_limits : float2)
   assume phys = actor.phys
   let interpK = get_phys_interpk_clamped(phys, at_time)
   let prevGun = dir_to_quat(phys.previousState.gunDir)
@@ -490,7 +491,14 @@ def calc_shoot_pitch(actor : HumanActor;
       shootDir = shootTm[0]
       interpGun = DagorMath::quat(shootTm)
     elif gun == null || (get_human_gun_eid(eid) |> get_bool("gun__melee") ?? false)
-      shootDir = phys.producedCT.wishLookDir
+      let bodyQuat = slerp(phys.previousState.location.O.quat, phys.currentState.location.O.quat, interpK)
+      var heading : float
+      var bodyPitch : float
+      var bank : float
+      quat_to_euler(bodyQuat, heading, bodyPitch, bank)
+      let elev = safe_asin(dot(phys.producedCT.wishLookDir, phys.currentState.vertDirection)) - bodyPitch
+      pitch = clamp(elev, vert_limits.x, vert_limits.y)
+      return
 
   let y = dot(tm[1], shootDir)
   let x = dot(tm[0], shootDir)
@@ -746,13 +754,16 @@ def human_anim_es(info : ParallelUpdateFrameDelayed;
                   var phys_vars : PhysVars;
                   var animchar__animSpeed : float&;
                   var human_anim__jumpTimer : float&;
+                  human_weap__clampVertAngleRad : float2 = float2(-HALF_PI, HALF_PI);
+                  human_weap__crawlClampVertAngleRad : float2 = float2(-HALF_PI, HALF_PI);
                   controlledHero : Tag const?) 
   if !animchar__updatable || (!animchar__visible && ((animchar__accumDt + info.dt) < animchar__dtThreshold))
     return
   if phys__tickRate == 0 && is_dedicated()
     return
 
-  calc_shoot_pitch(human_net_phys, eid, info.curTime, transform, human_anim__pitch, controlledHero != null)
+  let vertLimits = human_net_phys.phys.currentState.isCrawl ? human_weap__crawlClampVertAngleRad : human_weap__clampVertAngleRad
+  calc_shoot_pitch(human_net_phys, eid, info.curTime, transform, human_anim__pitch, controlledHero != null, vertLimits)
 
   let dt = info.dt
   let curTime = get_sync_time()

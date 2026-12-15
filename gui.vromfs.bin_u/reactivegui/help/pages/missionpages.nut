@@ -1,16 +1,34 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import px
 from "%rGui/help/helpParts.nut" import at, mkPageCanvas, HINT
+import "%appGlobals/style/cssColors.nut" as cssColors
 
 const WHITE = 0xFFFFFFFF
 let dotSize = px("5@dp")
 let thinLine = px("1*@sf/@pf_outdated")
+let lw = px("1*@sf/@pf")
+
+let INF_CONFRONTATION_HINT = freeze(HINT.__merge({ fillColor = cssColors.shadeBackgroundColor2 }))
 
 let dot = @(pos) { pos, size = dotSize, rendObj = ROBJ_SOLID, color = WHITE }
 let line = @(pos, size, dotPos = null) { pos, size, rendObj = ROBJ_SOLID, color = WHITE,
   children = dotPos == null ? null : dot(dotPos) }
 let hLine = @(x, y, len, dotX = null) line([x, y], [len, thinLine], dotX == null ? null : [dotX, (thinLine - dotSize) / 2])
 let vLine = @(x, y, len, dotY = null) line([x, y], [thinLine, len], dotY == null ? null : [(thinLine - dotSize) / 2, dotY])
+
+let lineToZone = @(x, len, rows) @(hw, hh) [
+  line([hw, hh / 2], [x(len), lw])
+  line([hw + x(len - 1), hh / 2 - rows * hh], [lw, rows * hh], [(lw - dotSize) / 2, 0])
+]
+let lineToZoneLeft = @(x, y, hintX, hintY, lineX, bottom) function(_, hh) {
+  let left = x(lineX) - x(hintX)
+  let down = y(bottom) - y(hintY) - hh / 2
+  return [
+    line([left, hh / 2 - lw], [-left, lw])
+    line([left, hh / 2], [lw, down], [(lw - dotSize) / 2, down])
+  ]
+}
+let lineToLeft = @(x, len) @(_, hh) [line([-x(len), hh / 2 - lw], [x(len), lw], [0, (lw - dotSize) / 2])]
 
 
 function mkHint(text, value, width, mkLines = null, id = null) {
@@ -132,25 +150,22 @@ function groundExtraction(parts, size) {
 function navalDomination(parts, size) {
   let { text, image } = parts
   let [area, x, y] = mkPageCanvas(size)
-  let lw = px("1*@sf/@pf")
-  let toZone = @(len, rows) @(hw, hh) [
-    line([hw, hh / 2], [x(len), lw])
-    line([hw + x(len - 1), hh / 2 - rows * hh], [lw, rows * hh], [(lw - dotSize) / 2, 0])
-  ]
-  let toLeft = @(len) @(_, hh) [line([-x(len), hh / 2 - lw], [x(len), lw], [0, (lw - dotSize) / 2])]
   let column = @(width, items) { flow = FLOW_VERTICAL, children = items.map(@(item) mkHint(text, item[0], x(width), item?[1])) }
-  let tickets = column(365, [["#hints/tutorial_newbie/capture/tickets", toLeft(90)], ["#hints/tutorial_newbie/capture/team_lose"]])
-  return image("!ui/images/missions_tutorial/tutorial_slide_naval_capture?P1", { id = "help_background_image", size = area,
+  let tickets = column(365, [["#hints/tutorial_newbie/capture/tickets", lineToLeft(x, 90)],
+    ["#hints/tutorial_newbie/capture/team_lose"]])
+  return image("!ui/images/missions_tutorial/tutorial_slide_naval_capture?P1", {
+    id = "help_background_image",
+    size = area,
     children = [
       at(x(60), y(115), column(395, [
         ["#hints/tutorial_newbie/naval/number_of_capture_zones"],
-        ["#hints/tutorial_newbie/naval/captured_by_enemy", toZone(383, 1)],
-        ["#hints/tutorial_newbie/naval/captured_by_you", toZone(426, 2)],
-        ["#hints/tutorial_newbie/naval/neutral_zone", toZone(469, 3)]
+        ["#hints/tutorial_newbie/naval/captured_by_enemy", lineToZone(x, 383, 1)],
+        ["#hints/tutorial_newbie/naval/captured_by_you", lineToZone(x, 426, 2)],
+        ["#hints/tutorial_newbie/naval/neutral_zone", lineToZone(x, 469, 3)]
       ]))
       at(x(60), y(290), column(395, [["#hints/tutorial_newbie/capture/strategy_a"], ["#hints/tutorial_newbie/capture/strategy_b"]]))
       at(x(1344), y(69) - calc_comp_size(tickets)[1] / 4, tickets)
-      at(x(1344), y(222), mkHint(text, "#hints/tutorial_newbie/naval/zone_mark", x(200), toLeft(110)), 0, 0.5)
+      at(x(1344), y(222), mkHint(text, "#hints/tutorial_newbie/naval/zone_mark", x(200), lineToLeft(x, 110)), 0, 0.5)
       at(x(1344), y(290), mkHint(text, "#hints/tutorial_newbie/naval/enter_inside_buoed_area", x(365), @(_, hh) [
         line([-x(150), hh / 2 - lw], [x(150), lw])
         line([-lw - x(149), hh / 2], [lw, y(170)], [-dotSize / 2, y(170)])
@@ -167,6 +182,51 @@ let infCounterattack = mkSlidePage("ui/images/missions_tutorial/tutorial_inf_cou
     hint(0.3, 0.91, 0, 1, "#hints/inf_counterattack/defense_victory_desc", 0.4)
   ])
 
+function infConfrontation(parts, size) {
+  let { image } = parts
+  let text = @(_, value, opts) parts.text(INF_CONFRONTATION_HINT, value, opts)
+  let [area, x, y] = mkPageCanvas(size)
+  let column = @(items) { flow = FLOW_VERTICAL, children = items.map(@(value) mkHint(text, value, x(470))) }
+  return image("!ui/images/missions_tutorial/tutorial_inf_confrontation?P1", {
+    id = "help_background_image",
+    size = area,
+    children = [
+
+      at(x(60), y(75), mkHint(text, "#hints/inf_confrontation/stage_header_desc", x(470)))
+      at(x(60), y(200), column([
+        "#hints/inf_confrontation/stage_action_1_desc",
+        "#hints/inf_confrontation/stage_action_2_desc",
+        "#hints/inf_confrontation/stage_action_3_desc"
+      ]))
+      at(x(60), y(370), mkHint(text, "#hints/inf_confrontation/stage_winner_desc", x(470)))
+
+
+      at(x(1230), y(215), column([
+        "#hints/inf_confrontation/stage_note_1_desc",
+        "#hints/inf_confrontation/stage_note_2_desc",
+        "#hints/inf_confrontation/stage_note_3_desc"
+      ]))
+
+
+      at(x(110), y(580), mkHint(text, "#hints/inf_confrontation/map_note_1", x(200),
+        lineToZoneLeft(x, y, 110, 580, 65, 690)))
+      at(x(260), y(730), mkHint(text, "#hints/inf_confrontation/map_note_2", x(180),
+        lineToLeft(x, 90)))
+
+      at(x(840), y(560), mkHint(text, "#hints/inf_confrontation/capzone_note_1", x(300),
+        lineToLeft(x, 70)), 1)
+
+      at(x(840), y(730), mkHint(text, "#hints/inf_confrontation/capzone_note_2", x(330)), 1)
+      at(x(840), y(800), mkHint(text, "#hints/inf_confrontation/capzone_note_3", x(250)), 1)
+
+
+      at(x(920), y(560), mkHint(text, "#hints/inf_confrontation/vehicle_note_1", x(440)))
+      at(x(1300), y(800), mkHint(text, "#hints/inf_confrontation/vehicle_note_2", x(400)))
+    ]
+  })
+}
+
+
 return freeze({
   airDomination
   airfieldCapture
@@ -175,4 +235,5 @@ return freeze({
   groundExtraction
   navalDomination
   infCounterattack
+  infConfrontation
 })

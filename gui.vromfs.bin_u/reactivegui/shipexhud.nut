@@ -12,6 +12,7 @@ from "%rGui/shellState.nut" import isAimCamera, GimbalX, GimbalY, GimbalSize, al
   , isOperated, isTrackingTarget, wireLoseTime, isWireConnected, IsGimbalVisible, TrackerSize, TrackerX
   , TrackerY, IsTrackerVisible
 from "%rGui/style/screenState.nut" import safeAreaSizeHud
+from "%rGui/hud/actionBarTopPanel.nut" import actionBarTopPanel
 from "%rGui/hud/depthRoulette.nut" import depthRoulette
 from "%rGui/shipHudComponents.nut" import sonarComponent
 from "math" import floor
@@ -160,6 +161,7 @@ return {
   size = FLEX
   children = [
     shipHud
+    actionBarTopPanel
     fireControl
     shipExWeaponsStatus
     depthRoulette

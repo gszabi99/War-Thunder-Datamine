@@ -29,6 +29,11 @@ struct EventUnitSpawned
 struct EventUnitBecameDead
 {}
 
+[cpp_event(unicast)]
+
+struct EventUnitSpawnedWithScriptHeading
+{}
+
 [cpp_event(unicast, with_scheme)]
 struct EventUnitRespawn
   atTime : float

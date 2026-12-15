@@ -6,6 +6,7 @@ from "%appGlobals/style/cssColors.nut" import activeTextColor, badTextColorDark,
 from "%rGui/hud/displayTimer.nut" import mkDisplayTimer, displayTimerSize
 from "%rGui/style/hudTextStyle.nut" import hudTextShade
 from "%rGui/hudUnitType.nut" import isShip, isSubmarine
+from "%rGui/hud/state/confrontation_es.nut" import isConfrontation
 from "%rGui/globals/ui_library.nut" import *
 
 
@@ -39,7 +40,7 @@ let timersConfig = [
   { id = "cancel_repair_breaches_status", color = GRAY, icon = "#ui/gameuiskin#dmg_ship_breach.svg" }
   { id = "extinguish_status", color = RED, icon = "#ui/gameuiskin#fire_indicator.svg" }
   { id = "cancel_extinguish_status", color = RED, icon = "#ui/gameuiskin#fire_indicator.svg" }
-  { id = "capture_progress" }
+  { id = "capture_progress", isHiddenWatched = isConfrontation }
   { id = "replenish_status", icon ="#ui/gameuiskin#icon_weapons_relocation_in_progress.svg" }
   { id = "move_cooldown_status", icon ="#ui/gameuiskin#icon_repair_in_progress.svg" }
   { id = "battery_status", color = RED, icon = "#ui/gameuiskin#icon_battery_in_progress.svg" }

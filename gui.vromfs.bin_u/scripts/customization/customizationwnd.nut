@@ -81,7 +81,7 @@ from "unitCustomization" import get_last_skin, mirror_current_decal, get_mirror_
   , set_tank_camo_rotation, show_model_damaged, get_loaded_model_damage_state, can_save_current_skin_template, save_current_skin_template, MDS_UNDAMAGED, MDS_DAMAGED
   , MDS_ORIGINAL, get_ship_flag_in_slot, apply_ship_flag, get_default_ship_flag, remove_damage_decal
   , add_damage_decal, enter_damage_decal_mode, exit_damage_decal_mode
-  , get_damage_decal_angle, get_damage_decal_caliber_mm
+  , get_damage_decal_angle, get_damage_decal_caliber_mm, set_damage_decal_preview
   , is_damage_decal_click_blocked, get_damage_decal_surface, DAMAGE_DECAL_SURFACE_NO_TANK, DAMAGE_DECAL_SURFACE_UNSUITABLE
 from "blkGetters" import get_user_skins_profile_blk
 from "eventbus" import eventbus_subscribe
@@ -1599,6 +1599,7 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
       return
     this.placingDamageDecalType = damageDecalType.decalType
     enter_damage_decal_mode()
+    set_damage_decal_preview(this.placingDamageDecalType)
     this.currentState = decoratorEditState.EDITING
     this.updateSceneOnEditMode(true, decoratorTypes.DECALS)
   }
@@ -2182,10 +2183,12 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
 
   function deleteDecorator(decoratorType, slotId) {
     let slotInfo = this.getSlotInfo(slotId, false, decoratorType)
+    let unitName = this.unit.name
     if (slotInfo.damageDecal != null) {
       this.msgBox("delete_decal", loc(decoratorType.removeDecoratorLocId, { name = getDamageDecalLabel(slotInfo.damageDecal) }),
         [["ok", function() {
             remove_damage_decal(slotInfo.id)
+            decoratorTypes.DECALS.save(unitName, false)
             this.onDamageDecalsChanged()
           }],
         ["cancel", function() {} ]], "cancel")
@@ -2368,7 +2371,8 @@ register_gui_handler("DecalMenuHandler", class (BaseGuiHandlerWT) {
         if (this.previewPlacedDamageDecalSlots == null)
           this.previewPlacedDamageDecalSlots = []
         this.previewPlacedDamageDecalSlots.append(slot)
-      }
+      } else
+        decoratorTypes.DECALS.save(this.unit.name, false)
       this.onDamageDecalsChanged()
       this.exitDamageDecalPlacingMode()
     }

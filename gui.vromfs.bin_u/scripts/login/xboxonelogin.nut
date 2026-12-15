@@ -15,6 +15,7 @@ from "%scripts/waitScreen/waitScreen.nut" import showWaitScreen, closeWaitScreen
 from "guiOptions" import setGuiOptionsMode
 from "%gdkLib/impl/user.nut" import get_gamertag
 from "%sqstd/platform.nut" import is_xbox
+from "bingUET" import track_goal
 from "%scripts/dagui_natives.nut" import xbox_complete_login
 from "%scripts/dagui_library.nut" import *
 
@@ -69,6 +70,7 @@ register_gui_handler("LoginWndHandlerXboxOne", class (BaseGuiHandler) {
           configPath = "updater.blk"
           onFinishCallback = function() {
             log("Login completed")
+            track_goal("login", "", "", 0.0, "")
             xbox_complete_login()
           }
         })

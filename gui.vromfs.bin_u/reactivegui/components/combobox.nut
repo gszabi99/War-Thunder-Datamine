@@ -110,7 +110,8 @@ function listOption(o, idx, key, isCurrent, height, onSelect, onHover, onUnhover
     onElemState
     onAttach = isCurrent ? onAttach : null
     onDetach
-    onHover = onHover == null && onUnhover == null ? null : @(on, evt) on ? onHover?(idx, evt.targetRect) : onUnhover?()
+    onHover = onHover == null && onUnhover == null ? null
+      : @(on, evt) on ? onHover?(idx, evt.targetRect) : onUnhover?()
     onClick = isEnabled ? @() onSelect(idx) : null
     children = optionContent(o, !isEnabled ? 0xFF000000
         : o?.isDim ? cssColors.disabledTextColor

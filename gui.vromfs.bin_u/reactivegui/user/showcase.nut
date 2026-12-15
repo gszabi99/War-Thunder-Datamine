@@ -206,9 +206,14 @@ function mkShowcaseMiddle(view, actions) {
   }
 }
 
-let mkTooltipHover = @(key, tooltipId) { key, behavior = Behaviors.Button, eventPassThrough = true, skipDirPadNav = true,
-  onHover = @(on, evt) on ? requestTooltipCard(key, tooltipId, evt.targetRect) : hideTooltipCard(key),
-  onDetach = @() hideTooltipCard(key) }
+let mkTooltipHover = @(key, tooltipId) {
+  key
+  behavior = Behaviors.Button
+  eventPassThrough = true
+  skipDirPadNav = true
+  onHover = @(on) on ? requestTooltipCard(key, tooltipId, null) : hideTooltipCard(key)
+  onDetach = @() hideTooltipCard(key)
+}
 
 
 
@@ -385,8 +390,8 @@ function mkEditableImages(view, onEdit) {
   let slots = view.editableSlots.map(function(slot) {
     let key = $"profileShowcaseSlot_{slot.slotId}"
     let comp = { key, size, behavior = Behaviors.Button, onClick = @() onEdit("slot", { idx = slot.slotId }),
-      onHover = @(on, evt) !on ? hideTooltipCard(key)
-        : !slot?.tooltipId ? null : requestTooltipCard(key, slot.tooltipId, evt.targetRect),
+      onHover = @(on) !on ? hideTooltipCard(key)
+        : !slot?.tooltipId ? null : requestTooltipCard(key, slot.tooltipId, null),
       onDetach = @() hideTooltipCard(key), rendObj = ROBJ_IMAGE, keepAspect = KEEP_ASPECT_FIT,
       image = !slot?.image ? null : mkIconPicture(slot.image, size),
       children = !slot?.image ? mkText("+", fontNormal, WHITE, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER }) : null }

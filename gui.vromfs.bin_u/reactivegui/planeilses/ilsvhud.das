@@ -1,12 +1,22 @@
 require app
 require darg
 require DagorMath
+require DagorMathUtils
 require DagorStdGuiRender
+require DagorTime
+require FlightModelWrap
+require GuidanceLock
+require hud
 require math
 require Plane
+require strings
+require Unit
+require Weapon
+require WTCamera
 
 require %rGui.utils.avionics_common as avionics
 require %rGui.utils.canvas_common
+require %rGui.utils.constants_common
 require %rGui.utils.helpers_common
 require %rGui.planeIlses.ilsVHud_common
 require %gameLibs.das.math.base
@@ -14,35 +24,405 @@ require %gameLibs.das.math.base
 struct PropStorage
   fontId : int
 
+struct VHudState
+  flightPathMarker : avionics::FlightPathMarker
+  isFpmClamped : bool
+  rollSin : float
+  rollCos : float
+  fpmInLadder : float2
+  flightData : FlightData
+  secondaryWeapon : Weapon const?
+  isLaunching : bool
+  weaponTarget : WeaponTarget
+  hasWeaponTarget : bool
+  launchZone : LaunchZone
+  hasLaunchZone : bool
+
+def private get_weapon_category(trigger : int) : string
+  if trigger == int(WeaponTriggerType.AAM_TRIGGER)
+    return "AIM"
+  if trigger == int(WeaponTriggerType.AGM_TRIGGER) || trigger == int(WeaponTriggerType.GUIDED_BOMBS_TRIGGER)
+    return "GSW"
+  if trigger == int(WeaponTriggerType.BOMBS_TRIGGER)
+    return "BOMB"
+  return ""
+
 class Component : VHudBase
   visual : avionics::Visual
   visualTm : float3x4
+  wc : WeaponController?
+  state : VHudState
 
   def Component(var gui_ctx : GuiContext&; rdata : ElemRenderData& const; rstate : darg::RenderState& const; props : PropStorage&)
     VHudBase`VHudBase(self, gui_ctx, rdata, rstate, props.fontId)
+    if !isValid
+      return
+    wc = hero.weap
+    isValid = wc != null
     if !isValid
       return
 
     visual = avionics::get_visual(app.usefulTotalTime, hero)
     make_tm(visual.quat, visualTm)
     initScale(canvasSize.y, VHUD_FOV_DEG)
+    initState()
+
+  def initState()
+    var isFpmClamped = false
+    var flightPathMarker <- getClampedFpm(isFpmClamped)
+    state.flightPathMarker <- flightPathMarker
+    state.isFpmClamped = isFpmClamped
+    sincos(visual.euler.z, state.rollSin, state.rollCos)
+    state.fpmInLadder = rotate(state.flightPathMarker.screenPos, -state.rollSin, state.rollCos)
+    let flightData = getFlightData()
+    state.flightData = flightData
+    state.secondaryWeapon = getNextSecondaryWeapon()
+    state.isLaunching = isTriggerLaunching(getSecondaryTrigger())
+    state.hasWeaponTarget = getWeaponTarget(state.secondaryWeapon, state.weaponTarget)
+    state.hasLaunchZone = getWeaponLaunchZone(state.secondaryWeapon, state.launchZone)
+
   def draw()
     if !isValid
       return
-    var isFpmClamped = false
-    let fpm <- getClampedFpm(isFpmClamped)
     drawWaterline()
-    drawFpm(fpm, isFpmClamped)
-    var rollSin, rollCos : float
-    sincos(visual.euler.z, rollSin, rollCos)
-    let fpmInLadder = rotate(fpm.screenPos, -rollSin, rollCos)
-    drawPitchLadder(fpmInLadder, rollSin, rollCos)
-    drawHorizon(fpmInLadder, rollSin, rollCos)
+    drawFpm()
+    drawPitchLadder()
+    drawHorizon()
     drawRollIndicator()
-    let data = getFlightData()
-    drawFlightData(float2(-8.1, 3.6) / VHUD_FOV_DEG, data)
-    drawVHudAltitude(float2(8.1, 3.6) / VHUD_FOV_DEG, data)
+    drawFlightData(float2(-8.1, 3.6) / VHUD_FOV_DEG)
+    drawVHudAltitude(float2(8.1, 3.6) / VHUD_FOV_DEG)
     drawVHudHeadingTape(float2(0.0, degToRel(-4.7)))
+    drawNavigationData(float2(6.27, 10.87) / VHUD_FOV_DEG, 8.85 / VHUD_FOV_DEG)
+    drawWeaponData(float2(-6.55, 12.68) / VHUD_FOV_DEG, -5.69 / VHUD_FOV_DEG)
+    if state.hasWeaponTarget
+      drawTargetDirectionCue()
+      if state.secondaryWeapon != null
+        drawAgTargetData(float2(-3.1, 8.83) / VHUD_FOV_DEG)
+        drawCcrpSteering()
+    if state.hasLaunchZone
+      drawLaunchZoneScale(float2(4.4, 7.0) / VHUD_FOV_DEG, 6.0 / VHUD_FOV_DEG, state.launchZone)
+      drawSteeringCircles()
+      drawShootCue(11.5 / VHUD_FOV_DEG)
+    drawMaskWarning(10.8 / VHUD_FOV_DEG)
+    drawGunsight()
+
+  def drawShootCue(baseline_y : float)
+    assume zone = state.launchZone
+    if !zone.isZoneValid || zone.targetRange < zone.rangeMin || zone.targetRange > zone.rangeCurrent
+      return
+    let blinkPeriodSec = 14.0 / 30.0
+    let blinkOnFraction = 10.0 / 14.0
+    let isInNoEscape = zone.targetRange <= zone.rangeNoEscape
+    if isInNoEscape && fract(float(app.usefulTotalTime) / blinkPeriodSec) >= blinkOnFraction
+      return
+    setFontSizeMult(LARGE_FONT_SIZE_MULT)
+    drawStrAnchored(float2(0.0, baseline_y), "SHOOT", AnchorHorz.Center, AnchorVert.Bottom)
+    setFontSizeMult()
+
+  def drawMaskWarning(baseline_y : float)
+    if app.flightControlMode.ctrlMap.isAimLockInGimbals
+      var gimbalMargin : float
+      if !getTargetingOpticGimbalMargin(gimbalMargin) || gimbalMargin > 5.0 * DEG_TO_RAD
+        return
+      let blinksPerSec = 3.75
+      if fract(blinksPerSec * float(app.usefulTotalTime)) >= 0.5
+        return
+    setFontSizeMult()
+    drawStrAnchored(float2(0.0, baseline_y), "MASK", AnchorHorz.Center, AnchorVert.Bottom)
+
+  def getTargetingOpticGimbalMargin(var out_margin : float&) : bool
+    assume ctrlMap = app.flightControlMode.ctrlMap
+    if !ctrlMap.isAimLockEnabled
+      return false
+    for optic in hero.props.gunnerOpticFps
+      if optic.opticType != OpticType.TARGET_OPTIC
+        continue
+      var limits = optic.gunnerOpticFpsAngularLimits
+      if length_sq(limits) <= 1e-4
+        return false
+      var aimDirLocal = rotate(inverse(hero.unitTm), ctrlMap.aimLockPos - hero.unitTm[3])
+      var neutralPitch = limits.z + HALF_PI
+      if neutralPitch > 0.0
+        neutralPitch = max(limits.w - HALF_PI, 0.0)
+      if neutralPitch != 0.0
+        limits.z -= neutralPitch
+        limits.w -= neutralPitch
+        var neutralPitchTm : float3x4
+        rotzTM(neutralPitch, neutralPitchTm)
+        aimDirLocal = rotate(neutralPitchTm, aimDirLocal)
+      let angles = dir_to_angles(aimDirLocal)
+      let azimuthMargin = min(angles.x - limits.x, limits.y - angles.x)
+      out_margin = azimuthMargin * cos(angles.y)
+      let poleTolerance = 1e-3
+      if limits.z > -HALF_PI + poleTolerance
+        out_margin = min(out_margin, angles.y - limits.z)
+      if limits.w < HALF_PI - poleTolerance
+        out_margin = min(out_margin, limits.w - angles.y)
+      return true
+    return false
+
+  def drawGunsight()
+    let isAirCannons = fmw.sightMode == int(CockpitSightMode.HUD_SIGHT_MODE_AIR_CANNONS)
+    if !isAirCannons && fmw.sightMode != int(CockpitSightMode.HUD_SIGHT_MODE_GROUND_CANNONS)
+      return
+    let fcm = app.flightControlMode
+    var aimDir = hero.unitTm[0]
+    if isAirCannons
+      if fcm.isCannonFireDirectionValid
+        aimDir = (hero.unitTm * fcm.averageCannonPosition) + fcm.cannonAimDirection - visual.pos
+      elif fcm.isCannonAimValid
+        var staticAimPitchTm : float3x4
+        rotzTM(fmw.props.staticAimPitch, staticAimPitchTm)
+        aimDir = hero.unitTm * (staticAimPitchTm * (inverse(hero.unitTm) * fcm.cannonAimPosition)) - visual.pos
+    elif fcm.isCannonImpactValid
+      aimDir = fcm.cannonImpactPosition - visual.pos
+    let pos = projectWorldDir(aimDir)
+    drawCircle(pos, degToRel(1.5))
+    drawCircle(pos, degToRel(1.3))
+    drawCircle(pos, degToRel(0.2))
+    drawDot(pos)
+    for pinDir in fixed_array(float2(-1.0, 0.0), float2(1.0, 0.0), float2(0.0, 1.0))
+      drawLine(pos + pinDir * degToRel(1.5), pos + pinDir * degToRel(1.8))
+    drawLine(pos - float2(0.0, degToRel(1.8)), pos - float2(0.0, degToRel(0.95)))
+
+  def drawTargetDirectionCue()
+    let targetDir = state.weaponTarget.hasRange ? state.weaponTarget.point - visual.pos : state.weaponTarget.los
+    let localDir = fast_normalize(quat_mul_vec(math::quat(inverse(visualTm)), targetDir))
+    let fpmLimits = getFpmLimits()
+    if localDir.x > 0.0 && !is_out_of_ellipse(projectWorldDir(targetDir), fpmLimits.center, fpmLimits.radius)
+      return
+    let screenOffset = float2(-localDir.z, -localDir.y)
+    let screenDir = length_sq(screenOffset) > 1e-8 ? fast_normalize(screenOffset) : float2(0.0, -1.0)
+    let cueStart = degToRel(0.8)
+    drawLine(screenDir * cueStart, screenDir * (cueStart + degToRel(2.0)))
+    let angleDeg = roundi(acos(clamp(localDir.x, -1.0, 1.0)) * RAD_TO_DEG)
+    setFontSizeMult()
+    drawStrAnchored(float2(0.0, -degToRel(0.5)), "{angleDeg}", AnchorHorz.Center, AnchorVert.Bottom)
+
+  def drawCcrpSteering()
+    if !fmw.props.hasCCRPForBombs
+      return
+    let trigger = state.secondaryWeapon.trigger_no
+    if trigger != int(WeaponTriggerType.BOMBS_TRIGGER) && trigger != int(WeaponTriggerType.GUIDED_BOMBS_TRIGGER)
+      return
+    var timeToRelease : float
+    if !getTimeToRelease(timeToRelease)
+      return
+    let targetDir = state.weaponTarget.hasRange ? state.weaponTarget.point - visual.pos : state.weaponTarget.los
+    let targetInLadder = rotate(projectWorldDir(targetDir), -state.rollSin, state.rollCos)
+    let center = rotate(float2(targetInLadder.x, state.fpmInLadder.y), state.rollSin, state.rollCos)
+    var pos : float2
+    clampHorizonPos(center, pos)
+
+    let dropCueTime = 10.0
+    let aslHalfHeight = degToRel(6.0)
+    let barHalfWidth = 3.0 * fpmRadius()
+    withRotation(pos, visual.euler.z) <| $()
+      drawLine(pos - float2(0.0, aslHalfHeight), pos + float2(0.0, aslHalfHeight))
+      if timeToRelease <= dropCueTime
+        let cueY = pos.y - aslHalfHeight * saturate(timeToRelease / dropCueTime)
+        drawLine(float2(pos.x - barHalfWidth, cueY), float2(pos.x + barHalfWidth, cueY))
+
+  def getTimeToRelease(var out_time : float&) : bool
+    let fcm = app.flightControlMode
+    if !fcm.isBombReleasePointValid
+      return false
+    let isReleasePointAhead = dot(hero.unitTm[0].xz, (fcm.bombReleasePoint - hero.unitTm[3]).xz) > 0.0
+    out_time = isReleasePointAhead ? fcm.timeBeforeBombRelease : 0.0
+    return true
+
+  def projectWorldDir(dir : float3) : float2
+    return avionics::world_vec_to_hud(dir, visualTm, float2(VHUD_FOV_DEG * DEG_TO_RAD))
+
+  def getAsecRadius() : float
+    assume zone = state.launchZone
+    let targetRange = zone.targetRange
+    let noEscapeMid = 0.5 * (zone.rangeNoEscape + zone.rangeMin)
+    let radiusMaxDeg = 2.5
+    let radiusMinDeg = radiusMaxDeg * 12.0 / 56.0
+    if !zone.isZoneValid || targetRange >= zone.rangeOpt || targetRange <= zone.rangeMin
+      return degToRel(radiusMinDeg)
+    var size = 1.0
+    if targetRange >= zone.rangeCurrent
+      size = zone.rangeOpt > zone.rangeCurrent ? (zone.rangeOpt - targetRange) / (zone.rangeOpt - zone.rangeCurrent) : 1.0
+    elif targetRange < noEscapeMid
+      size = safediv(targetRange - zone.rangeMin, noEscapeMid - zone.rangeMin)
+    return degToRel(lerp(radiusMinDeg, radiusMaxDeg, saturate(size)))
+
+  def drawSteeringCircles()
+    assume zone = state.launchZone
+    let radius = getAsecRadius()
+    drawCircle(float2(0.0), radius)
+
+    if length_sq(visual.vel) < 1e-6
+      return
+    let velDir = fast_normalize(visual.vel)
+    let errorScreen = projectWorldDir(zone.optimalDir) - projectWorldDir(velDir)
+    let steeringError = acos(clamp(dot(velDir, zone.optimalDir), -1.0, 1.0))
+    var ascPos = float2(0.0)
+    if length_sq(errorScreen) > 0.0
+      ascPos = fast_normalize(errorScreen) * radius * safediv(steeringError, zone.steeringLimit)
+    avionics::clamp_pos(ascPos, ascPos, getFpmLimits())
+    drawCircle(ascPos, mradToRel(4.0))
+
+  def drawNavigationData(first_baseline_left : float2; slash_x : float)
+    setFontSizeMult()
+    let rowPitch = getLineSpacing()
+    let tacticalMap = get_tactical_map()
+    if tacticalMap != null
+      assume airMap = tacticalMap.mapProps[HUD_TYPE_AIRPLANE]
+      let bullseye = 0.5 * (airMap.minCoord + airMap.maxCoord)
+      let fromBullseye = visual.pos.xz - bullseye
+      let bullseyeDistNm = min(roundi(length(fromBullseye) * metrToNavMile), 999)
+      drawStrAnchored(first_baseline_left, fmt(":03d", bearing_deg(fromBullseye)), AnchorHorz.Left, AnchorVert.Bottom)
+      drawStrAnchored(float2(slash_x, first_baseline_left.y), "{bullseyeDistNm}", AnchorHorz.Right, AnchorVert.Bottom)
+
+    var spiPos : float3
+    return if !getDisplayedSpiPos(get_optic_aim(app.flightControlMode.ctrlMap), spiPos)
+    let nav = getSpiNavigation(spiPos, visual.pos, visual.vel)
+    let secondRowLeft = first_baseline_left + float2(0.0, rowPitch)
+    drawStrAnchored(secondRowLeft, "001", AnchorHorz.Left, AnchorVert.Bottom)
+    drawStrAnchored(float2(slash_x, secondRowLeft.y), fmt(":03d", nav.bearingDeg), AnchorHorz.Right, AnchorVert.Bottom)
+    drawStrAnchored(float2(slash_x, secondRowLeft.y), "/{fmt(":.1f", nav.distNm)}", AnchorHorz.Left, AnchorVert.Bottom)
+    if nav.hasTimeTo
+      drawStrAnchored(first_baseline_left + float2(0.0, 2.0 * rowPitch), format_hms(nav.secondsTo), AnchorHorz.Left, AnchorVert.Bottom)
+
+  def drawAgTargetData(first_baseline_right : float2)
+    if state.secondaryWeapon.trigger_no == int(WeaponTriggerType.AAM_TRIGGER) || !state.weaponTarget.hasRange
+      return
+    let nav = getSpiNavigation(state.weaponTarget.point, visual.pos, visual.vel)
+    setFontSizeMult()
+    let rowPitch = getLineSpacing()
+    drawStrAnchored(first_baseline_right, "{fmt(":03d", nav.bearingDeg)}/{fmt(":4.1f", nav.distNm)}", AnchorHorz.Right, AnchorVert.Bottom)
+    let timeToImpact = (*wc |> getLastGuidedWeaponHitTime(state.secondaryWeapon.trigger_no)) - float(app.usefulTotalTime)
+    let secondRowPos = first_baseline_right + float2(0.0, rowPitch)
+    var timeToRelease : float
+    let hasTimeToRelease = getTimeToRelease(timeToRelease) && timeToRelease > 0.0
+    if timeToImpact > 0.0
+      drawStrAnchored(secondRowPos, format_short_hms(ceili(timeToImpact)), AnchorHorz.Right, AnchorVert.Bottom)
+    elif hasTimeToRelease
+      drawStrAnchored(secondRowPos, format_short_hms(ceili(timeToRelease)), AnchorHorz.Right, AnchorVert.Bottom)
+    if !hasTimeToRelease
+      return
+    let now = get_local_time()
+    let releaseSeconds = (now.x * 3600 + now.y * 60 + now.z + ceili(timeToRelease)) % (24 * 3600)
+    drawStrAnchored(first_baseline_right + float2(0.0, 2.0 * rowPitch), format_hms(releaseSeconds), AnchorHorz.Right, AnchorVert.Bottom)
+
+  def drawWeaponData(first_baseline_left : float2; type_left : float)
+    var mode = masterMode == avionics::MasterMode.AA ? "A-A" : "A-S"
+    var typeName = "PG23"
+    var count = 0
+    let weapon = state.secondaryWeapon
+    if weapon == null
+      assume weapons = wc.Weapons
+      count = (weapons.countBullets(int(WeaponTriggerType.MACHINE_GUNS_TRIGGER)) +
+        weapons.countBullets(int(WeaponTriggerType.CANNONS_TRIGGER)) +
+        weapons.countBullets(int(WeaponTriggerType.ADDITIONAL_GUNS_TRIGGER)))
+    else
+      count = countSameWeaponBullets(weapon)
+      typeName = getWeaponLabel(weapon)
+      if weapon.trigger_no == int(WeaponTriggerType.AAM_TRIGGER)
+        mode = "AA1"
+
+    setFontSizeMult()
+    let rowPitch = getLineSpacing()
+    drawStrAnchored(float2(first_baseline_left.x, first_baseline_left.y - rowPitch), getReleaseStatus(count), AnchorHorz.Left, AnchorVert.Bottom)
+    drawStrAnchored(first_baseline_left, mode, AnchorHorz.Left, AnchorVert.Bottom)
+    let secondBaseline = first_baseline_left.y + rowPitch
+    if !typeName.empty()
+      drawStrAnchored(float2(type_left - getStringSize("0").x, secondBaseline), "{count}", AnchorHorz.Right, AnchorVert.Bottom)
+      drawStrAnchored(float2(type_left, secondBaseline), typeName, AnchorHorz.Left, AnchorVert.Bottom)
+    let armStatus = avionics::get_armed_status(fmw) ? "ARM" : "SAFE"
+    setFontSizeMult(LARGE_FONT_SIZE_MULT)
+    drawStrAnchored(float2(type_left, secondBaseline + rowPitch), armStatus, AnchorHorz.Left, AnchorVert.Bottom)
+    setFontSizeMult()
+
+  def getReleaseStatus(count : int) : string
+    if state.isLaunching
+      return "LNCH"
+    if count == 0 || hero.cannotShoot || !avionics::get_armed_status(fmw)
+      return "OFF"
+    if state.secondaryWeapon != null && !isWeaponReleaseAllowed(state.secondaryWeapon)
+      return "OFF"
+    return "RDY"
+
+  def isTriggerLaunching(trigger : int) : bool
+    if trigger < 0
+      return false
+    let launchHoldTime = 5.0
+    let currentTime = float(app.usefulTotalTime)
+    var weapons = wc.Weapons.getWeaponsByTrigType(trigger)
+    for weapon in weapons
+      if weapon == null
+        continue
+      let launchAnimation = weapon.launchAnimation
+      if launchAnimation != null && *launchAnimation |> isActive()
+        return true
+      if weapon.lastShotAtTime > 0.0 && currentTime - weapon.lastShotAtTime < launchHoldTime
+        return true
+    return false
+
+  def isWeaponReleaseAllowed(weapon : Weapon const?) : bool
+    let trigger = weapon.trigger_no
+    var isBlocked = false
+    var machLimit = VERY_BIG_NUMBER
+    var verAccelLimit = VERY_BIG_NUMBER
+    var gearLimit = float2(0.0, 1.0)
+    var bayDoorLimit = float2(0.0, 1.0)
+    var iasLimit = float2(-VERY_BIG_NUMBER, VERY_BIG_NUMBER)
+    *wc |> getNextGunLimits(trigger, isBlocked, machLimit, verAccelLimit, gearLimit, bayDoorLimit, iasLimit)
+    let gear = fmw.fm.appliedCT.gear
+    if (isBlocked || fmw.fm.cache.Mach > machLimit || float(fmw.fm.localAccel.y) > verAccelLimit ||
+        fmw.ias < iasLimit.x || fmw.ias > iasLimit.y || gear < gearLimit.x || gear > gearLimit.y)
+      return false
+    if trigger == int(WeaponTriggerType.BOMBS_TRIGGER) || trigger == int(WeaponTriggerType.GUIDED_BOMBS_TRIGGER) || trigger == int(WeaponTriggerType.TORPEDOES_TRIGGER)
+      let forward = hero.unitTm[0]
+      let left = hero.unitTm[2]
+      let roll = atan2(left.y, length(left.xz)) * RAD_TO_DEG
+      let pitch = atan2(forward.y, length(forward.xz)) * RAD_TO_DEG
+      let dropPitch = hero.unitTm[1].y < 0.0 ? -180.0 - pitch : pitch
+      if !(*wc |> getBombingLimits(!weapon.isExternal) |> isDropAllowed(fmw.fm.input.currentAlt, dropPitch, roll, false))
+        return false
+    let lock = *wc |> getGuidanceLock(trigger)
+    if lock == null || weapon.prop.shellProps == null || weapon.prop.shellProps.operated
+      return true
+    let result = lock.output.result
+    return result == GuidanceLockState.RESULT_TRACKING || result == GuidanceLockState.RESULT_LOCK_AFTER_LAUNCH
+
+  def countSameWeaponBullets(weapon : Weapon const?) : int
+    var count = 0
+    var weapons = wc.Weapons.getWeaponsByTrigType(weapon.trigger_no)
+    for w in weapons
+      if w != null && isShellEqualsForWeapSelector(w.prop.shellProps, weapon.prop.shellProps)
+        count += w.countBullets
+    return count
+
+  def getWeaponLabel(weapon : Weapon const?) : string
+    let category = get_weapon_category(weapon.trigger_no)
+    if category.empty()
+      return category
+    var variants : BaseShellProperties const? ['Z' - 'A' + 1]
+    var variantCount = 0
+    var variantIndex = -1
+    for trigger in int(WeaponTriggerType.FIRST_SECONDARY_TRIGGER)..int(WeaponTriggerType.LAST_SECONDARY_TRIGGER) + 1
+      if get_weapon_category(trigger) != category
+        continue
+      var weapons = wc.Weapons.getWeaponsByTrigType(trigger)
+      for w in weapons
+        if w == null || variantCount == length(variants)
+          continue
+        var isKnown = false
+        for v in 0 .. variantCount
+          isKnown ||= isShellEqualsForWeapSelector(variants[v], w.prop.shellProps)
+        if isKnown
+          continue
+        if isShellEqualsForWeapSelector(w.prop.shellProps, weapon.prop.shellProps)
+          variantIndex = variantCount
+        variants[variantCount] = w.prop.shellProps
+        variantCount++
+    if variantCount < 2 || variantIndex < 0
+      return category
+    return "{category}-{to_char('A' + variantIndex)}"
 
   def mradToRel(mrad : float) : float
     return degToRel(0.001 * mrad * RAD_TO_DEG)
@@ -96,7 +476,8 @@ class Component : VHudBase
     drawStrAnchored(textPos, fmt(":03", headingDeg), AnchorHorz.Center, AnchorVert.Bottom)
     drawLine(float2(pos.x, boxBottom), float2(pos.x, pos.y))
 
-  def drawVHudAltitude(box_top_center : float2; data : FlightData)
+  def drawVHudAltitude(box_top_center : float2)
+    assume data = state.flightData
     setFontSizeMult(LARGE_FONT_SIZE_MULT)
     let padding = getValueBoxPadding()
     let box = getValueBox(box_top_center, "00000")
@@ -183,7 +564,8 @@ class Component : VHudBase
     let rowsGapDeg = 1.65
     return box_text_bottom + box_padding_y + degToRel(rowsGapDeg)
 
-  def drawFlightData(box_top_center : float2; data : FlightData)
+  def drawFlightData(box_top_center : float2)
+    assume data = state.flightData
     setFontSizeMult(LARGE_FONT_SIZE_MULT)
     let padding = getValueBoxPadding()
     let box = getValueBox(box_top_center, "0000")
@@ -202,7 +584,7 @@ class Component : VHudBase
       ("G", 1.0, fmt(":.1f", data.load), -0.25),
       ("α", SMALL_FONT_SIZE_MULT, fmt(":.1f", data.aoa), -0.55),
       ("", 1.0, fmt(":.1f", data.peakLoad), -1.55))
-    let rowPitch = 1.4 * digitSize.y
+    let rowPitch = getLineSpacing()
     var baselineY = getFirstRowTop(textRightBottom.y, padding.y) + digitSize.y
     for row in rows
       let rowValueRight = valueRight + row._3 * digitSize.x
@@ -243,8 +625,12 @@ class Component : VHudBase
     drawPolyLine(rightHalf.to_array())
     drawPolyLine(rightHalf.to_array().inv_x())
 
-  def drawFpm(fpm : avionics::FlightPathMarker; is_clamped : bool)
+  def drawFpm()
+    assume fpm = state.flightPathMarker
     if !fpm.isScreenPosValid
+      return
+    let launchBlinksPerSec = 3.75
+    if state.isLaunching && fract(launchBlinksPerSec * float(app.usefulTotalTime)) >= 0.5
       return
     let pos = fpm.screenPos
     let radius = fpmRadius()
@@ -256,10 +642,10 @@ class Component : VHudBase
     drawLine(pos - right0, pos - right1)
     drawLine(pos + right0, pos + right1)
     drawLine(pos - up0, pos - up1)
-    if is_clamped
+    if state.isFpmClamped
       drawCross(pos, float2(2.4 * radius))
 
-  def drawPitchLadder(fpm_in_ladder : float2; sina : float; cosa : float)
+  def drawPitchLadder()
     assume euler = visual.euler
     let stepDeg = 5.0
     let stepRel = stepDeg / VHUD_FOV_DEG
@@ -274,18 +660,21 @@ class Component : VHudBase
         continue
       let isBeyondVertical = abs(markTangage5deg) > stepsToVertical
       let rungTangage5deg = isBeyondVertical ? sign(markTangage5deg) * 2 * stepsToVertical - markTangage5deg : markTangage5deg
-      let center = rotate(float2(fpm_in_ladder.x, marksVertOffset + float(i) * stepRel), sina, cosa)
+      let center = rotate(float2(state.fpmInLadder.x, marksVertOffset + float(i) * stepRel), state.rollSin, state.rollCos)
       let rungRotation = isBeyondVertical ? euler.z + PI : euler.z
       withRotation(center, rungRotation) <| $()
         drawPitchRung(center, rungTangage5deg * int(stepDeg))
 
-  def drawHorizon(fpm_in_ladder : float2; sina : float; cosa : float)
-    assume euler = visual.euler
-    let center = rotate(float2(fpm_in_ladder.x, euler.y * RAD_TO_DEG / VHUD_FOV_DEG), sina, cosa)
+  def clampHorizonPos(pos : float2; var out_pos : float2&) : bool
     var limits = getFpmLimits()
     limits.radius -= float2(mradToRel(20.0))
+    return avionics::clamp_pos(pos, out_pos, limits)
+
+  def drawHorizon()
+    assume euler = visual.euler
+    let center = rotate(float2(state.fpmInLadder.x, euler.y * RAD_TO_DEG / VHUD_FOV_DEG), state.rollSin, state.rollCos)
     var pos : float2
-    let isClamped = !avionics::clamp_pos(center, pos, limits)
+    let isClamped = !clampHorizonPos(center, pos)
 
     let halfLength = mradToRel(175.0)
     let centerHalfLength = mradToRel(5.0)

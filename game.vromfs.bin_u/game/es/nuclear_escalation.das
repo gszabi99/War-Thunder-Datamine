@@ -130,6 +130,39 @@ def has_alive_garrison_unit(units : EidList; includeDelayed : bool = false) : bo
       return true
   return false
 
+def for_each_enemy_object(army : int; cb : block<(pos : float3) : void>)
+  query() <| $ [es(REQUIRE=equip_storage)] (unit__ref : UnitRef)
+    if !unit__ref.unit.isDelayed && unit__ref.unit.isAlive && unit__ref.unit.army != army
+      cb(unit__ref.unit.pos)
+  query() <| $ [es(REQUIRE=strongpoint__radius)] (team : int;
+                                                  transform : float3x4;
+                                                  units_spawn_on_init__units : EidList)
+    if team != army && has_alive_garrison_unit(units_spawn_on_init__units)
+      cb(transform[3])
+  query() <| $ [es(REQUIRE=airfield__nuclearEscalationField)] (team : int;
+                                                               transform : float3x4;
+                                                               airfield__isDestroyed : bool)
+    if team != army && !airfield__isDestroyed
+      cb(transform[3])
+
+[es(tag=server, on_event=EventUnitSpawnedWithScriptHeading)]
+def face_nearest_enemy_object_es(evt : Event;
+                                 var unit__ref : UnitRef&)
+  var nearestPos = float3(0.)
+  var nearestSq = FLT_MAX
+  for_each_enemy_object(unit__ref.unit.army) <| $(objPos : float3)
+    let distSq = length_sq(unit__ref.unit.pos - objPos)
+    if distSq < nearestSq
+      nearestSq = distSq
+      nearestPos = objPos
+  if nearestSq == FLT_MAX
+    return
+  var dir = nearestPos - unit__ref.unit.pos
+  dir.y = 0.
+  if length(dir) < 0.01
+    return
+  unit__ref.unit |> setOrientationXZ(dir)
+
 def get_death_tickets_of_unit(eid : EntityId) : int
   var tickets = 0
   query(eid) <| $ [es] (on_death_substract_team_tickets_num : int)
@@ -835,6 +868,7 @@ def init_assembly_area_es(evt : Event;
                           units_spawn_on_init__positionNames : StringList;
                           nuclear_escalation_target__tag : string;
                           spawnedOnAirfieldId : int;
+                          airfield_respawn_point__isVisibleToOwnerTeamOnly : bool const?;
                           helicopter_factory_respawn_point : Tag const?)
   var fuelStorageEid = INVALID_ENTITY_ID
   var ammoStorageEid = INVALID_ENTITY_ID
@@ -872,6 +906,7 @@ def init_assembly_area_es(evt : Event;
       init |> set("setting__toGround", true)
       init |> set("team", team)
       init |> set("spawnedOnAirfieldId", spawnedOnAirfieldId)
+      init |> set("airfield_respawn_point__isVisibleToOwnerTeamOnly", airfield_respawn_point__isVisibleToOwnerTeamOnly ?? false)
       init |> set("tank_factory__fuelStorage", fuelStorageEid)
       init |> set("tank_factory__ammoStorage", ammoStorageEid)
       init |> set("units_spawn_on_init__positions", units_spawn_on_init__positions)

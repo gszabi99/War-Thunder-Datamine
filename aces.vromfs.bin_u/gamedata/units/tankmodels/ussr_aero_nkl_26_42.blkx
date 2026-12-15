@@ -20,6 +20,7 @@
   "thermalExhaustFx": "tank_exhaust_wide_nightvision",
   "dustFx": "",
   "useSimpleDeathConditionsAndEffects": false,
+  "customSnapshot": "crew_speech_off",
   "subclass": "heavyVehicle",
   "moveType": "vehicle",
   "maxFwdSpeed": 60.0,
@@ -863,11 +864,11 @@
   },
   "sound": {
     "EngineName": "engine_g01",
-    "TrackSoundName": "tracks_wheels",
+    "TrackSoundName": "tracks_sledge",
     "EngineNameAi": "engine_truck_ai",
     "TrackSoundPathStudio": "ground/engines",
-    "TrackSoundNameAi": "tracks_ai_wheels",
-    "TrackSoundNameCockpit": "tracks_wheels_interior",
+    "TrackSoundNameAi": "tracks_ai_sledge",
+    "TrackSoundNameCockpit": "tracks_sledge_interior",
     "turret_turn": "turret_turn_manual"
   },
   "DamageEffects": {
@@ -2261,7 +2262,7 @@
         1.48
       ],
       "CenterOfGravity": [
-        -0.1,
+        0.1,
         0.5,
         0.0
       ],
@@ -2275,27 +2276,9 @@
     },
     "tracks": {
       "animationMultiplier": 0.5,
-      "height": 0.0,
+      "height": -0.01,
       "width": 0.4,
-      "trackPhysMat": "wheel",
-      "rollingFrictionNormCoeff": [
-        0.0,
-        4.0
-      ],
-      "rollingFrictionCoeff": [
-        0.04,
-        0.15
-      ],
-      "fricFrontal": [
-        0.9,
-        0.7
-      ],
-      "fricSideRot": [
-        5.0,
-        0.0,
-        0.9,
-        0.1
-      ]
+      "trackPhysMat": "wheel"
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
@@ -2313,16 +2296,16 @@
     "mechanics": {
       "maxBrakeForce": 7000.0,
       "driveGearRadius": 0.375,
-      "mainGearRatio": 3.43,
+      "mainGearRatio": 4.0,
       "sideGearRatio": 1.0,
       "tracked": false,
       "haveAutobrakes": false,
       "directBrake": true,
       "gearRatios": {
         "ratio": [
-          -0.1,
+          -10.0,
           0.0,
-          0.1
+          1.0
         ]
       }
     },
@@ -2494,7 +2477,7 @@
             1.48
           ],
           "CenterOfGravity": [
-            -0.1,
+            0.1,
             0.5,
             0.0
           ],
@@ -2532,16 +2515,16 @@
         "mechanics": {
           "maxBrakeForce": 7000.0,
           "driveGearRadius": 0.375,
-          "mainGearRatio": 3.43,
+          "mainGearRatio": 4.0,
           "sideGearRatio": 1.0,
           "tracked": false,
           "haveAutobrakes": false,
           "directBrake": true,
           "gearRatios": {
             "ratio": [
-              -0.1,
+              -10.0,
               0.0,
-              0.1
+              1.0
             ]
           }
         },
@@ -3261,6 +3244,58 @@
         }
       }
     }
+  },
+  "ammo": {
+    "combustionTime": 10.0,
+    "detonateProb": 0.15,
+    "detonatePortion": [
+      0.6,
+      0.9
+    ],
+    "explodeHitPower": 1500.0,
+    "hitPowerMult": 1.0,
+    "nearHitPower": [
+      1.0,
+      50.0
+    ],
+    "midHitPower": [
+      0.9,
+      400.0
+    ],
+    "farHitPower": [
+      0.1,
+      1000.0
+    ],
+    "endHitPower": [
+      0.01,
+      1500.0
+    ],
+    "relativeVelHitShift": [
+      300.0,
+      1000.0
+    ],
+    "nearArmorPower": [
+      10.0,
+      50.0
+    ],
+    "midArmorPower": [
+      7.0,
+      400.0
+    ],
+    "farArmorPower": [
+      0.2,
+      700.0
+    ],
+    "relativeVelArmorShift": [
+      200.0,
+      1000.0
+    ],
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 30.0,
+    "explodeRadius": [
+      1.5,
+      10.0
+    ]
   },
   "wreckedParts": {
     "part": {

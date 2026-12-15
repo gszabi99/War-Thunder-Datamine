@@ -6404,10 +6404,17 @@
     ]
   },
   "weapon_presets": {
-    "preset": {
-      "name": "it_cruiser_cadorna_class_cadorna_default",
-      "blk": "gamedata/units/ships/weaponPresets/it_cruiser_cadorna_class_cadorna_default.blk"
-    }
+    "preset": [
+      {
+        "name": "bomb_mortar",
+        "blk": "gamedata/units/ships/weaponPresets/it_cruiser_cadorna_class_cadorna_bomb_mortar.blk",
+        "reqModification": "ship_bomb_mortar"
+      },
+      {
+        "name": "it_cruiser_cadorna_class_cadorna_default",
+        "blk": "gamedata/units/ships/weaponPresets/it_cruiser_cadorna_class_cadorna_default.blk"
+      }
+    ]
   },
   "modifications": {
     "new_ship_hull": {},
@@ -6493,6 +6500,7 @@
     "new_main_caliber_turrets": {
       "prevModification": "new_aux_caliber_turrets"
     },
+    "ship_bomb_mortar": {},
     "ship_base_degaussing": {}
   },
   "boilerExplosionFx": {

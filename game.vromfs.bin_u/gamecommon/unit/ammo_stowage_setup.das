@@ -329,7 +329,7 @@ def public setup_ammo_stowage(var unit : Unit?; init_num : bool; is_refill : boo
           is_sync_required = is_sync_required || typed_ammo_to_add != ammo_to_add
           if init_num && cluster_type == int(AmmoClusterType.SHELLS)
             let excess = remove_loaded_ammo && !can_load_to_breech ? typed_ammo_to_add - ammo_info.loaded_count : typed_ammo_to_add
-            if excess > 0
+            if excess > 0 && ammo_stowage_is_bullet_count_known(weapon_controller, stowage_id, v)
               logerr("{unit.props.fileName}: failed to distribute ammo slots, excess={excess}, ammo_info={ammo_info}")
 
       if total_ammo_to_add > 0 || is_refill

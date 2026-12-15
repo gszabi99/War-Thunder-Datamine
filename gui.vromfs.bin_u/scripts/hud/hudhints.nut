@@ -2812,15 +2812,6 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     shouldBlink = true
   }
 
-  SUBMARINE_CANT_SURFACING = {
-    hintType = g_hud_hint_types.REPAIR
-    locId     = "hints/submarine_cant_surfacing"
-    showEvent = "hint:submarine_cant_surfacing"
-    lifeTime = 5.0
-    isHideOnWatchedHeroChanged = true
-    shouldBlink = true
-  }
-
   SUBMARINE_CANT_SUBMERGE_TANKS_DESTROYED = {
     hintType = g_hud_hint_types.COMMON
     locId     = "hints/submarine_cant_submerge_tanks_destroyed"
@@ -3654,6 +3645,35 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     showEvent = "hint:supply/node_full"
     lifeTime = 3.0
     getLocParams = @(hintData) { points = hintData.points }
+  }
+
+  HQ_STRIKE_LAUNCHED_ALLY = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/hqStrikeLaunchedAlly"
+    showEvent = "hint:hq_strike/launched_ally"
+    lifeTime = 5.0
+  }
+
+  HQ_STRIKE_LAUNCHED_ENEMY = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/hqStrikeLaunchedEnemy"
+    showEvent = "hint:hq_strike/launched_enemy"
+    lifeTime = 5.0
+    getLocParams = @(hintData) { zone = hintData.zone }
+  }
+
+  HQ_STRIKE_CANCELLED = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/hqStrikeCancelled"
+    showEvent = "hint:hq_strike/cancelled"
+    lifeTime = 5.0
+  }
+
+  HQ_STRIKE_UNDER_ATTACK = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/hqStrikeUnderAttack"
+    showEvent = "hint:hq_strike/under_attack"
+    lifeTime = 3.0
   }
 
   ENTER_DRIVER_SEAT = {

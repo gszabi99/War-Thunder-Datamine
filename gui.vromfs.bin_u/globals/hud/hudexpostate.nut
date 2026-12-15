@@ -5,4 +5,6 @@ let hudExpoView = Watched(null)
 
 let hudExpoCardAnchor = Watched(null)
 
-return freeze({ hudExpoView, hudExpoCardAnchor })
+let isExpoModelsHighQuality = Watched(true)
+
+return freeze({ hudExpoView, hudExpoCardAnchor, isExpoModelsHighQuality })

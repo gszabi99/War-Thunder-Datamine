@@ -9,7 +9,6 @@
 
 
 
-
 from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "%rGui/dagui/units.nut" import cssConst, px
@@ -246,10 +245,6 @@ let nestedUnitCardBuilders = freeze({
   UNIT_INFO_PROTECTION_TYPE = mkSimpleUnitCard
 })
 
-let mkUnitHoldTooltip = @(view, timers, rect, side, scrollOffset, mkTooltipInput)
-  mkUnitCardTooltip(view, timers, rect, side, scrollOffset, @(key, tooltipId)
-    parse_json(tooltipId)?.ttype in nestedUnitCardBuilders ? mkTooltipInput(key, tooltipId) : {})
-
 let showWeaponCard = @(key, _id, rect, side, view, _timers)
   showCardTooltip(mkWeaponCard(rect, side, view).__update({ key }))
 let showShellCard = @(key, _id, rect, side, view, _timers)
@@ -364,4 +359,4 @@ let hasTooltipCard = @(tooltipId) tooltipId != "" && parse_json(tooltipId)?.ttyp
 
 return freeze({ mkTaskTooltip, requestNativeTooltipCard, requestTooltipCard, showTooltipCard, showUnitPickerCard,
   hideTooltipCard, leaveTooltipCard, hasTooltipCard,
-  mkUnitHoldTooltip, nestedUnitCardBuilders, mkFittedUnitCard })
+  mkUnitCardTooltip, nestedUnitCardBuilders, mkFittedUnitCard })

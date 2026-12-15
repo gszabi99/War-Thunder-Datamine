@@ -8,6 +8,7 @@ from "%scripts/dargScreenBridge.nut" import isDargModalOverShell
 from "%appGlobals/help/helpScreenState.nut" import helpScreen, battleHelpId
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "eventbus" import eventbus_subscribe
+from "console" import register_command
 from "%scripts/dagui_library.nut" import *
 
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
@@ -84,5 +85,8 @@ addListenersWithoutEnv({
   CloseBattleDargModals = @(_) battleHelpId.get() == null ? null : clearHelp()
   GuiSceneCleared = clearHelp
 })
+
+register_command(@(pageId: string) gui_modal_help(HELP_CONTENT_SET.MISSION_WINDOW, { helpPageId = pageId }),
+  "debug.help_page")
 
 return freeze({ gui_modal_help })

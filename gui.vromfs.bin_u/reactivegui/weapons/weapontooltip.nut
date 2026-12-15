@@ -618,6 +618,8 @@ function mkModificationTooltip(descTbl, mkGraphLink = null) {
   } = descTbl
   let hasAnimation = bulletAnimations.len() > 0
   let paramRowBottomPad = 1 + px("0.25@bulletTooltipPadding")
+  let isFullWidth = topReqBlock != null || bulletPenetrationData != null || hasAnimation
+    || (descTbl?.modificationAnimation ?? "") != "" || bulletMainParams.len() > 0 || bulletRicochetData != null
   let header = {
     size = FLEX_H
     rendObj = ROBJ_SOLID
@@ -632,7 +634,7 @@ function mkModificationTooltip(descTbl, mkGraphLink = null) {
     ].extend(mkAmmoRole(descTbl))
   }
   return {
-    size = [cardWidth + 2 * hdpxi(1), SIZE_TO_CONTENT]
+    size = [(isFullWidth ? cardWidth : narrowCardWidth) + 2 * hdpxi(1), SIZE_TO_CONTENT]
     pos = [-hdpxi(1), -hdpxi(1)]
     flow = FLOW_VERTICAL
     

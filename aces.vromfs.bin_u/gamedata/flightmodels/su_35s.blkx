@@ -3029,6 +3029,11 @@
         "node": "optic3_gun"
       },
       {
+        "blk": "gamedata/sensors/ir_tracker_tgp.blk",
+        "node": "optic1_gun",
+        "powerButtonIdx": -1
+      },
+      {
         "blk": "gamedata/sensors/su_su_35s_lws.blk"
       }
     ],
@@ -4535,7 +4540,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot3",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4566,7 +4571,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot3",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4586,7 +4591,7 @@
               "external": true,
               "separate": true,
               "order": 7,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -4597,7 +4602,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot3",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4617,7 +4622,7 @@
               "external": true,
               "separate": true,
               "order": 7,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -4628,7 +4633,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot3",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4659,7 +4664,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot3",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4833,7 +4838,13 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "order": 7
+              "order": 7,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
             }
           },
           {
@@ -4869,7 +4880,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot3",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -4899,7 +4910,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot3",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_3",
@@ -5828,7 +5839,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot4",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -5859,7 +5870,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot4",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -5879,7 +5890,7 @@
               "external": true,
               "separate": true,
               "order": 5,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -5890,7 +5901,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot4",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -5910,7 +5921,7 @@
               "external": true,
               "separate": true,
               "order": 5,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -5921,7 +5932,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot4",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -5952,7 +5963,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot4",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -5983,7 +5994,7 @@
           {
             "iconType": "guided_bomb_green_x59",
             "name": "kh_59m_slot4",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -6161,7 +6172,13 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "order": 5
+              "order": 5,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
             }
           },
           {
@@ -6197,7 +6214,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot4",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -6222,7 +6239,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot4",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_11",
@@ -6751,7 +6768,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot5",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -6782,7 +6799,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot5",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -6802,7 +6819,7 @@
               "external": true,
               "separate": true,
               "order": 15,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -6813,7 +6830,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot5",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -6833,7 +6850,7 @@
               "external": true,
               "separate": true,
               "order": 15,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -6844,7 +6861,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot5",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -6875,7 +6892,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot5",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -7060,7 +7077,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot5",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -7090,7 +7107,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot5",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_9",
@@ -8118,13 +8135,97 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "order": 2
-            }
+              "order": 2,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
+            },
+            "BannedWeaponPreset": [
+              {
+                "slot": 6,
+                "preset": "r27er_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "r77_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "r77_fuse_x2_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "ofab_100_x6_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "ofab_250_270_x3_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_250m_62_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_250m_62_x3_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_250sh_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_250sh_x3_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_500m_62_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "fab_500sh_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "rbk_500_ao_2_5rtm_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "rbk_500_ptab_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "zb_500_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "kab_500kr_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "kab_500lg_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "kab_500l_k_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "kab_250lg_slot6"
+              },
+              {
+                "slot": 6,
+                "preset": "upab_500b_slot6"
+              }
+            ]
           },
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot7",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_1_aku_58",
@@ -8688,7 +8789,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot8",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -8719,7 +8820,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot8",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -8739,7 +8840,7 @@
               "external": true,
               "separate": true,
               "order": 16,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -8750,7 +8851,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot8",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -8770,7 +8871,7 @@
               "external": true,
               "separate": true,
               "order": 16,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -8781,7 +8882,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot8",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -8812,7 +8913,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot8",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -8997,7 +9098,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot8",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -9027,7 +9128,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot8",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_10",
@@ -9580,7 +9681,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot9",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9611,7 +9712,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot9",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9631,7 +9732,7 @@
               "external": true,
               "separate": true,
               "order": 6,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -9642,7 +9743,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot9",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9662,7 +9763,7 @@
               "external": true,
               "separate": true,
               "order": 6,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -9673,7 +9774,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot9",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9704,7 +9805,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot9",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9735,7 +9836,7 @@
           {
             "iconType": "guided_bomb_green_x59",
             "name": "kh_59m_slot9",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9913,7 +10014,13 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "order": 6
+              "order": 6,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
             }
           },
           {
@@ -9949,7 +10056,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot9",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -9979,7 +10086,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot9",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_12",
@@ -10870,7 +10977,7 @@
           {
             "iconType": "guided_bomb_red",
             "name": "kh_29te_slot10",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "tv_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -10901,7 +11008,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special",
             "name": "kh_69_slot10",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -10921,7 +11028,7 @@
               "external": true,
               "separate": true,
               "order": 8,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -10932,7 +11039,7 @@
           {
             "iconType": "glide_guided_bomb_long_range_type_mk_special_cluster_heat",
             "name": "kh_69_cluster_slot10",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -10952,7 +11059,7 @@
               "external": true,
               "separate": true,
               "order": 8,
-              "machLimit": 1.5,
+              "machLimit": 1.01,
               "pylonEjectionVel": [
                 0.0,
                 -5.0,
@@ -10963,7 +11070,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "kh_59mk2_slot10",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -10994,7 +11101,7 @@
           {
             "iconType": "glide_bomb_cluster_heat",
             "name": "kh_59mk2_cluster_slot10",
-            "reqModification": "su_x29td_x59m",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -11168,7 +11275,13 @@
               "bullets": 1,
               "external": true,
               "separate": true,
-              "order": 8
+              "order": 8,
+              "machLimit": 1.01,
+              "pylonEjectionVel": [
+                0.0,
+                -5.0,
+                0.0
+              ]
             }
           },
           {
@@ -11204,7 +11317,7 @@
           {
             "iconType": "guided_bomb_grey",
             "name": "kh_38mt_slot10",
-            "reqModification": "su_25_x38mt",
+            "reqModification": "ir_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -11234,7 +11347,7 @@
           {
             "iconType": "glide_bombs_middle",
             "name": "grom2_slot10",
-            "reqModification": "su_grom",
+            "reqModification": "gps_atgm",
             "ShowNodes": {
               "node": [
                 "pylon_4",
@@ -13357,6 +13470,11 @@
               "node": "optic3_gun"
             },
             {
+              "blk": "gamedata/sensors/ir_tracker_tgp.blk",
+              "node": "optic1_gun",
+              "powerButtonIdx": -1
+            },
+            {
               "blk": "gamedata/sensors/su_su_35s_lws.blk"
             },
             {
@@ -13441,7 +13559,7 @@
       "modClass": "weapon",
       "tier": 3
     },
-    "su_grom": {
+    "gps_atgm": {
       "prevModification": "su_kab_laser",
       "modClass": "weapon",
       "tier": 4
@@ -13450,17 +13568,17 @@
       "modClass": "weapon",
       "tier": 1
     },
-    "su_x29td_x59m": {
+    "tv_atgm": {
       "prevModification": "su_17_x29l",
       "modClass": "weapon",
       "tier": 2
     },
     "su_25_x38ml": {
-      "prevModification": "su_x29td_x59m",
+      "prevModification": "tv_atgm",
       "modClass": "weapon",
       "tier": 3
     },
-    "su_25_x38mt": {
+    "ir_atgm": {
       "prevModification": "su_25_x38ml",
       "modClass": "weapon",
       "tier": 4

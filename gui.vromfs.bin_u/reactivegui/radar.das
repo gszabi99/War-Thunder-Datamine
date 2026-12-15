@@ -3,6 +3,7 @@ require DagorStdGuiRender
 require math
 require DagorMath
 require RadarHud
+require Sensors
 require strings
 require app
 require hud

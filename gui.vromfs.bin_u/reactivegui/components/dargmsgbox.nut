@@ -2,7 +2,7 @@ from "%rGui/globals/ui_library.nut" import *
 from "dagor.workcycle" import defer
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, removeModalWindow
+from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, removeModalWindow, isTopModalWindow
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/blurPanel.nut" import wndBlurPanel
 import "%rGui/components/moveCursorToKey.nut" as moveCursorToKey
@@ -93,7 +93,15 @@ function openMsgBox(params) {
     zOrder = Layers.Tooltip
     blockControls = true
     onClick = @() null
-    onAttach = @() (current != null && canSetMousePointerInitialPos()) ? moveCursorToKey(current.btnKey) : null
+    function onAttach() {
+      if (current == null || !canSetMousePointerInitialPos())
+        return
+      let start = get_mouse_cursor_pos()
+      moveCursorToKey(current.btnKey, function() {
+        let { x, y } = get_mouse_cursor_pos()
+        return !closed && isTopModalWindow(key) && x == start.x && y == start.y
+      })
+    }
     onDetach = @() finish()
     hotkeys = [
       [$"^{JB.Confirm}", accept],

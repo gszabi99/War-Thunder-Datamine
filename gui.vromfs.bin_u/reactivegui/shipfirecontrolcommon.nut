@@ -1,5 +1,6 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/hud/actionBarState.nut" import actionBarPos
+from "%appGlobals/hud/actionBarViewState.nut" import actionBarView
 from "string" import format
 from "%sqstd/math.nut" import lerpClamped
 from "mission" import get_mission_time
@@ -8,6 +9,7 @@ const reloadCircleSize = hdpxi(76)
 const reloadSignalSize = hdpxi(110)
 
 let panelAnchorY = Computed(@() (actionBarPos.get()?[1] ?? sh(100)) - hdpx(11))
+let isActionBarRowCollapsed = Computed(@() actionBarView.get()?.isCollapsed ?? false)
 
 let hudHintsAnchorPanelPos = mkWatched(persist, "hudHintsAnchorPanelPos", [0,0])
 
@@ -20,7 +22,7 @@ function trackPanelPos(_initial, elem) {
 }
 
 function mkActionBarPanel(getChildren, extraWatch = [], innerProps = {}) {
-  let watch = [panelAnchorY].extend(extraWatch)
+  let watch = [panelAnchorY, isActionBarRowCollapsed, ...extraWatch]
   return @() {
     watch
     pos = [0, panelAnchorY.get()]
@@ -28,7 +30,7 @@ function mkActionBarPanel(getChildren, extraWatch = [], innerProps = {}) {
     children = innerProps.__merge({
       pos = const [0, elemh(-100)]
       halign = ALIGN_CENTER
-      children = getChildren()
+      children = isActionBarRowCollapsed.get() ? null : getChildren()
       behavior = Behaviors.RecalcHandler
       onRecalcLayout = trackPanelPos
     })

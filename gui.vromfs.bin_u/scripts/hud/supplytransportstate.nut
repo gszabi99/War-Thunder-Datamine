@@ -2,7 +2,7 @@ import "%sqstd/ecs.nut" as ecs
 import "DataBlock" as DataBlock
 from "%appGlobals/controlledHeroEid.nut" import controlledHeroEid
 from "%appGlobals/hud/hudState.nut" import isWheelMenuActive
-from "dasevents" import sendNetEvent, RequestSpawnVehicle
+from "dasevents" import sendNetEvent, RequestSpawnVehicle, RequestHqStrike
 from "eventbus" import eventbus_send
 from "mission" import get_local_mplayer
 from "guiMission" import get_current_mission_desc
@@ -51,15 +51,16 @@ let supplyTerminalTransportsQuery = ecs.SqQuery("supplyTerminalTransportsQuery",
 
 const SUPPLY_TRANSPORT_BUY_SECTION = "supply_transport_buy"
 
-let supplyTransportOffers = Watched({ laptopEid = ecs.INVALID_ENTITY_ID, offers = [] })
+let supplyTransportOffers = Watched({ laptopEid = ecs.INVALID_ENTITY_ID, offers = [], canLaunchHqStrike = false })
 
 function onSupplyTransportBuyMenu(data) {
   if (isWheelMenuActive.get())
     return
   let offers = supplyTerminalTransportsQuery(data.nodeEid, @(_, comp) comp.supply_terminal__transports.getAll()) ?? []
-  if (offers.len() == 0)
+  let canLaunchHqStrike = data?.canLaunchHqStrike ?? false
+  if (offers.len() == 0 && !canLaunchHqStrike)
     return
-  supplyTransportOffers.set({ laptopEid = data.laptopEid, offers })
+  supplyTransportOffers.set({ laptopEid = data.laptopEid, offers, canLaunchHqStrike })
   eventbus_send("on_multifunc_menu_request", { show = true, curSection = SUPPLY_TRANSPORT_BUY_SECTION })
 }
 
@@ -88,4 +89,9 @@ function buySupplyTransport(idx) {
   sendNetEvent(controlledHeroEid.get(), RequestSpawnVehicle({ supplyLaptopEid = laptopEid, transportIdx = idx }))
 }
 
-return freeze({ SUPPLY_TRANSPORT_BUY_SECTION, supplyTransportOffers, buySupplyTransport, canAffordSupplyTransport })
+function launchHqStrike() {
+  sendNetEvent(controlledHeroEid.get(), RequestHqStrike({ supplyLaptopEid = supplyTransportOffers.get().laptopEid }))
+}
+
+return freeze({ SUPPLY_TRANSPORT_BUY_SECTION, supplyTransportOffers, buySupplyTransport, canAffordSupplyTransport,
+  launchHqStrike })

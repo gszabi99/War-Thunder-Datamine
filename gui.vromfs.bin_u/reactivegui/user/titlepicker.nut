@@ -62,7 +62,7 @@ function mkTitle(item, idx, view, offset, visibleH) {
           gui_scene.resetTimeout(0.01, focusInitial)
       }
       onElemState = @(v) state.set(v)
-      onHover = @(on, evt) on ? requestTooltipCard(key, item.tooltipId, evt.targetRect) : hideTooltipCard(key)
+      onHover = @(on) on ? requestTooltipCard(key, item.tooltipId, null) : hideTooltipCard(key)
       function onDetach() {
         gui_scene.clearTimer(focusInitial)
         hideTooltipCard(key)

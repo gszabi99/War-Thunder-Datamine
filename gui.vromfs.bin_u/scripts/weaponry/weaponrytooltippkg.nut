@@ -672,8 +672,10 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
   else if (item.type == weaponsItem.modification || item.type == weaponsItem.expendables) {
     if (item.type == weaponsItem.modification)
       res.modificationAnimation <- item?.modificationAnimation
+    if (getBulletsSetData(unit, item.name)?.weaponType == WEAPON_TYPE.COUNTERMEASURES)
+      name = $"<color=@activeTextColor>{loc("countermeasures/desc")}</color>"
 
-    let graphBullet = (params?.respawnUnitHold ?? false) && isInFlight() ? params?.graphBullet : null
+    let graphBullet = (params?.hasUnitCardLinks ?? false) && isInFlight() ? params?.graphBullet : null
     addBulletsParamToDesc(res, unit, item, { isBulletCard, needAdditionalMarkupInShellDesc, useDargBulletActions, graphBullet })
     if (isBulletCard)
       res.__update(getAmmoRoleTooltipView(unit, item) ?? {})
@@ -681,7 +683,6 @@ function getItemDescTbl(unit, item, params = null, effect = null, updateEffectFu
     if (pairModName != null) {
       let pairMod = getModificationByName(unit, pairModName)
       if (pairMod != null) {
-        name = ""
         let pairBulletsParam = {}
         addBulletsParamToDesc(pairBulletsParam, unit, pairMod, { isBulletCard, useDargBulletActions })
         res.bulletAnimations <- [...res?.bulletAnimations, ...pairBulletsParam?.bulletAnimations]

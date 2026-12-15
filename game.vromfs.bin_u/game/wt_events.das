@@ -153,6 +153,15 @@ struct RequestSpawnVehicle
   supplyLaptopEid : EntityId
   transportIdx : int
 
+[event(unicast, routing=ROUTING_CLIENT_CONTROLLED_ENTITY_TO_SERVER, net_liable=ignore)]
+struct RequestHqStrike
+  supplyLaptopEid : EntityId
+
+[event(broadcast, routing=ROUTING_SERVER_TO_CLIENT, net_liable=ignore)]
+struct EventHqStrikeExplosion
+  pos : float3
+  fx : string
+
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct EventSupplyTransportHint
   hint : int

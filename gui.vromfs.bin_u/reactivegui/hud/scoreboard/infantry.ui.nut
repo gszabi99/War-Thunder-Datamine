@@ -10,6 +10,7 @@ from "console" import register_command
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/hud/scoreboard/capZonesStateIcons.ui.nut" import mkCaptureZonesStateIcons
 from "%rGui/hud/state/confrontation_es.nut" import isConfrontation
+from "%rGui/hud/hqStrike/hqStrikeTimer.nut" import mkHqStrikeTimers
 
 
 const ANIM_TRIGGER_ALLY = "main_anim_ally"
@@ -100,7 +101,12 @@ return function mkBattleHud() {
         watch = isConfrontation
         size = FLEX_H
         children = isConfrontation.get()
-          ? mkConfrontationCapZone()
+          ? {
+              size = FLEX_H
+              flow = FLOW_VERTICAL
+              gap = hdpx(4)
+              children = [mkConfrontationCapZone(), mkHqStrikeTimers]
+            }
           : @() {
               watch = captureZoneStateIcons
               flow = FLOW_HORIZONTAL

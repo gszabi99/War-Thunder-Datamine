@@ -55,6 +55,9 @@
       "turret_03_front_dm": {
         "armorThickness": 10.0
       },
+      "turret_02_side_dm": {
+        "armorThickness": 10.0
+      },
       "turret_03_side_dm": {
         "armorThickness": 10.0
       },
@@ -66,9 +69,6 @@
       },
       "turret_03_bottom_dm": {
         "armorThickness": 25.4
-      },
-      "turret_04_bottom_dm": {
-        "armorThickness": 5.0
       },
       "superstructure_front_dm": {
         "armorThickness": 25.4
@@ -102,6 +102,10 @@
       },
       "turret_04_side_dm": {
         "armorThickness": 10.0
+      },
+      "composite_armor_hull_01_dm": {
+        "armorThickness": 5.0,
+        "hidableInXrayViewer": true
       }
     },
     "glass": {
@@ -750,6 +754,17 @@
       "restrainDamage": 0.5,
       "auxiliary_power_unit_dm": {
         "armorThickness": 10.0
+      }
+    }
+  },
+  "xray_viewer_data": {
+    "armorArrayHull": {
+      "xrayDmPart": "composite_armor_hull_01_dm",
+      "titleLoc": "RHA_tank_modern",
+      "armorArrayText": {
+        "layer": {
+          "dmPart": "composite_armor_hull_01_dm"
+        }
       }
     }
   },
@@ -1963,6 +1978,7 @@
     "Weapon": {
       "trigger": "gunner0",
       "blk": "gamedata/Weapons/groundModels_weapons/75mm_admag_user_cannon.blk",
+      "shotFreq": 1.0,
       "emitter": "bone_gun_barrel",
       "flash": "emtr_gun_flame",
       "stabilizerDmPart": [
@@ -2147,9 +2163,9 @@
       "Fuel": 800.0,
       "TakeOff": 40800.0,
       "momentOfInertia": [
-        2.5,
-        2.5,
-        6.0
+        1.53,
+        4.26,
+        3.69
       ],
       "CenterOfGravity": [
         0.05,
@@ -2244,6 +2260,40 @@
       "wheel_r_05": 0.46377,
       "wheel_r_drive": 0.44,
       "wheel_r_front": 0.46383
+    },
+    "movableSuspension": {
+      "speed": 0.07,
+      "maxSpeedForMove": 1.0,
+      "clearance": {
+        "wheel_l_01": {},
+        "wheel_l_02": {},
+        "wheel_l_03": {},
+        "wheel_l_04": {},
+        "wheel_l_05": {},
+        "wheel_r_01": {},
+        "wheel_r_02": {},
+        "wheel_r_03": {},
+        "wheel_r_04": {},
+        "wheel_r_05": {}
+      },
+      "roll": {
+        "wheel_l_01": {},
+        "wheel_l_02": {},
+        "wheel_l_03": {},
+        "wheel_l_04": {},
+        "wheel_l_05": {},
+        "wheel_r_01": {},
+        "wheel_r_02": {},
+        "wheel_r_03": {},
+        "wheel_r_04": {},
+        "wheel_r_05": {}
+      },
+      "pitch": {
+        "wheel_l_01": {},
+        "wheel_r_01": {},
+        "wheel_l_05": {},
+        "wheel_r_05": {}
+      }
     }
   },
   "auxiliaryPowerUnit": {
@@ -3125,9 +3175,6 @@
         },
         {
           "reloadTimeMult": 2.0,
-          "ammo_turret_31_dm": {
-            "count": 1
-          },
           "ammo_turret_30_dm": {
             "count": 1
           },
@@ -3195,6 +3242,9 @@
             "count": 1
           },
           "ammo_turret_08_dm": {
+            "count": 1
+          },
+          "ammo_turret_07_dm": {
             "count": 1
           }
         }
@@ -3342,6 +3392,11 @@
     "replace_tex": {
       "from": "us_camo_olive*",
       "to": "us_camo_modern_green*"
+    },
+    "set_tex": {
+      "from": "himag_body_c*",
+      "to": "himag_skin_t_body_c*",
+      "param": "camo_skin_tex"
     }
   },
   "skin": [

@@ -11,6 +11,7 @@ from "%scripts/contacts/contactsActions.nut" import find_contact_by_name_and_do,
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/options/optionsExtNames.nut" import USEROPT_ALLOW_ADDED_TO_CONTACTS
 from "%scripts/options/optionsExt.nut" import registerOption
+from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
 from "%scripts/contacts/contacts.nut" import getContact
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "%sqStdLibs/helpers/net_errors.nut" import script_net_assert_once
@@ -278,7 +279,7 @@ function removeContactImpl(contact, groupName) {
   scene_msg_box(
     "remove_from_list",
     null,
-    format(locByVendor($"msg/ask_remove_from_{groupName}"), contact.getName()),
+    format(locByVendor($"msg/ask_remove_from_{groupName}"), colorizeWhitePsnIcon(contact.getName())),
     [
       ["ok", @() execContactsCharAction(contact.uid, action, @() sendFriendChangedEvent(contact.uidInt64))],
       ["cancel", @() null ]

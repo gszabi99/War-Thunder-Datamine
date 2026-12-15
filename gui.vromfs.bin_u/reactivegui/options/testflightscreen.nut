@@ -45,6 +45,7 @@ let navBarH = cssConst("frameFooterHeightLarge")
 let blockInterval = cssConst("blockInterval")
 let rowH = cssConst("optContainerCompactHeight")
 let optionsWidth = getTestFlightOptionsWidth(frameWidth, framePadding)
+let sliderTextW = px("80@sf/@pf")
 let bodyWidth = frameWidth - 2 * framePadding
 let bodyHeight = Computed(@() sh(100) - frameTop
   - cssConst(hasSlotbar.get() ? "wndWithSlotbarBottomOffset" : "bottomBarHeight") - headerSize - navBarH)
@@ -70,6 +71,7 @@ let rows = mkRowsList(shownRowsW, {
   leftW = @(w) w / 2
   isLabelLeft = false
   rightMaxW = cssConst("optContainerRightCellWidth")
+  valueTextW = sliderTextW
   rowH
   onChange = @(id, value) sendAction("changeValue", { id, value })
   onHover = @(row) activeRowIdW.set(row.id)

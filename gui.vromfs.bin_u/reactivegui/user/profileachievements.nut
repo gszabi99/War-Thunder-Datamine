@@ -26,11 +26,16 @@ let category = Computed(@() view.get()?.category ?? "")
 let selected = Computed(@() view.get()?.selected ?? "")
 let cards = Computed(@() view.get()?.cards ?? [])
 
-let withCard = @(key, tooltipId, comp) tooltipId == null ? comp : comp.__merge({ key,
-  behavior = Behaviors.Button, onHover = @(on, evt) on ? requestTooltipCard(key, tooltipId, evt.targetRect) : hideTooltipCard(key),
-  onDetach = @() hideTooltipCard(key) })
+let withCard = @(key, tooltipId, comp) tooltipId == null ? comp : comp.__merge({
+  key
+  behavior = Behaviors.Button
+  onHover = @(on) on ? requestTooltipCard(key, tooltipId, null) : hideTooltipCard(key)
+  onDetach = @() hideTooltipCard(key)
+})
+
 let textLine = @(text, top = 0) text == "" ? { size = [0, top] } : textArea(text, small, colors.profilePageTextColor)
   .__update({ margin = [top, 0, 0, 0] })
+
 let image = @(path, size) { size, rendObj = ROBJ_IMAGE, image = mkIconPicture(path, size), keepAspect = KEEP_ASPECT_FIT }
 
 function progressBar(item, maxW, discountMarkers) {

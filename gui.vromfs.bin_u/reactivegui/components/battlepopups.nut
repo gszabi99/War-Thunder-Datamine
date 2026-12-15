@@ -1,7 +1,9 @@
 
 
 from "%rGui/globals/ui_library.nut" import *
+from "%rGui/components/psnIconEmbed.nut" import psnIconToEmbed, mkPsnIconEmbed
 from "%rGui/dagui/units.nut" import cssConst
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%appGlobals/popups/battlePopupsState.nut" import battlePopupsState
 from "eventbus" import eventbus_send
 import "%rGui/components/button.nut" as button
@@ -71,7 +73,8 @@ let mkMsg = @(msg, width) {
     size = FLEX
     rendObj = ROBJ_TEXTAREA
     behavior = Behaviors.TextArea
-    text = msg
+    text = psnIconToEmbed(msg)
+    embed = msg.contains(PSN_ICON) ? mkPsnIconEmbed(font) : null
     font
     color = cssColors.commonTextColor
     colorTable = cssColorTable

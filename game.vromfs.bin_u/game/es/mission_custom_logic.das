@@ -14,6 +14,7 @@ require app
 require %game.utils.utils_common
 require %game.unit.unit_events
 require %appGame.wt_events
+require %appGame.es.remove_rendinst_in_area_common
 
 let REARM_TIME = 60.0
 
@@ -22,15 +23,21 @@ enum FireAndChangePosState
   CHANGING_POSITION
   REARMING
 
-def collect_unit_target_positions(unit__missionName : string; var positions : array<float3>)
+def collect_unit_mission_move_area_names(unit__missionName : string; var areaNames : array<string>&)
   for idx in range(1, 10)
-    let area_name = "{unit__missionName}__move_area_0{idx}"
-    let pos = get_area_center_by_name(area_name)
-    if pos == float3(0., 0., 0.)
+    let areaName = "{unit__missionName}__move_area_0{idx}"
+    if get_area_id(areaName) < 0
       break
-    positions |> push(pos)
-  if get_area_center_by_name("{unit__missionName}__move_area_10") != float3(0., 0., 0.)
+    areaNames |> push(areaName)
+  if get_area_id("{unit__missionName}__move_area_10") >= 0
     logerr("Unit {unit__missionName}: more than 9 move areas defined, __move_area_10 will not be used")
+
+
+def collect_unit_target_positions(unit__missionName : string; var positions : array<float3>)
+  var areaNames : array<string>
+  collect_unit_mission_move_area_names(unit__missionName, areaNames)
+  for areaName in areaNames
+    positions |> push(get_area_center_by_name(areaName))
 
 
 def move_mission_unit_to_random_pos(unit__missionName : string; var unit_fire_and_change_pos__move_target_pos_index : int&; var unit__ref : UnitRef&)
@@ -67,6 +74,14 @@ def set_fire_and_change_pos_state(eid : EntityId; unit__missionName : string; ne
   elif new_state == int(FireAndChangePosState.CHANGING_POSITION)
     move_mission_unit_to_random_pos(unit__missionName, unit_fire_and_change_pos__move_target_pos_index, unit__ref)
     set_unit_attack_type(unit__ref.unit, "dont_aim")
+
+
+[es(tag=server, on_appear, after=unit_init_completed_es, REQUIRE=unit_fire_and_change_pos__state)]
+def on_unit_appear_remove_rendinst_in_areas_es(evt : Event;
+                                               unit__missionName : string)
+  var areaNames : array<string>
+  collect_unit_mission_move_area_names(unit__missionName, areaNames)
+  remove_rendinst_in_areas(areaNames)
 
 
 [es(tag=server, on_appear, on_event=EventUnitRespawn, after=(unit_init_completed_es, unit_apply_attack_type_on_appear_es, unit_apply_attack_type_flight_start_es))]

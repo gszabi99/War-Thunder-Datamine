@@ -40,7 +40,6 @@
   "safeUnderwaterTime": -1.0,
   "isDeeperThanPeriscopeVarName": "periscope_drive",
   "maxSubmarineControlDepth": 100.0,
-  "maxVisibilityWithoutPeriscope": 1000.0,
   "explosionFx": [
     "explosion_ship_medium",
     "underwater_explosion_sub"
@@ -1153,6 +1152,25 @@
         "kill": true,
         "killEffect": "damaged"
       }
+    },
+    "open_mounts": {
+      "part": [
+        "main_caliber_turret_01_dm",
+        "main_caliber_turret_02_dm",
+        "main_caliber_turret_03_dm",
+        "main_caliber_turret_04_dm",
+        "auxiliary_caliber_turret_01_dm",
+        "auxiliary_caliber_turret_02_dm",
+        "auxiliary_caliber_turret_03_dm",
+        "auxiliary_caliber_turret_04_dm",
+        "aa_turret_01_dm",
+        "aa_turret_02_dm",
+        "aa_turret_03_dm",
+        "aa_turret_04_dm"
+      ],
+      "effect": {
+        "pressureOpen": true
+      }
     }
   },
   "ShipPhys": {
@@ -1176,8 +1194,8 @@
     },
     "ballastTanks": {
       "volumeFactor": 3.44,
-      "fillTimeOnZeroSpeed": 14.69,
-      "fillTimeOnFullSpeed": 13.06,
+      "fillTimeOnZeroSpeed": 24.51,
+      "fillTimeOnFullSpeed": 21.79,
       "emptyTime": 45.0
     },
     "engines": {
@@ -1460,7 +1478,7 @@
     "submerging": 3.0
   },
   "depthPid": {
-    "pK": 0.7519,
+    "pK": 0.7059,
     "iK": 0.0,
     "integralLimit": 0.0,
     "dK": 5.0,
@@ -1759,11 +1777,6 @@
   "weapon_presets": {
     "preset": [
       {
-        "name": "torpedoes",
-        "blk": "gamedata/units/ships/weaponPresets/us_sub_porpoise_torpedoes.blk",
-        "reqModification": "ship_torpedoes"
-      },
-      {
         "name": "mines",
         "blk": "gamedata/units/ships/weaponPresets/us_sub_porpoise_mines.blk",
         "reqModification": "ship_mines"
@@ -1794,7 +1807,6 @@
     "76mm_usa_navy_AP": {},
     "76mm_usa_navy_AP_ammo_pack": {},
     "20mm_oerlikon_universal": {},
-    "ship_torpedoes": {},
     "ship_mines": {
       "tier": 3
     },
@@ -2526,6 +2538,15 @@
   "optics": {
     "binoculars": "navy_binoculars",
     "aimingReticule": "periscope"
+  },
+  "ammo": {
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 50.0,
+    "explodeRadius": [
+      50.0,
+      100.0
+    ],
+    "explodeHitPower": 50.0
   },
   "ammoStowages": {
     "ammo1": {

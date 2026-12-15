@@ -1,16 +1,21 @@
+import "DataBlock" as DataBlock
 from "%scripts/events/eventsManager.nut" import events
 from "%scripts/mainmenu/mainMenuHandler.nut" import MainMenu
 from "%scripts/events/eventInfo.nut" import getEventDisplayType
 from "%scripts/events/eventsHandler.nut" import guiStartModalEvents
 from "%scripts/unlocks/unlocksModule.nut" import reqUnlockByClient, isUnlockOpened
-from "%scripts/clientState/contentPacks.nut" import checkPackageAndAskDownload
+from "%scripts/clientState/contentPacks.nut" import checkPackageAndAskDownload, request_packages_and_restart, havePackage
+from "%scripts/clientState/contentState.nut" import getClientDownloadProgressText
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission, isCustomMissionFlight
 from "%scripts/queue/queueManager.nut" import checkQueueAndStart
 from "%scripts/hangar/expoBq.nut" import sendExpoBqEvent
 from "%scripts/hangar/expoShowcase.nut" import refreshExpoShowcase
+from "%appGlobals/hud/hudExpoState.nut" import isExpoModelsHighQuality
+from "%scripts/unit/unitInfo.nut" import isLoadedModelHighQuality
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "eventbus" import eventbus_subscribe
+from "%sqstd/platform.nut" import is_gdk, isSony, isXbox
 from "hangar" import enable_scene_camera, disable_scene_camera
 from "dagor.workcycle" import resetTimeout
 from "guiMission" import select_training_mission, get_meta_mission_info_by_gm_and_name
@@ -107,7 +112,7 @@ function clickToReqUnlock(params) {
   reqUnlockByClient(unlockName)
 }
 
-function enterShowroom() {
+function enterShowroom(restorePosition = false) {
   const misName = "showroom"
   let misBlk = get_meta_mission_info_by_gm_and_name(GM_SINGLE_MISSION, misName)
   if (!misBlk || (("reqFeature" in misBlk) && !hasFeature(misBlk.reqFeature)))
@@ -119,7 +124,10 @@ function enterShowroom() {
       sendExpoBqEvent("expo_enter")
       isCustomMissionFlight.set(true)
       currentCampaignMission.set(misName)
-      select_training_mission(misBlk)
+      let mission = DataBlock()
+      mission.setFrom(misBlk)
+      mission.setBool("restoreExpoPosition", restorePosition)
+      select_training_mission(mission)
     }, null, "isCanNewflight")
   }
 
@@ -130,18 +138,30 @@ function enterShowroom() {
 }
 
 function suggestVisitShowroom() {
-  scene_msg_box("suggestion_visit_showroom", null, loc("msg/suggestion_visit_showroom"),
-    [
-      ["no", @() null],
-      ["yes", enterShowroom]
-    ],
-    "yes",
+  let isHq = isLoadedModelHighQuality()
+  isExpoModelsHighQuality.set(isHq)
+  local text = loc("msg/suggestion_visit_showroom")
+  let buttons = [["no", @() null], ["yes", enterShowroom]]
+  local defButton = "yes"
+  if (!isHq) {
+    if (isSony || isXbox) {
+      text = "\n\n".concat(text, colorize("warningTextColor", loc("msg/suggestion_visit_showroom/low_quality_console")))
+      buttons.append(["download_status", @() showInfoMsgBox(getClientDownloadProgressText()), true,
+        loc("btn/check_download_status")])
+    }
+    else if (!is_gdk && !havePackage("pkg_main")) {
+      text = "\n\n".concat(text, colorize("warningTextColor", loc("msg/suggestion_visit_showroom/low_quality")))
+      buttons.append(["download", @() request_packages_and_restart(["pkg_main"])])
+      defButton = "download"
+    }
+  }
+  scene_msg_box("suggestion_visit_showroom", null, text, buttons, defButton,
     { cancel_fn = @() null }
   )
 }
 
 eventbus_subscribe("suggestVisitShowroom", @(_) suggestVisitShowroom())
-eventbus_subscribe("gui_start_expo_showroom", @(_) enterShowroom())
+eventbus_subscribe("gui_return_to_expo_from_test_flight", @(_) enterShowroom(true))
 
 addListenersWithoutEnv({
   SignOut = @(_) clickCountByUnlock.clear()

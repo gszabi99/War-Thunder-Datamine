@@ -52,6 +52,9 @@ class Component : Canvas
   // locked target uses same source as tracked target
   hasLockedTarget : bool = false
 
+  hasPOI : bool = false
+  poiAbsPos : float2
+
   pitchDeg : float = 0.0
   rollDeg : float = 0.0
 
@@ -89,6 +92,13 @@ class Component : Canvas
     let guidanceTypeOk = guidanceType == GuidanceType.TYPE_OPTICAL || guidanceType == GuidanceType.TYPE_SARH || guidanceType == GuidanceType.TYPE_ARH
     if lockStateOk && guidanceTypeOk
       hasLockedTarget = trackedTargetVisible
+
+    var poiWorldPos : float3
+    if get_point_of_interest(poiWorldPos)
+      var hmdPos : float2
+      if world_to_hmd_screen(poiWorldPos, hmdPos)
+        hasPOI = true
+        poiAbsPos = hmdPos
 
     setColor(set_color_alpha(*fmw.cockpit |> getPageColor(MfdPageType.MFD_PLANE_ILS)))
     baseLineW = floor(3.0 * fmw.cockpit.ilsLineWidthScale)
@@ -271,6 +281,19 @@ class Component : Canvas
     popAxes()
 
 
+  def drawPOI()
+    return if !hasPOI
+    let sz = toAbsX(0.012)
+    setLineWidth(baseLineW + 1.0)
+    pushAxes(poiAbsPos, float2(1.0))
+    drawLine(float2(sz * 0.3, 0.0), float2(sz, 0.0))
+    drawLine(float2(-sz * 0.3, 0.0), float2(-sz, 0.0))
+    drawLine(float2(0.0, sz * 0.3), float2(0.0, sz))
+    drawLine(float2(0.0, -sz * 0.3), float2(0.0, -sz))
+    popAxes()
+    setLineWidth(baseLineW)
+
+
   def draw()
     return if !isValid
     setFullCanvasViewport()
@@ -288,6 +311,7 @@ class Component : Canvas
     drawTrackedTarget()
     drawLockedTarget()
     drawAimLine()
+    drawPOI()
     restoreViewport()
 
 

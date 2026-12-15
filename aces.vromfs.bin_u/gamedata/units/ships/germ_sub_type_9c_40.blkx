@@ -35,7 +35,6 @@
   "safeUnderwaterTime": -1.0,
   "isDeeperThanPeriscopeVarName": "periscope_drive",
   "maxSubmarineControlDepth": 200.0,
-  "maxVisibilityWithoutPeriscope": 1000.0,
   "explosionFx": [
     "explosion_ship_medium",
     "underwater_explosion_sub"
@@ -308,6 +307,8 @@
     "formatVersion": 2,
     "createSecondaryShatters": false,
     "crew_compartments": {
+      "hpRefArea": 28.0,
+      "hpSizeExp": 0.85,
       "fireParamsPreset": "ship_compartment_destroyer",
       "armorClass": "ship_structural_steel",
       "armorThickness": 4.0,
@@ -319,7 +320,7 @@
         "hp": 140.0
       },
       "compartment_02_dm": {
-        "hp": 247.0
+        "hp": 250.0
       },
       "compartment_03_dm": {
         "hp": 140.0
@@ -331,16 +332,18 @@
         "hp": 232.0
       },
       "compartment_06_dm": {
-        "hp": 157.0
+        "hp": 147.0
       },
       "compartment_07_dm": {
-        "hp": 151.0
+        "hp": 140.0
       },
       "compartment_08_dm": {
         "hp": 140.0
       }
     },
     "control_compartments": {
+      "hpRefArea": 7.0,
+      "hpSizeExp": 0.85,
       "armorClass": "ship_structural_steel",
       "armorThickness": 4.0,
       "genericDamageMult": 0.5,
@@ -348,11 +351,13 @@
       "hydroShockArmorQuality": 3.0,
       "hydroShockDamageMult": 1.5,
       "bridge_dm": {
+        "hpRefArea": 10.0,
+        "hpSizeExp": 0.85,
         "fireParamsPreset": "ship_bridge",
-        "hp": 2157.0
+        "hp": 2411.0
       },
       "radio_station_dm": {
-        "hp": 511.0
+        "hp": 500.0
       }
     },
     "superstructures": {
@@ -364,6 +369,8 @@
       }
     },
     "cover": {
+      "hpRefArea": 227.0,
+      "hpSizeExp": 0.85,
       "armorClass": "ship_structural_steel",
       "armorThickness": 16.0,
       "hidableInViewer": true,
@@ -373,28 +380,28 @@
       "splashPenetrationToArmorThreshold": 0.05,
       "kineticPenetrationToArmorThreshold": 0.05,
       "cover_01_dm": {
-        "hp": 1206.0
+        "hp": 1133.0
       },
       "cover_02_dm": {
-        "hp": 1203.0
+        "hp": 1130.0
       },
       "cover_03_dm": {
-        "hp": 640.0
+        "hp": 537.0
       },
       "cover_04_dm": {
-        "hp": 617.0
+        "hp": 515.0
       },
       "cover_05_dm": {
-        "hp": 1017.0
+        "hp": 927.0
       },
       "cover_06_dm": {
-        "hp": 614.0
+        "hp": 512.0
       },
       "cover_07_dm": {
-        "hp": 598.0
+        "hp": 496.0
       },
       "cover_08_dm": {
-        "hp": 586.0
+        "hp": 485.0
       }
     },
     "pressure_hull": {
@@ -528,6 +535,8 @@
       }
     },
     "engines": {
+      "hpRefArea": 52.5,
+      "hpSizeExp": 0.85,
       "fireParamsPreset": "ship_boiler_room",
       "armorClass": "ship_structural_steel",
       "armorThickness": 8.0,
@@ -536,10 +545,10 @@
       "hydroShockArmorQuality": 1.5,
       "hydroShockDamageMult": 1.0,
       "engine_01_dm": {
-        "hp": 518.0
+        "hp": 424.0
       },
       "engine_02_dm": {
-        "hp": 557.0
+        "hp": 463.0
       },
       "electric_engine_01_dm": {
         "hp": 240.0
@@ -549,6 +558,8 @@
       }
     },
     "transmissions": {
+      "hpRefArea": 51.0,
+      "hpSizeExp": 0.85,
       "fireParamsPreset": "ship_engine_room",
       "armorClass": "ship_structural_steel",
       "armorThickness": 10.0,
@@ -558,10 +569,10 @@
       "hydroShockArmorQuality": 1.2,
       "hydroShockDamageMult": 0.6,
       "transmission_01_dm": {
-        "hp": 136.0
+        "hp": 78.0
       },
       "transmission_02_dm": {
-        "hp": 136.0
+        "hp": 78.0
       }
     },
     "shafts": {
@@ -621,6 +632,8 @@
       "armorThickness": 15.0
     },
     "turrets_main_caliber": {
+      "hpRefArea": 5.0,
+      "hpSizeExp": 0.85,
       "fireParamsPreset": "ship_turrets",
       "armorClass": "ship_structural_steel",
       "armorThickness": 3.0,
@@ -632,6 +645,8 @@
       }
     },
     "turrets_aux_caliber": {
+      "hpRefArea": 2.0,
+      "hpSizeExp": 0.85,
       "fireParamsPreset": "ship_aux_turrets",
       "armorClass": "ship_structural_steel",
       "armorThickness": 3.0,
@@ -641,7 +656,7 @@
         "hp": 120.0
       },
       "auxiliary_caliber_turret_02_dm": {
-        "hp": 218.0
+        "hp": 216.0
       }
     },
     "turrets_aa_caliber": {
@@ -683,6 +698,8 @@
       "armorThickness": 6.0
     },
     "ammo_storages": {
+      "hpRefArea": 7.0,
+      "hpSizeExp": 0.85,
       "armorClass": "ship_structural_steel",
       "fireParamsPreset": "ship_ammo_fire_aux",
       "shatterArmorQuality": 2.0,
@@ -691,7 +708,7 @@
       "fireProtectionHp": 5.0,
       "armorThrough": 15.0,
       "ammunition_storage_01_dm": {
-        "hp": 476.0
+        "hp": 394.0
       }
     },
     "mines": {
@@ -742,7 +759,10 @@
     },
     "pumps": {
       "armorClass": "ship_structural_steel",
-      "armorThickness": 4.0
+      "armorThickness": 4.0,
+      "pump_dm": {
+        "hp": 350.0
+      }
     },
     "torpedo_tubes": {
       "fireProtectionHp": 20.0,
@@ -765,12 +785,12 @@
     "sailor1": {
       "dmPart": "bridge_dm",
       "role": "sailor",
-      "crew": 13
+      "crew": 10
     },
     "sailor2": {
       "dmPart": "compartment_01_dm",
       "role": "sailor",
-      "crew": 4
+      "crew": 5
     },
     "sailor3": {
       "dmPart": "compartment_02_dm",
@@ -780,12 +800,12 @@
     "sailor4": {
       "dmPart": "compartment_03_dm",
       "role": "sailor",
-      "crew": 4
+      "crew": 5
     },
     "sailor5": {
       "dmPart": "compartment_04_dm",
       "role": "sailor",
-      "crew": 4
+      "crew": 5
     },
     "sailor6": {
       "dmPart": "compartment_05_dm",
@@ -795,12 +815,12 @@
     "sailor7": {
       "dmPart": "compartment_06_dm",
       "role": "sailor",
-      "crew": 4
+      "crew": 5
     },
     "sailor8": {
       "dmPart": "compartment_07_dm",
       "role": "sailor",
-      "crew": 4
+      "crew": 3
     }
   },
   "DamageEffects": {
@@ -1108,6 +1128,25 @@
         "kill": true,
         "killEffect": "damaged"
       }
+    },
+    "open_mounts": {
+      "part": [
+        "main_caliber_turret_01_dm",
+        "main_caliber_turret_02_dm",
+        "main_caliber_turret_03_dm",
+        "main_caliber_turret_04_dm",
+        "auxiliary_caliber_turret_01_dm",
+        "auxiliary_caliber_turret_02_dm",
+        "auxiliary_caliber_turret_03_dm",
+        "auxiliary_caliber_turret_04_dm",
+        "aa_turret_01_dm",
+        "aa_turret_02_dm",
+        "aa_turret_03_dm",
+        "aa_turret_04_dm"
+      ],
+      "effect": {
+        "pressureOpen": true
+      }
     }
   },
   "maxDepth": {
@@ -1157,15 +1196,15 @@
         180.0
       ],
       "CenterOfGravity": [
-        -0.5,
+        0.5,
         -2.0,
         0.0
       ]
     },
     "ballastTanks": {
       "volumeFactor": 1.84,
-      "fillTimeOnZeroSpeed": 27.98,
-      "fillTimeOnFullSpeed": 24.87,
+      "fillTimeOnZeroSpeed": 25.66,
+      "fillTimeOnFullSpeed": 22.81,
       "emptyTime": 45.0
     },
     "engines": {
@@ -1403,7 +1442,7 @@
     "submerging": 3.0
   },
   "depthPid": {
-    "pK": 0.7519,
+    "pK": 0.7681,
     "iK": 0.0,
     "integralLimit": 0.0,
     "dK": 5.0,
@@ -1553,7 +1592,6 @@
         "breechDP": "auxiliary_caliber_gun_01_dm",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
-        "isBulletBelt": true,
         "speedYaw": 65.0,
         "speedPitch": 55.0,
         "bullets": 2000,
@@ -1644,7 +1682,7 @@
       {
         "trigger": "gunner2",
         "triggerGroup": "secondary",
-        "blk": "gamedata/weapons/navalModels_weapons/37mm_69_flak_m42_naval_user_cannon.blk",
+        "blk": "gamedata/weapons/navalModels_weapons/37mm_83_skc30_naval_user_cannon.blk",
         "emitter": "emtr_gun_flame_03",
         "flash": "emtr_gun_flame_03",
         "useEmitter": true,
@@ -1774,17 +1812,10 @@
     ]
   },
   "weapon_presets": {
-    "preset": [
-      {
-        "name": "germ_sub_type_9c_40_g7e_torpedoes",
-        "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_9c_40_g7e_torpedoes.blk",
-        "reqModification": "ship_torpedoes"
-      },
-      {
-        "name": "germ_sub_type_9c_40_default",
-        "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_9c_40_default.blk"
-      }
-    ]
+    "preset": {
+      "name": "germ_sub_type_9c_40_default",
+      "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_9c_40_default.blk"
+    }
   },
   "cockpit": {
     "headPos": [
@@ -1821,11 +1852,11 @@
     },
     "new_ship_pumps": {},
     "ship_base_degaussing": {},
-    "37mm_ger_navy_universal": {},
     "105mm_germany_skc32_navy_he": {},
     "105mm_germany_skc32_navy_base_fuse_he": {},
     "105mm_germany_skc32_navy_base_fuse_he_ammo_pack": {},
-    "ship_torpedoes": {},
+    "37mm_ger_skc30_HE": {},
+    "20mm_ger_c38_universal": {},
     "torpedoes_movement_mode": {
       "effects": {
         "distToLive": 2500.0,
@@ -2536,6 +2567,15 @@
     "binoculars": "navy_binoculars",
     "aimingReticule": "periscope"
   },
+  "ammo": {
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 50.0,
+    "explodeRadius": [
+      50.0,
+      100.0
+    ],
+    "explodeHitPower": 50.0
+  },
   "ammoStowages": {
     "ammo1": {
       "weaponTrigger": [
@@ -2842,6 +2882,42 @@
       "shipRudderAreaMult": 1.0,
       "tankRearmOnCaptureZone": true
     }
+  },
+  "user_skin": {
+    "name": "sub_type_9c_40",
+    "replace_tex": [
+      {
+        "from": "camo_hellgrau_50*"
+      },
+      {
+        "from": "camo_deckbasaltgrau*"
+      },
+      {
+        "from": "camo_redbrown*"
+      }
+    ],
+    "set_tex": [
+      {
+        "from": "turret_105mm_skc32_c*",
+        "param": "camo_skin_tex"
+      },
+      {
+        "from": "turret_37_skc_30_c*",
+        "param": "camo_skin_tex"
+      },
+      {
+        "from": "turret_sockellafette30_c30_c*",
+        "param": "camo_skin_tex"
+      },
+      {
+        "from": "mg_c30_c*",
+        "param": "camo_skin_tex"
+      },
+      {
+        "from": "sub_type_9c_40_c*",
+        "param": "camo_skin_tex"
+      }
+    ]
   },
   "defaultShipFlag": {
     "name": "default",

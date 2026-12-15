@@ -60,8 +60,8 @@ function tile(item, isAvatar, selected, act, stateFor, lockedShade) {
     !unseen ? null : { size = cssConst("newWidgetIconHeight"), pos = [4 * dpPx, 4 * dpPx],
       rendObj = ROBJ_IMAGE, image = mkIconPicture("#ui/gameuiskin#new_icon.svg", couponSize) }
   ]
-  let onHover = @(on, evt) !on ? hideTooltipCard(key)
-    : tooltipId == null ? null : requestTooltipCard(key, tooltipId, evt.targetRect)
+  let onHover = @(on) !on ? hideTooltipCard(key)
+    : tooltipId == null ? null : requestTooltipCard(key, tooltipId, null)
   let focus = XmbNode({ onFocus = @() idx != selected.get() ? act("select", { idx }) : null })
   return @() {
     watch = [selected, hover]

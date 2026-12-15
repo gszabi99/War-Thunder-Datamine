@@ -11,6 +11,7 @@ from "%scripts/hud/humanWeaponUtils.nut" import canSwitchFireMods, switchFireMod
   , flashlightModActive, sightPresetsInfo, selectSightPreset, needShowWeaponMenu
 from "%scripts/hud/actionBarState.nut" import actionBarItems
 from "%scripts/hud/supplyTransportState.nut" import SUPPLY_TRANSPORT_BUY_SECTION, supplyTransportOffers, buySupplyTransport, canAffordSupplyTransport
+  , launchHqStrike
 from "%sqstd/datablock.nut" import blkOptFromPath
 from "%sqstd/math.nut" import is_bit_set, number_of_set_bits
 from "controls" import emulateShortcut, isXInputDevice
@@ -23,7 +24,7 @@ from "vehicleModel" import hasBayDoor, hasSchraegeMusik, hasThrustReverse, hasEx
   , hasPrimaryWeapons, hasAiGunners, hasGunStabilizer, hasAlternativeShotFrequency, getWeaponsTriggerGroupsMask, hasCockpit, hasGunners
   , hasBombview, hasOpticsFps, hasTvOpticalGuidance, hasMissionBombingZones, getEnginesCount, hasFeatheringControl, canUseManualEngineControl
   , getEngineControlBitMask, hasSpecialWeaponAdditionalSight, hasSensorsControl, isGearsExtended, isMouseAimRollOverride, hasMfdZoomLevels
-  , hasBrightnessAdjustableDisplays
+  , hasBrightnessAdjustableDisplays, canOpenMfdWindow
 from "weaponSelector" import has_secondary_weapons
 from "hudActionBarConst" import EII_ARTILLERY_TARGET, EII_SPECIAL_UNIT, EII_SUB_HYDROPHONE, EII_SUBMARINE_SONAR
 from "mission" import get_mission_time
@@ -272,7 +273,7 @@ let cfg = {
     title = "hotkeys/ID_SHOW_MULTIFUNC_WHEEL_MENU"
     items = [
       null
-      { section = "gunners_ship" }
+      { section = "gunners_shipEx" }
       null
       { section = "weapons_ship" }
       { shortcut = [ "ID_SUBMARINE_TOGGLE_PERISCOPE" ] }
@@ -610,7 +611,8 @@ let cfg = {
       { shortcut = [ "ID_THERMAL_WHITE_IS_HOT_HELI" ], enable = @(_unitId) hasNightVision() }
       { shortcut = [ "ID_MFD_4_PAGE" ],
         enable = @(_unitId) is_bit_set(getDisplaysWithTogglablePagesBitMask(), 3) }
-      null
+      { shortcut = [ "ID_TOGGLE_MFD_WINDOW" ],
+        enable = @(_unitId) canOpenMfdWindow(), eventName = "onSetCamera", closeOnAction = true }
       { shortcut = [ "ID_INC_MFD_BRIGHTNESS", "ID_INC_MFD_BRIGHTNESS_HELI" ], enable = @(_unitId) hasBrightnessAdjustableDisplays() }
       { shortcut = [ "ID_DEC_MFD_BRIGHTNESS", "ID_DEC_MFD_BRIGHTNESS_HELI" ], enable = @(_unitId) hasBrightnessAdjustableDisplays() }
     ]
@@ -678,6 +680,20 @@ let cfg = {
     title = "hotkeys/ID_PLANE_GUNNERS_HEADER"
     items = [
       { shortcut = [ "ID_SHIP_TOGGLE_GUNNERS" ], enable = @(_unitId) hasAiGunners() }
+      null
+      null
+      { shortcut = [ "ID_SHIP_SELECT_TARGET_AI_PRIM" ], enable = @(_unitId) hasAiGunners() }
+      { shortcut = [ "ID_SHIP_SELECT_TARGET_AI_SEC" ],  enable = @(_unitId) hasAiGunners() }
+      { shortcut = [ "ID_SHIP_SELECT_TARGET_AI_MGUN" ], enable = @(_unitId) hasAiGunners() }
+      null
+      null
+    ]
+  },
+
+  ["gunners_shipEx"] = {
+    title = "hotkeys/ID_PLANE_GUNNERS_HEADER"
+    items = [
+      { shortcut = [ "ID_SUBMARINE_TOGGLE_GUNNERS" ], enable = @(_unitId) hasAiGunners() }
       null
       null
       { shortcut = [ "ID_SHIP_SELECT_TARGET_AI_PRIM" ], enable = @(_unitId) hasAiGunners() }
@@ -846,13 +862,23 @@ let cfg = {
   },
   [SUPPLY_TRANSPORT_BUY_SECTION] = {
     title = "supply/buyTransportMenu"
-    enable = @(_unitId) supplyTransportOffers.get().offers.len() > 0
-    mkItems = @() supplyTransportOffers.get().offers.map(@(offer, idx) {
-      action = @() buySupplyTransport(idx)
-      label  = loc("supply/transportOffer", { name = loc(offer.name), cost = offer.cost })
-      enable = @(_unitId) canAffordSupplyTransport(offer.cost)
-      closeOnAction = true
-    })
+    enable = @(_unitId) supplyTransportOffers.get().offers.len() > 0 || supplyTransportOffers.get().canLaunchHqStrike
+    mkItems = function() {
+      let { offers, canLaunchHqStrike } = supplyTransportOffers.get()
+      let items = offers.map(@(offer, idx) {
+        action = @() buySupplyTransport(idx)
+        label  = loc("supply/transportOffer", { name = loc(offer.name), cost = offer.cost })
+        enable = @(_unitId) canAffordSupplyTransport(offer.cost)
+        closeOnAction = true
+      })
+      if (canLaunchHqStrike)
+        items.append({
+          action = launchHqStrike
+          label  = loc("hq_strike/launch")
+          closeOnAction = true
+        })
+      return items
+    }
   },
   ["special_units_human"] = {
     title = "hotkeys/ID_SPECIAL_UNITS_HEADER"

@@ -216,6 +216,92 @@
             "active": true
           }
         },
+        "setStandbyMode": {
+          "setModeName": {
+            "name": "standby"
+          },
+          "setEnabled": {
+            "value": false
+          },
+          "clearTargetsOfInterest": {},
+          "setTransiver": {
+            "transiver": "search"
+          },
+          "setCenterElevation": {
+            "source": "constant",
+            "value": 0.0
+          },
+          "setScanPatternSet": {
+            "scanPatternSet": "search"
+          },
+          "setFsmActive": {
+            "fsm": "searchModes",
+            "active": false
+          }
+        },
+        "setSearchMode": {
+          "setModeName": {
+            "name": "search"
+          },
+          "setEnabled": {
+            "value": true
+          },
+          "setWeaponDetectionAllowance": {
+            "source": "const",
+            "value": true
+          },
+          "setDesignatedTarget": {
+            "set": false
+          },
+          "setCenterAzimuth": {
+            "source": "constant",
+            "value": 0.0
+          },
+          "setFsmActive": [
+            {
+              "fsm": "search",
+              "active": true
+            },
+            {
+              "fsm": "searchModes",
+              "active": true
+            }
+          ],
+          "clearTargetsOfInterest": {},
+          "setCueEnabled": {
+            "value": true
+          },
+          "setTransiver": {
+            "transiver": "search"
+          },
+          "setCenterElevation": {
+            "source": "constant",
+            "value": 0.0
+          },
+          "setScanPatternSet": {
+            "scanPatternSet": "search"
+          },
+          "setScanDirectionPhase": {
+            "azimuth": 0.0,
+            "elevation": 0.0
+          }
+        },
+        "resetSearchMode": {
+          "clearTargets": {},
+          "setFsmActive": [
+            {
+              "fsm": "search",
+              "active": false
+            },
+            {
+              "fsm": "searchModes",
+              "active": false
+            }
+          ],
+          "setCueEnabled": {
+            "value": false
+          }
+        },
         "setLockMode": {
           "setModeName": {
             "name": "acquisition"
@@ -226,11 +312,11 @@
           "setDesignatedTarget": {
             "set": true
           },
-          "clearTargetsOfInterest": {},
-          "setScanPatternSet": {},
           "setCenterAzimuth": {
             "source": "targetDesignation"
           },
+          "clearTargetsOfInterest": {},
+          "setScanPatternSet": {},
           "setScanPattern": {
             "scanPattern": "lock"
           },
@@ -357,17 +443,23 @@
         "init": {
           "stateFrom": "init",
           "event": "init",
-          "stateTo": "standbyOrSearch",
+          "stateTo": "standby",
           "actions": {
             "init": {},
-            "setFsmActive": {
-              "fsm": "standbyOrSearch",
-              "active": true
-            }
+            "setStandbyMode": {}
+          }
+        },
+        "switchToSearch": {
+          "stateFrom": "standby",
+          "command": "switch",
+          "event": "enable",
+          "stateTo": "search",
+          "actions": {
+            "setSearchMode": {}
           }
         },
         "selectTarget": {
-          "stateFrom": "standbyOrSearch",
+          "stateFrom": "search",
           "command": "selectTarget",
           "actions": {
             "updateActiveDetectedTarget": {},
@@ -380,15 +472,11 @@
               "type": "target",
               "self": true,
               "sensorIndex": 0
-            },
-            "setDesignatedTarget": {
-              "aiOnly": true,
-              "set": true
             }
           }
         },
         "checkLockType0": {
-          "stateFrom": "standbyOrSearch",
+          "stateFrom": "search",
           "command": "designateTarget",
           "stateTo": "checkLockType0",
           "actions": {
@@ -405,17 +493,14 @@
           "event": "designationTypeEquals",
           "stateTo": "lock",
           "actions": {
-            "setFsmActive": {
-              "fsm": "standbyOrSearch",
-              "active": false
-            },
+            "resetSearchMode": {},
             "setLockMode": {}
           }
         },
-        "checkLockTypeLos": {
+        "checkLockType1": {
           "stateFrom": "checkLockType0",
           "event": "designationTypeNotEquals",
-          "stateTo": "checkLockTypeLos",
+          "stateTo": "checkLockType1",
           "actions": {
             "checkDesignationTypeEquals": {
               "type": "los"
@@ -423,22 +508,19 @@
           }
         },
         "losLock": {
-          "stateFrom": "checkLockTypeLos",
+          "stateFrom": "checkLockType1",
           "event": "designationTypeEquals",
           "stateTo": "losLock",
           "actions": {
-            "setFsmActive": {
-              "fsm": "standbyOrSearch",
-              "active": false
-            },
+            "resetSearchMode": {},
             "setLosVisualPreLockMode": {},
             "setLosLockMode": {}
           }
         },
-        "checkLockTypeVisual": {
-          "stateFrom": "checkLockTypeLos",
+        "checkLockType2": {
+          "stateFrom": "checkLockType1",
           "event": "designationTypeNotEquals",
-          "stateTo": "checkLockTypeVisual",
+          "stateTo": "checkLockType2",
           "actions": {
             "checkDesignationTypeEquals": {
               "type": "visual"
@@ -446,22 +528,19 @@
           }
         },
         "visualLock": {
-          "stateFrom": "checkLockTypeVisual",
+          "stateFrom": "checkLockType2",
           "event": "designationTypeEquals",
           "stateTo": "visualLock",
           "actions": {
-            "setFsmActive": {
-              "fsm": "standbyOrSearch",
-              "active": false
-            },
+            "resetSearchMode": {},
             "setLosVisualPreLockMode": {},
             "setVisualLockMode": {}
           }
         },
         "finishLockTypeCheck": {
-          "stateFrom": "checkLockTypeVisual",
+          "stateFrom": "checkLockType2",
           "event": "designationTypeNotEquals",
-          "stateTo": "standbyOrSearch"
+          "stateTo": "search"
         },
         "track": {
           "stateFrom": [
@@ -492,18 +571,13 @@
             "visualLock"
           ],
           "event": "scanFinished",
-          "stateTo": "standbyOrSearch",
+          "stateTo": "search",
           "actions": {
-            "setFsmActive": [
-              {
-                "fsm": "lock",
-                "active": false
-              },
-              {
-                "fsm": "standbyOrSearch",
-                "active": true
-              }
-            ]
+            "setFsmActive": {
+              "fsm": "lock",
+              "active": false
+            },
+            "setSearchMode": {}
           }
         },
         "finishedTrack": {
@@ -513,22 +587,20 @@
             "selectTarget",
             "designateTarget"
           ],
-          "stateTo": "standbyOrSearch",
+          "stateTo": "search",
           "actions": {
-            "setFsmActive": [
-              {
-                "fsm": "track",
-                "active": false
-              },
-              {
-                "fsm": "standbyOrSearch",
-                "active": true
-              }
-            ]
+            "setFsmActive": {
+              "fsm": "track",
+              "active": false
+            },
+            "setSearchMode": {}
           }
         },
         "switchScanPattern": {
-          "stateFrom": "standbyOrSearch",
+          "stateFrom": [
+            "standby",
+            "search"
+          ],
           "command": "scanPatternSwitch",
           "actions": {
             "setNextScanPattern": {}
@@ -538,6 +610,37 @@
           "command": "rangeSwitch",
           "actions": {
             "setNextScopeRange": {}
+          }
+        },
+        "switchingToStandby": {
+          "stateFrom": "search",
+          "command": "switch",
+          "event": "disable",
+          "stateTo": "antennaParking",
+          "actions": {
+            "setFsmActive": {
+              "fsm": "parkAntenna",
+              "active": true
+            }
+          }
+        },
+        "switchToStandby": {
+          "stateFrom": "antennaParking",
+          "event": "inScanDirectionPhase",
+          "stateTo": "standby",
+          "actions": {
+            "setFsmActive": {
+              "fsm": "parkAntenna",
+              "active": false
+            },
+            "setCenterAzimuth": {
+              "source": "body"
+            },
+            "setScanDirectionPhase": {
+              "azimuth": 0.0,
+              "elevation": 0.0
+            },
+            "setStandbyMode": {}
           }
         }
       }
@@ -591,166 +694,6 @@
           "command": "cueAxisY",
           "actions": {
             "setCueDist": {}
-          }
-        },
-        "setCueElevation": {
-          "command": "cueAxisZ",
-          "actions": {
-            "setCueElevation": {}
-          }
-        }
-      }
-    },
-    "standbyOrSearch": {
-      "stateInit": "init",
-      "actionsTemplates": {
-        "setStandbyMode": {
-          "setModeName": {
-            "name": "standby"
-          },
-          "setEnabled": {
-            "value": false
-          },
-          "clearTargetsOfInterest": {},
-          "setTransiver": {
-            "transiver": "search"
-          },
-          "setCenterElevation": {
-            "source": "constant",
-            "value": 0.0
-          },
-          "setScanPatternSet": {
-            "scanPatternSet": "search"
-          },
-          "setFsmActive": {
-            "fsm": "searchModes",
-            "active": false
-          }
-        },
-        "setSearchMode": {
-          "setModeName": {
-            "name": "search"
-          },
-          "setEnabled": {
-            "value": true
-          },
-          "setWeaponDetectionAllowance": {
-            "source": "const",
-            "value": true
-          },
-          "setDesignatedTarget": {
-            "set": false
-          },
-          "setCenterAzimuth": {
-            "source": "constant",
-            "value": 0.0
-          },
-          "setFsmActive": [
-            {
-              "fsm": "search",
-              "active": true
-            },
-            {
-              "fsm": "searchModes",
-              "active": true
-            }
-          ],
-          "clearTargetsOfInterest": {},
-          "setCueEnabled": {
-            "value": true
-          },
-          "setTransiver": {
-            "transiver": "search"
-          },
-          "setCenterElevation": {
-            "source": "constant",
-            "value": 0.0
-          },
-          "setScanPatternSet": {
-            "scanPatternSet": "search"
-          }
-        },
-        "resetSearchMode": {
-          "clearTargets": {},
-          "setFsmActive": [
-            {
-              "fsm": "search",
-              "active": false
-            },
-            {
-              "fsm": "searchModes",
-              "active": false
-            }
-          ],
-          "setCueEnabled": {
-            "value": false
-          }
-        }
-      },
-      "transitions": {
-        "init": {
-          "stateFrom": "init",
-          "event": "init",
-          "stateTo": "standby",
-          "actions": {
-            "setStandbyMode": {}
-          }
-        },
-        "switchToSearch": {
-          "stateFrom": "standby",
-          "command": "switch",
-          "event": "enable",
-          "stateTo": "search",
-          "actions": {
-            "setSearchMode": {}
-          }
-        },
-        "switchToStandby": {
-          "stateFrom": "search",
-          "command": "switch",
-          "event": "disable",
-          "stateTo": "standby",
-          "actions": {
-            "resetSearchMode": {},
-            "setStandbyMode": {}
-          }
-        },
-        "activateStandby": {
-          "stateFrom": "standbyInactive",
-          "event": "fsmActivate",
-          "stateTo": "standby",
-          "actions": {
-            "resetSearchMode": {},
-            "setStandbyMode": {},
-            "setDesignatedTarget": {
-              "aiOnly": true,
-              "set": false
-            }
-          }
-        },
-        "deactivateStandby": {
-          "stateFrom": "standby",
-          "event": "fsmDeactivate",
-          "stateTo": "standbyInactive"
-        },
-        "activateSearch": {
-          "stateFrom": "searchInactive",
-          "event": "fsmActivate",
-          "stateTo": "search",
-          "actions": {
-            "setSearchMode": {},
-            "setDesignatedTarget": {
-              "aiOnly": true,
-              "set": false
-            }
-          }
-        },
-        "deactivateSearch": {
-          "stateFrom": "search",
-          "event": "fsmDeactivate",
-          "stateTo": "searchInactive",
-          "actions": {
-            "resetSearchMode": {}
           }
         }
       }
@@ -846,6 +789,20 @@
             "setDistGatePos": {
               "source": "activeTargetOfInterest",
               "width": 0.0
+            }
+          }
+        }
+      }
+    },
+    "parkAntenna": {
+      "stateInit": "init",
+      "transitions": {
+        "checkAntennaParked": {
+          "event": "update",
+          "actions": {
+            "checkInScanDirectionPhase": {
+              "azimuth": 0.0,
+              "elevation": 0.0
             }
           }
         }

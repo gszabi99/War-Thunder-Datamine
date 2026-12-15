@@ -77,7 +77,8 @@
         "armorThickness": 50.0,
         "genericArmorQuality": 1.2,
         "explosionArmorQuality": 2.0,
-        "createSecondaryShatters": false
+        "createSecondaryShatters": false,
+        "variableThickness": true
       },
       "composite_armor_hull_01_dm": {
         "armorThickness": 35.0,
@@ -86,7 +87,7 @@
         "cumulativeArmorQuality": 0.32,
         "createSecondaryShatters": false
       },
-      "composite_armor_hull_02_dm": {
+      "turret_04_bottom_dm": {
         "armorThickness": 35.0,
         "armorClass": "tank_textolite",
         "genericArmorQuality": 0.5,
@@ -95,13 +96,12 @@
       },
       "turret_04_back_dm": {
         "armorThickness": 50.0,
-        "genericArmorQuality": 1.2,
+        "genericArmorQuality": 1.4,
         "createSecondaryShatters": false,
         "hidableInXrayViewer": true
       },
       "turret_04_front_dm": {
         "armorThickness": 50.0,
-        "genericArmorQuality": 1.2,
         "variableThickness": true
       },
       "turret_04_top_dm": {
@@ -111,9 +111,6 @@
       },
       "turret_03_side_dm": {
         "armorThickness": 10.0
-      },
-      "turret_02_top_dm": {
-        "armorThickness": 45.0
       },
       "turret_05_front_dm": {
         "armorThickness": 120.0,
@@ -189,7 +186,9 @@
       "turret_09_top_dm": {
         "armorThickness": 30.0,
         "armorClass": "RHA_tank_modern",
-        "armorEffectiveThicknessMax": 60.0
+        "hidableInXrayViewer": true,
+        "armorEffectiveThicknessMax": 60.0,
+        "createSecondaryShatters": false
       },
       "turret_08_front_dm": {
         "armorThickness": 45.0,
@@ -208,9 +207,11 @@
         "variableThickness": true
       },
       "turret_03_back_dm": {
-        "armorThickness": 10.0,
+        "armorThickness": 15.0,
         "armorClass": "RHA_tank_modern",
-        "hidableInXrayViewer": true
+        "hidableInXrayViewer": true,
+        "armorEffectiveThicknessMax": 60.0,
+        "createSecondaryShatters": false
       },
       "turret_02_bottom_dm": {
         "armorClass": "tank_structural_steel",
@@ -219,6 +220,31 @@
       "turret_03_bottom_dm": {
         "armorClass": "tank_structural_steel",
         "armorThickness": 2.0
+      },
+      "ex_armor_turret_09_dm": {
+        "armorThickness": 10.0,
+        "armorClass": "RHA_tank_modern",
+        "hidableInViewer": true
+      },
+      "ex_armor_turret_10_dm": {
+        "armorThickness": 10.0,
+        "armorClass": "RHA_tank_modern",
+        "hidableInViewer": true
+      },
+      "ex_armor_turret_12_dm": {
+        "armorThickness": 10.0,
+        "armorClass": "RHA_tank_modern",
+        "hidableInViewer": true
+      },
+      "ex_armor_turret_13_dm": {
+        "armorThickness": 10.0,
+        "armorClass": "RHA_tank_modern",
+        "hidableInViewer": true
+      },
+      "turret_02_top_dm": {
+        "armorClass": "RHA_tank_modern",
+        "armorThickness": 45.0,
+        "variableThickness": true
       }
     },
     "aps_sensors": {
@@ -229,10 +255,6 @@
       "createSecondaryShatters": false,
       "hidableInViewer": true,
       "aps_sensor_01_dm": {}
-    },
-    "turret_grille_armor": {
-      "hp": 300.0,
-      "armorClass": "grille_air"
     },
     "ex_armor_era_side_top": {
       "armorClass": "RHAHH_tank_modern",
@@ -578,10 +600,6 @@
       "ex_armor_turret_05_dm": {},
       "ex_armor_turret_04_dm": {},
       "ex_armor_turret_06_dm": {},
-      "ex_armor_turret_09_dm": {},
-      "ex_armor_turret_10_dm": {},
-      "ex_armor_turret_12_dm": {},
-      "ex_armor_turret_13_dm": {},
       "turret_01_bottom_dm": {
         "armorThickness": 30.0,
         "armorClass": "RHAHH_tank_modern"
@@ -1201,6 +1219,17 @@
         "armorThickness": 10.0,
         "hp": 20.0
       }
+    },
+    "apu_power_bock": {
+      "armorClass": "armor_tank_engine",
+      "hidableInViewer": true,
+      "hp": 100.0,
+      "armorThickness": 150.0,
+      "fireProtectionHp": 5.0,
+      "restrainDamage": 0.5,
+      "auxiliary_power_unit_dm": {
+        "armorThickness": 10.0
+      }
     }
   },
   "attachables": {
@@ -1237,7 +1266,7 @@
               "xrayTextThickness": 50.0
             },
             {
-              "dmPart": "composite_armor_hull_02_dm",
+              "dmPart": "turret_04_bottom_dm",
               "xrayTextThickness": 35.0
             },
             {
@@ -2563,7 +2592,7 @@
     "Weapon": [
       {
         "trigger": "gunner0",
-        "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80U_e1_user_cannon.blk",
+        "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80BVMRM_user_cannon.blk",
         "emitter": "bone_gun_barrel",
         "flash": "emtr_gun_flame",
         "useEmitter": true,
@@ -2891,12 +2920,12 @@
       "Fuel": 1500.0,
       "TakeOff": 47000.0,
       "momentOfInertia": [
-        2.5,
-        2.5,
-        6.0
+        1.26,
+        4.01,
+        3.19
       ],
       "CenterOfGravity": [
-        0.05,
+        0.1,
         0.5,
         0.0
       ],
@@ -2904,7 +2933,7 @@
         0.0,
         0.5
       ],
-      "AdvancedMass": true,
+      "AdvancedMass": false,
       "trackMass": 2500.0
     },
     "tracks": {
@@ -3014,6 +3043,18 @@
         "to": "wheel"
       }
     }
+  },
+  "auxiliaryPowerUnit": {
+    "dmPart": "auxiliary_power_unit_dm",
+    "isAlwaysOn": false,
+    "startDelay": 2.0,
+    "stopDelay": 1.5,
+    "chargingTime": 30.0,
+    "node": "emtr_exhaust_apu",
+    "runFx": "smoke_exhaust_p_small_add_fx",
+    "sfxStart": "apu_turbine_start",
+    "sfxRun": "apu_turbine",
+    "sfxStop": "apu_turbine_stop"
   },
   "ammo": {
     "combustionTime": 10.0,
@@ -3986,7 +4027,7 @@
           "Weapon": [
             {
               "trigger": "gunner0",
-              "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80U_e1_user_cannon.blk",
+              "blk": "gamedata/weapons/groundModels_weapons/125mm_2A46_M1_T_80BVMRM_user_cannon.blk",
               "emitter": "bone_gun_barrel",
               "flash": "emtr_gun_flame",
               "useEmitter": true,

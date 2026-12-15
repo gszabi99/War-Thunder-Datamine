@@ -42,7 +42,8 @@ from "%scripts/unit/unitEngine.nut" import getUnitEngineView
 from "%scripts/unit/unitSecondaryWeapon.nut" import getSelectedPresetView
 from "%scripts/unit/unitWeaponryInfo.nut" import getUnitMassPerSecValue, isUnitHaveSecondaryWeapons, getWeaponUsedMods
 from "%scripts/weaponry/weaponryDescription.nut" import makeWeaponInfoData, getWeaponInfoView, getAdditionalWeaponInfoView
-from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getUnitAdditionWeaponry, getRcsRangeText
+from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getUnitAdditionWeaponry, getPresetAdditionWeaponry,
+  getRcsRangeText
 from "%scripts/weaponry/weaponryVisual.nut" import getWeaponModsInfoIcons
 from "%scripts/weaponry/infantryWeapons.nut" import getModsWndPresetByName, getHumanWeaponIcons, INF_WEAPON_EMPTY
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
@@ -1065,7 +1066,10 @@ function getUnitInfoView(unit, decoded, ediff) {
 
   local additionalWeaponsInfo = null
   if (unit.isShipOrBoat()) {
-    let unitAdditionWeaponsData = getUnitAdditionWeaponry(unit)
+
+    let unitAdditionWeaponsData = showLocalState && isOwn
+      ? getPresetAdditionWeaponry(unit, getLastWeapon(unit.name))
+      : getUnitAdditionWeaponry(unit)
     if (unitAdditionWeaponsData.len() > 0)
       additionalWeaponsInfo = getAdditionalWeaponInfoView(unitAdditionWeaponsData)
   }

@@ -572,29 +572,12 @@
         -50.0,
         90.0
       ],
-      "period": 1.020692,
+      "period": 0.555,
       "width": 25.0,
-      "barHeight": 3.3,
-      "barsCount": 3,
+      "barHeight": 2.5,
+      "barsCount": 2,
       "rowMajor": false,
       "centerElevation": 20.0,
-      "indicate": true
-    },
-    "cas20": {
-      "type": "pyramide",
-      "azimuthLimits": [
-        -70.0,
-        70.0
-      ],
-      "elevationLimits": [
-        -50.0,
-        90.0
-      ],
-      "period": 0.612415,
-      "width": 15.0,
-      "barHeight": 2.5,
-      "barsCount": 4,
-      "rowMajor": false,
       "indicate": true
     },
     "boresightLock": {
@@ -820,18 +803,15 @@
       "scanPattern4": "twsFull"
     },
     "irstSearch": {
-      "scanPattern1": [
-        "irstSearchWide",
-        "irstSearchNarrow"
-      ]
+      "scanPattern1": "irstSearchWide",
+      "scanPattern2": "irstSearchNarrow"
     },
     "irstAcmLock": {
       "scanPattern1": "irstVerticalLock"
     },
     "radarAcmLock": {
-      "scanPattern1": "boresightLock",
-      "scanPattern2": "superScan",
-      "scanPattern3": "cas20"
+      "scanPattern1": "superScan",
+      "scanPattern2": "boresightLock"
     },
     "hmdLock": {
       "scanPattern1": "radarHmdLock"

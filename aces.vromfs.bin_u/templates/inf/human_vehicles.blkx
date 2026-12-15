@@ -171,6 +171,12 @@
     "isAlive": true,
     "_replicated": "isAlive",
     "_tracked": "isAlive",
+    "human_vehicle_camera__views:shared:list<t>": {
+      "view": [
+        "fps",
+        "tps"
+      ]
+    },
     "vehicle_seats__seatTemplates:shared:object": {
       "default": "vehicle_seat_fire_ready",
       "driver": "vehicle_seat_driver",
@@ -1223,6 +1229,10 @@
           "isHoldGunModeAllowed": false
         }
       ]
+    },
+    "_group": {
+      "_tags": "gameClient",
+      "human_vehicle_camera__driverStartViewSet": false
     }
   },
   "base_vehicle_seats": {

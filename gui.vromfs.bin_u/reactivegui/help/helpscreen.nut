@@ -49,6 +49,7 @@ let pageBuilders = {
   missionGroundExtraction = missionPages.groundExtraction
   missionNavalDomination = missionPages.navalDomination
   missionInfCounterattack = missionPages.infCounterattack
+  missionInfConfrontation = missionPages.infConfrontation
 }
 
 let framePadding = cssConst("framePadding")

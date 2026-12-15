@@ -106,10 +106,6 @@ g_chat.makeBlockedMsg <- function makeBlockedMsg(msg, replacelocId = "chat/block
   return format("<Link=%s>%s</Link>", link, loc(replacelocId))
 }
 
-g_chat.makeXBoxRestrictedMsg <- function makeXBoxRestrictedMsg(msg) {
-  return this.makeBlockedMsg(msg, "chat/blocked_message/xbox_restriction")
-}
-
 g_chat.checkBlockedLink <- function checkBlockedLink(link) {
   return !is_gdk && (link.len() > 6 && link.slice(0, 3) == "BL_")
 }

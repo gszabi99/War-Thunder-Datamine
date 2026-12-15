@@ -155,3 +155,49 @@ def human_vehicle_passenger_view_toggle_es(evt : EventOnKeyDown;
                                                 var human_vehicle_camera__viewIdx : int&;
                                                 var human_vehicle_camera__viewSwitchFailed : bool&)
     step_view(human_vehicle_camera__views, human_vehicle_camera__viewIdx, human_vehicle_camera__viewSwitchFailed)
+
+
+
+def private is_tank_sight_camera_type(camera_type : FlightCameraType) : bool
+  return (camera_type == FlightCameraType.FLIGHT_CAMERA_TYPE_TURRET_VIRTUAL_FPS ||
+          camera_type == FlightCameraType.FLIGHT_CAMERA_TYPE_COMMANDER_VIEW)
+
+
+
+def private set_tank_tps_camera(unit : Unit const?) : bool
+  var fcm = get_flight_control_mode()
+  if fcm == null || fcm.cameraControl.isKillerCamera || unit == null || !unit.isAlive || unit.isDelayed
+    return false
+  let cam = fcm.cameraControl.cur
+  if cam != null && is_tank_sight_camera_type(cam.camtype)
+    fcm.cameraControl |> setCameraByType(FlightCameraType.FLIGHT_CAMERA_TYPE_TURRET, unit)
+  return is_turret_camera_current()
+
+
+
+[es(tag=gameClient, REQUIRE=(controlledHero, human), no_order)]
+def human_hidden_seat_passenger_view_es(info : UpdateStageInfoAct;
+                                        eid : EntityId;
+                                        isInVehicleHidden : bool;
+                                        human_anim__vehicleSelected : EntityId)
+  if !isInVehicleHidden
+    return
+  query(human_anim__vehicleSelected) <| $ [es] (vehicle__controlledByDriver : EntityId;
+                                                unit__ref : UnitRef)
+    if vehicle__controlledByDriver != eid
+      set_tank_tps_camera(unit__ref.unit)
+
+
+
+[es(tag=gameClient, on_appear, REQUIRE=controlledHero)]
+def hidden_seat_driver_start_view_reset_es(evt : Event;
+                                           var human_vehicle_camera__driverStartViewSet : bool&)
+  human_vehicle_camera__driverStartViewSet = false
+
+
+[es(tag=gameClient, REQUIRE=controlledHero, no_order)]
+def hidden_seat_driver_start_view_es(info : UpdateStageInfoAct;
+                                     unit__ref : UnitRef;
+                                     var human_vehicle_camera__driverStartViewSet : bool&)
+  if !human_vehicle_camera__driverStartViewSet
+    human_vehicle_camera__driverStartViewSet = set_tank_tps_camera(unit__ref.unit)

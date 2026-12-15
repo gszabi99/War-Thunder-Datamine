@@ -72,6 +72,10 @@
   "explosion_dmBlk": "gamedata/flightModels/dm/commonExplosion.blk",
   "fireParamsPreset": "300kph",
   "fightAiBehaviour": "helicopter",
+  "airframeInfraRedBrightnessMult": 190.6,
+  "engineInfraRedBrightnessAspectMultRear": 2.941,
+  "engineInfraRedBrightnessAspectMultSide": 2.43,
+  "engineInfraRedBrightnessAspectMultFront": 0.0006,
   "DamageParts": {
     "armor10": {
       "cannon1_dm": {
@@ -3848,7 +3852,16 @@
       ],
       "lightMult": 10.0,
       "ghosting": 0.7,
-      "noiseFactor": 0.15
+      "noiseFactor": 0.15,
+      "passthrough": true,
+      "passthroughScreenArea": [
+        0.25,
+        0.15,
+        0.75,
+        0.85
+      ],
+      "passthroughVignetteScale": 40.0,
+      "passthroughVignetteRoundness": 0.15
     }
   },
   "modifications": {
@@ -3928,7 +3941,16 @@
             ],
             "lightMult": 10.0,
             "ghosting": 0.7,
-            "noiseFactor": 0.15
+            "noiseFactor": 0.15,
+            "passthrough": true,
+            "passthroughScreenArea": [
+              0.25,
+              0.15,
+              0.75,
+              0.85
+            ],
+            "passthroughVignetteScale": 40.0,
+            "passthroughVignetteRoundness": 0.15
           },
           "sightThermal": {
             "resolution": [
@@ -3936,6 +3958,17 @@
               600
             ],
             "noiseFactor": 0.04
+          },
+          "pilotThermal": {
+            "passthrough": true,
+            "passthroughScreenArea": [
+              0.25,
+              0.15,
+              0.75,
+              0.85
+            ],
+            "passthroughVignetteScale": 40.0,
+            "passthroughVignetteRoundness": 0.15
           }
         }
       }

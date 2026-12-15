@@ -859,13 +859,13 @@ function getFakeBulletName(bulletIdx) {
 }
 
 function getBulletAnnotation(name, addName = null) {
-  local txt = loc($"{name}/name/short")
-  if (addName)
-    txt = $"{txt}{loc($"{addName}/name/short")}"
-  txt = $"{txt} - {loc($"{name}/name")}"
-  if (addName)
-    txt = $"{txt} {loc($"{addName}/name")}"
-  return txt
+  local shortName = loc($"{name}/name/short")
+  local fullName = loc($"{name}/name")
+  if (addName) {
+    shortName = $"{shortName}{loc($"{addName}/name/short")}"
+    fullName = $"{fullName} {loc($"{addName}/name")}"
+  }
+  return shortName == fullName ? fullName : $"{shortName} - {fullName}"
 }
 
 function getUniqModificationText(modifName, isShortDesc) {
@@ -1102,9 +1102,7 @@ function getModificationInfo(air, modifName, p = {}) {
 
   if (ammo_pack_len && needAddNameToDesc)
     res.desc = $"{shortDescr}\n"
-  if (set.weaponType == WEAPON_TYPE.COUNTERMEASURES)
-    res.desc = $"{res.desc}{loc("countermeasures/desc")}\n\n"
-  else if (set.bullets.len() > 1)
+  if (set.weaponType != WEAPON_TYPE.COUNTERMEASURES && set.bullets.len() > 1)
     res.desc = "".concat(res.desc, format(loc($"caliber_{set.caliber}/desc"), setText), "\n\n")
   res.desc = $"{res.desc}{annotation}"
   return res

@@ -196,7 +196,7 @@ enumsAddTypes(g_mission_type, {
   INF_CON = {  
     reMisName = regexp2(@"_infcon$")
     objectives = MISSION_OBJECTIVE.KILLS_AIR | MISSION_OBJECTIVE.KILLS_GROUND | MISSION_OBJECTIVE.KILLS_HUMAN | MISSION_OBJECTIVE.ZONE_CAPTURE
-    helpPageId = "missionGroundCapture"
+    helpPageId = "missionInfConfrontation"
     filterGroup = MISSION_GROUP.DOMINATION
   }
 

@@ -1,7 +1,7 @@
 import "%rGui/components/closeBtn.nut" as closeBtn
 import "%rGui/control/gui_buttons.nut" as JB
 import "%appGlobals/style/cssColors.nut" as cssColors
-from "%rGui/mfdWindowState.nut" import mfdView, closeMfdWindow, validateMfdWindow
+from "%rGui/mfdWindowState.nut" import mfdView, isMfdWindowOpen, isMfdWindowActive, closeMfdWindow, validateMfdWindow
 from "%rGui/planeCockpit/customPageBuilder.nut" import getMfdPageInput, getMfdInputRegions
 from "%rGui/utils/cacheDasScriptForView.nut" import getCachedDasScriptByPath
 from "%rGui/globals/ui_library.nut" import *
@@ -61,7 +61,7 @@ function mkPageInput(view, display, pageWidth, pageHeight, scale) {
     if (event.devId != DEVID_JOYSTICK && (event.devId != DEVID_MOUSE || event.button != 0))
       return
     validateMfdWindow()
-    if (mfdView.get() != view)
+    if (!isMfdWindowActive.get() || mfdView.get() != view)
       return
 
     let target = event.target
@@ -123,12 +123,6 @@ function mkMfdWindow(view) {
     stopMouse = true
     stopHotkeys = true
     hotkeys = [["^Esc | J:Start | {0}".subst(JB.B), closeMfdWindow]]
-    onAttach = @() gui_scene.setInterval(0.05, validateMfdWindow)
-    function onDetach() {
-      gui_scene.clearTimer(validateMfdWindow)
-      if (mfdView.get() == view)
-        closeMfdWindow()
-    }
     children = {
       size = [width * scale, height * scale]
       rendObj = ROBJ_SOLID
@@ -138,11 +132,23 @@ function mkMfdWindow(view) {
   }
 }
 
-return function() {
+function mfdWindowSession() {
   let view = mfdView.get()
   return {
-    watch = mfdView
+    watch = [mfdView, isMfdWindowActive]
     size = FLEX
-    children = view == null ? null : mkMfdWindow(view)
+    onAttach = @() gui_scene.setInterval(0.05, validateMfdWindow)
+    function onDetach() {
+      gui_scene.clearTimer(validateMfdWindow)
+      if (mfdView.get() == view)
+        closeMfdWindow()
+    }
+    children = isMfdWindowActive.get() ? mkMfdWindow(view) : null
   }
+}
+
+return @() {
+  watch = isMfdWindowOpen
+  size = FLEX
+  children = isMfdWindowOpen.get() ? mfdWindowSession : null
 }

@@ -10,7 +10,7 @@ from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc, getTooltip
 from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
 from "%scripts/money.nut" import Cost
 from "%scripts/unlocks/battleTasksState.nut" import getDifficultyTypeByTask, getBattleTaskById, getBattleTaskNameById, isBattleTask
-from "%scripts/unlocks/battleTasks.nut" import getProposedTasks, getGenerationIdInt, isBattleTaskDone, getShowAllTasks, canPlayerInteractWithDifficulty, canGetBattleTaskReward, getTaskStatus
+from "%scripts/unlocks/battleTasks.nut" import getProposedTasks, getGenerationIdStr, isBattleTaskDone, getShowAllTasks, canPlayerInteractWithDifficulty, canGetBattleTaskReward, getTaskStatus
   , isBattleTaskActive, isBattleTaskNew, getTotalActiveTasksNum
 from "%scripts/time.nut" import TIME_MINUTE_IN_SECONDS
 from "%scripts/unlocks/battleTaskDifficulty.nut" import getDifficultyTypeByName
@@ -53,7 +53,7 @@ function isUnlocksList(config) {
 
 function getRefreshTimeTextForTask(task) {
   let diff = getDifficultyTypeByTask(task)
-  let genId = getGenerationIdInt(task)
+  let genId = getGenerationIdStr(task)
   let timeLeft = diff.getTimeLeft(genId)
   if (timeLeft < 0)
     return ""
@@ -85,7 +85,7 @@ function setBattleTasksUpdateTimer(task, taskBlockObj, addParams = {}) {
       return isTimeEnded
     }, true, addParams)
 
-  let genId = getGenerationIdInt(task)
+  let genId = getGenerationIdStr(task)
   holderObj = taskBlockObj.findObject("tasks_refresh_timer")
   if (checkObj(holderObj))
     SecondsUpdater(holderObj, function(obj, _params) {

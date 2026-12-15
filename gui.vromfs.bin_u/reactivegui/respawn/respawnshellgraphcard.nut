@@ -6,7 +6,7 @@ from "%rGui/components/tooltip.nut" import isPadLastUsed, tooltipComp
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
 import "%rGui/components/moveCursorToKey.nut" as moveCursorToKey
-from "%rGui/respawn/respawnShellCardComponents.nut" import mkShellGraph, mkShellTooltip, contains, cursorInTooltip
+from "%rGui/components/shellCardComponents.nut" import mkShellGraph, mkShellTooltip, contains, cursorInTooltip
 
 const WINDOW = "respawnShellGraphCard"
 const LINK = "respawnPenetrationLink"

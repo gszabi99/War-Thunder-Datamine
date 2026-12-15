@@ -11,7 +11,8 @@ from "%scripts/actionsList.nut" import ActionsList
 from "%scripts/money.nut" import Cost
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/clientState/clientStates.nut" import isInMenu
-from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen
+from "%scripts/sqDagui/framework/baseGuiHandlerManager.nut" import is_in_loading_screen, isHandlerInScene
+from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
 from "%scripts/onlineShop/entitlementsShopData.nut" import getShopItem, canUseIngameShop, getShopItemsTable
 from "%scripts/unit/unitActions.nut" import repairWithMsgBox, flushSquadronExp, buyUnit, research
 from "%scripts/onlineShop/onlineBundles.nut" import getBundleId
@@ -311,7 +312,8 @@ let getActions = kwarg(function getActions(unitObj, unit, actionsNames, crew = n
 
       actionText = unit.unitType.getTestFlightText()
       icon       = unit.unitType.testFlightIcon
-      showAction = inMenu && isTestFlightAvailable(unit, shouldSkipUnitCheck)
+      showAction = inMenu && !isHandlerInScene(get_gui_handler("TestFlight"))
+        && isTestFlightAvailable(unit, shouldSkipUnitCheck)
       actionFunc = function () {
         checkQueueAndStart(@() guiStartTestflight({ unit, shouldSkipUnitCheck }),
           null, "isCanNewflight")

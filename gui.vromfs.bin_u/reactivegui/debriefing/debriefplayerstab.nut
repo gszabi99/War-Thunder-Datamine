@@ -81,8 +81,11 @@ function mkCell(col, cell, invert, key, colors, onTooltip) {
   let onHover = tooltipId != null ? @(on) onTooltip(col.id, tooltipId, on)
     : tooltip != "" ? withHoverTooltip(key, @() { content = tooltip }) : null
   let content = mkCellContent(col.id, cell, invert, key, colors)
-  if (content?.rendObj == ROBJ_TEXTAREA)
+  if (content?.rendObj == ROBJ_TEXTAREA) {
     content.__update({ size = FLEX_H, vplace = ALIGN_CENTER, pos = [0, 0.5] })
+    if (content.halign == ALIGN_RIGHT && content.embed != null)
+      content.__update({ size = SIZE_TO_CONTENT, maxWidth = pw(100), hplace = ALIGN_RIGHT, halign = ALIGN_LEFT })
+  }
   return {
     key
     size = cellSize(col)

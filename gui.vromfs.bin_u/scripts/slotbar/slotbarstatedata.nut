@@ -1,7 +1,6 @@
 from "%scripts/unit/unitsData.nut" import getAllUnits
 from "%scripts/slotbar/playerCurUnit.nut" import getShowedUnitName
 from "%scripts/crew/crewInfo.nut" import isCrewLockedByPrevBattle, getCrewUnlockTime, getCrewByAir
-from "%scripts/user/playerCountry.nut" import profileCountrySq
 from "%scripts/clientState/localProfileDeprecated.nut" import saveLocalByAccount
 from "%scripts/unit/unitParams.nut" import getEsUnitType
 from "%scripts/unit/unitInSlotbarStatus.nut" import isUnitInSlotbar
@@ -113,7 +112,7 @@ function getSlotbarUnitTypes(country) {
 let getCrewUnlockTimeByUnit = @(unit) unit == null ? 0
  : getCrewUnlockTime(getCrewByAir(unit))
 
-let isCrewSlotEmpty = @(crew) crew?.aircraft == ""
+let isCrewSlotEmpty = @(crew) (crew?.aircraft ?? "") == ""
 
 function getBestTrainedCrewIdxForUnit(unit, mustBeEmpty, compareToCrew = null) {
   if (!unit)
@@ -142,25 +141,8 @@ function getBestTrainedCrewIdxForUnit(unit, mustBeEmpty, compareToCrew = null) {
   return maxSpecCrewIdx
 }
 
-function getFirstEmptyCrewSlot(country = null) {
-  if (!country)
-    country = profileCountrySq.get()
-
-  local crew = null
-  foreach (_idx, crewBlock in getCrewsList())
-    if (crewBlock.country == country) {
-      crew = crewBlock.crews
-      break
-    }
-
-  if (crew == null)
-    return -1
-
-  foreach (idx, crewBlock in crew)
-    if (isCrewSlotEmpty(crewBlock))
-      return idx
-
-  return -1
+function getFirstEmptyCrewSlot(country) {
+  return getCrewsListByCountry(country).findindex(isCrewSlotEmpty)
 }
 
 return {

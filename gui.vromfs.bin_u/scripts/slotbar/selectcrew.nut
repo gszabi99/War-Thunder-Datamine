@@ -224,7 +224,7 @@ register_gui_handler("SelectCrew", class (BaseGuiHandlerWT) {
     if (this.takeCrewIdInCountry >= 0)
       return
 
-    this.takeCrewIdInCountry = this.getCrewSlotToReplace() ?? getFirstEmptyCrewSlot()
+    this.takeCrewIdInCountry = getFirstEmptyCrewSlot(this.country) ?? this.getCrewSlotToReplace() ?? -1
     if (this.takeCrewIdInCountry >= 0)
       return
 
@@ -339,10 +339,7 @@ register_gui_handler("SelectCrew", class (BaseGuiHandlerWT) {
     let curUnitBR = this.unit.getBattleRating(curEdiff)
     let crewData = { idInCountry = -1, unitBR = 0 }
     foreach (crew in countryCrews) {
-      let { idInCountry, aircraft = null } = crew
-      if (aircraft == null)
-        return idInCountry
-
+      let { idInCountry, aircraft } = crew
       let unitBR = getAircraftByName(aircraft).getBattleRating(curEdiff)
       if (unitBR > curUnitBR)
         continue

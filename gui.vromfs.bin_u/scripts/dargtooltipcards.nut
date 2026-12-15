@@ -5,6 +5,9 @@
 
 
 
+
+
+
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "json" import parse_json
 
@@ -19,8 +22,8 @@ eventbus_subscribe("tooltipCard.request", function(p) {
   let params = tooltipId == null ? null : parse_json(tooltipId)
   if (params != null && (p?.respawnGraph ?? false))
     params.respawnGraph <- true
-  if (params != null && (p?.respawnUnitHold ?? false)) {
-    params.respawnUnitHold <- true
+  if (params != null && (p?.hasUnitCardLinks ?? false)) {
+    params.hasUnitCardLinks <- true
     params.revealTier <- p?.revealTier ?? false
   }
   let ttype = params?.ttype

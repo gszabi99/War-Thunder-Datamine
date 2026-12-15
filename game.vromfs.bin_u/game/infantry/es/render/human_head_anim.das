@@ -44,6 +44,7 @@ def human_head_anim_es(info : ParallelUpdateFrameDelayed;
                        human_net_phys : HumanActor;
                        human__controlledDrone : EntityId = INVALID_ENTITY_ID;
                        human_weap__currentGunEid : EntityId = INVALID_ENTITY_ID;
+                       human_weap__currentGunSlot : int;
                        human_attached_gun__attachedGunEid : EntityId = INVALID_ENTITY_ID;
                        human_head_dir__interpolationSpeed : float;
                        prevLocoQuat : float4 = float4(0.0, 0.0, 0.0, 1.0);
@@ -124,7 +125,9 @@ def human_head_anim_es(info : ParallelUpdateFrameDelayed;
   assume phys = human_net_phys.phys
   assume state = phys.currentState
   let canApplyAimRoll = !human_anim__isFpv && human__controlledDrone == INVALID_ENTITY_ID
-  let isAiming = human_phys_state_can_aim(state) && is_control_bit_set(phys.appliedCT, HumanPhysControlType.HCT_AIM)
+  let isAiming = (human_phys_state_can_aim(state)
+               && is_control_bit_set(phys.appliedCT, HumanPhysControlType.HCT_AIM)
+               && human_weap__currentGunSlot != int(HUWeaponSlots.EWS_GRENADE))
   let aimRollTarget = isAiming ? human_anim__headRollInAim : 0.0
   let aimRollStep = move_to(human_head_dir__aimRoll, aimRollTarget, info.dt, human_anim__headRollSpeed)
   let aimRoll = approach(aimRollStep, aimRollTarget, info.dt, human_anim__headRollViscosity)

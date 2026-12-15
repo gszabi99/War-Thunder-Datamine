@@ -100,17 +100,15 @@ addTooltipCardView("MODIFICATION", function(unitName, params, onUpdate) {
   let args = getModTooltipArgs(unitName, params)
   let noFallback = hasNoDaguiFallback(params)
   let respawnGraph = params?.respawnGraph ?? false
-  let respawnUnitHold = params?.respawnUnitHold ?? false
+  let hasUnitCardLinks = params?.hasUnitCardLinks ?? false
   if (args == null)
     return null
   let { unit, mod, fillParams } = args
   let directRespawn = respawnGraph && isInFlight()
-  if ((respawnUnitHold && isInFlight()) || (directRespawn && !args.isShell)) {
+  if ((hasUnitCardLinks && isInFlight())
+      || (!args.isShell && (directRespawn || (params?.noDaguiFallback ?? false)))) {
     return modificationDetails(getWeaponTooltipView(unit, mod, { ...fillParams, useDargBulletActions = true }, null,
       @(view) onUpdate(modificationDetails(view))))
-  }
-  if (!args.isShell && (params?.noDaguiFallback ?? false)) {
-    return modificationDetails(getWeaponTooltipView(unit, mod, fillParams, null, @(v) onUpdate(modificationDetails(v))))
   }
   if (!args.isShell)
     return null
@@ -133,7 +131,7 @@ addTooltipCardView("MODIFICATION", function(unitName, params, onUpdate) {
 })
 
 addTooltipCardView("MODIFICATION_DELAYED_TIER", function(unitName, params, onUpdate) {
-  if (!(params?.respawnUnitHold ?? false) || !isInFlight())
+  if (!(params?.hasUnitCardLinks ?? false) || !isInFlight())
     return null
   let args = getModTooltipArgs(unitName, params)
   if (args == null || args.isShell)
@@ -176,7 +174,7 @@ addTooltipCardView("WEAPON", function(unitName, params, onUpdate) {
 
 function getSingleBulletView(unit, params) {
   let { modName = "", bulletName = "", bulletParams = {}, bSet = {}, graphBullet = null } = params
-  let useMountedRound = (params?.respawnUnitHold ?? false) && isInFlight()
+  let useMountedRound = (params?.hasUnitCardLinks ?? false) && isInFlight()
     && graphBullet?.weaponBlkName != null && graphBullet?.bulletName != null
   let mountedRound = useMountedRound
     ? calculate_tank_bullet_parameters_for_weapon(unit.name, graphBullet.weaponBlkName, graphBullet.bulletName)?[0]
@@ -195,7 +193,7 @@ foreach (ttype, buildView in { SINGLE_BULLET = getSingleBulletView, SINGLE_WEAPO
     let unit = getAircraftByName(unitName)
     if (unit == null)
       return null
-    let heldBullet = ttype == "SINGLE_BULLET" && (params?.respawnUnitHold ?? false) && isInFlight()
+    let heldBullet = ttype == "SINGLE_BULLET" && (params?.hasUnitCardLinks ?? false) && isInFlight()
     if (heldBullet && params?.bSet?.caliber == null)
       return null
     let view = buildView(unit, params.__merge({ canAddNestedTooltips = false }))

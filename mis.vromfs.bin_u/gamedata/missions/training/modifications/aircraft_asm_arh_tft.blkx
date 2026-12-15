@@ -1201,8 +1201,8 @@
           "object": "player",
           "target": "target_ship01",
           "sensorType": "radar",
-          "track": false,
-          "continuousTrack": true
+          "track": true,
+          "continuousTrack": false
         }
       },
       "actions": {
@@ -1234,6 +1234,36 @@
         "hudElementSelectionShade": {
           "element": ""
         },
+        "triggerEnable": {
+          "target": "radar_mode_target_switch_settings"
+        }
+      },
+      "else_actions": {}
+    },
+    "radar_mode_target_switch_settings": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ANY",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.01
+        }
+      },
+      "conditions": {
+        "unitsAsSensorTargets": {
+          "object": "player",
+          "target": "target_ship01",
+          "sensorType": "radar",
+          "track": false,
+          "continuousTrack": true,
+          "selected": true
+        }
+      },
+      "actions": {
         "missionSetTimeSpeed": {
           "speed": 1.0,
           "realtimeTriggers": true
@@ -1245,7 +1275,77 @@
           "target": "rocket_radar_msg"
         }
       },
-      "else_actions": {}
+      "else_actions": {
+        "playerControls": {
+          "setStatus": "enable",
+          "control": [
+            "ID_SENSOR_TARGET_SWITCH",
+            "ID_SHOW_MOUSE_CURSOR"
+          ]
+        },
+        "hudElementSelectionShade": {
+          "element": "radarModeName"
+        },
+        "triggerEnable": {
+          "target": [
+            "rocket_radar_msg",
+            "radar_mode_target_switch_hint"
+          ]
+        }
+      }
+    },
+    "radar_mode_target_switch_hint": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.1
+        }
+      },
+      "conditions": {
+        "playerShortcutBounded": {
+          "control": "ID_SHOW_MOUSE_CURSOR"
+        }
+      },
+      "actions": {
+        "playHint": {
+          "hintType": "standard",
+          "name": "hints/aircraft_asm_arh/switch_target_mouse",
+          "action": "show",
+          "shouldFadeOut": false,
+          "isOverFade": false,
+          "time": -1.0,
+          "priority": 0,
+          "target_marking": 0,
+          "item": "ID_SENSOR_TARGET_SWITCH"
+        },
+        "missionSetTimeSpeed": {
+          "speed": 0.1,
+          "realtimeTriggers": true
+        }
+      },
+      "else_actions": {
+        "playHint": {
+          "hintType": "standard",
+          "name": "hints/aircraft_asm_arh/switch_target",
+          "action": "show",
+          "shouldFadeOut": false,
+          "isOverFade": false,
+          "time": -1.0,
+          "priority": 0,
+          "target_marking": 0,
+          "item": "ID_SENSOR_TARGET_SWITCH"
+        },
+        "missionSetTimeSpeed": {
+          "speed": 0.0,
+          "realtimeTriggers": true
+        }
+      }
     },
     "rocket_radar_msg": {
       "is_enabled": false,
@@ -1260,7 +1360,16 @@
           "time": 0.01
         }
       },
-      "conditions": {},
+      "conditions": {
+        "unitsAsSensorTargets": {
+          "object": "player",
+          "target": "target_ship01",
+          "sensorType": "radar",
+          "track": false,
+          "continuousTrack": true,
+          "selected": true
+        }
+      },
       "actions": {
         "missionSetTimeSpeed": {
           "speed": 0.0,

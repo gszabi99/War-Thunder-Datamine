@@ -16,9 +16,14 @@
       "emitter": "bone_torpedo_01",
       "useEmitter": true,
       "bullets": 8,
-      "launchAnimVar": "anim_launch_torpedoes_01",
-      "animLaunchTime": 1.8,
-      "launchTime": 0.38,
+      "launchVars": "anim_torpedo_tube_%02d",
+      "launchVarRange": [
+        1,
+        4
+      ],
+      "launchVarOpenTime": 0.2,
+      "launchVarHoldTime": 0.8,
+      "launchVarCloseTime": 0.55,
       "emitterGenRange": [
         1,
         4

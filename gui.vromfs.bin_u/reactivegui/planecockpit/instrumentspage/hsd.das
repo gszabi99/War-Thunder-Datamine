@@ -153,8 +153,10 @@ class Component : Canvas
   forwardAngle    : float               = 0.0
   windDirections  : table<int; string> = {0 => "N", 9 => "E", 18 => "S", 27 => "W"}
   mToCanvas       : float               = 1.0
+  mapDisplayIndex : int                 = -1
+  mapOwnPos       : float2              = float2(0.0)
 
-  def Component(var guiCtx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; props : HsdProps&)
+  def Component(var guiCtx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; var props : HsdProps&)
     Canvas`Canvas(self, guiCtx, rdata, rstate)
     hero = get_watched_not_delayed_hero()
     return if hero == null
@@ -166,6 +168,18 @@ class Component : Canvas
     return if fm == null
     app = get_app()
     return if app == null
+    if fmw.cockpit != null
+      let center = rdata.pos + rdata.size * 0.5
+      for index in range(*fmw.cockpit |> getMfdDisplayCount())
+        let rect = *fmw.cockpit |> getMfdDisplayRect(index)
+        if (center.x < rect.x || center.x >= rect.x + rect.z ||
+            center.y < rect.y || center.y >= rect.y + rect.w)
+          continue
+        let extent = *fmw.cockpit |> getMfdMapExtent(index)
+        if extent > 0.0
+          props.extent = extent
+          mapDisplayIndex = index
+          break
     self.props = unsafe(addr(props))
 
     using() <| $(var target : TargetOfInterest#)
@@ -189,11 +203,16 @@ class Component : Canvas
     forward = fast_normalize(hero.unitTm[0].xz)
     forwardAngle = atan2_est(forward.x, forward.y)
     mToCanvas = 1.0 / props.extent
+    if mapDisplayIndex >= 0
+      mapOwnPos = *fmw.cockpit |> getMfdMapPos(mapDisplayIndex, hero.pos)
 
     if get_point_of_interest(spi.pos)
       spi.isActive = true
 
   def worldToScreen(worldPos : float3& const) : float2
+    if mapDisplayIndex >= 0
+      let pos = *fmw.cockpit |> getMfdMapPos(mapDisplayIndex, worldPos)
+      return (pos - mapOwnPos) * float2(safediv(canvasSize.x, canvasSize.y), 1.0)
     return hsd_world_to_screen(worldPos, props, hero)
 
   def drawAzScale()
@@ -395,7 +414,8 @@ class Component : Canvas
     let angle = -atan2_est(dir.x * forward.y - dir.y * forward.x, dot(dir, forward))
     let angleStr = "{fmt(":+04d", floori(angle * radToDeg))} {loc("measureUnits/deg")}"
     let distStr = fmt(":.1f", props.metricUnits ? dist * 1e-3 : dist * metrToNavMile)
-    drawStrAnchored(float2(0.45 - props.spiInfoOffset, -0.45 + props.spiInfoOffset), "{angleStr} / {distStr}", AnchorHorz.Right, AnchorVert.Top)
+    let distUnit = props.metricUnits ? "KM" : "NM"
+    drawStrAnchored(float2(0.45 - props.spiInfoOffset, -0.45 + props.spiInfoOffset), "{angleStr} / {distStr} {distUnit}", AnchorHorz.Right, AnchorVert.Top)
     // Time to target
     let velAlongDir = dot(float3(fm.vel).xz, fast_normalize(dir))
     return if velAlongDir < 0.0
@@ -432,19 +452,22 @@ class Component : Canvas
     return if !isValid
 
     setFullCanvasViewport()
+    setOrigin(canvasPos + (float2(0.5) + mapOwnPos) * canvasSize)
     drawCenterCross()
     drawAzScale()
     drawDistScale()
     drawSpi()
-    drawSpiInfo()
     drawCenterMark()
-    drawClock()
     drawSpeed()
+    setOrigin(canvasPos + 0.5 * canvasSize)
+    drawSpiInfo()
+    drawClock()
     restoreViewport()
 
 [export]
 def render(var guiCtx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; props : HsdProps&)
-  new Component(guiCtx, rdata, rstate, props).draw()
+  var currentProps = props
+  new Component(guiCtx, rdata, rstate, currentProps).draw()
 
 [export]
 def setup(props : Properties&; var hsd_props : HsdProps&)

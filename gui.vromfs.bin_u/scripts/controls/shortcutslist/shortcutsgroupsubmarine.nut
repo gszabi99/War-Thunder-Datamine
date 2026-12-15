@@ -108,6 +108,10 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_SUBMARINE_SWITCH_TRIGGER_GROUP"
+    checkAssign = false
+  }
+  {
     id = "ID_SUBMARINE_TOGGLE_GUNNERS"
     checkAssign = false
   }
@@ -128,6 +132,11 @@ return [
   }
   {
     id = "ID_NEXT_VIEW_SUBMARINE"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
+    id = "ID_SUBMARINE_CAMERA_FOLLOW_TORPEDO"
     checkAssign = false
     needShowInHelp = true
   }

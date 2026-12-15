@@ -37,6 +37,15 @@ require %appGame.wt_events
 
 let TRADE_KILL_GRACE_SEC = 0.3
 
+enum HitRefuse
+  NONE
+  SELF_DAMAGE
+  OFFENDER_DEAD
+  VICTIM_DEAD
+  TRANSPARENT_PART
+  FRIENDLY
+  NOT_HITTABLE
+
 struct ApplyDamageData
   victim : EntityId
   offender : EntityId
@@ -89,6 +98,69 @@ struct EntityShatterHitData
 def damage_debug_msg(s : string)
   logmessage(3, s) 
   console_print(s)
+
+
+def get_hit_log_level() : int
+  var level = 0
+  find_query() <| $ [es] (human_hit_log__level : int)
+    level = human_hit_log__level
+    return true
+  return level
+
+
+def hit_log_msg(text : string)
+  let side = is_server() ? "S" : "C"
+  damage_debug_msg("[hit] {side} t={fmt(":.3f", get_sync_time())} {text}")
+
+
+def hit_log_entity(eid : EntityId) : string
+  var res = "{eid}"
+  let unit = get_unit(eid)
+  if unit != null
+    res = "{res}:{string((*unit).name)}"
+  query(get_Eid(eid, "possessedByPlr") ?? INVALID_ENTITY_ID) <| $ [es] (name aka player_name : string)
+    if !empty(player_name)
+      res = "{res}:{player_name}"
+  return res
+
+
+def hit_log_part(victim : EntityId; coll_node_id : int) : string
+  if coll_node_id < 0
+    return "-"
+  var res = "{coll_node_id}"
+  query(victim) <| $ [es] (dm_parts__type : StringList)
+    if uint(coll_node_id) < uint(length(dm_parts__type))
+      res = string(dm_parts__type[coll_node_id])
+  return res
+
+
+def hit_log_bullet(hit_data : EntityHitData) : string
+  let gunTemplate = getEntityTemplateName(hit_data.gunEid)
+  let gun = empty(gunTemplate) ? "?" : split_template(gunTemplate)[0]
+  return "bullet off={hit_log_entity(hit_data.offender)} vic={hit_log_entity(hit_data.victim)} part={hit_log_part(hit_data.victim, hit_data.collNodeId)} gun={gun} dist={fmt(":.1f", length(hit_data.pos - hit_data.startPos))} path={fmt(":.1f", hit_data.distance)}"
+
+
+def hit_log_report(hit_data : EntityHitData; hit_at_time : float; refuse : HitRefuse)
+  if get_hit_log_level() == 0
+    return
+  var verdict = refuse == HitRefuse.NONE ? "accepted" : "REFUSED {refuse}"
+  if refuse == HitRefuse.OFFENDER_DEAD
+    let offenderDeathAtTime = get_float(hit_data.offender, "hitpoints__deathAtTime") ?? -1.0
+    let afterDeath = offenderDeathAtTime >= 0.0 ? fmt(":.3f", hit_at_time - offenderDeathAtTime) : "unknown"
+    verdict = "{verdict} after_death={afterDeath}"
+  hit_log_msg("report {hit_log_bullet(hit_data)} hit_t={fmt(":.3f", hit_at_time)} lag={fmt(":.3f", get_sync_time() - hit_at_time)} -> {verdict}")
+
+
+def hit_log_blast(evt : EventSplashHitEntity; victim : EntityId; verdict : string)
+  if get_hit_log_level() > 1
+    hit_log_msg("blast off={hit_log_entity(evt.offender)} vic={hit_log_entity(victim)} splash={fmt(":.2f", evt.splashDamage)} synthetic={fmt(":.2f", evt.shatterDamage)} max_radius={fmt(":.1f", get_shell_max_radius(PropsId(evt.packedProjPropsId)))} -> {verdict}")
+
+
+def is_shooter_controlled_here(offender : EntityId) : bool
+  var controlled = false
+  query(offender) <| $ [es] (unit__ref : UnitRef)
+    controlled = (uint(unit__ref.unit.role) & uint(NetRole.URF_LOCAL_CONTROL)) != 0u
+  return controlled
 
 
 [es(tag=render, on_appear)]
@@ -172,7 +244,7 @@ def apply_damage(victim : EntityId;
                  damage_to_armor : float;
                  armor_item_eid : EntityId;
                  damage_type : DamageType;
-                 coll_node_id : int;
+                 coll_node_id : int = -1;
                  offender_gun_eid : EntityId = INVALID_ENTITY_ID;
                  output_debug = false;
                  hit_dir = float3(0., 0., 0.);
@@ -238,6 +310,10 @@ def apply_damage(victim : EntityId;
       hitr = HitResult.HIT_RES_NORMAL
     else
       hitr = HitResult.HIT_RES_KILLED
+
+    let hitLogLevel = get_hit_log_level()
+    if hitLogLevel > 1 || (hitLogLevel == 1 && damage_type == DamageType.DM_PROJECTILE)
+      hit_log_msg("damage {damage_type} off={hit_log_entity(offender)} vic={hit_log_entity(victim)} part={hit_log_part(victim, coll_node_id)} hp={fmt(":.1f", prevHitpointsHp)}->{fmt(":.1f", hitpoints__hp)} armor_dmg={fmt(":.1f", damage_to_armor)} -> {hitr}")
 
     var offender_data = offender_data_ex.isEmpty ? make_credited_offender_data(offender, proj_props_id) : offender_data_ex
     let creditedOffender = offender_data.eid
@@ -418,37 +494,36 @@ def on_entity_collision_damage(evt : EventUnitToUnitCollision;
       let friendly = is_teams_friendly(victim_team, offender_team)
       let impulseToDamage = friendly ? human__friendlyImpulseToDamageMul : human__enemyImpulseToDamageMul
       let damage = abs(evt.fullImpulse) * impulseToDamage
-      apply_damage(eid, OffenderData(), evt.toUnit, evt.lPos, PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_COLLISION, 0)
+      apply_damage(eid, OffenderData(), evt.toUnit, evt.lPos, PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_COLLISION)
 
 
 [es(tag=server)]
 def on_entity_hit_notify(evt : EventNotifyServerOnHitEntity;
-                         eid : EntityId;
-                         isAlive : bool)
-  if isAlive
-    let hitData = EntityHitData(victim = eid,
-                                offender = evt.offender,
-                                gunEid = evt.gunEid,
-                                projPropsId = props_unpack_from_net(evt.projPropsId),
-                                pos = evt.pos,
-                                dir = evt.dir,
-                                collNodeId = evt.collNodeId,
-                                vel = evt.vel,
-                                distance = evt.distance,
-                                piercingShift = evt.piercingShift,
-                                startPos = evt.startPos,
-                                startVel = evt.startVel)
-    var isFriendly = false
-    if !precheck_entity_hit(hitData.victim, hitData.offender, hitData.collNodeId, isFriendly, false, evt.atTime)
-      return
-    using() <| $(var kpp : KineticProjectileParams)
-      var newPiercingShift = 0.0 
-      var armorMatId = -1        
-      var dotDamageToHp = 0.0
-      var applyDamageData = ApplyDamageData()
-      calc_entity_hit_damage(hitData, newPiercingShift, kpp, armorMatId, dotDamageToHp, applyDamageData)
-      apply_dot_damage(hitData.victim, dotDamageToHp)
-      apply_damage(applyDamageData)
+                         eid : EntityId)
+  let hitData = EntityHitData(victim = eid,
+                              offender = evt.offender,
+                              gunEid = evt.gunEid,
+                              projPropsId = props_unpack_from_net(evt.projPropsId),
+                              pos = evt.pos,
+                              dir = evt.dir,
+                              collNodeId = evt.collNodeId,
+                              vel = evt.vel,
+                              distance = evt.distance,
+                              piercingShift = evt.piercingShift,
+                              startPos = evt.startPos,
+                              startVel = evt.startVel)
+  let refuse = get_hit_refuse_reason(hitData.victim, hitData.offender, hitData.collNodeId, false, evt.atTime)
+  hit_log_report(hitData, evt.atTime, refuse)
+  if refuse != HitRefuse.NONE
+    return
+  using() <| $(var kpp : KineticProjectileParams)
+    var newPiercingShift = 0.0 
+    var armorMatId = -1        
+    var dotDamageToHp = 0.0
+    var applyDamageData = ApplyDamageData()
+    calc_entity_hit_damage(hitData, newPiercingShift, kpp, armorMatId, dotDamageToHp, applyDamageData)
+    apply_dot_damage(hitData.victim, dotDamageToHp)
+    apply_damage(applyDamageData)
 
 
 [es(tag=server)]
@@ -457,7 +532,7 @@ def on_entity_apply_damage(evt : CmdApplyDamage;
                            isAlive : bool)
   if isAlive
     let damageType = DamageType(evt.damageType)
-    apply_damage(eid, OffenderData(), evt.offender, evt.hitPos, props_unpack_from_net(evt.gunPropsId), evt.deltaHp, 0.0, INVALID_ENTITY_ID, damageType, -1)
+    apply_damage(eid, OffenderData(), evt.offender, evt.hitPos, props_unpack_from_net(evt.gunPropsId), evt.deltaHp, 0.0, INVALID_ENTITY_ID, damageType)
 
 
 def update_armor_ui_info(var armor_ui__info : Object&;
@@ -830,44 +905,45 @@ def calc_piercing_through_entity(damage : float;
   return false
 
 
-def precheck_entity_hit(victim : EntityId;
-                        offender : EntityId;
-                        coll_node_id : int;
-                        var is_friendly : bool&;
-                        is_self_damage_allowed : bool = false;
-                        offender_hit_at_time : float = -1.0)
-  is_friendly = false
+def get_hit_refuse_reason(victim : EntityId;
+                          offender : EntityId;
+                          coll_node_id : int;
+                          is_self_damage_allowed : bool = false;
+                          offender_hit_at_time : float = -1.0;
+                          can_offender_be_dead : bool = false) : HitRefuse
   let isSelfDamage = victim == offender
 
   if !is_self_damage_allowed && isSelfDamage
-    return false
+    return HitRefuse.SELF_DAMAGE
 
-  if !(get_bool(offender, "isAlive") ?? true)
+  if !can_offender_be_dead && !(get_bool(offender, "isAlive") ?? true)
     let offenderDeathAtTime = get_float(offender, "hitpoints__deathAtTime") ?? -1.0
     let hasTradeKillTimes = offender_hit_at_time >= 0.0 && offenderDeathAtTime >= 0.0
     let tradeKillOk = hasTradeKillTimes && offender_hit_at_time <= offenderDeathAtTime + TRADE_KILL_GRACE_SEC
     if !tradeKillOk
-      return false
+      return HitRefuse.OFFENDER_DEAD
 
-  var isSuccessful = false
+  var refuse = HitRefuse.NOT_HITTABLE
   query(victim) <| $ [es] (dm_parts__bulletTransparent : BoolList;
                            allow_friendly_damage : Tag const?;
                            isAlive = true;
                            team aka victim_team : int = TEAM_UNASSIGNED)
     if !isAlive
+      refuse = HitRefuse.VICTIM_DEAD
       return
 
     if dm_parts__bulletTransparent?[coll_node_id] ?? false
+      refuse = HitRefuse.TRANSPARENT_PART
       return
 
     let offenderTeam = get_int(offender, "team") ?? TEAM_UNASSIGNED
 
     if !isSelfDamage && !should_projectile_damage_entity(offenderTeam, victim_team, allow_friendly_damage != null)
-      is_friendly = true
+      refuse = HitRefuse.FRIENDLY
       return
 
-    isSuccessful = true
-  return isSuccessful
+    refuse = HitRefuse.NONE
+  return refuse
 
 
 def calc_entity_hit_damage(hit_data : EntityHitData;
@@ -1117,6 +1193,8 @@ def update_offender_hits_es(evt : CmdShowHitMark;
                             var offender_hits__lastUpdate : Object&)
   let victim = evt.victim
   let collNodeId = evt.collNodeId
+  if collNodeId < 0
+    return
   let armorEfficiency = evt.armorEfficiency
   let curTime = get_sync_time()
   let victimKey = "{victim}"
@@ -1194,8 +1272,13 @@ def on_entity_hit(var evt : EventOnHitEntity&;
 
   let collNodeCount = uint(collres_get_nodesCount(collres))
 
-  var isFriendly = false
-  if !precheck_entity_hit(hitData.victim, hitData.offender, hitData.collNodeId, isFriendly) && !isFriendly
+  let hitLogLevel = get_hit_log_level()
+  let isLoggedHit = hitLogLevel > 1 || (hitLogLevel == 1 && is_shooter_controlled_here(offender))
+  let refuse = get_hit_refuse_reason(hitData.victim, hitData.offender, hitData.collNodeId, false,  -1.0,  !is_server())
+  let isFriendly = refuse == HitRefuse.FRIENDLY
+  if refuse != HitRefuse.NONE && !isFriendly
+    if isLoggedHit
+      hit_log_msg("{hit_log_bullet(hitData)} -> ignored: {refuse}")
     return
 
   if uint(collNodeId) < collNodeCount
@@ -1207,12 +1290,16 @@ def on_entity_hit(var evt : EventOnHitEntity&;
     let controlled = (uint(offenderUnit.role) & uint(NetRole.URF_LOCAL_CONTROL)) != 0u
 
     if !controlled
+      if isLoggedHit
+        hit_log_msg("{hit_log_bullet(hitData)} -> not judged here, the shooter is remote")
       evt.impactRes = int(ImpactResult.PENETRATE)
       if !is_dedicated()
         evt.hitMatId = get_hit_armor_mat_id(hitData.victim, collNodeId, dir)
       return
 
     if isFriendly && !can_offender_pierce_hp_entity(offender, gunEid)
+      if isLoggedHit
+        hit_log_msg("{hit_log_bullet(hitData)} -> friendly, stopped, no damage")
       evt.impactRes = int(ImpactResult.STOP)
       if !is_dedicated()
         evt.hitMatId = get_hit_armor_mat_id(hitData.victim, collNodeId, dir)
@@ -1226,12 +1313,18 @@ def on_entity_hit(var evt : EventOnHitEntity&;
       if applyDamageData.outputDebug
         damage_debug_msg("---FRIENDLY HIT---")
         damage_debug_msg("damage not applied")
+      if isLoggedHit
+        hit_log_msg("{hit_log_bullet(hitData)} -> friendly, pierced, no damage")
       if !is_dedicated() && evt.hitMatId < 0
         evt.hitMatId = get_int(hitData.victim, "entity__hitFxMaterialId") ?? -1
     elif authority
+      if isLoggedHit
+        hit_log_msg("{hit_log_bullet(hitData)} -> applied here")
       apply_dot_damage(hitData.victim, dotDamageToHp)
       apply_damage(applyDamageData)
     else
+      if isLoggedHit
+        hit_log_msg("{hit_log_bullet(hitData)} -> sent to the server")
       notify_server_about_entity_hit(hitData)
 
     query(bulletEid) <| $ [es] (var bullet__penetratedEids : EidList&)
@@ -1251,6 +1344,7 @@ def on_splash_entity_hit(var evt : EventSplashHitEntity&;
   sendEvent(eid, EventOnPhysImpulse(atTime = get_sync_time(), nodeId = 0, pos = evt.pos, impulse = impulse))
 
   if !isAlive
+    hit_log_blast(evt, eid, "victim dead")
     return
 
   var authority = true
@@ -1262,9 +1356,10 @@ def on_splash_entity_hit(var evt : EventSplashHitEntity&;
 
     friendly = evt.offender != eid && is_teams_friendly(victim_team, offender_team)
 
+  hit_log_blast(evt, eid, !authority ? "no authority" : friendly ? "friendly, no damage" : "applied")
   if authority && !friendly
     let offenderData = make_credited_offender_data(evt.offender, PropsId(evt.packedProjPropsId), evt.weaponEcsTemplateName)
-    apply_damage(eid, offenderData, evt.offender, evt.pos, PropsId(evt.packedProjPropsId), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_EXPLOSION, 0,  INVALID_ENTITY_ID,  false, evt.dir, evt.isExplosionHaveProps)
+    apply_damage(eid, offenderData, evt.offender, evt.pos, PropsId(evt.packedProjPropsId), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_EXPLOSION,  -1,  INVALID_ENTITY_ID,  false, evt.dir, evt.isExplosionHaveProps)
 
 [es(tag=server)]
 def on_melee_entity_hit(evt : EventMeleeHitEntity;
@@ -1315,8 +1410,10 @@ def on_shatter_entity_hit(var evt : EventShatterHitEntity&;
                                        collNodeId = evt.collNodeId,
                                        penetration = evt.penetration,
                                        weaponEcsTemplateName = evt.weaponEcsTemplateName)
-    var isFriendly = false
-    if !precheck_entity_hit(hitData.victim, hitData.offender, hitData.collNodeId, isFriendly,  true)
+    let refuse = get_hit_refuse_reason(hitData.victim, hitData.offender, hitData.collNodeId,  true,  -1.0,  true)
+    if refuse != HitRefuse.NONE
+      if get_hit_log_level() > 1
+        hit_log_msg("fragment off={hit_log_entity(hitData.offender)} vic={hit_log_entity(hitData.victim)} part={hit_log_part(hitData.victim, hitData.collNodeId)} -> REFUSED {refuse}")
       return
 
     calc_and_apply_entity_shatter_hit_damage(hitData, evt.penetrationMin, evt.penetrationMax, evt.damageMin, evt.damageMax, evt.damageScale, evt.penetratedArmor)
@@ -1346,7 +1443,7 @@ def hitpoints_damage_over_time_es(info : ParallelUpdateFrameDelayed;
 
   var damage = min(hitpoints__dotSpeedThreshold, float(length(hitpoints__dotDamage)) * hitpoints__dotBaseSpeed * hitpoints__dotInterval)
   decrease_damage_over_time_amount(damage, hitpoints__dotDamage, hitpoints__totalDotAmount)
-  apply_damage(eid, hitpoints__lastOffender, hitpoints__lastOffender.eid, hitpoints__lastHitPos, PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_BLEEDING, -1)
+  apply_damage(eid, hitpoints__lastOffender, hitpoints__lastOffender.eid, hitpoints__lastHitPos, PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_BLEEDING)
 
 
 [es(tag=gameClient, track=hitpoints__totalDotAmount, REQUIRE=watchedByPlr)]
@@ -1381,7 +1478,7 @@ def hitpoints_kill_es(evt : CmdKill;
   let damageType = DamageType(int(evt.damageType))
   if hitpoints__dmgMult != null
     *hitpoints__dmgMult = 1.f
-  apply_damage(eid, OffenderData(), evt.offender, transform[3], PropsId(evt.packedGunPropsId), damage, 0.0, INVALID_ENTITY_ID, damageType, -1)
+  apply_damage(eid, OffenderData(), evt.offender, transform[3], PropsId(evt.packedGunPropsId), damage, 0.0, INVALID_ENTITY_ID, damageType)
 
 def calc_collision_damage(delta_vel : float;
                           vel_thres : float;
@@ -1399,7 +1496,7 @@ def collision_damage(evt : CmdCollisionDamage;
     return
   let pos = evt.pos
   let offender = evt.offender
-  apply_damage(eid, OffenderData(), offender, pos, PropsId(), dmg, 0.0, INVALID_ENTITY_ID, DamageType.DM_COLLISION, -1)
+  apply_damage(eid, OffenderData(), offender, pos, PropsId(), dmg, 0.0, INVALID_ENTITY_ID, DamageType.DM_COLLISION)
 
 
 [es(tag=server, no_order)]
@@ -1422,7 +1519,7 @@ def barbwire_mat_damage(info : ParallelUpdateFrameDelayed;
     let isChangingLean = abs(currentState.leanPosition - previousState.leanPosition) > 0.1
     if isRotating || isChangingPos || isMoving || isChangingWeapon || isChangingLean
       let damage = info.dt * barbwire_damage__damagePerSecond
-      apply_damage(eid, OffenderData(), INVALID_ENTITY_ID, transform[3], PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_BARBWIRE, -1)
+      apply_damage(eid, OffenderData(), INVALID_ENTITY_ID, transform[3], PropsId(), damage, 0.0, INVALID_ENTITY_ID, DamageType.DM_BARBWIRE)
 
 
 [es(tag=server, track=isAlive)]

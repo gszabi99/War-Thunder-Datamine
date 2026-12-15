@@ -4527,6 +4527,25 @@
       "nvIndex": 1,
       "name": "GBU53"
     },
+    "TV4": {
+      "pos": [
+        1.0,
+        -0.2,
+        0.0
+      ],
+      "head": "optic2_turret",
+      "crosshairPreset": "test_crosshair",
+      "angularLimits": [
+        -25.0,
+        25.0,
+        -40.0,
+        20.0
+      ],
+      "opticType": "tv",
+      "turretNo": 0,
+      "nvIndex": 1,
+      "name": "AGM_154_C1"
+    },
     "Target": {
       "pos": [
         1.0,
@@ -4691,6 +4710,10 @@
       {
         "name": "fa_18e_block_2_agm_154a1",
         "blk": "gamedata/flightModels/weaponPresets/fa_18e_block_2_agm_154a1.blk"
+      },
+      {
+        "name": "fa_18e_block_2_agm_154c1",
+        "blk": "gamedata/flightModels/weaponPresets/fa_18e_block_2_agm_154c1.blk"
       },
       {
         "name": "fa_18e_block_2_agm_154a",
@@ -5313,7 +5336,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot2",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon1"
             },
@@ -5328,9 +5351,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot2",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon1"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb1_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot2",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon1"
             },
@@ -6094,7 +6134,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot3",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon2"
             },
@@ -6109,9 +6149,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot3",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb2_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot3",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon2"
             },
@@ -6128,7 +6185,7 @@
           {
             "iconType": "glide_bomb_default_x2",
             "name": "agm_154a1_x2_slot3",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon2"
             },
@@ -6142,9 +6199,25 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "name": "agm_154c1_x2_slot3",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon2"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/containers/bru_55_agm_154c1_jsow.blk",
+              "emitter": "pylon_ver_1",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot3",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon2"
             },
@@ -6977,7 +7050,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot4",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon3"
             },
@@ -6992,9 +7065,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot4",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb3_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot4",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon3"
             },
@@ -7011,7 +7101,7 @@
           {
             "iconType": "glide_bomb_default_x2",
             "name": "agm_154a1_x2_slot4",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon3"
             },
@@ -7025,9 +7115,25 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "name": "agm_154c1_x2_slot4",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon3"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/containers/bru_55_agm_154c1_jsow.blk",
+              "emitter": "pylon_ver_2",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot4",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon3"
             },
@@ -7236,7 +7342,12 @@
               "emitter": "aim_7f_2",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                2.0
+              ]
             }
           },
           {
@@ -7254,11 +7365,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120b_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120b_ejection_default.blk",
               "emitter": "aim_120a_3",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                2.0
+              ]
             }
           },
           {
@@ -7276,11 +7392,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection_default.blk",
               "emitter": "aim_120a_3",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                2.0
+              ]
             }
           },
           {
@@ -7298,11 +7419,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_ejection_default.blk",
               "emitter": "aim_120a_3",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                2.0
+              ]
             }
           },
           {
@@ -7474,7 +7600,12 @@
               "emitter": "aim_7f_3",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                -2.0
+              ]
             }
           },
           {
@@ -7492,11 +7623,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120b_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120b_ejection_default.blk",
               "emitter": "aim_120a_4",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                -2.0
+              ]
             }
           },
           {
@@ -7514,11 +7650,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120c_5_ejection_default.blk",
               "emitter": "aim_120a_4",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                -2.0
+              ]
             }
           },
           {
@@ -7536,11 +7677,16 @@
             },
             "Weapon": {
               "trigger": "aam",
-              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_default.blk",
+              "blk": "gamedata/weapons/rocketGuns/us_aim_120d_ejection_default.blk",
               "emitter": "aim_120a_4",
               "bullets": 1,
               "external": true,
-              "separate": true
+              "separate": true,
+              "pylonEjectionVel": [
+                0.0,
+                -2.0,
+                -2.0
+              ]
             }
           }
         ]
@@ -8178,7 +8324,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot8",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon4"
             },
@@ -8193,9 +8339,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot8",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb5_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot8",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon4"
             },
@@ -8212,7 +8375,7 @@
           {
             "iconType": "glide_bomb_default_x2",
             "name": "agm_154a1_x2_slot8",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon4"
             },
@@ -8226,9 +8389,25 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "name": "agm_154c1_x2_slot8",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon4"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/containers/bru_55_agm_154c1_jsow.blk",
+              "emitter": "pylon_ver_3",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot8",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon4"
             },
@@ -9044,7 +9223,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot9",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon5"
             },
@@ -9059,9 +9238,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot9",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb6_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot9",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon5"
             },
@@ -9078,7 +9274,7 @@
           {
             "iconType": "glide_bomb_default_x2",
             "name": "agm_154a1_x2_slot9",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon5"
             },
@@ -9092,9 +9288,25 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small_x2",
+            "name": "agm_154c1_x2_slot9",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon5"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/containers/bru_55_agm_154c1_jsow.blk",
+              "emitter": "pylon_ver_4",
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat_x2",
             "name": "agm_154a_x2_slot9",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon5"
             },
@@ -9658,7 +9870,7 @@
           {
             "iconType": "glide_bomb_default",
             "name": "agm_154a1_slot10",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon6"
             },
@@ -9673,9 +9885,26 @@
             }
           },
           {
+            "iconType": "glide_guided_bomb_long_range_small",
+            "name": "agm_154c1_slot10",
+            "reqModification": "us_agm154c1_jsow",
+            "ShowNodes": {
+              "node": "pylon6"
+            },
+            "Weapon": {
+              "trigger": "guided bombs",
+              "blk": "gamedata/weapons/bombguns/us_agm_154c1_jsow.blk",
+              "emitter": "bomb7_mk_84",
+              "bullets": 1,
+              "external": true,
+              "separate": true,
+              "machLimit": 1.01
+            }
+          },
+          {
             "iconType": "glide_bomb_cluster_heat",
             "name": "agm_154a_slot10",
-            "reqModification": "us_agm154_jsow",
+            "reqModification": "us_jdam",
             "ShowNodes": {
               "node": "pylon6"
             },
@@ -10955,10 +11184,10 @@
       "tier": 3,
       "modClass": "weapon"
     },
-    "us_agm154_jsow": {
+    "us_agm154c1_jsow": {
       "prevModification": "us_agm_62_2_erdl",
-      "tier": 4,
-      "modClass": "weapon"
+      "modClass": "weapon",
+      "tier": 4
     },
     "us_aim_9m": {
       "tier": 1,

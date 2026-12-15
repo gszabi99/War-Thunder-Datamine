@@ -37,7 +37,6 @@
   "safeUnderwaterTime": -1.0,
   "isDeeperThanPeriscopeVarName": "periscope_drive",
   "maxSubmarineControlDepth": 330.0,
-  "maxVisibilityWithoutPeriscope": 1000.0,
   "explosionFx": [
     "explosion_ship_medium",
     "underwater_explosion_sub"
@@ -1119,6 +1118,25 @@
         "kill": true,
         "killEffect": "damaged"
       }
+    },
+    "open_mounts": {
+      "part": [
+        "main_caliber_turret_01_dm",
+        "main_caliber_turret_02_dm",
+        "main_caliber_turret_03_dm",
+        "main_caliber_turret_04_dm",
+        "auxiliary_caliber_turret_01_dm",
+        "auxiliary_caliber_turret_02_dm",
+        "auxiliary_caliber_turret_03_dm",
+        "auxiliary_caliber_turret_04_dm",
+        "aa_turret_01_dm",
+        "aa_turret_02_dm",
+        "aa_turret_03_dm",
+        "aa_turret_04_dm"
+      ],
+      "effect": {
+        "pressureOpen": true
+      }
     }
   },
   "ShipPhys": {
@@ -1796,17 +1814,10 @@
     ]
   },
   "weapon_presets": {
-    "preset": [
-      {
-        "name": "germ_sub_type_21_torpedoes",
-        "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_21_torpedoes.blk",
-        "reqModification": "ship_torpedoes"
-      },
-      {
-        "name": "germ_sub_type_21_default",
-        "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_21_default.blk"
-      }
-    ]
+    "preset": {
+      "name": "germ_sub_type_21_default",
+      "blk": "gamedata/units/ships/weaponPresets/germ_sub_type_21_default.blk"
+    }
   },
   "cockpit": {
     "headPos": [
@@ -1830,7 +1841,6 @@
   "modifications": {
     "ship_tool_kit": {},
     "manual_ship_extinguisher": {},
-    "ship_torpedoes": {},
     "20mm_ger_c38_universal": {}
   },
   "sound": {
@@ -2536,6 +2546,15 @@
     "binoculars": "navy_binoculars",
     "aimingReticule": "periscope"
   },
+  "ammo": {
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 50.0,
+    "explodeRadius": [
+      50.0,
+      100.0
+    ],
+    "explodeHitPower": 50.0
+  },
   "ammoStowages": {
     "ammo1": {
       "weaponTrigger": [
@@ -2893,6 +2912,21 @@
     "arcade": {
       "shipRudderAreaMult": 1.0,
       "tankRearmOnCaptureZone": true
+    }
+  },
+  "user_skin": {
+    "name": "sub_type_21",
+    "replace_tex": [
+      {
+        "from": "camo_deckgrey*"
+      },
+      {
+        "from": "camo_navygrey_5*"
+      }
+    ],
+    "set_tex": {
+      "from": "sub_type_21_c*",
+      "param": "camo_skin_tex"
     }
   },
   "defaultShipFlag": {

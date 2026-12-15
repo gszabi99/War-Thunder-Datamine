@@ -1812,11 +1812,15 @@ let MenuChatHandler = class (BaseGuiHandlerWT) {
         if (idxLast != null && db.message.slice(0, 1) == "<")
           newMessage(db.message.slice(1, idxLast), db.message.slice(idxLast + 1), false, false,
             this.mpostColor, false, false, function(new_message) {
+              if (!new_message)
+                return
               room.addMessage(new_message)
               onMessageAddedCB()
             })
         else
           newMessage("", db.message, false, false, this.xpostColor, false, false, function(new_message) {
+            if (!new_message)
+              return
             room.addMessage(new_message)
             onMessageAddedCB()
           })

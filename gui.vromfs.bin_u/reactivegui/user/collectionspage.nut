@@ -156,12 +156,12 @@ function mkTile(t, uid, size, stateFor, isPrize = false) {
     behavior = Behaviors.Button
     onElemState = @(s) sf.set(s)
     onClick = @() sendAction("decorator", { uid, id = t.id })
-    onHover = function(on, evt) {
+    onHover = function(on) {
       if (!on)
         return leaveTooltipCard(key)
       if (page.get()?.selectedId != t.id)
         sendAction("decorator", { uid, id = t.id })
-      requestTooltipCard(key, t.tooltipId, evt.targetRect)
+      requestTooltipCard(key, t.tooltipId, null)
     }
     onDetach = function() { sf.set(0); hideTooltipCard(key) }
     children = tileChildren
@@ -195,7 +195,9 @@ function mkPrizes(prizes, w, uid) {
               color = cssColors.commonTextColor, colorTable = cssColorTable,
               textOverflow = TOVERFLOW_ELLIPSIS, text = p.title }
           ]
-        }.__update(mkTooltipArea(key, p.tooltipId, @(id, rect) id == null ? leaveTooltipCard(key) : requestTooltipCard(key, id, rect)))
+        }.__update(mkTooltipArea(key, p.tooltipId, @(id, _rect) id == null
+            ? leaveTooltipCard(key)
+            : requestTooltipCard(key, id, null)))
       })
     })
   }
@@ -267,9 +269,9 @@ function mkCollectionsPage(pageW, pageH, onBack = null) {
   let hoverState = cacheByKey(@(_) Watched(0))
   let leftW = roundPx(0.18 * pageW)
   let partsMargin = roundPx(0.013 * pageW)
-  let ruleW = 2 * sfPx
+  let ruleW = 3 * sfPx
   let rightW = pageW - leftW - 2 * partsMargin - ruleW
-  let contentH = pageH - 4 * blockInterval - topBarH
+  let contentH = pageH - 6 * blockInterval - topBarH
   let navH = objPx("1@collectionMainPrizeWidth", { pw = rightW, ph = contentH, w = rightW, h = contentH })
   let tileSize = roundPx(0.5 * (navH - itemMargin))
   let gridW = rightW - navH + listRight
@@ -316,11 +318,22 @@ function mkCollectionsPage(pageW, pageH, onBack = null) {
     let hasBar = ((items.len() + maxColumns - 1) / maxColumns) * stride - itemMargin > navH
     let perRow = hasBar ? max(1, ((gridW - barPlaceW + itemMargin) / stride).tointeger()) : maxColumns
     let gridH = ((items.len() + perRow - 1) / perRow) * stride - itemMargin
-    let grid = scrollBox({ size = [gridW, navH], contentHeight = gridH, scrollOffsY = gridScroll },
-      @(_innerW, _offset, _viewH) { children = items.map(@(t, i) {
-        pos = [(i % perRow) * stride, (i / perRow) * stride]
-        children = mkTile(t, uid, tileSize, hoverState)
-      }) })
+
+
+    let grid = scrollBox({
+        size = [gridW, navH]
+        contentHeight = gridH, scrollOffsY = gridScroll
+        scrollBarOffsX = navH
+      },
+      @(_innerW, _offset, _viewH) {
+        children = items.map(@(t, i) {
+          pos = [(i % perRow) * stride, (i / perRow) * stride]
+          children = mkTile(t, uid, tileSize, hoverState)
+        })
+      }
+    )
+
+
     let info = @() { watch = pageView, children = mkInfo(pageView.get()?.info, rightW, uid, pageView.get()?.selectedId) }
     return {
       size = flex()
@@ -334,16 +347,27 @@ function mkCollectionsPage(pageW, pageH, onBack = null) {
       }
       children = [
         { size = [leftW, contentH], children = list }
-        { size = [ruleW, contentH - 3 * blockInterval], margin = [0, partsMargin], rendObj = ROBJ_SOLID,
-          color = cssColors.separatorColor }
-        { size = [rightW, flex()], flow = FLOW_VERTICAL, children = [
-          { size = [rightW, infoH], children = info }
-          { size = [flex(), ruleW], margin = [separatorGap, 0], rendObj = ROBJ_SOLID, color = cssColors.separatorColor }
-          { size = [rightW, navH], children = [
-            grid
-            { hplace = ALIGN_RIGHT, children = mkTile(mainPrize, uid, navH, hoverState, true) }
-          ] }
-        ] }
+        {
+          size = [ruleW, contentH - 3 * blockInterval]
+          margin = [0, partsMargin]
+          rendObj = ROBJ_SOLID,
+          color = cssColors.separatorColor
+        }
+        {
+          size = [rightW, flex()]
+          flow = FLOW_VERTICAL
+          children = [
+            { size = [rightW, infoH], children = info }
+            { size = [flex(), ruleW], margin = [separatorGap, 0], rendObj = ROBJ_SOLID, color = cssColors.separatorColor }
+            {
+              size = [rightW, navH]
+              children = [
+                grid
+                { hplace = ALIGN_RIGHT, children = mkTile(mainPrize, uid, navH, hoverState, true) }
+              ]
+            }
+          ]
+        }
       ]
     }
   }

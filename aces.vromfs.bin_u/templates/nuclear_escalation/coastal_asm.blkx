@@ -1,38 +1,59 @@
 {
   "nuclear_escalation_coastal_battery": {
-    "_group": {
-      "_tags": "server",
-      "coastal_battery__name": "",
-      "coastal_battery__template": "",
-      "coastal_battery__state": 0,
-      "coastal_battery__nextTick": 0.0,
-      "coastal_battery__marchArea": -1,
-      "coastal_battery__marchStartTime": 0.0,
-      "coastal_battery__marchTimeout": 0.0,
-      "coastal_battery__deployedAt": -1.0,
-      "coastal_battery__marchSpeed": 20.0,
-      "coastal_battery__minMarchTimeout": 120.0,
-      "coastal_battery__arriveDist": 30.0,
-      "coastal_battery__aimTolerance": 15.0,
-      "coastal_battery__reserveMargin": 30.0,
-      "coastal_battery__firstAimedAt": -1.0,
-      "coastal_battery__holdTime": 4.0,
-      "coastal_battery__idleTime": 90.0,
-      "coastal_battery__prepTime": 60.0,
-      "coastal_battery__holdUntil": 0.0,
-      "coastal_battery__idleSince": -1.0,
-      "coastal_battery__waitTime": 180.0,
-      "coastal_battery__spacing": [
-        50.0,
-        100.0
-      ],
-      "coastal_battery__respawnTime": 600.0,
-      "coastal_battery__respawnAt": -1.0,
-      "coastal_battery__launchers:list<eid>": {},
-      "coastal_battery__escorts:list<eid>": {},
-      "coastal_battery__moveAreas:list<p3>": {},
-      "coastal_battery__target:eid": {}
-    }
+    "_use": "replicating",
+    "_replicated": [
+      "coastal_battery__launchers",
+      "coastal_battery__moveAreas",
+      "coastal_battery__state",
+      "coastal_battery__marchArea",
+      "coastal_battery__deployedAt",
+      "coastal_battery__target"
+    ],
+    "coastal_battery__state": 0,
+    "coastal_battery__marchArea": -1,
+    "coastal_battery__deployedAt": -1.0,
+    "coastal_battery__prepTime": 60.0,
+    "coastal_battery__launchers:list<eid>": {},
+    "coastal_battery__moveAreas:list<p3>": {},
+    "coastal_battery__target:eid": {},
+    "_group": [
+      {
+        "_tags": "render",
+        "coastal_battery__hudLineWidth": 2.0,
+        "coastal_battery__hudChevronSize": 5.0,
+        "coastal_battery__hudChevronStep": 16.0,
+        "coastal_battery__hudChevronSpeed": 26.0,
+        "coastal_battery__hudDestRadius": 7.0,
+        "coastal_battery__hudDotStep": 9.0,
+        "coastal_battery__hudDotRadius": 1.6
+      },
+      {
+        "_tags": "server",
+        "coastal_battery__name": "",
+        "coastal_battery__template": "",
+        "coastal_battery__nextTick": 0.0,
+        "coastal_battery__marchStartTime": 0.0,
+        "coastal_battery__marchTimeout": 0.0,
+        "coastal_battery__marchSpeed": 20.0,
+        "coastal_battery__minMarchTimeout": 120.0,
+        "coastal_battery__arriveDist": 30.0,
+        "coastal_battery__aimTolerance": 15.0,
+        "coastal_battery__reserveMargin": 30.0,
+        "coastal_battery__firstAimedAt": -1.0,
+        "coastal_battery__holdTime": 4.0,
+        "coastal_battery__idleTime": 90.0,
+        "coastal_battery__holdUntil": 0.0,
+        "coastal_battery__idleSince": -1.0,
+        "coastal_battery__waitTime": 180.0,
+        "coastal_battery__spacing": [
+          50.0,
+          100.0
+        ],
+        "coastal_battery__respawnTime": 600.0,
+        "coastal_battery__respawnAt": -1.0,
+        "coastal_battery__escorts:list<eid>": {}
+      }
+    ]
   },
   "nuclear_escalation_coastal_battery_member": {
     "_group": {

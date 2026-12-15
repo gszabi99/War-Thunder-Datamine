@@ -62,7 +62,7 @@ class Component : Canvas
   radarAzSaved : bool = false
 
   // S14-S21 pylon data
-  // screen L->R: idx 11,10,9,8,4,3,2,1
+  // screen L->R: idx 1,2,3,4,8,9,10,11
   pylonAmmo : int[8]
   pylonHasWeapon : bool[8]
   pylonSelected : bool[8]
@@ -133,21 +133,21 @@ class Component : Canvas
         let slot = ws.getWeaponSlot(wpnIdx)
         let slotId = slot.slot
         var pi = -1
-        if slotId == 11
+        if slotId == 1
           pi = 0
-        elif slotId == 10
-          pi = 1
-        elif slotId == 9
-          pi = 2
-        elif slotId == 8
-          pi = 3
-        elif slotId == 4
-          pi = 4
-        elif slotId == 3
-          pi = 5
         elif slotId == 2
+          pi = 1
+        elif slotId == 3
+          pi = 2
+        elif slotId == 4
+          pi = 3
+        elif slotId == 8
+          pi = 4
+        elif slotId == 9
+          pi = 5
+        elif slotId == 10
           pi = 6
-        elif slotId == 1
+        elif slotId == 11
           pi = 7
         if pi >= 0
           pylonAmmo[pi] += slot.curAmmo

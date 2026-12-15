@@ -5,7 +5,7 @@ from "%rGui/hud/hudPartVisibleState.nut" import isChatPlaceVisible
 from "%appGlobals/hud/hudState.nut" import isAAComplexMenuActive, isWheelMenuActive
 from "%appGlobals/hud/wheelMenuState.nut" import mfmView, voiceMenuView, chooseVehicleView, actionBarWheelView
 from "%rGui/radarButtons.nut" import isRadarGamepadNavEnabled
-from "%rGui/mfdWindowState.nut" import isMfdWindowOpen
+from "%rGui/mfdWindowState.nut" import isMfdWindowActive
 from "%appGlobals/wndLib/rightClickMenuState.nut" import rightClickMenuState
 from "%rGui/components/modalWindowsMngr.nut" import hasControlsModal, hideAllModalWindows
 from "controlsMask" import setAllowedControlsMask
@@ -41,7 +41,7 @@ let hudControlsMask = Computed(function() {
     return wheelMenuMask | CtrlsInGui.CTRL_IN_UNLIM_CTRL_MENU | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE
   if (actionBarWheelView.get() != null)
     return wheelMenuMask | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE
-  if (isMfdWindowOpen.get())
+  if (isMfdWindowActive.get())
     return wheelMenuMask | CtrlsInGui.CTRL_IN_MFD_WINDOW
   if (isAAComplexMenuActive.get() && !isWheelMenuActive.get())
     return CtrlsInGui.CTRL_ALLOW_VEHICLE_KEYBOARD

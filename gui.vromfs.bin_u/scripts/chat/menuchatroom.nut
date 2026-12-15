@@ -183,19 +183,11 @@ function newMessage(from, msg, privateMsg, myPrivate, overlaySystemColor, import
     else if (!myself && !myPrivate) {
       checkChatEnableWithPlayer(from, function(canChat) {
         if (!canChat) {
-          if (privateMsg) {
-            callback?(null)
-            return
-          }
-
-          userColor = blockedColor
-          msgColor = blockedColor
-          msg = g_chat.makeXBoxRestrictedMsg(msg)
-          callback?(createMessage())
-        } else {
-          msg = colorMyNameInText(msg)
-          callback?(createMessage())
+          callback?(null)
+          return
         }
+        msg = colorMyNameInText(msg)
+        callback?(createMessage())
       })
       return
     }

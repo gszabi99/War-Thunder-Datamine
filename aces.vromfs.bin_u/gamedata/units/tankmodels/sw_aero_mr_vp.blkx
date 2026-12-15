@@ -20,6 +20,7 @@
   "thermalExhaustFx": "tank_exhaust_wide_nightvision",
   "dustFx": "",
   "useSimpleDeathConditionsAndEffects": false,
+  "customSnapshot": "crew_speech_off",
   "subclass": "heavyVehicle",
   "onRadarAs": "ifv",
   "moveType": "vehicle",
@@ -727,11 +728,11 @@
   },
   "sound": {
     "EngineName": "engine_g01",
-    "TrackSoundName": "tracks_wheels",
+    "TrackSoundName": "tracks_sledge",
     "EngineNameAi": "engine_truck_ai",
     "TrackSoundPathStudio": "ground/engines",
-    "TrackSoundNameAi": "tracks_ai_wheels",
-    "TrackSoundNameCockpit": "tracks_wheels_interior",
+    "TrackSoundNameAi": "tracks_ai_sledge",
+    "TrackSoundNameCockpit": "tracks_sledge_interior",
     "turret_turn": "turret_turn_manual"
   },
   "DamageEffects": {
@@ -1913,7 +1914,7 @@
         1.48
       ],
       "CenterOfGravity": [
-        -0.1,
+        0.1,
         0.5,
         0.0
       ],
@@ -1929,25 +1930,7 @@
       "animationMultiplier": 0.5,
       "height": 0.0,
       "width": 0.4,
-      "trackPhysMat": "wheel",
-      "rollingFrictionNormCoeff": [
-        0.0,
-        4.0
-      ],
-      "rollingFrictionCoeff": [
-        0.04,
-        0.15
-      ],
-      "fricFrontal": [
-        0.9,
-        0.7
-      ],
-      "fricSideRot": [
-        5.0,
-        0.0,
-        0.9,
-        0.1
-      ]
+      "trackPhysMat": "wheel"
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
@@ -1965,16 +1948,16 @@
     "mechanics": {
       "maxBrakeForce": 7000.0,
       "driveGearRadius": 0.375,
-      "mainGearRatio": 3.43,
+      "mainGearRatio": 4.0,
       "sideGearRatio": 1.0,
       "tracked": false,
       "haveAutobrakes": false,
       "directBrake": true,
       "gearRatios": {
         "ratio": [
-          -0.1,
+          -10.0,
           0.0,
-          0.1
+          1.0
         ]
       }
     },
@@ -2146,7 +2129,7 @@
             1.48
           ],
           "CenterOfGravity": [
-            -0.1,
+            0.1,
             0.5,
             0.0
           ],
@@ -2190,16 +2173,16 @@
         "mechanics": {
           "maxBrakeForce": 7000.0,
           "driveGearRadius": 0.375,
-          "mainGearRatio": 3.43,
+          "mainGearRatio": 4.0,
           "sideGearRatio": 1.0,
           "tracked": false,
           "haveAutobrakes": false,
           "directBrake": true,
           "gearRatios": {
             "ratio": [
-              -0.1,
+              -10.0,
               0.0,
-              0.1
+              1.0
             ]
           }
         },

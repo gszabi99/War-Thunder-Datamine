@@ -80,6 +80,7 @@ let IsLightsOn = Watched(false)
 let HmdBrightnessMult = Watched(1.0)
 let MfdHsdVisible = Watched(false)
 let MfdHsdPosSize = Watched([0.0, 0.0, 0.0, 0.0])
+let MfdHsdExtentScale = Watched(1.0)
 let TVVPitch = Watched(0.0)
 
 let planeState = {
@@ -160,6 +161,7 @@ let planeState = {
   IsLightsOn,
   MfdHsdVisible,
   MfdHsdPosSize,
+  MfdHsdExtentScale,
   TVVPitch
 }
 
@@ -191,10 +193,11 @@ interop.updateDigDevicesPosSize <- function(x, y, w, h) {
   DigDevicesPosSize[3] = h
 }
 
-interop.updatePlaneMfdHsdPosSize <- function(x, y, w, h) {
+interop.updatePlaneMfdHsdPosSize <- function(x, y, w, h, extentScale) {
   let curVal = MfdHsdPosSize.get()
   if (curVal[0] != x || curVal[1] != y || curVal[2] != w || curVal[3] != h)
     MfdHsdPosSize.set([x, y, w, h])
+  MfdHsdExtentScale.set(extentScale)
 }
 
 interop.updateAimLockPos <- function(x, y) {

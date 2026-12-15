@@ -9,7 +9,7 @@ from "%appGlobals/help/helpScreenState.nut" import battleHelpId
 from "%appGlobals/controls/mousePointerVisibility.nut" import forceHideCursor
 from "%appGlobals/wndLib/daguiModalState.nut" import isInDaguiMsgbox
 from "%rGui/globalState.nut" import isInFlight
-from "%rGui/mfdWindowState.nut" import isMfdWindowOpen
+from "%rGui/mfdWindowState.nut" import isMfdWindowActive
 from "%rGui/globals/ui_library.nut" import *
 
 let haveXinputDevice = extWatched("haveXinputDevice", false) 
@@ -36,7 +36,7 @@ updateSceneKBCursorControl(true)
 
 let isEnableInput = keepref(Computed(@() !isInDaguiMsgbox.get()
   && ((!hasFullLoginState.get() && isLoginRequired.get())
-    || isPointerShown.get() || inputChatVisible.get() || isWheelMenuActive.get() || isMfdWindowOpen.get()
+    || isPointerShown.get() || inputChatVisible.get() || isWheelMenuActive.get() || isMfdWindowActive.get()
     || battleHolderRoute.get() == "mpStatistics")))
 
 gui_scene.enableInput(isEnableInput.get())

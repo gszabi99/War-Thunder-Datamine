@@ -699,11 +699,12 @@ enumsAddTypes(g_hud_action_bar_type, {
   SHIP_CURRENT_TRIGGER_GROUP = {
     code = EII_SHIP_CURRENT_TRIGGER_GROUP
     _name = "ship_current_trigger_group"
-    getShortcut = @(_actionItem, _hudUnitType = null)
-      get_option(USEROPT_WHEEL_CONTROL_SHIP)?.value
-        && (isXInputDevice() || isSony || isXbox)
-          ? "ID_SHIP_SELECTWEAPON_WHEEL_MENU"
-          : "ID_SHIP_SWITCH_TRIGGER_GROUP"
+    getShortcut = @(_actionItem, hudUnitType = null)
+      hudUnitType == HUD_UNIT_TYPE.SHIP_EX ? "ID_SUBMARINE_SWITCH_TRIGGER_GROUP"
+        : get_option(USEROPT_WHEEL_CONTROL_SHIP)?.value
+          && (isXInputDevice() || isSony || isXbox)
+            ? "ID_SHIP_SELECTWEAPON_WHEEL_MENU"
+            : "ID_SHIP_SWITCH_TRIGGER_GROUP"
     getIcon = function (actionItem, _killStreakTag = null, _unit = null, _hudUnitType = null) {
       let currentTrigger = actionItem?.userHandle ?? TRIGGER_GROUP_PRIMARY
       return shipTriggerGroupIcon?[currentTrigger] ?? shipTriggerGroupIcon[TRIGGER_GROUP_PRIMARY]

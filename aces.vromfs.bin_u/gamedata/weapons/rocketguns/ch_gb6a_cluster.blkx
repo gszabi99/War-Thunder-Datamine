@@ -32,41 +32,43 @@
   "rocket": {
     "dragCx": 0.025,
     "bulletName": "ch_gb6a_cluster",
-    "iconType": "glide_bomb_cluster_heat",
+    "iconType": "glide_guided_bomb_long_range_heavy",
     "useStartSpeed": true,
     "endSpeed": 2000.0,
     "price": 3000.0,
     "statType": "hydra",
     "maxDeltaAngle": 0.02,
     "thrustDeviation": 0.01,
-    "caliber": 0.31,
-    "length": 4.192,
+    "gunnerFilterMaxDistMult": 0.3,
+    "caliber": 0.62,
+    "length": 4.5,
     "WdK": [
-      2.5,
-      2.5,
-      2.5
+      0.1,
+      0.1,
+      0.1
     ],
-    "CxK": 1.25,
-    "wingAreaMult": 3.0,
-    "finsAoaHor": 0.2,
-    "finsAoaVer": 0.2,
+    "CxK": 1.1,
     "brakeTime": [
       1.0,
-      1.2
+      2.0
     ],
-    "brakeCxK": 0.05,
-    "distFromCmToStab": 0.9,
-    "mass": 594.0,
-    "timeLife": 825.0,
+    "brakeCxK": 0.0,
+    "brakeArm": 0.0,
+    "wingAreaMult": 5.0,
+    "finsAoaHor": 0.15,
+    "finsAoaVer": 0.15,
+    "distFromCmToStab": 0.4,
+    "mass": 500.0,
+    "timeLife": 1010.0,
     "startSpeed": 0.0,
-    "machMax": 0.85,
-    "maxDistance": 230000.0,
+    "machMax": 0.9,
+    "maxDistance": 280000.0,
     "minDistance": 2000.0,
-    "rangeMax": 230000.0,
-    "loadFactorMax": 10.0,
+    "rangeMax": 280000.0,
+    "loadFactorMax": 5.0,
     "guidanceType": "sns",
     "rollStabilization": true,
-    "rollStabilizationDelay": 1.0,
+    "rollStabilizationDelay": 0.5,
     "normalizationPreset": "heat",
     "ricochetPreset": "heat_fs",
     "groundRicochetPreset": "bomb_ground",
@@ -111,14 +113,17 @@
     "propulsion0": {
       "fireDelay": 0.6,
       "impulse0": {
-        "massFlow": 0.054545455,
-        "isp": 52000.0,
-        "massLost": 45.0
+        "time": 1025.0,
+        "force": 5000.0,
+        "massLost": 95.0
       }
     },
     "signature": {
       "infraRed": {
         "rocketEngineBand": 1
+      },
+      "radar": {
+        "multiplier": 0.3
       }
     },
     "guidance": {
@@ -131,44 +136,68 @@
       "angleMax": 180.0,
       "positionError": 7.0,
       "selfHomingAutopilot": {
-        "loftEnabled": true,
-        "loftElevation": 10.0,
-        "loftTargetElevation": -70.0,
-        "loftAngleToAccelMult": 0.85,
-        "loftTargetOmegaMax": 1.15,
-        "timeToGain0": [
-          1.0,
-          0.0
+        "altitudeHoldEnabled": true,
+        "timeToHitToAltitude0": [
+          0.0,
+          600.0
         ],
-        "timeToGain1": [
-          1.5,
-          3.0
+        "altitudeHoldTargetElevation": -11.0,
+        "altitudeHoldTargetOmegaMax": 1.5,
+        "altitudeDiffToClimb": 0.2,
+        "altitudeRateRateToClimb": 0.15,
+        "climbDiffToAccelMult": 0.025,
+        "altitudeHoldAngleLimith": [
+          -20.0,
+          15.0
         ],
-        "timeToGain2": [
-          10.0,
-          3.0
-        ],
-        "timeToGain3": [
-          12.5,
-          1.0
-        ],
-        "baseIndSpeed": 1800.0,
+        "courseErrorAngleToAccelMult": 1.5,
+        "courseErrorFinalAngleCorrection": 1.25,
+        "timeOut": 2.0,
         "propNavMult": 4.0,
         "reqAccelMax": 10.0,
-        "courseErrorAngleToAccelMult": 2.5,
-        "courseErrorFinalAngleCorrection": 1.25,
-        "accelControlProp": 0.02,
-        "accelControlIntg": 0.096,
-        "accelControlIntgLim": 1.0,
-        "accelControlDiff": 0.0005
+        "baseIndSpeed": 1800.0,
+        "accelControlProp": 0.011008,
+        "accelControlIntg": 0.046296,
+        "accelControlDiff": 0.000723,
+        "accelControlIntgLim": 1.0
       },
-      "propulsionAutopilot": {
-        "propulsion0": {},
-        "propulsion1": {
-          "startTimeMin": 10.0,
-          "timeToHitMin": 25.0,
-          "velocityMin": 290.0
-        }
+      "table0": {
+        "altitude": 500.0,
+        "fighterMach": [
+          0.4,
+          0.8
+        ],
+        "targetMach": [
+          0.1,
+          0.1
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          5000.0,
+          5000.0,
+          5000.0,
+          5000.0
+        ],
+        "rangeMax": [
+          280000.0,
+          280000.0,
+          280000.0,
+          280000.0
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          1010.0,
+          1010.0,
+          1010.0,
+          1010.0
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
       }
     },
     "stabilityRicochetModifier": {

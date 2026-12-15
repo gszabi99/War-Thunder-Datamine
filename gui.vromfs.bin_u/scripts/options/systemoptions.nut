@@ -108,8 +108,7 @@ let platformDependentOpts = {
 }
 
 const fpsUnlimitedVal = 0
-const fpsUnlimitedTxt = "unlimited"
-const fpsMenuUnlimTxt = "off"
+const fpsUnlimitedTxt = "off"
 const MIN_VMEM_FOR_MAX_AND_MOVIE_QUALITY = 4 
 
 let initialGfxApi = get_active_gfx_api()
@@ -251,15 +250,29 @@ let perfValues = [
   "full"
   
 ]
-
-let generatedFramesNumByName = {
-  dynamic = -1,
-  one = 1, two = 2, three = 3, four = 4, five = 5
+enum GENERATED_FRAMES {
+  DYNAMIC = -1
+  OFF = 0
+  ONE = 1
+  TWO = 2
+  THREE = 3
+  FOUR = 4
+  FIVE = 5
 }
-let generatedFramesNameByNum = {
-  [-1] = "dynamic",
-  [1] = "one", [2] = "two", [3] = "three", [4] = "four", [5] = "five"
+const generatedFramesGuiValues = {
+  [GENERATED_FRAMES.DYNAMIC] = "dynamic",
+  [GENERATED_FRAMES.OFF] = "off",
+  [GENERATED_FRAMES.ONE] = "one",
+  [GENERATED_FRAMES.TWO] = "two",
+  [GENERATED_FRAMES.THREE] = "three",
+  [GENERATED_FRAMES.FOUR] = "four",
+  [GENERATED_FRAMES.FIVE] = "five"
 }
+let getGeneratedFramesGuiValue = @(num)
+  generatedFramesGuiValues?[num] ?? generatedFramesGuiValues[GENERATED_FRAMES.OFF]
+let getGeneratedFramesNum = @(guiValue)
+  generatedFramesGuiValues.findindex(@(v) v == guiValue) ?? GENERATED_FRAMES.OFF
+let isFrameGenerationOff = @(guiValue) getGeneratedFramesNum(guiValue) == GENERATED_FRAMES.OFF
 
 let getGuiValue = @(id, defVal = null) (id in mCfgCurrent) ? mCfgCurrent[id] : defVal
 let getOptionIdByObjId = @(objId) objId.slice(("sysopt_").len())
@@ -665,6 +678,13 @@ function localize(optionId, valueId) {
   }
   if (optionId == "anisotropy" || optionId == "ssaa")
     return loc($"options/{valueId}")
+  if ((optionId == "fpsLimiter" || optionId == "menuFpsLimiter") && valueId == fpsUnlimitedTxt)
+    return loc("options/off")
+  if (optionId == "frameGeneration") {
+    let num = getGeneratedFramesNum(valueId)
+    if (num > GENERATED_FRAMES.OFF)
+      return $"{num + 1}x"
+  }
 
   if (optionId == "graphicsQuality" ||
       optionId == "texQuality" ||
@@ -763,20 +783,12 @@ function supportedGeneratedFrames(blk) {
 
 function supportedGeneratedFramesValues(blk) {
   let { frames, dynamicSupported } = supportedGeneratedFrames(blk)
-  let modes = ["zero"]
+  let modes = [getGeneratedFramesGuiValue(GENERATED_FRAMES.OFF)]
   if (dynamicSupported)
-    modes.append("dynamic")
-  if (frames > 0)
-    modes.append("one")
-  if (frames > 1)
-    modes.append("two")
-  if (frames > 2)
-    modes.append("three")
-  if (frames > 3)
-    modes.append("four")
-  if (frames > 4)
-    modes.append("five")
-  return modes;
+    modes.append(getGeneratedFramesGuiValue(GENERATED_FRAMES.DYNAMIC))
+  for (local num = GENERATED_FRAMES.ONE; num <= frames && num <= GENERATED_FRAMES.FIVE; num++)
+    modes.append(getGeneratedFramesGuiValue(num))
+  return modes
 }
 
 function hasAntialiasingUpscaling() {
@@ -792,7 +804,7 @@ function getAvailableLatencyModes() {
   let hasOn = is_low_latency_available(1)
   let forcedOn = hasOn && is_nvidia_gpu()
     && getGuiOrConfigValue("antialiasingMode", "off") == "dlss"
-    && getGuiOrConfigValue("frameGeneration", "zero") != "zero"
+    && !isFrameGenerationOff(getGuiOrConfigValue("frameGeneration", null))
   let values = forcedOn ? [] : ["off"]
   if (hasOn)
     values.append("on")
@@ -810,7 +822,7 @@ function getFxDistortionAvailable() {
 function getMenuFpsLimiterValues(fpsLimitValue) {
   let idx = fpsLimits.findindex(@(v) fpsLimitValue == fpsUnlimitedTxt
     ? v == fpsUnlimitedVal : fpsLimitValue == v.tostring())
-  return idx == null ? [fpsMenuUnlimTxt] : fpsLimits.slice(0, idx).append(fpsMenuUnlimTxt)
+  return idx == null ? [fpsUnlimitedTxt] : fpsLimits.slice(0, idx).append(fpsUnlimitedTxt)
 }
 
 let getAvailablePerfMetricsModes = @() perfValues.filter(@(_, id) id <= 1 || is_perf_metrics_available(id))
@@ -841,8 +853,8 @@ function canDynamicResolutionBeUsed() {
   if (!is_dynamic_resolution_supported_by_driver())
     return false
   let mode = getGuiValue("antialiasingMode", "off")
-  let fg = getGuiValue("frameGeneration", "zero")
-  return (mode == "tsr" || mode == "dlss" || mode == "fsr" || mode == "xess") && !getGuiValue("enableVr") && (fg == "zero");
+  return (mode == "tsr" || mode == "dlss" || mode == "fsr" || mode == "xess") && !getGuiValue("enableVr")
+    && isFrameGenerationOff(getGuiValue("frameGeneration"));
 }
 
 function isVsyncEnabledFromLowLatency() {
@@ -1681,17 +1693,17 @@ mSettings = {
     enabled = @() getGuiValue("vsync") == "vsync_off"
   }
   menuFpsLimiter = {
-    widgetType = "list" def = fpsMenuUnlimTxt blk = "video/menuFpsLimit" restart = false
+    widgetType = "list" def = fpsUnlimitedTxt blk = "video/menuFpsLimit" restart = false
     init = function(blk, desc) {
       let fpsLimit = blk == null ? getGuiValue("fpsLimiter") : readGuiValueFromBlk("fpsLimiter", blk)
       desc.values <- getMenuFpsLimiterValues(fpsLimit)
-        .map(@(v) v != fpsUnlimitedVal ? v.tostring() : fpsMenuUnlimTxt)
+        .map(@(v) v != fpsUnlimitedVal ? v.tostring() : fpsUnlimitedTxt)
     }
     getValueFromConfig = @(blk, desc) getBlkValueByPath(blk, desc.blk, fpsUnlimitedVal)
     setGuiValueToConfig = function(blk, desc, val) {
       setBlkValueByPath(blk, desc.blk, to_integer_safe(val, fpsUnlimitedVal, false))
     }
-    configValueToGuiValue = @(val) val == fpsUnlimitedVal ? fpsMenuUnlimTxt : val.tostring()
+    configValueToGuiValue = @(val) val == fpsUnlimitedVal ? fpsUnlimitedTxt : val.tostring()
     enabled = @() getActiveTagForOption("menuFpsLimiter") == ""
       && getGuiValue("vsync") == "vsync_off"
       && getMenuFpsLimiterValues(getGuiValue("fpsLimiter")).len() > 1
@@ -1787,7 +1799,7 @@ mSettings = {
         desc.items <- items
       }
     }
-    enabled = @() isVsyncEnabledFromLowLatency() && getGuiValue("frameGeneration", "zero") == "zero"
+    enabled = @() isVsyncEnabledFromLowLatency() && isFrameGenerationOff(getGuiValue("frameGeneration"))
     disabledHintLocKeys = @() is_nvidia_gpu() ? "guiHints/vsync/disabled_nvidia" : "guiHints/vsync/disabled"
     onChanged = "hideFpsLimiter"
   }
@@ -1924,7 +1936,7 @@ mSettings = {
       return (val == 0) ? "off" : "on"
     }
     onChanged = "latencyClick"
-    enabled = @() getGuiValue("frameGeneration", "zero") == "zero"
+    enabled = @() isFrameGenerationOff(getGuiValue("frameGeneration"))
     isVisible = @() is_amd_gpu()
   }
   latency_intel = { widgetType = "list" def = "off" blk = "video/latency" restart = false
@@ -1943,25 +1955,22 @@ mSettings = {
       return (val == 0) ? "off" : "on"
     }
     onChanged = "latencyClick"
-    enabled = @() getGuiValue("frameGeneration", "zero") == "zero"
+    enabled = @() isFrameGenerationOff(getGuiValue("frameGeneration"))
     isVisible = @() is_intel_gpu()
   }
-  frameGeneration = { widgetType = "options_bar" def = "zero" blk = "video/antialiasing_fgc" restart = false
+  frameGeneration = { widgetType = "options_bar" def = getGeneratedFramesGuiValue(GENERATED_FRAMES.OFF) blk = "video/antialiasing_fgc" restart = false
     onChanged = "frameGenerationClick"
+    hasValueHints = true
     init = function(blk, desc) {
       desc.values <- supportedGeneratedFramesValues(blk)
-      desc.items <- desc.values.map(@(value) { text = localize("framegen", value), tooltip = loc($"guiHints/framegen_{value}") })
     }
     getValueFromConfig = function(blk, desc) {
-      return getBlkValueByPath(blk, desc.blk, 0)
+      return getBlkValueByPath(blk, desc.blk, GENERATED_FRAMES.OFF)
     }
     setGuiValueToConfig = function(blk, desc, val) {
-      let num = generatedFramesNumByName?[val] ?? 0
-      setBlkValueByPath(blk, desc.blk, num)
+      setBlkValueByPath(blk, desc.blk, getGeneratedFramesNum(val))
     }
-    configValueToGuiValue = function(val) {
-      return generatedFramesNameByNum?[val] ?? "zero"
-    }
+    configValueToGuiValue = @(val) getGeneratedFramesGuiValue(val)
   }
   perfMetrics = { widgetType = "list" def = "fps" blk = "video/perfMetrics" restart = false
     onChanged = "perfMetricsChanged"

@@ -16,7 +16,7 @@ let wheelStep = px("12*@scrn_tgt/100.0") / (is_windows ? 120.0 : 100.0)
 
 function scrollBox(p, content) {
   let [w, h] = p.size
-  let { contentHeight, isBarLeft = false } = p
+  let { contentHeight, isBarLeft = false, scrollBarOffsX = 0 } = p
   let heightWatch = type(contentHeight) == "integer" || type(contentHeight) == "float" ? null : contentHeight
   let getHeight = @() heightWatch == null ? contentHeight : contentHeight.get()
   let offset = p?.scrollOffsY ?? Watched(0)
@@ -48,7 +48,7 @@ function scrollBox(p, content) {
     let coloredKnob = knob.__merge({ color = knobColor })
     return {
       watch = barWatch
-      pos = [isBarLeft ? 0 : w - barW, 0]
+      pos = [(isBarLeft ? 0 : w - barW) + scrollBarOffsX, 0]
       size = [barW, h]
       behavior = Behaviors.Slider
       skipDirPadNav = true

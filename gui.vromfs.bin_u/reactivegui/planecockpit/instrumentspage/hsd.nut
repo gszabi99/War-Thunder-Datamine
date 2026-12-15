@@ -1,4 +1,5 @@
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
+from "%rGui/planeState/planeToolsState.nut" import MfdHsdExtentScale
 from "dagor.math" import E3DCOLOR
 from "%rGui/globals/ui_library.nut" import *
 
@@ -140,7 +141,7 @@ let hsd = @(pos_size) function() {
     metricUnits
   } = hsdSettings.get()
   return {
-    watch = [hsdSettings, pos_size]
+    watch = [hsdSettings, pos_size, MfdHsdExtentScale]
     pos = [pos_size.get()[0], pos_size.get()[1]]
     size = [pos_size.get()[2], pos_size.get()[3]]
     rendObj = ROBJ_DAS_CANVAS
@@ -177,7 +178,7 @@ let hsd = @(pos_size) function() {
     time
     mapBackground
     markers
-    extent
+    extent = extent * MfdHsdExtentScale.get()
     metricUnits
   }
 }
@@ -185,4 +186,5 @@ let hsd = @(pos_size) function() {
 return freeze({
   hsd
   hsdSettingsUpd
+  hsdSettings
 })

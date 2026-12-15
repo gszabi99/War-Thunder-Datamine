@@ -1,10 +1,12 @@
 
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import px, cssConst
-from "%appGlobals/hud/hudExpoState.nut" import hudExpoView, hudExpoCardAnchor
+from "%appGlobals/hud/hudExpoState.nut" import hudExpoView, hudExpoCardAnchor, isExpoModelsHighQuality
 from "eventbus" import eventbus_send, eventbus_subscribe, eventbus_unsubscribe
+from "json" import parse_json
 from "%rGui/components/text.nut" import mkText, mulAlpha, mkIconPicture
 from "%rGui/components/tooltipCard.nut" import mkFittedUnitCard
+from "%rGui/components/unitCardLinks.nut" import mkUnitCardLinks
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/style/screenState.nut" import safeAreaSizeHud
 from "%rGui/weapons/weaponTooltip.nut" import mkWeaponTooltip, mkModificationTooltip
@@ -38,6 +40,13 @@ let cardId = Computed(@() hudExpoView.get()?.cardId)
 let mapCardId = Computed(@() hudExpoView.get()?.mapCardId)
 let buttonsWidth = Watched(0)
 local prevButtonKeys = null
+
+function sendCardRequest(id) {
+  if (id == null)
+    return
+  eventbus_send("tooltipCard.request",
+    { key = CARD_KEY, tooltipId = id, hasUnitCardLinks = parse_json(id)?.ttype == "UNIT" })
+}
 
 function mkButtonContent(btn) {
   let { shortcutId, text, isLink, isWarning } = btn
@@ -114,9 +123,12 @@ let expoButtons = @() {
   children = (hudExpoView.get()?.buttons ?? []).map(@(btn) mkExpoButton(btn, buttonsWidth.get()))
 }
 
-function mkUnitCard(view, hudH, cardTimers, statsOffset) {
+function mkUnitCard(view, hudH, cardTimers, statsOffset, cardLinks) {
   let maxH = (0.92 * hudH).tointeger() - 2 * unitMargin
-  return { padding = unitMargin, children = mkFittedUnitCard(view, cardTimers, maxH, statsOffset) }
+  
+  let card = mkFittedUnitCard(view.__merge({ secondaryWeapon = null }), cardTimers, maxH, statsOffset,
+    cardLinks.mkTooltipInput(view))
+  return { padding = unitMargin, children = card }
 }
 
 
@@ -143,11 +155,28 @@ let centerDot = @() {
   color = mulAlpha(0xFFFFFFFF, 128)
 }
 
+let lowQualityModelWarning = @() isExpoModelsHighQuality.get() ? { watch = isExpoModelsHighQuality } : {
+  watch = isExpoModelsHighQuality
+  key = "lowQualityModelWarning"
+  size = FLEX_H
+  pos = [0, px("740@sf/@pf")]
+  rendObj = ROBJ_TEXTAREA
+  behavior = Behaviors.TextArea
+  halign = ALIGN_CENTER
+  font = Fonts.small_text_hud
+  color = cssColors.warningTextColor
+  text = loc("low_quality_model_in_hangar")
+}
 
-function mkExpoHud(showHudChrome, timersTimerId) {
+
+function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
   let cardView = Watched(null)
   let cardTimers = Watched(null)
   let statsOffset = Watched(0)
+  let cardLinks = mkUnitCardLinks({ isOwnerShown = @(view) view == cardView.get()?.view,
+    cardKey = $"{linkKeyPrefix}LinkCard", graphLinkKey = $"{linkKeyPrefix}PenetrationLink",
+    graphKey = $"{linkKeyPrefix}PenetrationGraph" })
+  let closeLinkCard = @(_) cardLinks.close()
   let shownCard = Watched(null)
   let shellCardX = Watched(0)
   local requestedId = null
@@ -156,7 +185,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
   let viewCardId = showHudChrome ? cardId : mapCardId
 
   let cardBuilders = {
-    UNIT = @(view, hudH) mkUnitCard(view, hudH, cardTimers, statsOffset)
+    UNIT = @(view, hudH) mkUnitCard(view, hudH, cardTimers, statsOffset, cardLinks)
     MODIFICATION = @(view, _) mkModificationTooltip(view)
     SINGLE_BULLET = @(view, _) mkModificationTooltip(view)
     SINGLE_WEAPON = @(view, _) mkWeaponTooltip(view)
@@ -187,7 +216,7 @@ function mkExpoHud(showHudChrome, timersTimerId) {
 
   
   let onRefillUnit = @(unitName) unitName != null && viewCardId.get() != null && cardView.get()?.unitName == unitName
-    ? eventbus_send("tooltipCard.request", { key = CARD_KEY, tooltipId = viewCardId.get() }) : null
+    ? sendCardRequest(viewCardId.get()) : null
 
   
   function requestCard(id) {
@@ -197,13 +226,13 @@ function mkExpoHud(showHudChrome, timersTimerId) {
     cardView.set(null)
     cardTimers.set(null)
     statsOffset.set(0)
-    if (id != null)
-      eventbus_send("tooltipCard.request", { key = CARD_KEY, tooltipId = id })
+    sendCardRequest(id)
   }
 
   
   
   function updateShownCard(_ = null) {
+    cardLinks.close()
     let card = cardView.get()
     let build = cardBuilders?[card?.ttype]
     let content = build == null ? null : build(card.view, safeAreaSizeHud.get().size[1])
@@ -257,10 +286,21 @@ function mkExpoHud(showHudChrome, timersTimerId) {
     return anchoredCard.__merge({ behavior = Behaviors.Button, skipDirPadNav = true })
   }
 
-  return @() {
-    watch = [isExpoShown, safeAreaSizeHud, isViewMine]
+  let expoArea = @() {
+    watch = [safeAreaSizeHud, isViewMine]
     pos = [safeAreaSizeHud.get().borders[1], safeAreaSizeHud.get().borders[0]]
     size = safeAreaSizeHud.get().size
+    children = [
+      showHudChrome && isViewMine.get() ? expoButtons : null,
+      isViewMine.get() ? infoCard : null,
+      showHudChrome ? centerDot : null,
+      showHudChrome ? lowQualityModelWarning : null,
+    ]
+  }
+
+  return @() {
+    watch = isExpoShown
+    size = FLEX
     function onAttach() {
       eventbus_subscribe("tooltipCard.view", onCardView)
       eventbus_subscribe("tooltipCard.timersView", onTimersView)
@@ -272,6 +312,8 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       placeSources.each(@(w) w.subscribe(placeShellCard))
       placeShellCard()
       gui_scene.setInterval(1.0, updateTimers, timersTimerId)
+      statsOffset.subscribe(closeLinkCard)
+      isViewMine.subscribe(closeLinkCard)
       if (showHudChrome) {
         eventbus_subscribe("hints.configResponse", onHintsChanged)
         refreshButtonsWidth()
@@ -279,6 +321,9 @@ function mkExpoHud(showHudChrome, timersTimerId) {
       }
     }
     function onDetach() {
+      statsOffset.unsubscribe(closeLinkCard)
+      isViewMine.unsubscribe(closeLinkCard)
+      cardLinks.close()
       gui_scene.clearTimer(timersTimerId)
       placeSources.each(@(w) w.unsubscribe(placeShellCard))
       shownSources.each(@(w) w.unsubscribe(updateShownCard))
@@ -297,15 +342,11 @@ function mkExpoHud(showHudChrome, timersTimerId) {
         prevButtonKeys = null
       }
     }
-    children = isExpoShown.get() ? [
-      showHudChrome && isViewMine.get() ? expoButtons : null,
-      isViewMine.get() ? infoCard : null,
-      showHudChrome ? centerDot : null,
-    ] : null
+    children = isExpoShown.get() ? [expoArea, ...cardLinks.cards, cardLinks.backKeys] : null
   }
 }
 
 return freeze({
-  hudExpo = mkExpoHud(true, TIMERS_TIMER_HUD)
-  showroomMapCard = mkExpoHud(false, TIMERS_TIMER_MAP)
+  hudExpo = mkExpoHud(true, TIMERS_TIMER_HUD, "hudExpo")
+  showroomMapCard = mkExpoHud(false, TIMERS_TIMER_MAP, "showroomMap")
 })

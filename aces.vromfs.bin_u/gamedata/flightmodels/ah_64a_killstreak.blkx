@@ -73,6 +73,10 @@
   "explosion_dmBlk": "gamedata/flightModels/dm/commonExplosion.blk",
   "fireParamsPreset": "300kph",
   "fightAiBehaviour": "helicopter",
+  "airframeInfraRedBrightnessMult": 190.6,
+  "engineInfraRedBrightnessAspectMultRear": 2.941,
+  "engineInfraRedBrightnessAspectMultSide": 2.43,
+  "engineInfraRedBrightnessAspectMultFront": 0.0006,
   "customClassIco": "!#ui/gameuiskin#ah_64a_ico.svg",
   "customImage": "!#ui/unitskin#ah_64a.ddsx",
   "customTooltipImage": "!ui/aircrafts/ah_64a.avif",
@@ -4207,6 +4211,17 @@
               600
             ],
             "noiseFactor": 0.04
+          },
+          "pilotThermal": {
+            "passthrough": true,
+            "passthroughScreenArea": [
+              0.25,
+              0.15,
+              0.75,
+              0.85
+            ],
+            "passthroughVignetteScale": 40.0,
+            "passthroughVignetteRoundness": 0.15
           }
         }
       }
@@ -4308,6 +4323,17 @@
         600
       ],
       "noiseFactor": 0.04
+    },
+    "pilotThermal": {
+      "passthrough": true,
+      "passthroughScreenArea": [
+        0.25,
+        0.15,
+        0.75,
+        0.85
+      ],
+      "passthroughVignetteScale": 40.0,
+      "passthroughVignetteRoundness": 0.15
     }
   }
 }

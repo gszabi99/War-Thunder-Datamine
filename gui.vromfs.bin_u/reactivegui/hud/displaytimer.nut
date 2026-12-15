@@ -41,8 +41,7 @@ let showAnims = freeze([
 ])
 let iconWink = freeze(mkWinkAnim(1.5, 100.0 / 255))
 
-
-function mkDisplayTimer(cfg, timer, sizes = defaultSizes) {
+function mkTimer(cfg, timer, sizes) {
   let { id, color = null } = cfg
   let icon = timer?.icon ?? (type(cfg?.icon) == "function" ? cfg.icon() : cfg?.icon)
   let { slotSize, contentSize } = sizes
@@ -74,6 +73,19 @@ function mkDisplayTimer(cfg, timer, sizes = defaultSizes) {
         timer?.text != null || timer?.textEnd != null ? timeText(timer) : null
       ]
     }
+  }
+}
+
+function mkDisplayTimer(cfg, timer, sizes = defaultSizes) {
+  let { id, isHiddenWatched = null } = cfg
+  let timerComp = mkTimer(cfg, timer, sizes)
+  if (isHiddenWatched == null)
+    return timerComp
+  return @() {
+    watch = isHiddenWatched
+    key = id
+    waitForChildrenFadeOut = true
+    children = isHiddenWatched.get() ? null : timerComp
   }
 }
 

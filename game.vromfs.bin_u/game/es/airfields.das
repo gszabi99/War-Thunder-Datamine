@@ -29,6 +29,24 @@ def change_team_of_airfield_es(evt : Event;
     if af != null
       *af |> captureField(team)
 
+def set_airfield_map_visibility_for_team(airfield : Airfield const?; team : int)
+  using() <| $(var visBlk : DataBlock)
+    add(visBlk, "target", airfield.name)
+    add(visBlk, "team", team == 1 ? "A" : team == 2 ? "B" : "Both")
+    call_mission_action("airfieldSetVisibility", visBlk)
+
+[es(tag=server, track=team)]
+def update_airfield_map_visibility_es(evt : Event;
+                                      team : int;
+                                      spawnedOnAirfieldId : int;
+                                      airfield_respawn_point__isVisibleToOwnerTeamOnly : bool)
+  if spawnedOnAirfieldId < 0 || !airfield_respawn_point__isVisibleToOwnerTeamOnly
+    return
+  let airfield = get_airfield_by_id(spawnedOnAirfieldId)
+  if airfield == null
+    return
+  set_airfield_map_visibility_for_team(airfield, team)
+
 [es(tag=server)]
 def on_airfield_active_state_changed_es(evt : EventAirfieldActiveStateChanged;
                                         spawnedOnAirfieldId : int;
@@ -50,10 +68,13 @@ def apply_airfield_respawn_point_es(evt : Event;
                                     spawnedOnAirfieldId : int;
                                     team : int;
                                     airfield_respawn_point__isEnabledVar : string;
+                                    airfield_respawn_point__isVisibleToOwnerTeamOnly : bool;
                                     airfield_respawn_point__locName : string;
                                     airfield_respawn_point__tags : Object;
                                     airfield_respawn_point__hpVar : string;
-                                    airfield_respawn_point__enemySurrenderOnLanding : bool)
+                                    airfield_respawn_point__enemySurrenderOnLanding : bool;
+                                    airfield_respawn_point__showOnMapOnlyForSpawnableUnits : bool;
+                                    airfield_respawn_point__shouldUseScriptSpawnHeading : bool)
   let isEnabled = airfield_respawn_point__isEnabledVar == "" || get_mission_var_bool(airfield_respawn_point__isEnabledVar)
   if spawnedOnAirfieldId < 0
     return
@@ -61,6 +82,8 @@ def apply_airfield_respawn_point_es(evt : Event;
   if airfield == null
     logerr("airfield_respawn_point: airfield id {spawnedOnAirfieldId} not found for '{airfield_respawn_point__locName}'")
     return
+  if airfield_respawn_point__isVisibleToOwnerTeamOnly
+    set_airfield_map_visibility_for_team(airfield, team)
   if !isEnabled
     
     
@@ -74,6 +97,10 @@ def apply_airfield_respawn_point_es(evt : Event;
     add(blk, "loc_name", airfield_respawn_point__locName)
     add(blk, "team", team == 1 ? "A" : team == 2 ? "B" : "Both")
     add(blk, "isAirfield", true)
+    if airfield_respawn_point__showOnMapOnlyForSpawnableUnits
+      add(blk, "showOnMapOnlyForSpawnableUnits", true)
+    if airfield_respawn_point__shouldUseScriptSpawnHeading
+      add(blk, "shouldUseScriptSpawnHeading", true)
     var tagsBlk = blk |> datablock_add_block("tags")
     for tag in airfield_respawn_point__tags
       datablock_add_component(*tagsBlk, tag.key, tag.value)

@@ -278,6 +278,11 @@ return [
     needShowInHelp = true
   }
   {
+    id = "ID_SHIP_CAMERA_FOLLOW_TORPEDO"
+    checkAssign = false
+    needShowInHelp = true
+  }
+  {
     id = "ID_TARGETING_HOLD_SHIP"
     checkAssign = false
   }

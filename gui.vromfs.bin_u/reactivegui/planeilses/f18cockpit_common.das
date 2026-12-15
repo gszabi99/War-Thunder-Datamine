@@ -67,7 +67,7 @@ struct Radar
   elevationMin : float
   elevationMax : float
 
-struct PointOfInterest
+struct Poi
   isSet : bool
   pos : float3
   screenPos : float2
@@ -102,7 +102,7 @@ class FA18CockpitElementBase : Canvas
   tracking : Tracking
   aamGuidance : Guidance
   agmGuidance : Guidance
-  poi : PointOfInterest
+  poi : Poi
   ccrp : Ccrp
 
   isDogFight : bool

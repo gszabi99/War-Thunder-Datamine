@@ -1535,6 +1535,16 @@ function getUnitAdditionWeaponry(unit) {
   return weapons
 }
 
+
+function getPresetAdditionWeaponry(unit, presetName) {
+  let preset = getWeaponByName(unit, presetName)
+  let unitBlk = getFullUnitBlk(unit.name)
+
+  let weapons = {}
+  addUniqPresetWeapons(weapons, getPresetWeapons(unitBlk, preset, unit.name))
+  return weapons
+}
+
 function getSecondaryWeaponsList(unit) {
   let weaponsList = []
   let unitName = unit.name
@@ -1706,6 +1716,7 @@ return freeze({
   isWeaponAux
   getUnitWeaponry
   getUnitAdditionWeaponry
+  getPresetAdditionWeaponry
   getWeaponsStatusName
   getWeaponNameByBlkPath
   isCaliberCannon

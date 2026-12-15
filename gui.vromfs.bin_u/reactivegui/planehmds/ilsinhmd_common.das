@@ -6,7 +6,6 @@ require DagorStdGuiRender
 require DagorTexture3D
 require math
 
-require %rGui.utils.avionics_common as avionics
 require %rGui.utils.canvas_common
 require %rGui.utils.helpers_common
 require %gameLibs.das.math.base
@@ -43,11 +42,6 @@ def private debug_draw_panel_outline(var canvas : Canvas&; view : IlsInHmdView; 
       return
     outline |> push(canvas.toRelPos(cornerAbsAndViewZ.xy))
   canvas.drawPolyLine(outline)
-
-def is_los_in_ellipse(view : IlsInHmdView; center_deg : float2; half_fov_deg : float2) : bool
-  let isLosForward = dot(view.viewItm[2], view.heroTm[0]) > 0.0
-  let losDeg = avionics::world_vec_to_hud(view.viewItm[2], view.heroTm, float2(DEG_TO_RAD))
-  return isLosForward && !is_out_of_ellipse(losDeg, center_deg, half_fov_deg)
 
 def draw_ils_in_hmd(var canvas : Canvas&; view : IlsInHmdView; panel : IlsInHmdPanel; ils_fov_deg : float)
   if panel.isDebugDrawn

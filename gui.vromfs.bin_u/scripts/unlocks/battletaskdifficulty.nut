@@ -30,7 +30,7 @@ let battleTaskDifficulty = {
       if (this.expireProcessed?[generationId] ?? false)
         return
 
-      if (generationId != 0) {
+      if (generationId != "0") {
         this.expireProcessed = this.expireProcessed ?? {}
         this.expireProcessed[generationId] <- true
       }
@@ -109,7 +109,7 @@ function getDifficultyTypeById(taskId) {
 
 function updateTimeParamsFromBlk(blk) {
   foreach (t in battleTaskDifficulty.types) {
-    let lastGenerationId    = blk?[$"{t.timeParamId}PersonalUnlocks_lastGenerationId"]            ?? 0
+    let lastGenerationId    = blk.getInt64($"{t.timeParamId}PersonalUnlocks_lastGenerationId", 0)
     let lastGenTimeSuccess  = blk?[$"{t.timeParamId}PersonalUnlocks_lastGenerationTimeOnSuccess"] ?? -1
     let generationPeriodSec = blk?[$"{t.timeParamId}PersonalUnlocks_CUSTOM_generationPeriodSec"]  ?? -1
 
@@ -117,12 +117,13 @@ function updateTimeParamsFromBlk(blk) {
       ? (lastGenTimeSuccess + generationPeriodSec)
       : -1
 
-    if (lastGenerationId != 0 && t.lastGenExpireTime != -1) {
+    if (!lastGenerationId.isEqual(0) && t.lastGenExpireTime != -1) {
+      let lastGenerationIdStr = lastGenerationId.tostring()
       t.expireTimeByGen = t.expireTimeByGen ?? {}
-      t.expireTimeByGen[lastGenerationId] <- t.lastGenExpireTime
+      t.expireTimeByGen[lastGenerationIdStr] <- t.lastGenExpireTime
 
       t.expireProcessed = t.expireProcessed ?? {}
-      t.expireProcessed[lastGenerationId] <- t.lastGenExpireTime < get_charserver_time_sec()
+      t.expireProcessed[lastGenerationIdStr] <- t.lastGenExpireTime < get_charserver_time_sec()
     }
   }
 }

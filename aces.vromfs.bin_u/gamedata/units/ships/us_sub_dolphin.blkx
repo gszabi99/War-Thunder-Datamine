@@ -40,7 +40,6 @@
   "safeUnderwaterTime": -1.0,
   "isDeeperThanPeriscopeVarName": "periscope_drive",
   "maxSubmarineControlDepth": 100.0,
-  "maxVisibilityWithoutPeriscope": 1000.0,
   "explosionFx": [
     "explosion_ship_medium",
     "underwater_explosion_sub"
@@ -1163,6 +1162,25 @@
         "kill": true,
         "killEffect": "damaged"
       }
+    },
+    "open_mounts": {
+      "part": [
+        "main_caliber_turret_01_dm",
+        "main_caliber_turret_02_dm",
+        "main_caliber_turret_03_dm",
+        "main_caliber_turret_04_dm",
+        "auxiliary_caliber_turret_01_dm",
+        "auxiliary_caliber_turret_02_dm",
+        "auxiliary_caliber_turret_03_dm",
+        "auxiliary_caliber_turret_04_dm",
+        "aa_turret_01_dm",
+        "aa_turret_02_dm",
+        "aa_turret_03_dm",
+        "aa_turret_04_dm"
+      ],
+      "effect": {
+        "pressureOpen": true
+      }
     }
   },
   "ShipPhys": {
@@ -1846,11 +1864,6 @@
   "weapon_presets": {
     "preset": [
       {
-        "name": "us_sub_dolphin_torpedoes",
-        "blk": "gamedata/units/ships/weaponPresets/us_sub_dolphin_torpedoes.blk",
-        "reqModification": "ship_torpedoes"
-      },
-      {
         "name": "us_sub_dolphin_torpedoes_mines",
         "blk": "gamedata/units/ships/weaponPresets/us_sub_dolphin_torpedoes_mines.blk",
         "reqModification": "ship_mines"
@@ -1899,7 +1912,7 @@
     "102mm_usa_navy_mk15_nose_fuze": {},
     "102mm_usa_navy_mk16_special_common": {},
     "102mm_usa_navy_mk16_special_common_ammo_pack": {},
-    "ship_torpedoes": {},
+    "12mm_usa_M2HB_universal": {},
     "torpedoes_movement_mode": {
       "effects": {
         "distToLive": 4115.0,
@@ -2612,6 +2625,15 @@
   "optics": {
     "binoculars": "navy_binoculars",
     "aimingReticule": "periscope"
+  },
+  "ammo": {
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 50.0,
+    "explodeRadius": [
+      50.0,
+      100.0
+    ],
+    "explodeHitPower": 50.0
   },
   "ammoStowages": {
     "ammo1": {

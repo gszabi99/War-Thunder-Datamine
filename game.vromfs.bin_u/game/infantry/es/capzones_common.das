@@ -32,6 +32,22 @@ def strongpoint_owner(strongpoint_eid : EntityId) : int
       owner = capzone__owningTeam
   return owner
 
+def both_strongpoints_match_owner(settlement_id : int; settlement_team : int) : bool
+  if settlement_team != 1 && settlement_team != 2
+    return false
+
+  var ownedStrongpoints = 0
+  let hasUnheldStrongpoint = find_query() <| $ [es(REQUIRE=strongpoint)] (capzone_strongpoint__settlementZoneId : int;
+                                                                          capzone__owningTeam : int;
+                                                                          active : bool)
+    if capzone_strongpoint__settlementZoneId != settlement_id
+      return false
+    if !active || capzone__owningTeam != settlement_team
+      return true
+    ownedStrongpoints++
+    return false
+  return !hasUnheldStrongpoint && ownedStrongpoints == 2
+
 
 def find_strongpoint_payer(settlement_zone_id : int; neighbor_eids : EidList; spawn_cost : int) : EntityId
   var payer = INVALID_ENTITY_ID

@@ -40,7 +40,6 @@
   "safeUnderwaterTime": -1.0,
   "isDeeperThanPeriscopeVarName": "periscope_drive",
   "maxSubmarineControlDepth": 100.0,
-  "maxVisibilityWithoutPeriscope": 1000.0,
   "explosionFx": [
     "explosion_ship_medium",
     "underwater_explosion_sub"
@@ -352,7 +351,7 @@
       "hydroShockDamageMult": 1.5,
       "bridge_dm": {
         "fireParamsPreset": "ship_bridge",
-        "hp": 1716.0
+        "hp": 1296.0
       },
       "radio_station_dm": {
         "hp": 350.0
@@ -505,10 +504,7 @@
     "periscope": {
       "armorClass": "ship_structural_steel",
       "armorThickness": 4.0,
-      "periscope_dm": {
-        "hp": 50.0
-      },
-      "periscope_02_dm": {
+      "periscope_01_dm": {
         "hp": 50.0
       }
     },
@@ -798,7 +794,7 @@
     "sailor1": {
       "dmPart": "bridge_dm",
       "role": "sailor",
-      "crew": 12
+      "crew": 14
     },
     "sailor2": {
       "dmPart": "compartment_01_dm",
@@ -808,7 +804,7 @@
     "sailor3": {
       "dmPart": "compartment_02_dm",
       "role": "sailor",
-      "crew": 6
+      "crew": 5
     },
     "sailor4": {
       "dmPart": "compartment_03_dm",
@@ -823,7 +819,7 @@
     "sailor6": {
       "dmPart": "compartment_05_dm",
       "role": "sailor",
-      "crew": 8
+      "crew": 7
     },
     "sailor7": {
       "dmPart": "compartment_06_dm",
@@ -1136,6 +1132,25 @@
         "kill": true,
         "killEffect": "damaged"
       }
+    },
+    "open_mounts": {
+      "part": [
+        "main_caliber_turret_01_dm",
+        "main_caliber_turret_02_dm",
+        "main_caliber_turret_03_dm",
+        "main_caliber_turret_04_dm",
+        "auxiliary_caliber_turret_01_dm",
+        "auxiliary_caliber_turret_02_dm",
+        "auxiliary_caliber_turret_03_dm",
+        "auxiliary_caliber_turret_04_dm",
+        "aa_turret_01_dm",
+        "aa_turret_02_dm",
+        "aa_turret_03_dm",
+        "aa_turret_04_dm"
+      ],
+      "effect": {
+        "pressureOpen": true
+      }
     }
   },
   "ShipPhys": {
@@ -1152,16 +1167,16 @@
         259.0
       ],
       "CenterOfGravity": [
-        -1.4,
+        0.8,
         -3.1,
         0.0
       ]
     },
     "ballastTanks": {
-      "volumeFactor": 2.64,
-      "fillTimeOnZeroSpeed": 16.0,
-      "fillTimeOnFullSpeed": 15.0,
-      "emptyTime": 15.0
+      "volumeFactor": 3.24,
+      "fillTimeOnZeroSpeed": 27.66,
+      "fillTimeOnFullSpeed": 24.59,
+      "emptyTime": 45.0
     },
     "engines": {
       "maxSpeed": 3.61,
@@ -1428,7 +1443,7 @@
     "submerging": 3.0
   },
   "depthPid": {
-    "pK": 0.9226,
+    "pK": 0.7515,
     "iK": 0.0,
     "integralLimit": 0.0,
     "dK": 5.0,
@@ -1596,7 +1611,6 @@
         "breechDP": "aa_gun_01_dm",
         "defaultYaw": 0.0,
         "defaultPitch": 0.0,
-        "isBulletBelt": true,
         "speedYaw": 60.0,
         "speedPitch": 55.0,
         "bullets": 2000,
@@ -1697,11 +1711,6 @@
   "weapon_presets": {
     "preset": [
       {
-        "name": "torpedoes",
-        "blk": "gamedata/units/ships/weaponPresets/us_sub_cachalot_torpedoes.blk",
-        "reqModification": "ship_torpedoes"
-      },
-      {
         "name": "mines_torpedoes",
         "blk": "gamedata/units/ships/weaponPresets/us_sub_cachalot_mines.blk",
         "reqModification": "ship_mines"
@@ -1731,7 +1740,13 @@
     "76mm_usa_navy_he": {},
     "76mm_usa_navy_AP": {},
     "76mm_usa_navy_AP_ammo_pack": {},
-    "ship_torpedoes": {},
+    "12mm_usa_M2HB_universal": {},
+    "torpedoes_movement_mode": {
+      "effects": {
+        "distToLive": 4115.0,
+        "maxSpeedInWater": -7.72
+      }
+    },
     "ship_mines": {
       "tier": 3
     }
@@ -2457,6 +2472,15 @@
   "optics": {
     "binoculars": "navy_binoculars",
     "aimingReticule": "periscope"
+  },
+  "ammo": {
+    "explodeTreshold": 0.0001,
+    "explodeArmorPower": 50.0,
+    "explodeRadius": [
+      50.0,
+      100.0
+    ],
+    "explodeHitPower": 50.0
   },
   "ammoStowages": {
     "ammo1": {

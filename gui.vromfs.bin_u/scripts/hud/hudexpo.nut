@@ -35,17 +35,17 @@ let canFindUnitOnMarketplace = @(unit) unit != null && !canBuyUnitAnyWay(unit)
 
 let expoButtons = [
   { id = "expo_btn_order", shortcutId = "ID_EXPO_ORDER", action = "order", run = @(h) h.onOrder(),
-    text = "mainmenu/btnOrder", visualStyle = "purchase", isShown = canBuyUnitAnyWay }
+    getText = @(_, __) loc("mainmenu/btnOrder"), visualStyle = "purchase", isShown = canBuyUnitAnyWay }
   { id = "expo_btn_find_on_market", shortcutId = "ID_EXPO_ORDER", action = "findOnMarket", run = @(h) h.onFindOnMarket(),
-    text = "msgbox/btn_find_on_marketplace", isLink = true, isShown = canFindUnitOnMarketplace }
+    getText = @(_, __) loc("msgbox/btn_find_on_marketplace"), isLink = true, isShown = canFindUnitOnMarketplace }
   { id = "expo_btn_toggle_card", shortcutId = "ID_EXPO_TOGGLE_CARD", action = "toggleCard", run = @(h) h.onToggleInfoCard(),
-    text = "mainmenu/btnShowCard", textWhenCardVisible = "mainmenu/btnHideCard" }
+    getText = @(_, isCardVisible) loc(isCardVisible ? "mainmenu/btnHideCard" : "mainmenu/btnShowCard") }
   { id = "expo_btn_wishlist", shortcutId = "ID_EXPO_ADD_TO_WISHLIST", action = "wishlist", run = @(h) h.onAddToWishlist(),
-    text = "mainmenu/add_to_wishlist", isShown = canAddUnitToWishlist, isWarning = isWishlistFull }
+    getText = @(_, __) loc("mainmenu/add_to_wishlist"), isShown = canAddUnitToWishlist, isWarning = isWishlistFull }
   { id = "expo_btn_testflight", shortcutId = "ID_EXPO_TEST_FLIGHT", action = "testFlight", run = @(h) h.onTestFlight(),
-    text = "mainmenu/btnTestDrive", isShown = isTestFlightAvailable }
+    getText = @(unit, _) unit.unitType.getTestFlightText(), isShown = isTestFlightAvailable }
   { id = "expo_btn_info", shortcutId = "ID_EXPO_SHOW_INFO", action = "info", run = @(h) h.onShowInfo(),
-    text = "mainmenu/btnAircraftInfo", isLink = true, isShown = canShowUnitInfo }
+    getText = @(_, __) loc("mainmenu/btnAircraftInfo"), isLink = true, isShown = canShowUnitInfo }
 ]
 let expoActions = freeze(expoButtons.reduce(@(actions, button) actions.$rawset(button.action, button.run), {}))
 
@@ -155,7 +155,7 @@ let HudExpo = class (UnitHudController) {
           id = b.id
           shortcutId = b.shortcutId
           action = b.action
-          text = loc((isInfoCardVisible ? b?.textWhenCardVisible : null) ?? b.text)
+          text = b.getText(unit, isInfoCardVisible)
           visualStyle = b?.visualStyle
           isLink = b?.isLink ?? false
           isWarning = b?.isWarning?() ?? false
@@ -181,7 +181,8 @@ let HudExpo = class (UnitHudController) {
 
   function onTestFlight() {
     ecs.g_entity_mgr.sendEvent(controlledHeroEid.get(), EventExpoSaveReturnState())
-    guiStartTestflight({ unit = this.tracedUnit, source = "expo" }, { eventbusName = "gui_start_expo_showroom" })
+    guiStartTestflight({ unit = this.tracedUnit, source = "expo" },
+      { eventbusName = "gui_return_to_expo_from_test_flight" })
   }
 
   onShowInfo = @() openUnitWikiInfo(this.tracedUnit, "expo")

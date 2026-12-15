@@ -5,6 +5,8 @@ from "eventbus" import eventbus_subscribe
 from "%appGlobals/popups/battlePopupsState.nut" import battlePopupsState, hasDaguiPopup
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 from "%scripts/g_listener_priority.nut" import DEFAULT_HANDLER
+from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon, createPsnBlackIcon
+from "%appGlobals/user/nickTools.nut" import PSN_ICON
 from "%scripts/gamercard/gamercardHelpers.nut" import getActiveGamercardPopupNestObj
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "dagor.time" import get_time_msec
@@ -38,6 +40,7 @@ from "%scripts/utils/delayedActions.nut" import LOST_DELAYED_ACTION_MSEC
 const MAX_POPUPS_ON_SCREEN = 3
 const DEFAULT_LIFETIME_MSEC = 10000
 
+let psnBlackIcon = createPsnBlackIcon()
 let popupsList = []
 let suspendedPopupsList = []
 let dargPopups = []
@@ -95,7 +98,7 @@ function updateDargPopups() {
     let { dargAnchor } = p
     let nest = nests.findvalue(@(n) n.anchor.isEqual(dargAnchor))
       ?? nests.append({ anchor = dargAnchor, ...dargAnchor.getBox(), popups = [] }).top()
-    nest.popups.append({ uid = p.uid, title = p.title ?? "", msg = p.message ?? "",
+    nest.popups.append({ uid = p.uid, title = p.title ?? "", msg = p.message,
       buttons = p.buttons.map(@(b) { id = b.id, text = b.text }), hasClickAction = p.onClickPopupAction != null })
   }
   let state = nests.len() == 0 ? null : nests.map(@(n) { pos = n.pos, size = n.size, popups = n.popups })
@@ -219,7 +222,7 @@ class Popup {
     this.handler = config.handler
     this.groupName = config.groupName
     this.title = config.title
-    this.message = config.msg
+    this.message = (config.msg ?? "").replace(psnBlackIcon, PSN_ICON)
     this.lifetime = config.lifetime
   }
 
@@ -254,7 +257,7 @@ class Popup {
     else
       this.selfObj.findObject("title").show(false)
 
-    this.selfObj.findObject("msg").setValue(this.message)
+    this.selfObj.findObject("msg").setValue(colorizeWhitePsnIcon(this.message))
     this.selfObj["skip-navigation"] = (this.onClickPopupAction == null) ? "yes" : "no"
 
     let obj = this.selfObj.findObject("popup_buttons_place")

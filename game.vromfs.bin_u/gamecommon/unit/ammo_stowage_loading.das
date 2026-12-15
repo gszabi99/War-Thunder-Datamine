@@ -816,8 +816,6 @@ def ammo_stowage_load_es(evt : CmdInitComponent;
       for trigger_idx in v.ammo_stowages__weaponTriggersRange[stowage_id].x..v.ammo_stowages__weaponTriggersRange[stowage_id].y
         let trigger_id = v.ammo_stowage__weaponTriggers[trigger_idx]
         num_ammo_in_storage += num_ammos[trigger_id]
-        if get_flag(v.ammo_stowages__state[stowage_id], AmmoStowageState.REMOVE_LOADED_AMMO)
-          num_ammo_in_storage -= num_ammos_in_cartridge[trigger_id]
         if replenish_by_cartridge
           num_ammo_in_cartridge = max(num_ammo_in_cartridge, num_ammos_in_cartridge[trigger_id])
       fill_stowage_weapon_ammo_entries(weapon_controller, stowage_id, v)

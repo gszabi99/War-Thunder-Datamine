@@ -208,7 +208,7 @@ function getUnitCardView(unit, params) {
     unitRarity = getUnitRarity(unit)
     prevUnitSlotView = view?.prevUnitSlot == null ? null : getUnitSlotView(getAircraftByName(view.prevUnitSlot))
     supportPlane = hasSupportPlane(unit.name) ? getUnitSupportPlaneData(unit.name) : null
-    statTooltipIds = getUnitStatTooltipIds(unit, params?.respawnUnitHold ?? false)
+    statTooltipIds = getUnitStatTooltipIds(unit, params?.hasUnitCardLinks ?? false)
   })
   let timers = view?.timers == null ? null
     : getUnitInfoTimersView(unit, view.timers.needShopInfo, false, view.timers.showObtainInfo)

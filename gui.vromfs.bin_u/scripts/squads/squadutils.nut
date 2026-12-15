@@ -6,6 +6,7 @@ from "%scripts/matchingRooms/sessionLobbyInfo.nut" import isMemberInMySquadById
 from "%scripts/matchingRooms/sessionLobbyState.nut" import getRoomMembers, isMemberSpectator
 from "%scripts/matchingRooms/sessionLobbyMembersInfo.nut" import isRoomMemberReady
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler
+from "%scripts/contacts/contactsInfo.nut" import colorizeWhitePsnIcon
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/chat/chatStates.nut" import getXboxChatEnableStatus
 from "%scripts/battleRating.nut" import recentBR, getBRDataByMrankDiff
@@ -133,7 +134,7 @@ function checkSquadMembersMrankDiff(handler, okFunc) {
   let message = loc("multiplayer/squad/members_br_diff_warning", {
     squadBR = format("%.1f", recentBR.get())
     players = "\n".join(brData.reduce(@(acc, v, k) acc.append(
-      "".concat(colorize("userlogColoredText", getPlayerName(k)), loc("ui/colon"), format("%.1f", v))), []))
+      "".concat(colorize("userlogColoredText", colorizeWhitePsnIcon(getPlayerName(k))), loc("ui/colon"), format("%.1f", v))), []))
   })
 
   loadHandler(get_gui_handler("SkipableMsgBox"), {

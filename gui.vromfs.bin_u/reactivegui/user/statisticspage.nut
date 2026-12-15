@@ -172,7 +172,7 @@ function mkHeaderRow(view, widths) {
 }
 
 let unitHover = @(key, tooltipId) { key, behavior = Behaviors.Button, eventPassThrough = true, skipDirPadNav = true,
-  onHover = @(on, evt) on ? requestTooltipCard(key, tooltipId, evt.targetRect) : hideTooltipCard(key)
+  onHover = @(on, evt = null) on ? requestTooltipCard(key, tooltipId, evt?.targetRect) : hideTooltipCard(key)
   onDetach = @() hideTooltipCard(key) }
 
 function mkRowCells(row, widths, sortedId) {

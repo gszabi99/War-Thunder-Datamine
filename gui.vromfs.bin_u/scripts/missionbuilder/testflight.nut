@@ -15,7 +15,7 @@ from "%appGlobals/options/testFlightScreenState.nut" import testFlightModel, get
   TEST_FLIGHT_SLOTBAR_OWNER
 from "%scripts/weaponry/weaponryInfo.nut" import getLastWeapon, getTorpedoAutoUpdateDepthByDiff
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
-from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler, handlersManager
+from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
 from "%scripts/unit/unitWeaponryInfo.nut" import getCurrentPreset, bombNbr, hasCountermeasures, hasBombDelayExplosion
 from "%scripts/options/optionsManager.nut" import isTripleColorSmokeAvailable
 from "%scripts/slotbar/playerCurUnit.nut" import showedUnit
@@ -56,6 +56,7 @@ from "%scripts/options/optionsExtNames.nut" import *
 from "radarOptions" import get_radar_mode_names, get_radar_scan_pattern_names, get_radar_range_values
 from "%scripts/options/optionsConsts.nut" import AIR_SPAWN_POINT
 
+let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 let { g_difficulty } = require("%scripts/difficulty.nut")
 let { missionBuilderVehicleConfigForBlk } = require("%scripts/missionBuilder/testFlightState.nut")
 

@@ -379,8 +379,7 @@ def gm_engine_sound_update_es(act : ParallelUpdateFrameDelayed;
                               gm_engine_sound__event_inside : SoundEvent;
                               gm_engine_sound__pos_offset : float3;
                               gm_engine_sound__is_inside : bool;
-                              var gm_engine_sound__pos : float3&;
-                              tank_engine__stage : uint8)
+                              var gm_engine_sound__pos : float3&)
   let unit = unit__ref.unit
   let gm = unit |> as_gm()
   if gm == null || unit.isDelayed
@@ -452,10 +451,11 @@ def gm_engine_sound_update_es(act : ParallelUpdateFrameDelayed;
     abandon(gm_engine_sound__stop_event)
 
   if !is_equal_float(broken, 1.f)
-    if tank_engine__stage == uint8(TankEngineStage.STAGE_STARTING) || tank_engine__stage == uint8(TankEngineStage.STAGE_READY)
-      sendEvent(eid, CmdEnginePlayStartSound())
-    if tank_engine__stage == uint8(TankEngineStage.STAGE_STOPPING) || tank_engine__stage == uint8(TankEngineStage.STAGE_TURNING_OFF)
-      sendEvent(eid, CmdEnginePlayStopSound())
+    query(eid) <| $ [es] (tank_engine__stage : uint8)
+      if tank_engine__stage == uint8(TankEngineStage.STAGE_STARTING) || tank_engine__stage == uint8(TankEngineStage.STAGE_READY)
+        sendEvent(eid, CmdEnginePlayStartSound())
+      if tank_engine__stage == uint8(TankEngineStage.STAGE_STOPPING) || tank_engine__stage == uint8(TankEngineStage.STAGE_TURNING_OFF)
+        sendEvent(eid, CmdEnginePlayStopSound())
 
 [es(tag=sound)]
 def gm_engine_on_start_es(evt : CmdEngineStartSound;

@@ -8,6 +8,7 @@ require GeomNodeTree
 require %game.events
 require Dacoll
 require PhysMat
+require %appGame.infantry.es.human_weap_common
 
 [es(tag=render, on_appear, track=camera__target)]
 def binded_camera_target_init(evt : Event;
@@ -40,6 +41,8 @@ def human_fpv_cam_lookat(info : ParallelUpdateFrameDelayed;
                                                            var human_cam__fpvActive : bool&;
                                                            var human_cam__offsetMult : float&;
                                                            human_weap__currentGunEid : EntityId = INVALID_ENTITY_ID;
+                                                           human_weap__clampVertAngleRad : float2 = float2(-HALF_PI, HALF_PI);
+                                                           human_weap__crawlClampVertAngleRad : float2 = float2(-HALF_PI, HALF_PI);
                                                            isInVehicle : bool = false;
                                                            bipod__enabled : bool = false;
                                                            human_ladder__attached : bool = false)
@@ -79,10 +82,11 @@ def human_fpv_cam_lookat(info : ParallelUpdateFrameDelayed;
     let downOffs = height > 0.0 ? human_cam__lookDownOffs : lerp(human_cam__crawlLookDownOffs, human_cam__lookDownOffs, crawlHeight)
 
     
-    let hasNoWeapon = human_net_phys.isLocalControl && human_weap__currentGunEid == INVALID_ENTITY_ID
-    let angle = (hasNoWeapon
-        ? safe_asin(clamp(dot(phys.producedCT.wishLookDir, curSt.vertDirection), -1.0, 1.0))
-        : lerp(prevSt.gunAngles.y, curSt.gunAngles.y, interpK))
+    var angle = lerp(prevSt.gunAngles.y, curSt.gunAngles.y, interpK)
+    if human_net_phys.isLocalControl && human_weap__currentGunEid == INVALID_ENTITY_ID
+      let vertLimits = curSt.isCrawl ? human_weap__crawlClampVertAngleRad : human_weap__clampVertAngleRad
+      let bodyQuat = slerp(prevSt.location.O.quat, curSt.location.O.quat, interpK)
+      angle = human_weap_clamp_vert_aim_angle(safe_asin(dot(phys.producedCT.wishLookDir, curSt.vertDirection)), bodyQuat, vertLimits)
     let gunAngleOffs = (angle >= 0.0
         ? upOffs * cvt(angle, 0.0, HALF_PI, 0.0, 1.0)
         : downOffs * cvt(angle, 0.0, -HALF_PI, 0.0, 1.0))

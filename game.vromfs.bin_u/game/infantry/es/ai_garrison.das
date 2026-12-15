@@ -221,7 +221,7 @@ def garrison_update_targets(center : float3; owner : int; detect_radius : float;
   return anySeen
 
 
-[es(tag=server, after=sectored_capzone_update_strongpoint_owners_es, REQUIRE=garrison)]
+[es(tag=server, after=capture_zone_proxy_updater_es, REQUIRE=garrison)]
 def garrison_update_es(info : UpdateStageInfoAct;
                        eid aka garrison_eid : EntityId;
                        transform aka zone_transform : float3x4;

@@ -23,13 +23,13 @@ let mkBordered = @(combo, size) {
   ]
 }
 
-function onTypeHover(types, idx, rect) {
+function onTypeHover(types, idx) {
   let option = types?[idx]
   let hint = option?.isDisabled ? option?.hintForDisabled ?? "" : ""
   if (hint == "")
     hideTooltipCard(TYPE_HINT_KEY)
   else
-    requestTooltipCard(TYPE_HINT_KEY, hint, rect)
+    requestTooltipCard(TYPE_HINT_KEY, hint, null)
 }
 
 function mkShowcaseEditTitle(p) {
@@ -41,7 +41,7 @@ function mkShowcaseEditTitle(p) {
   function typeRow() {
     let items = types.get() ?? []
     let combo = comboBox({ id = "showcaseType", options = items.map(@(t) optionFont.__merge({ text = t.text })),
-      onHover = @(idx, rect) onTypeHover(items, idx, rect), onUnhover = @() hideTooltipCard(TYPE_HINT_KEY) },
+      onHover = @(idx, _evt) onTypeHover(items, idx), onUnhover = @() hideTooltipCard(TYPE_HINT_KEY) },
       typeIdx, @(_id, idx) onSelectType(idx), comboSize)
     return mkBordered(combo, comboSize).__update({ watch = types })
   }

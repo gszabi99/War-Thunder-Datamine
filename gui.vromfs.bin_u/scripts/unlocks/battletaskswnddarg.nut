@@ -18,7 +18,7 @@ from "%scripts/unlocks/battleTasksState.nut" import isHardTaskIncomplete, getBat
   getDifficultyTypeByTask
 from "%scripts/unlocks/battleTasks.nut" import isSpecialBattleTask, isBattleTaskDone, isBattleTaskNew,
   getBattleTaskRerollCost, canGetBattleTaskReward, getShowAllTasks, markBattleTaskSeen, markAllBattleTasksSeen,
-  saveSeenBattleTasksData, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask, getGenerationIdInt
+  saveSeenBattleTasksData, requestBattleTaskReward, rerollBattleTask, rerollSpecialTask, getGenerationIdStr
 from "%scripts/user/balanceFeatures.nut" import checkBalanceMsgBox
 from "%scripts/wndLib/battleMsgBox.nut" import openBattleMsgBox
 from "%scripts/warbonds/warbondsState.nut" import maxAllowedWarbondsBalance
@@ -78,7 +78,7 @@ function updateTimers() {
     let timeText = getRefreshTimeTextForTask(task)
     setBattleTaskItem(task.id, "timerText",
       timeText != "" ? timeText : colorize("badTextColor", loc("mainmenu/battleTasks/timeWasted")))
-    let genId = getGenerationIdInt(task)
+    let genId = getGenerationIdStr(task)
     
     if (task.id in wnd.expiries && diff.getTimeLeft(genId) < 0) {
       wnd.expiries.$rawdelete(task.id)
@@ -96,7 +96,7 @@ function buildConfigs() {
   foreach (config in wnd.configs) {
     let task = config.originTask
     let diff = getDifficultyTypeByTask(task)
-    if (diff.hasTimer && diff.getTimeLeft(getGenerationIdInt(task)) > 0)
+    if (diff.hasTimer && diff.getTimeLeft(getGenerationIdStr(task)) > 0)
       wnd.expiries[task.id] <- true
   }
 }

@@ -126,7 +126,7 @@ function mkDecalTile(tile, size, sf) {
     mkLock(statusLock, lockText, size)
   ]
   let onClick = @() sendAction("decal", { id })
-  let onHover = @(on, evt) on ? showTooltipCard(key, tooltipId, evt.targetRect) : hideTooltipCard(key)
+  let onHover = @(on) on ? showTooltipCard(key, tooltipId, null) : hideTooltipCard(key)
   function onDetach() {
     hideTooltipCard(key)
     sf.set(0)

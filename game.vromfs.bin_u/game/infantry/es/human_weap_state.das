@@ -95,7 +95,9 @@ def human_weap_grenade_throw_via_rethrow(evt : RequestQuickThrowGrenade;
                                          human_net_phys : HumanActor;
                                          human_weap__throwMode : bool;
                                          human_weap__grenadeThrowServerConfirmed : bool;
+                                         human_weap__currentGunEid : EntityId;
                                          var human_weap__grenadeThrowViaRethrow : bool&;
+                                         var human_weap__throwOnEquip : bool&;
                                          human_weap__grenadeThrower : EntityId)
   if !can_quick_throw_via_rethrow(human_weap__throwMode, human_weap__grenadeThrowServerConfirmed,
                                   human_net_phys.phys)
@@ -107,6 +109,10 @@ def human_weap_grenade_throw_via_rethrow(evt : RequestQuickThrowGrenade;
   query(eid) <| $ [es] (var human_weap__inspectStartTime : float&; var human_weap__inspectEndTime : float&)
     human_weap__inspectStartTime = -1.0
     human_weap__inspectEndTime = -1.0
+
+  if human_weap__currentGunEid == human_weap__grenadeThrower
+    human_weap__throwOnEquip = true
+    return
 
   query(human_weap__grenadeThrower) <| $ [es] (grenade_thrower__projectileEntity : EntityId)
     if (grenade_thrower__projectileEntity != INVALID_ENTITY_ID ||

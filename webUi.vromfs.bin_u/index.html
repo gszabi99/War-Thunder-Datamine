@@ -716,15 +716,12 @@
       }
       el.addClass('chat-line')
       if (rec.sender) {
-        var s = ''
-        if (rec['mode'])
-          s += '['+rec['mode']+'] '
-        s += rec.sender + ': ' + rec.msg
-        el.append(s)
+        el.append(rec['mode'] ? '[' + dagui_markup_to_html(rec['mode']) + '] ' : '',
+          dagui_markup_to_html(rec.sender), ': ', dagui_markup_to_html(rec.msg))
         if (rec['enemy'])
           el.addClass('msg-type-enemy')
       } else {
-        el.append(rec.msg)
+        el.append(dagui_markup_to_html(rec.msg))
         el.addClass('msg-type-system')
       }
       root.append(el)

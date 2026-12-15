@@ -15,7 +15,7 @@ from "%scripts/tasker.nut" import addTask
 from "%scripts/unlocks/battleTasksState.nut" import isBattleTask, getBattleTaskById, getDifficultyTypeByTask, isMediumTaskComplete, isEasyTaskComplete, isHardTaskIncomplete
 from "%scripts/warbonds/warbondsManager.nut" import checkWarbondsOverLimit
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
-from "%sqStdLibs/helpers/u.nut" import isDataBlock, isString, isEmpty, search
+from "%sqStdLibs/helpers/u.nut" import isDataBlock, isEmpty, search
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv, broadcastEvent
 from "%appGlobals/login/loginState.nut" import hasFullLoginState
 from "eventbus" import eventbus_subscribe
@@ -43,8 +43,8 @@ let getProposedTasks = @() proposedTasksArray
 
 let seenTasks = {}
 let newIconWidgetByTaskId = {}
-local lastGenerationId = 0
-local specTasksLastGenerationId = 0
+local lastGenerationId = "0"
+local specTasksLastGenerationId = "0"
 local seenTasksInited = false
 
 local rerollCost = null
@@ -64,19 +64,13 @@ let isBattleTasksAvailable = @() hasFeature("BattleTasks")
   && currentTasksArray.len() > 0
   && isMultiplayerPrivilegeAvailable.get()
 
-function getGenerationIdInt(task) {
-  let taskGenId = task?._generation_id
-  if (!taskGenId)
-    return 0
-
-  return isString(taskGenId) ? taskGenId.tointeger() : taskGenId
-}
+let getGenerationIdStr = @(task) (task?._generation_id ?? 0).tostring()
 
 function isBattleTaskActual(task) {
   if (!task?._generation_id)
     return true
 
-  let taskGenId = getGenerationIdInt(task)
+  let taskGenId = getGenerationIdStr(task)
   return taskGenId == lastGenerationId
     || taskGenId == specTasksLastGenerationId
 }
@@ -116,14 +110,14 @@ function canGetAnyBattleTaskReward() {
   return false
 }
 
-let isBattleTaskExpired = @(task) getDifficultyTypeByTask(task).isTimeExpired(getGenerationIdInt(task))
+let isBattleTaskExpired = @(task) getDifficultyTypeByTask(task).isTimeExpired(getGenerationIdStr(task))
 
 let getTaskStatus = @(task) canGetBattleTaskReward(task) ? "complete"
   : isBattleTaskDone(task) ? "done"
   : isBattleTaskExpired(task) ? "failed"
   : null
 
-let isSpecialBattleTask = @(task) getGenerationIdInt(task) == specTasksLastGenerationId
+let isSpecialBattleTask = @(task) getGenerationIdStr(task) == specTasksLastGenerationId
 
 function getRequiredDifficultyTypeDone(diff) {
   local res = null
@@ -281,8 +275,8 @@ function resetBattleTasks() {
   newIconWidgetByTaskId.clear()
   seenTasksInited = false
 
-  lastGenerationId = 0
-  specTasksLastGenerationId = 0
+  lastGenerationId = "0"
+  specTasksLastGenerationId = "0"
 }
 
 eventbus_subscribe("on_sign_out", @(...) resetBattleTasks())
@@ -353,8 +347,8 @@ function saveSeenBattleTasksData() {
 function updatedProposedTasks() {
   let tasksDataBlock = get_proposed_personal_unlocks_blk()
   updateTimeParamsFromBlk(tasksDataBlock)
-  lastGenerationId = tasksDataBlock?[$"{DAILY_TASKS_ID}_lastGenerationId"] ?? 0
-  specTasksLastGenerationId = tasksDataBlock?[$"{SPECIAL_TASKS_ID}_lastGenerationId"] ?? 0
+  lastGenerationId = (tasksDataBlock?[$"{DAILY_TASKS_ID}_lastGenerationId"] ?? 0).tostring()
+  specTasksLastGenerationId = (tasksDataBlock?[$"{SPECIAL_TASKS_ID}_lastGenerationId"] ?? 0).tostring()
   rerollCost = Cost(tasksDataBlock?._rerollCost ?? 0, tasksDataBlock?._rerollGoldCost ?? 0)
 
   proposedTasksArray.clear()
@@ -466,8 +460,8 @@ function checkCurSpecialTask() {
     return
 
   let tasksDataBlock = get_proposed_personal_unlocks_blk()
-  let genId = tasksDataBlock?[$"{SPECIAL_TASKS_ID}_lastGenerationId"] ?? 0
-  if (genId == 0 || specTasksLastGenerationId == genId)
+  let genId = (tasksDataBlock?[$"{SPECIAL_TASKS_ID}_lastGenerationId"] ?? 0).tostring()
+  if (genId == "0" || specTasksLastGenerationId == genId)
     return
 
   updateTasksData()
@@ -587,5 +581,5 @@ return freeze({
   getProposedTasks
   getTaskStatus
   getTotalActiveTasksNum
-  getGenerationIdInt
+  getGenerationIdStr
 })

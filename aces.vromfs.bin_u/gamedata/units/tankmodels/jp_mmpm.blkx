@@ -4193,12 +4193,26 @@
   "optics": {
     "driverReticule": "car_driver_optics"
   },
+  "radarAnimations": {
+    "anim": {
+      "animatedRadarIdx": 0,
+      "radarAnimVar": "radar_drive",
+      "radarAzimuthScan": true,
+      "radarAntenaSpeed": 720.0
+    }
+  },
   "sensors": {
     "sensor": {
       "blk": "gamedata/sensors/jp_mmpm_track.blk",
       "turretIndex": 1,
       "designationTurretIndex": 0,
-      "dmPart": "antenna_target_location_dm"
+      "dmPart": "antenna_target_location_dm",
+      "radarParkingAzimuth": 0.0,
+      "parkRadarByVelocity": {
+        "highVelSpeed": 2.3,
+        "highVelLagTime": 0.75,
+        "lowVelLagTime": 0.75
+      }
     }
   },
   "modifications": {
@@ -4212,7 +4226,6 @@
     "tank_tool_kit": {},
     "new_tank_horizontal_aiming": {},
     "art_support": {},
-    "tank_new_gun": {},
     "tank_medical_kit": {
       "image": "!#ui/gameuiskin#tank_reinforcement_jp.avif"
     },

@@ -17,6 +17,7 @@ let colGreen = E3DCOLOR(0xFF00DD00)
 let colWhite = E3DCOLOR(0xFFFFFFFF)
 let colRed = E3DCOLOR(0xFFFF2020)
 let colBgBlack = E3DCOLOR(0xFF000000)
+let colDarkGreen = E3DCOLOR(0xFF005500)
 
 struct CanvasParams
   fontId : int = -1
@@ -267,15 +268,21 @@ def draw_countermeasures(var ctx : GuiContext&; pos : float2; size : float2; dat
   var chaffCount = 0
   if int((*wc).numCountermeasureGuns) > 0
     *wc->calcNumCountermeasureBullet(flareCount, chaffCount)
-  let cy = pos.y + size.y * 0.81
-  ctx |> set_color(colGreen)
+  let cy = pos.y + size.y * 0.89
   let chaffStr = "箔条  {fmt(":02d", chaffCount)}"
   let chaffBox = get_str_bbox(chaffStr, chaffStr |> length(), fctx)
-  ctx |> goto_xy(icon_center_x - chaffBox.width.x * 0.5, cy)
-  ctx |> draw_str_scaled(1.0, chaffStr, chaffStr |> length())
   let flareStr = "火焰弹  {fmt(":02d", flareCount)}"
   let flareBox = get_str_bbox(flareStr, flareStr |> length(), fctx)
-  ctx |> goto_xy(icon_center_x - flareBox.width.x * 0.5, cy + float(data.fontSize) * 1.2)
+  let lineH = float(data.fontSize) * 1.2
+  let boxW = max(chaffBox.width.x, flareBox.width.x) + 4.0
+  let boxH = lineH * 2.0 + 2.0
+  let boxX = icon_center_x - boxW * 0.5
+  ctx |> set_color(colDarkGreen)
+  ctx |> render_box(boxX, cy - 25.0, boxX + boxW, cy + boxH - 18.0)
+  ctx |> set_color(colWhite)
+  ctx |> goto_xy(icon_center_x - chaffBox.width.x * 0.5, cy)
+  ctx |> draw_str_scaled(1.0, chaffStr, chaffStr |> length())
+  ctx |> goto_xy(icon_center_x - flareBox.width.x * 0.5, cy + lineH)
   ctx |> draw_str_scaled(1.0, flareStr, flareStr |> length())
 
 // -- Bay door status --

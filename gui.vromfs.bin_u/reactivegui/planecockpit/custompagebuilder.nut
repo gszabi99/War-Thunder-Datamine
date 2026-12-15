@@ -14,6 +14,7 @@ from "%rGui/utils/builders.nut" import createScriptComponentWithPos
 from "%rGui/planeMfdCamera.nut" import mfdCameraPage
 from "%rGui/planeState/planeToolsState.nut" import CustomPages, CustomPagesBlk
 from "%rGui/planeCockpit/weaponPage/f15cWpnPage.nut" import f15cWpn, f15jWpn, f15exWpn
+from "%rGui/planeCockpit/instrumentsPage/hsd.nut" import hsdSettings
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath, getCachedDasScriptByPath
 from "%sqStdLibs/helpers/u.nut" import copy
 from "dagor.math" import E3DCOLOR
@@ -191,7 +192,12 @@ inputByPageName.f35Wpn <- f35PageInput
 
 inputByPageName.f35Radar <- f35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/radarPage/mfdF35Radar.das" })
 inputByPageName.f35Targeting <- f35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/targetingPage/mfdF35Targeting.das" })
-inputByPageName.f35Map <- f35PageInput
+inputByPageName.f35Map <- f35PageInput.__merge({
+  props = f35PageInput.props.__merge({
+    click = "handle_f35_map_click"
+    controls = { ...f35PageControls, buttonBound = "get_f35_map_button_bound", buttonCount = 6 }
+  })
+})
 inputByPageName.f35Rwr <- f35PageInput
 
 inputByPageName.j35Radar <- j35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/radarPage/mfdJ35Radar.das" })
@@ -592,6 +598,7 @@ function mfdCustomPages() {
   let pages = []
   let customPages = CustomPages.get()
   let pageBlks = CustomPagesBlk.get()
+  let metricUnits = hsdSettings.get().metricUnits
 
   foreach (name, placements in customPages) {
     if (name in controlsByName)
@@ -616,10 +623,10 @@ function mfdCustomPages() {
   }
   foreach (name, buildControls in controlsByName)
     foreach (pos in customPages?[name] ?? [])
-      pages.append(buildControls([pos.x, pos.y], [pos.z, pos.w]))
+      pages.append(buildControls([pos.x, pos.y], [pos.z, pos.w]).__update({ metricUnits }))
 
   return {
-    watch = [CustomPages, CustomPagesBlk]
+    watch = [CustomPages, CustomPagesBlk, hsdSettings]
     size = FLEX
     children = pages
   }

@@ -3,6 +3,7 @@ require DagorStdGuiRender
 require math
 require DagorMath
 require RadarHud
+require %rGui.radarIndication_common
 require %rGui.utils.radar_common
 require strings
 require Mission
@@ -35,7 +36,7 @@ def setup_data(props : Properties&; var storage : CanvasParams&)
 
 [export, unused_argument(rdata, rstate)]
 def draw_radar_indication(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
-  if get_app().isSensorViewMode || !get_radar_hud_visible()
+  if get_app().isSensorViewMode
     return
   targets_on_screen(ctx, data)
 
@@ -45,7 +46,7 @@ def foreach_screen_targets(blk : block<(target : RadarScreenTarget const const#)
       invoke(blk, t)
 
 def targets_on_screen(var ctx : GuiContext&; data : CanvasParams&)
-  if !get_radar_hud_has_azimuth_scale()
+  if !radar_target_markers_visible()
     return
   let targetOnScreenWidth = ctx |> hdpx(50.)
   var fctx : StdGuiFontContext
@@ -55,7 +56,7 @@ def targets_on_screen(var ctx : GuiContext&; data : CanvasParams&)
 
   var needToHandleClick = data.handleClicks && is_cursor_visible_in_gui() && is_mouse_btn_down(0)
   foreach_screen_targets() <| $(var target)
-    if target.forIlsOnly
+    if !is_radar_hud_marker(target)
       return
     var color = float4(Color4(data.color))
     var opacity = 1.0
@@ -112,8 +113,8 @@ def targets_on_screen(var ctx : GuiContext&; data : CanvasParams&)
         needToHandleClick = false
         radar_switch_to_target(target.sourceObjectId)
 
-    if !isEsm && get_radar_hud_targeting_indicator_has_distance_scale()
-      let distText = get_measure_units_text(MeasureUnitsTypes.MEASURE_UNIT_DIST, target.dist, true, 0.1)
+    if radar_indicator_shows_distance_to_target(target, isEsm)
+      let distText = get_measure_units_text(MeasureUnitsTypes.MEASURE_UNIT_DIST, target.dist, true, 0.1, 1)
       let distStrBox = get_str_bbox(distText, distText |> length(), fctx)
       ctx |> goto_xy(rb.x + ctx |> hdpx(5.), lt.y + distStrBox.width.y)
       ctx |> set_font(data.fontId, 0, 0)
@@ -121,7 +122,7 @@ def targets_on_screen(var ctx : GuiContext&; data : CanvasParams&)
       ctx |> set_draw_str_attr(FontFxType.FFT_GLOW, 0, 0, get_font_fx_color(data.color), get_font_fx_factor(data.color, ctx))
       ctx |> draw_str_scaled(1.0, distText, distText |> length())
 
-      let altText = get_measure_units_text(MeasureUnitsTypes.MEASURE_UNIT_DIST, target.altRel, true, 0.1)
+      let altText = get_measure_units_text(MeasureUnitsTypes.MEASURE_UNIT_DIST, target.altRel, true, 0.1, 1)
       let altStrBox = get_str_bbox(altText, altText |> length(), fctx)
       ctx |> goto_xy(target.pos.x - 0.5 * altStrBox.width.x, target.pos.y + 0.5 * targetOnScreenWidth + ctx |> hdpx(5.) + altStrBox.width.y)
       ctx |> set_font(data.fontId, 0, 0)
