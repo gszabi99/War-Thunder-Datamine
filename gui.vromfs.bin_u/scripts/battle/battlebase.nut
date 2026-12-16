@@ -4,9 +4,7 @@ from "%scripts/hud/hud.nut" import initHud, reinitHud, destroyHud, showCurrentHu
 from "%scripts/hud/hudVisibility.nut" import needShowHud
 from "%scripts/replays/replaySystemWindow.nut" import replayControlsMask, isReplaySystemHostedBy, releaseReplaySystemHost
 from "%appGlobals/battle/battleRouteState.nut" import battleHolderRoute
-from "%appGlobals/respawn/respawnScreenState.nut" import respawnMapBox
-from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute, registerBattleHolderRoute
-from "%scripts/popups/popups.nut" import registerDargPopupAnchor, unregisterDargPopupAnchor, updateDargPopups
+from "%scripts/battle/battleHolderRoutes.nut" import getBattleHolderRoute
 from "%scripts/dagui_library.nut" import *
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
@@ -14,26 +12,6 @@ let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 local lastHolderId = 0
 let getRouteDesc = @() getBattleHolderRoute(battleHolderRoute.get())
 let hudStartParams = freeze({ handlerName = "BattleBase", params = {} })
-
-function showHudPopups(holder, _params = null) {
-  if (holder.hudPopupAnchor == null && holder.respawnController != null)
-    holder.hudPopupAnchor = registerDargPopupAnchor(@() respawnMapBox.get()?.pos)
-}
-
-function hideHudPopups(holder) {
-  if (holder.hudPopupAnchor == null)
-    return
-  unregisterDargPopupAnchor(holder.hudPopupAnchor)
-  holder.hudPopupAnchor = null
-  updateDargPopups()
-}
-
-registerBattleHolderRoute("hud", {
-  onEnter = showHudPopups
-  onShow = showHudPopups
-  onExit = hideHudPopups
-  onHide = hideHudPopups
-})
 
 
 let BattleBase = class (BaseGuiHandlerWT) {
@@ -45,7 +23,6 @@ let BattleBase = class (BaseGuiHandlerWT) {
   holderRoute          = "hud"
   holderRouteParams    = null
   respawnController    = null
-  hudPopupAnchor       = null
 
   constructor(gui_scene, params = {}) {
     BaseGuiHandlerWT.constructor.call(this, gui_scene, params)
@@ -128,7 +105,6 @@ let BattleBase = class (BaseGuiHandlerWT) {
   function onDestroy() {
     releaseReplaySystemHost(this)
     getRouteDesc()?.onExit(this)
-    hideHudPopups(this)
     this.respawnController?.onDestroy()
     this.respawnController = null
     destroyHud(this)

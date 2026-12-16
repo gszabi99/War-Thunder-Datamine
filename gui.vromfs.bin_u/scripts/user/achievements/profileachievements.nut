@@ -272,10 +272,10 @@ function mkProfileAchievements(owner, initialCategory, initialId) {
       deferOnce(@() doPreviewUnlockPrize(buildConditionsConfig(getUnlockById(id))))
     else if (p.op == "units" && item.units)
       openUnlockUnitListWnd(id, Callback(function(unitName) {
-        if (unitName == "")
+        if ((unitName ?? "") == "")
           return
         broadcastEvent("ShowUnitInShop", { unitName })
-        defer(Callback(@() owner.goBack(), owner))
+        defer(@() owner.isValid() ? owner.goBack() : null)
       }, owner))
   }
 
