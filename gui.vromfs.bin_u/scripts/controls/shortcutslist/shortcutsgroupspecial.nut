@@ -1,6 +1,7 @@
 from "%scripts/slotbar/playerCurUnit.nut" import getPlayerCurUnit
 from "%scripts/controls/controlsConsts.nut" import CONTROL_TYPE, AxisDirection
 from "%scripts/controls/controlsManager.nut" import commitControls
+from "%scripts/hud/hudExpoHelpers.nut" import isExpoActive
 from "%scripts/options/optionsExtNames.nut" import USEROPT_HUMAN_MOUSE_SENSE, USEROPT_HUMAN_AIM_SENSE_MULT, USEROPT_INVERTY_HUMAN
 from "controls" import hasXInputDevice, isXInputDevice
 from "globalEnv" import ControlHelpersMode
@@ -18,7 +19,8 @@ return [
     unitTypes = [
       unitTypes.HUMAN
     ]
-    showFunc = @() hasFeature("HumanEventAccess") || (getPlayerCurUnit()?.isHuman() ?? false)
+    showFunc = @() hasFeature("HumanEventAccess") || (getPlayerCurUnit()?.isHuman() ?? false) || isExpoActive()
+    expoDefaultSectionId = "ID_EXPO_HEADER"
     needShowInHelp = true
   }
 

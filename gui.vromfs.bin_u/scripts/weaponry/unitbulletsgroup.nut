@@ -177,10 +177,6 @@ class BulletGroup {
     this.constrainedTotalCount = constrainedTotalCount
   }
 
-  function getGunMaxBullets() {
-    return (this.gunInfo?.total ?? 0)
-  }
-
   function getOption() {
     if (!this.option) {
       unitNameForWeapons.set(this.unit.name)

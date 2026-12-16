@@ -1,6 +1,9 @@
 from "%scripts/unit/unitsData.nut" import getAllUnits
 from "%scripts/unit/remainingTimeUnit.nut" import isPromUnit
+from "%scripts/unit/unitStatus.nut" import isTestFlightAvailable
 from "%scripts/unit/availabilityBuyOnline.nut" import canBuyUnitOnline
+from "%scripts/unit/canBuyUnitOnMarketplace.nut" import isAvailableBuyUnitOnMarketPlace
+from "%scripts/unit/unitEvents.nut" import hasUnitEvent
 from "%scripts/discounts/discountsState.nut" import getEntitlementUnitDiscount, getUnitDiscountByName
 from "%scripts/crew/crew.nut" import getCrewUnit
 from "%scripts/slotbar/crewsList.nut" import getCrewsListByCountry
@@ -19,12 +22,27 @@ const RATING_TIMED_SALE = 800
 const RATING_DISCOUNT = 400
 const RATING_COUNTRY = 200
 const RATING_UNIT_TYPE = 100
+const RATING_NEW_RESEARCH_UNIT = 150
+const MAX_PEDESTAL_NEW_UNITS = 4
 
 local candidates = null
+local newUnitCandidates = null
+
+let isShowcaseUnit = @(unit) unit.isVisibleInShop() && !unit.isPkgDev
+
+let isNewUnitCandidate = @(unit) isShowcaseUnit(unit)
+  && ((!isUnitSpecial(unit) && unit.isRecentlyReleased()) || hasUnitEvent(unit.name))
+  && !shop_is_player_has_unit(unit.name)
+  && isTestFlightAvailable(unit)
 
 let isCandidate = @(unit) isUnitSpecial(unit)
-  && unit.isVisibleInShop()
-  && !unit.isPkgDev
+  && isShowcaseUnit(unit)
+  && !isNewUnitCandidate(unit)
+
+let isMarketplaceCandidate = @(unit) !isUnitSpecial(unit)
+  && isAvailableBuyUnitOnMarketPlace(unit)
+  && isShowcaseUnit(unit)
+  && !isNewUnitCandidate(unit)
 
 function getSlotbarInfo() {
   let country = profileCountrySq.get()
@@ -42,10 +60,14 @@ let getDiscount = @(unit) canBuyUnitOnline(unit)
   ? getEntitlementUnitDiscount(unit.name)
   : getUnitDiscountByName(unit.name)
 
-function rateUnit(unit, slotbar) {
+let isPierUnit = @(unit) unit.isShipOrBoat() || unit.tags.contains("type_hydroplane")
+
+function rateUnit(unit, slotbar, isNewUnit, isPier) {
   local rating = -abs(unit.rank - slotbar.maxRank)
   if (unit.showOnlyWhenAvailableForPurchase && isPromUnit(unit.name))
     rating += RATING_TIMED_SALE
+  if (isNewUnit && isPier)
+    rating += RATING_NEW_RESEARCH_UNIT
   if (getDiscount(unit) > 0)
     rating += RATING_DISCOUNT
   if (unit.shopCountry == slotbar.country)
@@ -55,19 +77,43 @@ function rateUnit(unit, slotbar) {
   return rating
 }
 
+function mkEntry(unit, slotbar, isNewUnit) {
+  let isPier = isPierUnit(unit)
+  return {
+    name = unit.name
+    isUnowned = !shop_is_player_has_unit(unit.name)
+    isPier
+    rating = rateUnit(unit, slotbar, isNewUnit, isPier)
+  }
+}
+
+let sortEntries = @(a, b) b.isUnowned <=> a.isUnowned || b.rating <=> a.rating || a.name <=> b.name
+
 function updateExpoShowcase() {
   if (!isInMenu.get() || !hasFullLoginState.get())
     return
 
+  let allUnits = getAllUnits().values()
   let isNewList = candidates == null
-  if (isNewList)
-    candidates = getAllUnits().values().filter(@(unit) isCandidate(unit))
+  if (isNewList) {
+    candidates = allUnits.filter(@(unit) isCandidate(unit))
+    newUnitCandidates = allUnits.filter(@(unit) isNewUnitCandidate(unit))
+  }
 
   let slotbar = getSlotbarInfo()
-  let unitNames = candidates
-    .map(@(unit) { name = unit.name, isUnowned = !shop_is_player_has_unit(unit.name), rating = rateUnit(unit, slotbar) })
-    .sort(@(a, b) b.isUnowned <=> a.isUnowned || b.rating <=> a.rating || a.name <=> b.name)
+  let newEntries = newUnitCandidates
+    .map(@(unit) mkEntry(unit, slotbar, true))
+    .sort(sortEntries)
+  let entries = candidates.map(@(unit) mkEntry(unit, slotbar, false))
+  entries.extend(allUnits.filter(@(unit) isMarketplaceCandidate(unit)).map(@(unit) mkEntry(unit, slotbar, false)))
+  entries.extend(newEntries.filter(@(entry) entry.isPier))
+  entries.sort(sortEntries)
+
+  let chosenNewEntries = newEntries.filter(@(entry) !entry.isPier).slice(0, MAX_PEDESTAL_NEW_UNITS)
+  let unitNames = chosenNewEntries
+    .extend(entries)
     .map(@(entry) entry.name)
+
   hangar_set_expo_showcase(unitNames, isNewList)
 }
 

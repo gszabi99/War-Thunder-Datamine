@@ -122,6 +122,7 @@ let handlerClass = class {
     if (watchedObjects.len() == 0 && lastHolder != null) {
       let guiScene = lastHolder.getScene()
       guiScene.destroyElement(lastHolder)
+      lastHolder = null
       return
     }
     closeLastModalInfo()

@@ -16,10 +16,12 @@ let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("controls
   selectedRowId = null
 })
 let scrollOffsY = Watched(0)
+let scrollToSectionId = Watched(null)
 
 function resetControlsScreen() {
   reset()
   scrollOffsY.set(0)
+  scrollToSectionId.set(null)
 }
 
 return freeze({
@@ -27,6 +29,7 @@ return freeze({
   controlsItems = items
   controlsItemW = itemW
   controlsScrollOffsY = scrollOffsY
+  controlsScrollToSectionId = scrollToSectionId
   setControlsScreenField = setField
   setControlsItem = setItem
   resetControlsScreen

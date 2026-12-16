@@ -98,7 +98,8 @@ class Component : VHudBase
       drawTargetDirectionCue()
       if state.secondaryWeapon != null
         drawAgTargetData(float2(-3.1, 8.83) / VHUD_FOV_DEG)
-        drawCcrpSteering()
+    if !drawCcrpSteering()
+      drawGreatCircleSteeringCue()
     if state.hasLaunchZone
       drawLaunchZoneScale(float2(4.4, 7.0) / VHUD_FOV_DEG, 6.0 / VHUD_FOV_DEG, state.launchZone)
       drawSteeringCircles()
@@ -199,15 +200,15 @@ class Component : VHudBase
     setFontSizeMult()
     drawStrAnchored(float2(0.0, -degToRel(0.5)), "{angleDeg}", AnchorHorz.Center, AnchorVert.Bottom)
 
-  def drawCcrpSteering()
-    if !fmw.props.hasCCRPForBombs
-      return
+  def drawCcrpSteering() : bool
+    if !state.hasWeaponTarget || state.secondaryWeapon == null || !fmw.props.hasCCRPForBombs
+      return false
     let trigger = state.secondaryWeapon.trigger_no
     if trigger != int(WeaponTriggerType.BOMBS_TRIGGER) && trigger != int(WeaponTriggerType.GUIDED_BOMBS_TRIGGER)
-      return
+      return false
     var timeToRelease : float
     if !getTimeToRelease(timeToRelease)
-      return
+      return false
     let targetDir = state.weaponTarget.hasRange ? state.weaponTarget.point - visual.pos : state.weaponTarget.los
     let targetInLadder = rotate(projectWorldDir(targetDir), -state.rollSin, state.rollCos)
     let center = rotate(float2(targetInLadder.x, state.fpmInLadder.y), state.rollSin, state.rollCos)
@@ -222,6 +223,28 @@ class Component : VHudBase
       if timeToRelease <= dropCueTime
         let cueY = pos.y - aslHalfHeight * saturate(timeToRelease / dropCueTime)
         drawLine(float2(pos.x - barHalfWidth, cueY), float2(pos.x + barHalfWidth, cueY))
+    return true
+
+  def drawGreatCircleSteeringCue()
+    var steerpointPos : float3
+    if !getDisplayedSpiPos(get_optic_aim(app.flightControlMode.ctrlMap), steerpointPos)
+      return
+    let track = visual.vel.xz
+    let toSteerpoint = (steerpointPos - visual.pos).xz
+    if length_sq(track) < 1e-6 || length_sq(toSteerpoint) < 1e-6
+      return
+    let steeringError = atan2(track.y * toSteerpoint.x - track.x * toSteerpoint.y, dot(track, toSteerpoint))
+    let maxOffsetDeg = 6.0
+    let offsetDeg = maxOffsetDeg * tanh(steeringError * RAD_TO_DEG / maxOffsetDeg)
+    let errorInLadder = float2(state.fpmInLadder.x + degToRel(offsetDeg), state.fpmInLadder.y)
+    var pos : float2
+    clampHorizonPos(rotate(errorInLadder, state.rollSin, state.rollCos), pos, 50.0)
+
+    let radius = mradToRel(3.0)
+    let tailDir = float2(sin(steeringError), -cos(steeringError))
+    withRotation(pos, visual.euler.z) <| $()
+      drawCircle(pos, radius)
+      drawLine(pos + tailDir * radius, pos + tailDir * (radius + mradToRel(12.0)))
 
   def getTimeToRelease(var out_time : float&) : bool
     let fcm = app.flightControlMode
@@ -665,9 +688,9 @@ class Component : VHudBase
       withRotation(center, rungRotation) <| $()
         drawPitchRung(center, rungTangage5deg * int(stepDeg))
 
-  def clampHorizonPos(pos : float2; var out_pos : float2&) : bool
+  def clampHorizonPos(pos : float2; var out_pos : float2&; inset_mrad : float = 20.0) : bool
     var limits = getFpmLimits()
-    limits.radius -= float2(mradToRel(20.0))
+    limits.radius -= float2(mradToRel(inset_mrad))
     return avionics::clamp_pos(pos, out_pos, limits)
 
   def drawHorizon()

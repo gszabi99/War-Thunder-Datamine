@@ -26,6 +26,7 @@ from "%scripts/controls/input/button.nut" import Button
 from "%scripts/controls/input/combination.nut" import Combination
 from "%scripts/controls/input/axis.nut" import Axis
 from "%scripts/help/helpWnd.nut" import gui_modal_help
+from "%scripts/hud/hudExpoHelpers.nut" import isExpoActive
 from "%scripts/controls/assignShortcut.nut" import openAssignShortcut
 from "%scripts/controls/axisSetup.nut" import openAxisSetup, updateAxisSetupParams, closeAxisSetup
 from "%scripts/controls/aircraftHelpers.nut" import getAircraftHelpersOptionValue, setAircraftHelpersOptionValue, getCurrentHelpersMode
@@ -38,7 +39,7 @@ from "%sqStdLibs/helpers/subscriptions.nut" import broadcastEvent, subscribe_han
 from "chard" import save_profile
 from "%appGlobals/curCircuitOverride.nut" import getCurCircuitOverride
 from "%appGlobals/controls/controlsScreenState.nut" import controlsScreen, controlsItems, setControlsScreenField,
-  setControlsItem, resetControlsScreen
+  setControlsItem, resetControlsScreen, controlsScrollToSectionId
 from "%scripts/dargScreenBridge.nut" import locText, mkControlObj, subscribeScreenActions, whenNoModals
 from "%scripts/controls/controlRowsView.nut" import mkViewRows
 from "string" import format
@@ -400,7 +401,10 @@ let HotkeysModel = class {
     local unitType = unitTypes.INVALID
     local classType = unitClassType.UNKNOWN
     local unitTags = []
-    if (this.curGroupId == "" && currentUnit) {
+    let isShowroomVisitor = this.curGroupId == "" && isExpoActive()
+    if (isShowroomVisitor)
+      unitType = unitTypes.HUMAN
+    else if (this.curGroupId == "" && currentUnit) {
       unitType = currentUnit.unitType
       classType = currentUnit.expClass
       unitTags = (currentUnit?.tags ?? [])
@@ -523,6 +527,16 @@ let HotkeysModel = class {
     this.showControlRows(rows)
     this.showHelpersFilterBlock(isHelpersVisible)
     this.setNavItems(navigationItems)
+    if (isExpoActive()) {
+      let expoSectionId = getShortcutById(groupId)?.expoDefaultSectionId
+      if (expoSectionId != null) {
+        let expoSection = u.search(this.getNavItems(), @(item) item.id == expoSectionId)
+        if (expoSection != null) {
+          this.setCurrentNavItem(expoSection)
+          controlsScrollToSectionId.set(expoSection.id)
+        }
+      }
+    }
     this.updateSceneOptions()
     this.updateHidden()
     this.dontCheckControlsDupes = refillControlsDupes()

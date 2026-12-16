@@ -253,7 +253,6 @@ let InfantryBeltGroup = class {
   isPairBulletsGroup = @() false
   shouldHideBullet = @() false
   getGunIdx = @() 0
-  getGunMaxBullets = @() 0
   getHeader = @() loc("shop/ammo")
   getWeaponName = @() PRIMARY_WEAPON_SLOT_NAME
 

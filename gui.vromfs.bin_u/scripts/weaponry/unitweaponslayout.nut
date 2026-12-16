@@ -389,8 +389,7 @@ function openWeaponryChooser(unit, bulletsManager, cellId, alignObj, p) {
 }
 
 function stepBulletsCount(bulletsManager, group, diff) {
-  let step = max(group.getGunMaxBullets() / 20, 1).tointeger()
-  bulletsManager.changeBulletsCount(group, group.bulletsCount + diff * step)
+  bulletsManager.changeBulletsCount(group, group.bulletsCount + diff)
 }
 
 function warnLowBulletsCount(unit, bulletsManager, parentHandler, applyFunc) {

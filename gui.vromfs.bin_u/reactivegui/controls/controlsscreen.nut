@@ -6,7 +6,7 @@ from "%rGui/controls/controlRows.nut" import mkControlsRowCtx
 from "%rGui/fileDialog/fileDialogWindow.nut" import fileDialogHost
 from "%rGui/fileDialog/saveDataWindow.nut" import saveDataHost
 from "%appGlobals/controls/controlsScreenState.nut" import controlsScreen, controlsItems, controlsItemW,
-  controlsScrollOffsY
+  controlsScrollOffsY, controlsScrollToSectionId
 from "eventbus" import eventbus_send
 import "%rGui/components/navButtons.nut" as mkNavButtons
 import "%rGui/control/gui_buttons.nut" as JB
@@ -42,6 +42,15 @@ let shownRowsW = Computed(@() rowsW.get().filter(@(row) controlsItems.get()?[row
 let contentHeightW = Computed(@() shownRowsW.get().len() * rowPitch)
 let activeRowIdW = Watched(null)
 rowsW.subscribe(@(_) activeRowIdW.set(null))
+
+controlsScrollToSectionId.subscribe(function(sectionId) {
+  if (sectionId == null)
+    return
+  controlsScrollToSectionId.set(null)
+  let rowIdx = shownRowsW.get().findindex(@(r) r.itemId == sectionId)
+  if (rowIdx != null)
+    controlsScrollOffsY.set(rowIdx * rowPitch)
+})
 
 let listHW = Computed(@() contentH - searchBoxH - filterMargin
   - (isHelpersFilterShownW.get() ? filterH + filterMargin : 0))

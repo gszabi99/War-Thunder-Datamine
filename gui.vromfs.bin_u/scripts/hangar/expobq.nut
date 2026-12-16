@@ -2,11 +2,13 @@ import "%sqstd/ecs.nut" as ecs
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/dagui_library.nut" import getAircraftByName
 from "%scripts/discounts/discountsState.nut" import getUnitDiscount
+from "%appGlobals/ranks_common_shared.nut" import isUnitSpecial
 from "%scripts/time.nut" import getIso8601FromTimestamp
 from "%scripts/unit/availabilityBuyOnline.nut" import canBuyUnitOnline
+from "%scripts/unit/unitEvents.nut" import hasUnitEvent
 from "%scripts/unit/canBuyUnitOnMarketplace.nut" import canBuyUnitOnMarketplace
 from "%scripts/unit/unitInfo.nut" import getUnitCost
-from "%scripts/unit/unitShopInfo.nut" import canBuyUnit
+from "%scripts/unit/unitShopInfo.nut" import canBuyUnit, isUnitGift
 from "%scripts/unit/unitStatus.nut" import canBuyNotResearched
 from "chard" import getUnitPurchasePeriod
 from "dasevents" import EventExpoModelPlaced, EventExpoShowcaseReady
@@ -25,6 +27,10 @@ function buildShowcaseUnitProps(unitName) {
     props.route <- "rented"
   else if (canBuyUnitOnline(unit))
     props.route <- "shop"
+  else if (hasUnitEvent(unit.name))
+    props.route <- "event"
+  else if (canBuyUnitOnMarketplace(unit))
+    props.route <- "marketplace"
   else if (canBuyUnit(unit) || canBuyNotResearchedUnit) {
     props.route <- "gold"
     props.priceGold <- (canBuyNotResearchedUnit ? unit.getOpenCost() : getUnitCost(unit)).gold
@@ -32,13 +38,15 @@ function buildShowcaseUnitProps(unitName) {
     if (beginPurchaseTime > 0 && endPurchaseTime > 0)
       props.periodEnd <- getIso8601FromTimestamp(endPurchaseTime)
   }
-  else if (canBuyUnitOnMarketplace(unit))
-    props.route <- "marketplace"
+  else if (!isUnitSpecial(unit) && !isUnitGift(unit) && !unit.isSquadronVehicle())
+    props.route <- "research"
   else
     props.route <- "none"
   let discount = getUnitDiscount(unit)
   if (discount > 0)
     props.discountPerc <- discount
+  if (unit.isRecentlyReleased())
+    props.isRecentlyReleased <- true
   return props
 }
 

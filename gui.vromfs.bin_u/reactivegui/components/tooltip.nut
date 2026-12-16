@@ -21,6 +21,7 @@
 
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
+import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%rGui/control/gui_buttons.nut" as JB
 from "dagor.debug" import logerr
 from "daRg" import get_mouse_cursor_pos
@@ -67,7 +68,7 @@ let mkTooltipText = @(text, ovr = {}) {
   behavior = Behaviors.TextArea
   font = fontsState.get("small")
   color = cssColors.commonTextColor
-  colorTable = cssColors
+  colorTable = cssColorTable
   tagsTable = textTags
   text
 }.__update(ovr)
