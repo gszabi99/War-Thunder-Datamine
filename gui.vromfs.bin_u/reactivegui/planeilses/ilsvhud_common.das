@@ -53,6 +53,7 @@ struct FusedTrack
   trackClass : TrackClass
   dirGlob : float3
   hasRange : bool
+  isAlly : bool
 
 struct SelectedTargetData
   mach : float
@@ -140,6 +141,7 @@ def private merge_track(var tracks : auto(TrackArray); var count : int&; track :
       if track.hasRange && !tracks[i].hasRange
         tracks[i].dirGlob = track.dirGlob
         tracks[i].hasRange = true
+      tracks[i].isAlly ||= track.isAlly
       return
   if count < typeinfo dim(tracks)
     tracks[count] = track
@@ -187,7 +189,7 @@ def collect_fused_tracks(hero : Unit; var tracks : auto(TrackArray)) : int
       euler_heading_attitude_to_quat(target.direction.azimuth + target.directionRate.azimuth * age,
         target.direction.elevation + target.directionRate.elevation * age, losQuat)
       let losGlob = quat_get_forward(target.detectorPos.quat * losQuat)
-      var track = FusedTrack(objectId = target.objectId, dirGlob = losGlob)
+      var track = FusedTrack(objectId = target.objectId, dirGlob = losGlob, isAlly = !target.enemy)
       if hasRange
         let distance = target.selection.distance + target.selectionRate.distance * age
         let toTarget = target.detectorPos.pos + losGlob * distance - heroPos
@@ -204,7 +206,7 @@ def collect_fused_tracks(hero : Unit; var tracks : auto(TrackArray)) : int
         let iffBit = target.enemy ? int(RadarTargetsIffFilterMask.ENEMY) : int(RadarTargetsIffFilterMask.ALLY)
         if iffFilterMask != 0 && (iffFilterMask & iffBit) == 0 && classify_source(target.objectId) == TrackClass.AIRCRAFT
           continue
-        merge_track(tracks, count, FusedTrack(objectId = target.objectId, dirGlob = target.dirNormGlob))
+        merge_track(tracks, count, FusedTrack(objectId = target.objectId, dirGlob = target.dirNormGlob, isAlly = !target.enemy))
 
   if iffFilterMask == 0 || (iffFilterMask & int(RadarTargetsIffFilterMask.ALLY)) != 0
     get_all_units() <| $(units : array<Unit?> const#)
@@ -212,7 +214,7 @@ def collect_fused_tracks(hero : Unit; var tracks : auto(TrackArray)) : int
         if (unit != null && !unit.isDelayed && (!unit.isFarAway || !unit.isFarAwayForSensors) && unit.id != hero.id &&
             unit.army == hero.army && unit.isFlightModelWrap)
           let objectId = encode_unit_signature_source(int(unit.id))
-          merge_track(tracks, count, FusedTrack(objectId = objectId, dirGlob = normalize(unit.pos - heroPos), hasRange = true))
+          merge_track(tracks, count, FusedTrack(objectId = objectId, dirGlob = normalize(unit.pos - heroPos), hasRange = true, isAlly = true))
   return count
 
 def get_selected_target_data(hero : Unit; var out_data : SelectedTargetData&) : bool

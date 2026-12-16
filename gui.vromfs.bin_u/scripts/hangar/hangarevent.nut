@@ -8,7 +8,7 @@ from "%scripts/clientState/contentPacks.nut" import checkPackageAndAskDownload, 
 from "%scripts/clientState/contentState.nut" import getClientDownloadProgressText
 from "%scripts/missions/missionsStates.nut" import currentCampaignMission, isCustomMissionFlight
 from "%scripts/queue/queueManager.nut" import checkQueueAndStart
-from "%scripts/hangar/expoBq.nut" import sendExpoBqEvent
+from "%scripts/hangar/expoBq.nut" import startExpoBqSession
 from "%scripts/hangar/expoShowcase.nut" import refreshExpoShowcase
 from "%appGlobals/hud/hudExpoState.nut" import isExpoModelsHighQuality
 from "%scripts/unit/unitInfo.nut" import isLoadedModelHighQuality
@@ -121,7 +121,7 @@ function enterShowroom(restorePosition = false) {
   let startShowroom = function() {
     checkQueueAndStart(function() {
       refreshExpoShowcase()
-      sendExpoBqEvent("expo_enter")
+      startExpoBqSession()
       isCustomMissionFlight.set(true)
       currentCampaignMission.set(misName)
       let mission = DataBlock()

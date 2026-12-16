@@ -22,29 +22,24 @@ from "dagor.debug" import logerr
 from "%rGui/globals/ui_library.nut" import *
 
 let inputByPageName = {}
-const f35InputScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Input_common.das"
-const f35PageControls = {
-  scriptPath = f35InputScript
-  buttonBound = "get_f35_page_button_bound"
-}
+const f35ControlsScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Controls.das"
+const f35PageControls = { buttonBound = "get_f35_page_button_bound", buttonCount = 4 }
 let f35PageInput = freeze({
-  scriptPath = f35InputScript
+  scriptPath = f35ControlsScript
   props = {
-    click = "handle_f35_page_click", navAnchor = "get_f35_page_nav_anchor"
-    menuEnabled = true
-    controls = { ...f35PageControls, buttonCount = 4 }
+    click = "handle_f35_page_click"
+    isPageNavigable = "is_f35_page_navigable"
+    controls = [f35PageControls]
   }
 })
 let j35PageInput = f35PageInput
 let f35MfdProps = freeze({ font = Fonts.hud, fontSize = 20, lineWidth = 1.5 })
 let controlsByName = {
-  f35Controls = createScriptComponentWithPos(f35InputScript, {
+  f35Controls = createScriptComponentWithPos(f35ControlsScript, {
     drawFunc = "draw_f35_resize_arrows", setupFunc = "setup_f35_controls", font = Fonts.hud, zOrder = 1
-    menuEnabled = f35PageInput.props.menuEnabled
   })
-  j35Controls = createScriptComponentWithPos(f35InputScript, {
+  j35Controls = createScriptComponentWithPos(f35ControlsScript, {
     drawFunc = "draw_f35_resize_arrows", setupFunc = "setup_f35_controls", font = Fonts.hud, zOrder = 1
-    menuEnabled = j35PageInput.props.menuEnabled
     useJ35Menu = true
   })
 }
@@ -103,7 +98,14 @@ let f35TopBar = createScriptComponentWithPos(f35TopBarScript, @() {
   ...f35TopBarProps
   planeIcon = Picture("!ui/gameuiskin#aircraft_icon_mfd.svg")
 })
-inputByPageName.f35TopBar <- { scriptPath = f35TopBarScript, props = f35TopBarProps, menuPage = "f35Menu" }
+inputByPageName.f35TopBar <- {
+  scriptPath = f35TopBarScript
+  props = {
+    ...f35TopBarProps
+    controls = [{ buttonBound = "get_top_bar_button_bound", buttonCount = 2 }]
+  }
+  menuPage = "f35Menu"
+}
 
 const f35MechScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Mech.das"
 let f35Mech = createScriptComponentWithPos(f35MechScript, @() {
@@ -117,21 +119,16 @@ const f35FuelScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Fuel.das"
 let f35Fuel = createScriptComponentWithPos(f35FuelScript, f35MfdProps)
 inputByPageName.f35Fuel <- f35PageInput
 
-const f35MenuScript = "%rGui/planeCockpit/instrumentsPage/mfdF35Menu_common.das"
 let f35MenuProps = freeze({
   ...f35MfdProps
   drawFunc = "render_f35_menu"
   setupFunc = "setup_f35_menu"
   click = "handle_f35_menu_click"
-  navAnchor = "get_f35_page_nav_anchor"
-  controls = {
-    scriptPath = f35InputScript
-    buttonBound = "get_f35_menu_button_bound"
-    buttonCount = 12 + 1
-  }
+  isPageNavigable = "is_f35_page_navigable"
+  controls = [{ buttonBound = "get_f35_menu_button_bound", buttonCount = 12 + 1 }]
 })
-let f35Menu = createScriptComponentWithPos(f35MenuScript, f35MenuProps)
-inputByPageName.f35Menu <- { scriptPath = f35InputScript, props = f35MenuProps }
+let f35Menu = createScriptComponentWithPos(f35ControlsScript, f35MenuProps)
+inputByPageName.f35Menu <- { scriptPath = f35ControlsScript, props = f35MenuProps }
 
 function hsdiUnitIcons() { return {
   allyFighter = Picture($"!ui/gameuiskin#def_fighter_radar.svg:64:64")
@@ -192,12 +189,17 @@ inputByPageName.f35Wpn <- f35PageInput
 
 inputByPageName.f35Radar <- f35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/radarPage/mfdF35Radar.das" })
 inputByPageName.f35Targeting <- f35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/targetingPage/mfdF35Targeting.das" })
-inputByPageName.f35Map <- f35PageInput.__merge({
-  props = f35PageInput.props.__merge({
+inputByPageName.f35Map <- {
+  scriptPath = f35ControlsScript
+  props = {
+    ...f35PageInput.props
     click = "handle_f35_map_click"
-    controls = { ...f35PageControls, buttonBound = "get_f35_map_button_bound", buttonCount = 6 }
-  })
-})
+    controls = [
+      f35PageControls
+      { buttonBound = "get_f35_map_button_bound", buttonCount = 2 }
+    ]
+  }
+}
 inputByPageName.f35Rwr <- f35PageInput
 
 inputByPageName.j35Radar <- j35PageInput.__merge({ scriptPath = "%rGui/planeCockpit/radarPage/mfdJ35Radar.das" })
@@ -229,11 +231,11 @@ inputByPageName.j35Wpn <- j35PageInput
 const j35CompassScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Compass.das"
 let j35Compass = createScriptComponentWithPos(j35CompassScript, f35HorizontProps)
 inputByPageName.j35Compass <- {
-  ...j35PageInput
+  scriptPath = j35CompassScript
   props = {
     ...j35PageInput.props
     click = "handle_j35_compass_click"
-    controls = { ...j35PageInput.props.controls, buttonBound = "get_j35_compass_button_bound" }
+    controls = [{ ...f35PageControls, buttonBound = "get_j35_compass_button_bound" }]
   }
 }
 
@@ -255,12 +257,15 @@ let j35TopBar = createScriptComponentWithPos(j35TopBarScript, @() {
   ...f35TopBarProps
   planeIcon = Picture("!ui/gameuiskin#aircraft_v2_icon_mfd.svg")
 })
-inputByPageName.j35TopBar <- { scriptPath = j35TopBarScript, props = f35TopBarProps, menuPage = "j35Menu" }
+inputByPageName.j35TopBar <- {
+  scriptPath = j35TopBarScript
+  props = { ...f35TopBarProps, controls = const [] }
+  menuPage = "j35Menu"
+}
 
-const j35MenuScript = "%rGui/planeCockpit/instrumentsPage/mfdJ35Menu_common.das"
 let j35MenuProps = freeze({ ...f35MenuProps, drawFunc = "render_j35_menu", setupFunc = "setup_j35_menu" })
-let j35Menu = createScriptComponentWithPos(j35MenuScript, j35MenuProps)
-inputByPageName.j35Menu <- { scriptPath = f35InputScript, props = j35MenuProps }
+let j35Menu = createScriptComponentWithPos(f35ControlsScript, j35MenuProps)
+inputByPageName.j35Menu <- { scriptPath = f35ControlsScript, props = j35MenuProps }
 
 let mfdYak130Horizont = createScriptComponentWithPos("%rGui/planeCockpit/instrumentsPage/MfdYak130Horizont.das", @() { fontId = Fonts.ils31, fontSize = 16, horMask = Picture($"!ui/gameuiskin#mfd_horizont_mask_2.avif") })
 let mfdYak130Compass = createScriptComponentWithPos("%rGui/planeCockpit/instrumentsPage/mfdYak130Compass.das", { fontId = Fonts.ils31, fontSize = 16 })
@@ -570,7 +575,7 @@ function getMfdInputRegions(view) {
   let menuPage = getMfdPageInput(menuDisplay?.customPageName)?.menuPage
   if (menuPage == null)
     return regions
-  let script = getCachedDasScriptByPath(f35InputScript)
+  let script = getCachedDasScriptByPath(f35ControlsScript)
   if (script == null)
     return regions
   let getBound = DasFunction(script, "get_f35_menu_bound")

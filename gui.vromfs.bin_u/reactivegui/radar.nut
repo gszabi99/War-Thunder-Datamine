@@ -1,5 +1,6 @@
 from "%rGui/style/airHudStyle.nut" import hudFontHgt
 from "%rGui/radarState.nut" import MfdRadarHideBkg, MfdRadarFontScale, MfdViewMode, IsCScopeVisible, IsBScopeVisible, IsEsm, ViewMode
+from "%rGui/planeState/planeToolsState.nut" import CustomPages
 from "%rGui/utils/cacheDasScriptForView.nut" import getDasScriptByPath
 from "%rGui/radarButtons.nut" import isRadarButtonsVisible, isRadarFiltersButtonsVisible, filtersButtons
 from "%rGui/hudState.nut" import unitType
@@ -147,6 +148,7 @@ let customPages = {
 }
 
 let radarSettings = Watched({
+    pageName = ""
     lineWidth = 1.0
     lineColor = IPoint3(0, 255, 0)
     modeColor = IPoint3(0, 255, 0)
@@ -191,6 +193,7 @@ function radarSettingsUpd(page_blk, chinaLangFromBlk = false) {
   let beamType = page_blk.getStr("beamShape", "beam")
   let scriptType = page_blk.getStr("customRadar", "")
   radarSettings.set({
+    pageName = page_blk.getStr("pageName", "")
     lineWidth = page_blk.getReal("lineWidth", 1.0)
     lineColor = page_blk.getIPoint3("lineColor", IPoint3(-1, -1, -1))
     modeColor = page_blk.getIPoint3("modeColor", IPoint3(-1, -1, -1))
@@ -231,23 +234,21 @@ function radarSettingsUpd(page_blk, chinaLangFromBlk = false) {
   })
 }
 
-let radarMfd = @(pos_and_size, color_watched) function() {
+function mkRadarMfdCanvas(size, color_watched) {
   let { lineWidth, lineColor, modeColor, verAngleColor, scaleColor, hideBeam, hideLaunchZone, hideScale,
     hideHorAngle, hideVerAngle, horAngleColor, targetColor, fontId, hasAviaHorizont, targetFormType,
     backgroundColor, textColor, radarBackgroundColor, radarScanColor, beamShape, netRowCnt, netColor, hideWeaponIndication,
     cueHeights, fontSize, showScanAzimuth, scriptPath, centerRadar, cueTopHeiColor, cueLowHeiColor, cueUndergroundColor, isMetricUnits,
     radarModeNamesEnglish, stretchFull, cScopeIndicatorHeightMult, vignettePath, chinaLang } = radarSettings.get()
   return {
-    watch = [color_watched, MfdRadarHideBkg, MfdRadarFontScale, MfdViewMode, pos_and_size, radarSettings]
-    size = [pos_and_size.get().w, pos_and_size.get().h]
-    pos = [pos_and_size.get().x, pos_and_size.get().y]
+    size
     rendObj = ROBJ_DAS_CANVAS
     script = getDasScriptByPath(scriptPath)
     drawFunc = "draw_radar_hud"
     setupFunc = "setup_radar_data"
     color = color_watched.get()
     font = fontId
-    fontSize = fontSize > 0 ? fontSize : (MfdRadarFontScale.get() > 0 ? MfdRadarFontScale.get() : pos_and_size.get().h / 512.0) * 30
+    fontSize = fontSize > 0 ? fontSize : (MfdRadarFontScale.get() > 0 ? MfdRadarFontScale.get() : size[1] / 512.0) * 30
     hideBackground = MfdRadarHideBkg.get()
     enableByMfd = true
     mode = MfdViewMode.get()
@@ -285,6 +286,36 @@ let radarMfd = @(pos_and_size, color_watched) function() {
     cScopeIndicatorHeightMult
     chinaLang
     vignette = vignettePath != "" ? Picture(vignettePath) : null
+  }
+}
+
+let radarMfd = @(pos_and_size, color_watched) function() {
+  let pageName = radarSettings.get().pageName
+  let watch = [color_watched, MfdRadarHideBkg, MfdRadarFontScale, MfdViewMode, radarSettings]
+  if (pageName != "")
+    watch.append(CustomPages)
+  let placements = pageName != "" ? CustomPages.get()?[pageName] : null
+  if ((placements?.len() ?? 0) == 0) {
+    watch.append(pos_and_size)
+    let rect = pos_and_size.get()
+    return {
+      ...mkRadarMfdCanvas([rect.w, rect.h], color_watched)
+      watch
+      pos = [rect.x, rect.y]
+    }
+  }
+  return {
+    watch
+    size = FLEX
+    children = placements.map(function(rect) {
+      let size = [rect.z, rect.w]
+      return {
+        pos = [rect.x, rect.y]
+        size
+        clipChildren = true
+        children = mkRadarMfdCanvas(size, color_watched)
+      }
+    })
   }
 }
 

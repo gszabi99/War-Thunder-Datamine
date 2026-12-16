@@ -7,6 +7,7 @@ from "%rGui/dagui/units.nut" import cssConst, px, objPx, roundPx
 from "%rGui/components/text.nut" import mkText, textArea, fitTextArea, mkIconPicture
 from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/components/prizesList.nut" import mkTooltipArea
+from "%rGui/components/scrollbar.nut" import makeSideScroll, scrollbarWidth
 import "%appGlobals/user/collectionsPageState.nut" as page
 from "%rGui/components/tooltipCard.nut" import requestTooltipCard, leaveTooltipCard, hideTooltipCard
 from "%rGui/components/tooltip.nut" import withHoverTooltip, hideTooltip
@@ -148,19 +149,17 @@ function mkTile(t, uid, size, stateFor, isPrize = false) {
       image = mkIconPicture(t.image, imgSize), color = isPrize || t.isUnlocked ? WHITE : cssColors.lockedDecal }
   ].extend(isPrize ? mkPrizeOverlay(t) : [])
   return @() {
-    watch = sf
+    watch = [sf, page]
     key
     size
     rendObj = ROBJ_SOLID
-    color = (sf.get() & S_HOVER) != 0 ? cssColors.listboxHoverOptionColor : 0
+    color = rowColor(page.get()?.selectedId == t.id, sf.get())
     behavior = Behaviors.Button
     onElemState = @(s) sf.set(s)
     onClick = @() sendAction("decorator", { uid, id = t.id })
     onHover = function(on) {
       if (!on)
         return leaveTooltipCard(key)
-      if (page.get()?.selectedId != t.id)
-        sendAction("decorator", { uid, id = t.id })
       requestTooltipCard(key, t.tooltipId, null)
     }
     onDetach = function() { sf.set(0); hideTooltipCard(key) }
@@ -236,28 +235,42 @@ function mkInfo(info, infoW, uid, id) {
   let { imageBox, header, desc, price, conditions, prizes } = info
   let textW = infoW - (imageBox == null ? 0 : infoImageSize + iconGap)
   let lineW = min(textW, textMaxW)
+  let contentW = textW - scrollbarWidth
+  let content = {
+    size = [contentW, SIZE_TO_CONTENT]
+    flow = FLOW_VERTICAL
+    children = [
+      pageText(conditions?.multDesc ?? "", lineW)
+      pageText(conditions?.conds ?? "", lineW)
+      pageText(conditions?.obtainInfo ?? "", lineW)
+      pageText(desc, lineW, { padding = [blockInterval, 0, 0, 0] })
+      price == null ? null : pageText(price, lineW, { margin = [blockInterval, 0, 0, 0] })
+      mkPrizes(prizes, contentW, uid)
+    ]
+  }
   return {
-    size = [infoW, SIZE_TO_CONTENT]
+    size = [infoW, FLEX]
     flow = FLOW_HORIZONTAL
     children = [
       imageBox == null ? null
         : { size = infoImageSize, margin = [0, iconGap, iconBottomGap, 0], rendObj = ROBJ_IMAGE,
             keepAspect = KEEP_ASPECT_FIT, image = mkIconPicture(imageBox.image, infoImageSize) }
       {
-        size = [textW, SIZE_TO_CONTENT]
-        margin = [0, 0, 0, 2 * blockInterval]
+        size = [textW, FLEX]
+        margin = imageBox == null ? null : [0, 0, 0, 2 * blockInterval]
         flow = FLOW_VERTICAL
         children = [
-          { size = FLEX_H, padding = [0, 0, headerGap, 0],
-            children = textArea(header, fontNormal, WHITE) }
-          conditions?.progress == null ? null : mkProgress(conditions.progress, progressSize, { margin = [progressTop, 0, textGap, 0] })
+          {
+            size = FLEX_H
+            padding = [0, 0, headerGap, 0]
+            children = textArea(header, fontNormal, WHITE)
+          }
+          conditions?.progress == null ? null
+            : mkProgress(conditions.progress, progressSize, {
+                margin = [progressTop, 0, textGap, 0]
+              })
           pageText(conditions?.mainCond ?? "", lineW, { margin = [blockInterval, 0, textGap, 0] })
-          pageText(conditions?.multDesc ?? "", lineW)
-          pageText(conditions?.conds ?? "", lineW)
-          pageText(conditions?.obtainInfo ?? "", lineW)
-          pageText(desc, lineW, { padding = [blockInterval, 0, 0, 0] })
-          price == null ? null : pageText(price, lineW, { margin = [blockInterval, 0, 0, 0] })
-          mkPrizes(prizes, textW, uid)
+          makeSideScroll(content).__update({ key = id })
           mkButtons(info, uid, id)
         ]
       }
@@ -319,7 +332,6 @@ function mkCollectionsPage(pageW, pageH, onBack = null) {
     let perRow = hasBar ? max(1, ((gridW - barPlaceW + itemMargin) / stride).tointeger()) : maxColumns
     let gridH = ((items.len() + perRow - 1) / perRow) * stride - itemMargin
 
-
     let grid = scrollBox({
         size = [gridW, navH]
         contentHeight = gridH, scrollOffsY = gridScroll
@@ -332,9 +344,12 @@ function mkCollectionsPage(pageW, pageH, onBack = null) {
         })
       }
     )
+    let info = @() {
+      watch = pageView
+      size = [SIZE_TO_CONTENT, FLEX]
+      children = mkInfo(pageView.get()?.info, rightW, uid, pageView.get()?.selectedId)
+    }
 
-
-    let info = @() { watch = pageView, children = mkInfo(pageView.get()?.info, rightW, uid, pageView.get()?.selectedId) }
     return {
       size = flex()
       flow = FLOW_HORIZONTAL

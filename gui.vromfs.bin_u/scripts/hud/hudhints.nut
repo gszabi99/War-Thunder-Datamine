@@ -2660,7 +2660,7 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     locId = "hints/sm_use_hydrophone"
     shortcuts = "ID_SHIP_TOGGLE_HYDROPHONE_MODE"
     hintTopImages = [
-      { src = "!#ui/gameuiskin#acoustic_countermeasures.avif", size = "0.08@shHud" }
+      { src = "!#ui/gameuiskin#sub_hydrophone.avif", size = "1@hudActionBarItemSize" }
     ]
     isVerticalAlignText = true
   }

@@ -1,5 +1,5 @@
 require darg
-require %rGui.planeCockpit.instrumentsPage.mfdF35Display_common
+require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
 require DagorStdGuiRender
 require DagorMath
 require FlightModelWrap
@@ -25,6 +25,14 @@ def setup(props : Properties&; var storage : CanvasParams&)
   storage.fontId = props |> getFontId()
   storage.fontSize = props |> getInt("fontSize", 20)
   storage.lineWidth = props |> getFloat("lineWidth", 1.5)
+
+[export]
+def handle_j35_compass_click(click_x, click_y, page_width, page_height : float; display_index : int)
+  handle_f35_page_click_at(click_x, click_y, page_width, page_height, display_index, 0.88)
+
+[export]
+def get_j35_compass_button_bound(page_width, page_height : float; display_index, button_index, component : int) : float
+  return get_f35_page_button_bound_at(page_width, page_height, display_index, button_index, component, 0.88)
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)

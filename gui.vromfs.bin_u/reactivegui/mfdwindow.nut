@@ -6,29 +6,27 @@ from "%rGui/planeCockpit/customPageBuilder.nut" import getMfdPageInput, getMfdIn
 from "%rGui/utils/cacheDasScriptForView.nut" import getCachedDasScriptByPath
 from "%rGui/globals/ui_library.nut" import *
 
-function mkPageButtons(controls, displayIndex, pageWidth, pageHeight, scale, dispatchClick) {
-  if (controls == null)
-    return null
-  let script = getCachedDasScriptByPath(controls.scriptPath)
-  if (script == null)
-    return null
-
-  let getButtonBound = DasFunction(script, controls.buttonBound)
+function mkPageButtons(script, buttonGroups, displayIndex, pageWidth, pageHeight, scale, dispatchClick) {
   let buttons = []
-  for (local button = 0; button < controls.buttonCount; button++) {
-    let x = getButtonBound(pageWidth, pageHeight, displayIndex, button, 0)
-    if (x < 0)
-      continue
-    let y = getButtonBound(pageWidth, pageHeight, displayIndex, button, 1)
-    let width = getButtonBound(pageWidth, pageHeight, displayIndex, button, 2) * scale
-    let height = getButtonBound(pageWidth, pageHeight, displayIndex, button, 3) * scale
-    buttons.append({
-      key = button
-      pos = [x * scale, y * scale]
-      size = [width, height]
-      behavior = Behaviors.Button
-      onClick = @(event) dispatchClick(event, x, y)
-    })
+  local keyBase = 0
+  foreach (controls in buttonGroups) {
+    let getButtonBound = DasFunction(script, controls.buttonBound)
+    for (local button = 0; button < controls.buttonCount; button++) {
+      let x = getButtonBound(pageWidth, pageHeight, displayIndex, button, 0)
+      if (x < 0)
+        continue
+      let y = getButtonBound(pageWidth, pageHeight, displayIndex, button, 1)
+      let width = getButtonBound(pageWidth, pageHeight, displayIndex, button, 2) * scale
+      let height = getButtonBound(pageWidth, pageHeight, displayIndex, button, 3) * scale
+      buttons.append({
+        key = keyBase + button
+        pos = [x * scale, y * scale]
+        size = [width, height]
+        behavior = Behaviors.Button
+        onClick = @(event) dispatchClick(event, x, y)
+      })
+    }
+    keyBase += controls.buttonCount
   }
   return buttons
 }
@@ -46,16 +44,7 @@ function mkPageInput(view, display, pageWidth, pageHeight, scale) {
 
   let handlePageClick = DasFunction(script, page.props.click)
   let displayIndex = display.displayIndex
-  let menuEnabled = page.props?.menuEnabled
-  local cursorNavAnchor = null
-  let navAnchor = page.props?.navAnchor
-  if (navAnchor != null) {
-    let getPageNavAnchor = DasFunction(script, navAnchor)
-    let fontSize = page.props?.fontSize ?? -1
-    let anchorX = getPageNavAnchor(pageWidth, pageHeight, fontSize, false, displayIndex)
-    if (anchorX >= 0.0)
-      cursorNavAnchor = [anchorX * scale, getPageNavAnchor(pageWidth, pageHeight, fontSize, true, displayIndex) * scale]
-  }
+  let isPageNavigable = page.props?.isPageNavigable
 
   function dispatchClick(event, offsetX = 0.0, offsetY = 0.0) {
     if (event.devId != DEVID_JOYSTICK && (event.devId != DEVID_MOUSE || event.button != 0))
@@ -67,19 +56,15 @@ function mkPageInput(view, display, pageWidth, pageHeight, scale) {
     let target = event.target
     let clickX = offsetX + (event.screenX - target.getScreenPosX()) / scale
     let clickY = offsetY + (event.screenY - target.getScreenPosY()) / scale
-    if (menuEnabled != null)
-      handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex, menuEnabled)
-    else
-      handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex)
+    handlePageClick(clickX, clickY, pageWidth, pageHeight, displayIndex)
   }
 
   return {
     size = FLEX
     behavior = Behaviors.Button
-    skipDirPadNav = cursorNavAnchor == null
-    cursorNavAnchor
+    skipDirPadNav = isPageNavigable == null || !DasFunction(script, isPageNavigable)(displayIndex)
     onClick = @(event) dispatchClick(event)
-    children = mkPageButtons(page.props?.controls, displayIndex, pageWidth, pageHeight, scale, dispatchClick)
+    children = mkPageButtons(script, page.props.controls, displayIndex, pageWidth, pageHeight, scale, dispatchClick)
   }
 }
 

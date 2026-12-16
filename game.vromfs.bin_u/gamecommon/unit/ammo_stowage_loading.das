@@ -1011,6 +1011,8 @@ def ammo_stowage_init_es(evt : CmdInitComponent;
                            ammo_clusters__ammoClassConstraints : UInt32List -const;
                            ammo_clusters__slotsRange : IPoint2List;
                            ammo_slots__ammoMaskAndType : UInt32List;
+                           ammo_slots__numAmmo : IPoint2List;
+                           ammo_stowage__splashProperties : SplashProps;
 
                            ammo_per_type_data__state : UInt32List -const;
                            ammo_per_type_data__numAmmoFs : IntList -const;
@@ -1020,6 +1022,12 @@ def ammo_stowage_init_es(evt : CmdInitComponent;
   assert(unit != null)
   if v.ammo_stowages__clustersRange |> length() == 0
     return
+
+  if !is_dedicated() && get_splash_damage_type_id(v.ammo_stowage__splashProperties) < 0
+    for num_ammo in v.ammo_slots__numAmmo
+      if num_ammo.y > 0
+        logerr("unit {unit.props.fileName}: ammo stowage has no splash damage type (no root ammo block?)")
+        break
 
   
   for stowage_state, clusters_range in v.ammo_stowages__state, v.ammo_stowages__clustersRange

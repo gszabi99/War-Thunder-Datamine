@@ -4,7 +4,8 @@ require DagorStdGuiRender
 require DagorMath
 require math
 require strings
-require %rGui.planeCockpit.instrumentsPage.mfdF35Display_common
+require FlightModelWrap
+require %rGui.planeCockpit.instrumentsPage.mfdF35Input_common
 
 let f35MenuItems = fixed_array<tuple<text : string; page : string; title : string; j35Title : string>>(
   (text = "COMP>", page = "compass", title = "NAV 1", j35Title = "罗盘"),
@@ -41,6 +42,82 @@ def setup_f35_menu(props : Properties&; var storage : F35MenuParams&)
 def f35_menu_item_rect(page_width, page_height : float; index : int) : float4
   return float4(page_width * (0.03 + float(index % 4) * 0.25), page_height * (0.27 + float(index / 4) * 0.18),
     page_width * 0.19, page_height * 0.12)
+
+def get_f35_menu_rect(cockpit : FlightModelCockpit&; group : int) : float4
+  let firstRect = cockpit |> getMfdDisplayRect(get_f35_display_index(cockpit, "aux_{group * 2 + 1}"))
+  let secondRect = cockpit |> getMfdDisplayRect(get_f35_display_index(cockpit, "aux_{group * 2 + 2}"))
+  let barRect = cockpit |> getMfdDisplayRect(get_f35_display_index(cockpit, "top_bar"))
+  let y = barRect.y + barRect.w
+  return float4(firstRect.x, y, secondRect.x + secondRect.z - firstRect.x, firstRect.y + firstRect.w - y)
+
+[export]
+def get_f35_menu_bound(group, component : int) : float
+  let cockpit = get_f35_cockpit()
+  if cockpit == null || !is_f35_menu_open(*cockpit, group)
+    return -1.0
+  return get_f35_menu_rect(*cockpit, group)[component]
+
+[export]
+def get_f35_menu_display_index(group : int) : int
+  let cockpit = get_f35_cockpit()
+  return cockpit == null ? -1 : get_f35_display_index(*cockpit, "big_{group + 1}")
+
+def f35_popup_close_rect(page_width : float) : float4
+  let lineH = float(pageHeaderFontSize) * 1.2
+  return float4(page_width * 0.02, lineH, 64.0, lineH * 2.0)
+
+[export]
+def get_f35_menu_button_bound(page_width, page_height : float; display_index, button_index, component : int) : float
+  if button_index < 0 || button_index > length(f35MenuItems)
+    return -1.0
+  var rect = f35_menu_item_rect(page_width, page_height, button_index)
+  if button_index == length(f35MenuItems)
+    let cockpit = get_f35_cockpit()
+    if cockpit == null
+      return -1.0
+    let group = get_f35_big_index(*cockpit |> getMfdDisplayName(display_index))
+    if group < 0 || !is_f35_menu_open(*cockpit, group)
+      return -1.0
+    rect = f35_popup_close_rect(page_width)
+  return rect[component]
+
+def select_f35_menu_page(var cockpit : FlightModelCockpit&; group, display_index : int; page : string)
+  let neighbour = get_f35_display_index(cockpit, "big_{(group ^ 1) + 1}")
+  let neighbourRegions = cockpit |> getMfdDisplayExpandedRegionCount(neighbour)
+  let covered = neighbourRegions == 2 || neighbourRegions == 6
+  if covered
+    resize_f35_page(cockpit, group ^ 1, 1)
+  let oldRegions = cockpit |> getMfdDisplayExpandedRegionCount(display_index)
+  resize_f35_page(cockpit, group, 1)
+  if cockpit |> setMfdPage(display_index, page)
+    set_f35_menu_open(cockpit, group, false)
+  else
+    resize_f35_page(cockpit, group, oldRegions > 0 ? oldRegions : 1)
+    if covered
+      resize_f35_page(cockpit, group ^ 1, neighbourRegions)
+
+[export]
+def handle_f35_menu_click(click_x, click_y, page_width, page_height : float; display_index : int)
+  if !is_page_hit(click_x, click_y, page_width, page_height)
+    return
+  var cockpit = get_f35_cockpit()
+  if cockpit == null
+    return
+  let group = get_f35_big_index(*cockpit |> getMfdDisplayName(display_index))
+  let isPopup = group >= 0 && is_f35_menu_open(*cockpit, group)
+  let closeRect = f35_popup_close_rect(page_width)
+  if isPopup && is_page_hit(click_x - closeRect.x, click_y - closeRect.y, closeRect.z, closeRect.w)
+    set_f35_menu_open(*cockpit, group, false)
+    return
+  for index in range(length(f35MenuItems))
+    let rect = f35_menu_item_rect(page_width, page_height, index)
+    if !is_page_hit(click_x - rect.x, click_y - rect.y, rect.z, rect.w)
+      continue
+    if isPopup
+      select_f35_menu_page(*cockpit, group, display_index, f35MenuItems[index].page)
+    else
+      *cockpit |> setMfdPage(display_index, f35MenuItems[index].page)
+    return
 
 def draw_f35_menu_items(var ctx : GuiContext&; pos, size : float2; font_id, font_size : int; use_j35_titles : bool = false)
   ctx |> set_font_ht(font_size - 2)

@@ -113,6 +113,13 @@ class Component : VHudBase
     else
       drawClosedPolyLine(verts)
 
+  def drawTrackCircle(pos : float2; radius : float; is_dashed : bool)
+    if !is_dashed
+      drawCircle(pos, radius)
+      return
+    let dashAngle = PI / 12.0
+    drawDashedEllipse(pos, float2(radius), dashAngle, dashAngle, -0.5 * dashAngle)
+
   def drawTargetAltitude(left_center : float2; altitude : float)
     let altitudeFt = altitude * M_TO_FT
     let altitudeRounded = roundi(altitudeFt)
@@ -188,6 +195,8 @@ class Component : VHudBase
           continue
         if isMissile
           drawMissileBox(pos, halfSize, outerHalfSize)
+        elif tracks[i].isAlly && tracks[i].trackClass == TrackClass.AIRCRAFT
+          drawTrackCircle(pos, halfSize, masterMode == avionics::MasterMode.AG)
         elif isSelected || tracks[i].trackClass == TrackClass.AIRCRAFT
           drawTrackBox(pos, halfSize, masterMode == avionics::MasterMode.AG)
         if hasDataToDraw

@@ -608,7 +608,7 @@ let cfg = {
       { shortcut = [ "ID_MFD_ZOOM_PLANE", "ID_MFD_ZOOM" ],
         enable = @(_unitId) hasMfdZoomLevels() }
       { shortcut = [ "ID_HELI_GUNNER_NIGHT_VISION", "ID_PLANE_NIGHT_VISION" ],  enable = @(_unitId) hasNightVision() }
-      { shortcut = [ "ID_THERMAL_WHITE_IS_HOT_HELI" ], enable = @(_unitId) hasNightVision() }
+      { shortcut = [ "ID_THERMAL_WHITE_IS_HOT", "ID_THERMAL_WHITE_IS_HOT_HELI" ], enable = @(_unitId) hasNightVision() }
       { shortcut = [ "ID_MFD_4_PAGE" ],
         enable = @(_unitId) is_bit_set(getDisplaysWithTogglablePagesBitMask(), 3) }
       { shortcut = [ "ID_TOGGLE_MFD_WINDOW" ],

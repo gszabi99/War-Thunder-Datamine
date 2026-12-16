@@ -1,3 +1,4 @@
+import "%sqstd/ecs.nut" as ecs
 from "%scripts/bqQueue/bqQueue.nut" import sendBqEvent
 from "%scripts/dagui_library.nut" import getAircraftByName
 from "%scripts/discounts/discountsState.nut" import getUnitDiscount
@@ -8,7 +9,11 @@ from "%scripts/unit/unitInfo.nut" import getUnitCost
 from "%scripts/unit/unitShopInfo.nut" import canBuyUnit
 from "%scripts/unit/unitStatus.nut" import canBuyNotResearched
 from "chard" import getUnitPurchasePeriod
+from "dasevents" import EventExpoModelPlaced, EventExpoShowcaseReady
 from "hangar" import get_expo_showcase_unit_names
+
+let placedUnitNames = {}
+local isEnterPending = false
 
 function buildShowcaseUnitProps(unitName) {
   let unit = getAircraftByName(unitName)
@@ -37,13 +42,43 @@ function buildShowcaseUnitProps(unitName) {
   return props
 }
 
+let isHydroplane = @(unitName) getAircraftByName(unitName)?.tags.contains("type_hydroplane") ?? false
+
+let isPlacedUnit = @(unitName) unitName in placedUnitNames || isHydroplane(unitName)
+
 function sendExpoBqEvent(eventName, unitName = null) {
-  let params = { showcaseUnits = get_expo_showcase_unit_names().map(buildShowcaseUnitProps) }
+  let params = { showcaseUnits = get_expo_showcase_unit_names().filter(isPlacedUnit).map(buildShowcaseUnitProps) }
   if (unitName != null)
     params.actionUnit <- unitName
   sendBqEvent("CLIENT_GAMEPLAY_1", eventName, params)
 }
 
+function startExpoBqSession() {
+  placedUnitNames.clear()
+  isEnterPending = true
+}
+
+ecs.register_es("expo_bq_model_placed_es", {
+    [EventExpoModelPlaced] = @(_evt, _eid, comp) placedUnitNames[comp.background_model__unitName] <- true
+  },
+  {
+    comps_ro = [
+      ["background_model__unitName", ecs.TYPE_STRING],
+    ]
+  },
+  { tags = "noHangar" }
+)
+
+ecs.register_es("expo_bq_showcase_ready_es", {
+  [EventExpoShowcaseReady] = function(_evt, _eid, _comp) {
+    if (!isEnterPending)
+      return
+    isEnterPending = false
+    sendExpoBqEvent("expo_enter")
+  }
+}, {})
+
 return freeze({
   sendExpoBqEvent
+  startExpoBqSession
 })

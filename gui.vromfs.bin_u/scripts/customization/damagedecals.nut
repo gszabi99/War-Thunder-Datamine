@@ -14,6 +14,7 @@ from "%scripts/dagui_library.nut" import loc, colorize, hasFeature
 from "%sqstd/string.nut" import utf8ToLower
 from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 import "%scripts/g_listener_priority.nut" as g_listener_priority
+from "%scripts/dagui_natives.nut" import is_compatibility_mode
 
 const DAMAGE_DECALS_CATEGORY_ID = "damage_decals"
 const DAMAGE_DECALS_OBJ_ID_PREFIX = "damage_decals_"
@@ -37,7 +38,7 @@ function getDamageDecalTypes() {
   return damageDecalTypes
 }
 
-let isDamageDecalsAvailable = @() hasFeature("DamageDecals")
+let isDamageDecalsAvailable = @() hasFeature("DamageDecals") && !is_compatibility_mode()
 
 function isDamageDecalsAvailableForUnit(unit) {
   return isDamageDecalsAvailable() && (unit?.isTank() ?? false)

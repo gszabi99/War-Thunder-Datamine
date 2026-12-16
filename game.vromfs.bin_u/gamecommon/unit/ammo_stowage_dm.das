@@ -438,9 +438,7 @@ def do_fire_delayed(var unit : Unit?; eid : EntityId; stowage_id : int; cluster_
   if hit_slot_id == -1
     return false
   let part_id = v.ammo_slots__partId[hit_slot_id]
-  if explosion_params.splashDamageTypeId < 0
-    logerr("unit {unit.props.fileName}: ammo fire in stowage {stowage_id} cluster {cluster_id} has no splash damage type (no root ammo block?), fire splash skipped")
-  else
+  if explosion_params.splashDamageTypeId >= 0
     assume powder_mass_to_splash = v.ammo_stowages__powderMassToSplash[stowage_id]
     sendEvent(eid, EventAmmoStowageDoDelayedFireEffects(
       packedPartId = part_id.packed,

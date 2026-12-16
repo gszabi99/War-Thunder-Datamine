@@ -24,6 +24,7 @@ from "%sqstd/datablock.nut" import eachBlock
 from "eventbus" import eventbus_subscribe
 from "dagor.localize" import doesLocTextExist
 from "%sqstd/platform.nut" import is_win64, is_windows, is_linux, isPC, platformId, is_gdk
+from "platform" import get_host_arch
 from "%sqstd/globalState.nut" import hardPersistWatched
 from "gameplayBinding" import isInFlight, isInHangar
 from "%scripts/dagui_library.nut" import *
@@ -1609,7 +1610,7 @@ mSettings = {
       if (isDx12Supported.get())
         desc.values.append("dx12")
 
-      if (is_win64 && hasFeature("optionGFXAPIVulkan"))
+      if (is_win64 && get_host_arch() != "arm64" && hasFeature("optionGFXAPIVulkan"))
         desc.values.append("vulkan")
 
       let configValue = getBlkValueByPath(blk, desc.blk, desc.def)

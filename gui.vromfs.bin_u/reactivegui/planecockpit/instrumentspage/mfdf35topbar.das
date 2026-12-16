@@ -1,6 +1,7 @@
 require darg
 require DagorStdGuiRender
 require DagorMath
+require DagorDataBlock
 require FlightModelWrap
 require HeroManager
 require Unit
@@ -48,17 +49,59 @@ def draw_dashed_border(var ctx : GuiContext&; pos : float2; size : float2; lw : 
 def menu_rect(page_width, page_height : float) : float4
   return float4(page_width * 0.74 + page_height * 0.1, page_height * 0.1, page_height * 0.8, page_height * 0.8)
 
+def swap_f35_halves(var cockpit : FlightModelCockpit&)
+  var restoreOrder : array<tuple<group : int; regions : int>>
+  for _layer in range(2)
+    for group in range(4)
+      let index = get_f35_display_index(cockpit, "big_{group + 1}")
+      let regions = cockpit |> getMfdDisplayExpandedRegionCount(index)
+      if regions > 0
+        restoreOrder |> push((group = group, regions = regions), 0)
+        resize_f35_placement(cockpit, group, 1)
+
+  var menuOpen : bool[4]
+  var swapped = false
+  using() <| $(var layout : DataBlock)
+    for group in range(4)
+      let dest = group ^ 2
+      menuOpen[dest] = is_f35_menu_open(cockpit, group)
+      add_layout_placement(layout, "big_{dest + 1}", cockpit |> getMfdPageName("big_{group + 1}"))
+      for offset in range(2)
+        let page = cockpit |> getMfdPageName("aux_{group * 2 + offset + 1}")
+        add_layout_placement(layout, "aux_{dest * 2 + offset + 1}", page)
+    swapped = cockpit |> updateMfdLayout(layout)
+
+  for page in restoreOrder
+    resize_f35_placement(cockpit, swapped ? (page.group ^ 2) : page.group, page.regions)
+
+  if swapped
+    for group in range(4)
+      set_f35_aux_hidden(cockpit, group, menuOpen[group])
+  update_f35_menu_visibility(cockpit)
+
+def swap_rect(page_width, page_height : float) : float4
+  let width = page_height * 1.3
+  return float4((page_width - width) * 0.5, 0.0, width, page_height)
+
+[export, unused_argument(display_index)]
+def get_top_bar_button_bound(page_width, page_height : float; display_index, button_index, component : int) : float
+  let rect = button_index == 0 ? swap_rect(page_width, page_height) : menu_rect(page_width, page_height)
+  return rect[component]
+
 [export, unused_argument(display_index)]
 def handle_page_click(click_x, click_y, page_width, page_height : float; display_index : int)
-  let rect = menu_rect(page_width, page_height)
-  if !is_page_hit(click_x - rect.x, click_y - rect.y, rect.z, rect.w)
-    return
-
   var cockpit = get_f35_cockpit()
   if cockpit == null
     return
 
-  set_f35_menu_open(*cockpit, 3, true)
+  let swapRect = swap_rect(page_width, page_height)
+  if is_page_hit(click_x - swapRect.x, click_y - swapRect.y, swapRect.z, swapRect.w)
+    swap_f35_halves(*cockpit)
+    return
+
+  let rect = menu_rect(page_width, page_height)
+  if is_page_hit(click_x - rect.x, click_y - rect.y, rect.z, rect.w)
+    set_f35_menu_open(*cockpit, 3, true)
 
 [export, unused_argument(rstate)]
 def render(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate : RenderState& const; data : CanvasParams&)
