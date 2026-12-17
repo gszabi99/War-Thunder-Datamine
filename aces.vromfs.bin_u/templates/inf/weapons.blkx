@@ -5487,7 +5487,11 @@
         "gun_reload_camera_shake__scale": [
           0.14,
           0.03
-        ]
+        ],
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
       },
       {
         "_tags": "gameClient",
@@ -5914,10 +5918,19 @@
       2.0
     ],
     "gun__adsSpeedMult": 0.7,
-    "_group": {
-      "_tags": "sound",
-      "gun_sound__forceOneshot": true
-    },
+    "_group": [
+      {
+        "_tags": "gameClient",
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
+      },
+      {
+        "_tags": "sound",
+        "gun_sound__forceOneshot": true
+      }
+    ],
     "gun_sound__shotPath:shared:object": {
       "_tags": "sound",
       "options:array": {
@@ -6571,10 +6584,19 @@
       0.04,
       0.07
     ],
-    "_group": {
-      "_tags": "sound",
-      "gun_sound__forceOneshot": true
-    },
+    "_group": [
+      {
+        "_tags": "gameClient",
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
+      },
+      {
+        "_tags": "sound",
+        "gun_sound__forceOneshot": true
+      }
+    ],
     "gun_sound__shotPath:shared:object": {
       "_tags": "sound",
       "options:array": {
@@ -7098,6 +7120,166 @@
       }
     }
   },
+  "ppk_20": {
+    "_use": [
+      "main_weap_slots",
+      "ironsights_open_smg",
+      "smg_deviation_preset",
+      "ammo_set_9_19_smg_ussr"
+    ],
+    "animchar__res": "ppk_20_char",
+    "gun__blk": "gamedata/weapons/human_weapons/ppk_20.blk",
+    "item__template": "ppk_20_gun_item",
+    "item__proto": "gamedata/weapons/human_weapons/ppk_20.blk",
+    "item__locDetails": "RoF: 800; 9x19mm;",
+    "item__weapTemplate": "ppk_20_gun",
+    "item__name": "items/ppk_20",
+    "item__weapType": "submachine",
+    "item__weight": 2.8,
+    "gun__inertialMass": 3.0,
+    "gun__locName": "PPK-20",
+    "gun__statName": "submachine_gun",
+    "gun__sightsDistance": 0.05,
+    "gun__shotFreq": 13.33,
+    "gun_spread__maxDeltaAngle": 0.13,
+    "gun__reloadTime": 2.7,
+    "gun__altReloadTime": 3.0,
+    "gun__quickReloadTime": 2.4,
+    "gun__inspectTime": 2.4,
+    "item__id:i": {
+      "value": 0,
+      "_hide": true
+    },
+    "gun__ammoHolders:array": {
+      "ammoHolders": "pp_19_vityaz_magazine"
+    },
+    "gun_mods__slots:object": {
+      "scope:object": {
+        "scope_m68_cco": "scope_m68_cco_elevated",
+        "scope_aimpoint_pro_red_dot": "scope_aimpoint_pro_red_dot",
+        "scope_aimpoint_acro_p2_red_dot": "scope_aimpoint_acro_p2_red_dot",
+        "scope_docter_red_dot": "scope_docter_red_dot",
+        "scope_vzor_red_dot": "scope_vzor_red_dot_elevated_2",
+        "scope_trijicon_rmr_red_dot": "scope_trijicon_rmr_red_dot",
+        "scope_aimpoint_micro_t2_red_dot": "scope_aimpoint_micro_t2_red_dot",
+        "scope_shakhin": "scope_shakhin"
+      },
+      "underbarrel:object": {
+        "grip_bipod_foregrip_ebf_2": "grip_bipod_foregrip_ebf_2",
+        "grip_vertical_molot": "grip_vertical_molot",
+        "grip_vertical_tangodown": "grip_vertical_tangodown",
+        "grip_vertical_bcmgunfighter": "grip_vertical_bcmgunfighter",
+        "grip_vertical_utg_5_position": "grip_vertical_utg_5_position",
+        "grip_vertical_utg_qd": "grip_vertical_utg_qd",
+        "grip_vertical_rk2": "grip_vertical_rk2_tilted",
+        "grip_angled_magpul": "grip_angled_magpul"
+      },
+      "tactical:object": {
+        "tactical_ncstar_blue_laser": "tactical_ncstar_blue_laser",
+        "tactical_bh_lg03_laser": "tactical_bh_lg03_laser",
+        "tactical_est_om_laser": "tactical_est_om_laser",
+        "tactical_flashlight": "tactical_flashlight",
+        "tactical_klesh_2d_flashlight": "tactical_klesh_2d_flashlight",
+        "tactical_atp_an_peq15": "tactical_atp_an_peq15",
+        "tactical_atp_dbal_a2": "tactical_atp_dbal_a2",
+        "tactical_atp_perst_3": "tactical_atp_perst_3"
+      },
+      "muzzle:object": {
+        "muzzle_vs9_compensator": "muzzle_vs9_compensator",
+        "muzzle_turbo_flash_hider": "muzzle_turbo_flash_hider",
+        "muzzle_pp_19_suppressor": "muzzle_pp_19_suppressor"
+      }
+    },
+    "gun__shells:array": {
+      "shells": "gamedata/weapons/human_weapons/bullets/9x19_7n31_ap.blk"
+    },
+    "gun__firingModes:array": {
+      "mode:object": {
+        "modeType": "automatic"
+      }
+    },
+    "gun__firingModeNames:array": {
+      "mode": "full_auto"
+    },
+    "unit_slot_override:object": {
+      "item__iconScale": 1.6,
+      "item__iconOffset": [
+        -0.175,
+        -0.1
+      ]
+    }
+  },
+  "ppk_20_gun": {
+    "_use": [
+      "equipable_gun",
+      "smg_preset",
+      "ppk_20",
+      "smg_muzzle_preset",
+      "assault_rilfe_gun_tilt",
+      "gun_switch_firing_mode_sound",
+      "mgun_gun_aim_sound",
+      "gun_sound_mods"
+    ],
+    "gun_anim_var__tpsGunOffsetAlong": -0.06,
+    "gun_anim_var__tpsGunOffsetAcross": 0.04,
+    "gun_anim_var__tpsGunOffsetUp": -0.115,
+    "gun_tilt__tpsAngle": 4.0,
+    "gun_anim_var__fpsGunOffsetAlong": -0.01,
+    "gun_anim_var__fpsGunOffsetAcross": 0.06,
+    "gun_anim_var__fpsGunOffsetUp": -0.03,
+    "gun_tilt__fpsAngle": 4.0,
+    "gun__length": 0.4,
+    "gun__recoilAmount": 0.02,
+    "gun__recoilDirAmount": 0.9,
+    "gun__recoilDir": 0.44,
+    "gun__visualRecoilMult": 2.5,
+    "gun__adsSpeedMult": 0.75,
+    "gun__crawlRecoilMult": 0.8,
+    "meleeSoundType": "mgun",
+    "weapon__aimNodeOffset": 0.2,
+    "_group": {
+      "_tags": "sound",
+      "gun_sound__forceOneshot": true,
+      "gun_sound__forceOneshotEnemy": true
+    },
+    "gun_sound__shotPath:shared:object": {
+      "_tags": "sound",
+      "options:array": {
+        "suppressor:object": {
+          "suppressor": true,
+          "path": "/weapon/mgun/pp_19_vityaz/suppressed"
+        },
+        "default:object": {
+          "path": "/weapon/mgun/pp_19_vityaz"
+        }
+      }
+    },
+    "sound_irqs:shared:object": {
+      "_tags": "sound",
+      "foley_start:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_foley_start"
+      },
+      "mag_out:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_mag_out"
+      },
+      "mag_in:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_mag_in"
+      },
+      "shutter_in:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_shutter_in"
+      },
+      "shutter_out:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_shutter_out"
+      },
+      "foley_end:object": {
+        "path": "/weapon/mgun/pp_19_vityaz/reload_foley_end"
+      },
+      "ammo_drop:object": {
+        "watched": "player/weapon/_common/magazine_drop",
+        "type": "matUnderFeet"
+      }
+    }
+  },
   "pp_19_bizon": {
     "_use": [
       "main_weap_slots",
@@ -7547,7 +7729,11 @@
         "gun_reload_camera_shake__scale": [
           0.1,
           0.03
-        ]
+        ],
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
       },
       {
         "_tags": "sound",
@@ -7783,6 +7969,174 @@
       },
       "foley_end:object": {
         "path": "/weapon/mgun/mac_11/reload_foley_end"
+      }
+    }
+  },
+  "hk_mp5n": {
+    "_use": [
+      "main_weap_slots",
+      "ironsights_open_assault_rifle",
+      "assault_rifle_deviation_preset",
+      "ammo_set_9_19_smg_us"
+    ],
+    "animchar__res": "hk_mp5n_char",
+    "gun__blk": "gamedata/weapons/human_weapons/hk_mp5n.blk",
+    "item__template": "hk_mp5n_gun_item",
+    "item__proto": "gamedata/weapons/human_weapons/hk_mp5n.blk",
+    "item__locDetails": "RoF: 800; 9mm Parabellum;",
+    "item__weapTemplate": "hk_mp5n_gun",
+    "item__name": "items/hk_mp5n",
+    "item__weapType": "submachine",
+    "item__weight": 3.05,
+    "gun__inertialMass": 3.5,
+    "gun__locName": "HK MP5N",
+    "gun__statName": "submachine_gun",
+    "gun__sightsDistance": 0.3,
+    "gun__shotFreq": 13.33,
+    "gun_spread__maxDeltaAngle": 0.12,
+    "gun__reloadTime": 3.4,
+    "gun__altReloadTime": 2.5,
+    "gun__quickReloadTime": 2.5,
+    "gun__inspectTime": 2.33,
+    "gun__projectileVelocityMult": 1.038961,
+    "item__id:i": {
+      "value": 0,
+      "_hide": true
+    },
+    "gun__ammoHolders:array": {
+      "ammoHolders": "hk_mp5_magazine"
+    },
+    "gun_mods__slots:object": {
+      "scope:object": {
+        "scope_m68_cco": "scope_m68_cco",
+        "scope_aimpoint_pro_red_dot": "scope_aimpoint_pro_red_dot",
+        "scope_aimpoint_acro_p2_red_dot": "scope_aimpoint_acro_p2_red_dot",
+        "scope_exps3": "scope_exps3",
+        "scope_docter_red_dot": "scope_docter_red_dot",
+        "scope_trijicon_rmr_red_dot": "scope_trijicon_rmr_red_dot",
+        "scope_pk_06_red_dot": "scope_pk_06_red_dot",
+        "scope_an_pas": "scope_an_pas"
+      },
+      "muzzle:object": {
+        "muzzle_hexagon_suppressor": "muzzle_hexagon_suppressor"
+      },
+      "underbarrel:object": {
+        "grip_bipod_foregrip_ebf_2": "grip_bipod_foregrip_ebf_2",
+        "grip_vertical_molot": "grip_vertical_molot",
+        "grip_vertical_tangodown": "grip_vertical_tangodown",
+        "grip_vertical_bcmgunfighter": "grip_vertical_bcmgunfighter",
+        "grip_vertical_utg_5_position": "grip_vertical_utg_5_position",
+        "grip_vertical_utg_qd": "grip_vertical_utg_qd",
+        "grip_vertical_rk2": "grip_vertical_rk2_tilted",
+        "grip_angled_magpul": "grip_angled_magpul"
+      },
+      "tactical:object": {
+        "tactical_ncstar_blue_laser": "tactical_ncstar_blue_laser",
+        "tactical_bh_lg03_laser": "tactical_bh_lg03_laser",
+        "tactical_est_om_laser": "tactical_est_om_laser",
+        "tactical_flashlight": "tactical_flashlight",
+        "tactical_klesh_2d_flashlight": "tactical_klesh_2d_flashlight",
+        "tactical_atp_an_peq15": "tactical_atp_an_peq15",
+        "tactical_atp_dbal_a2": "tactical_atp_dbal_a2",
+        "tactical_atp_perst_3": "tactical_atp_perst_3"
+      }
+    },
+    "gun__shells:array": {
+      "shells": "gamedata/weapons/human_weapons/bullets/9x19_m882_fmj.blk"
+    },
+    "gun__firingModes:array": {
+      "mode:object": [
+        {
+          "modeType": "automatic"
+        },
+        {
+          "modeType": "burst",
+          "burstSize": 1
+        }
+      ]
+    },
+    "gun__firingModeNames:array": {
+      "mode": [
+        "full_auto",
+        "semi_auto"
+      ]
+    },
+    "unit_slot_override:object": {
+      "item__iconScale": 1.45,
+      "item__iconOffset": [
+        -0.17,
+        -0.1
+      ]
+    }
+  },
+  "hk_mp5n_gun": {
+    "_use": [
+      "equipable_gun",
+      "ar_ww2_preset",
+      "hk_mp5n",
+      "assault_rifle_rapid_muzzle_preset",
+      "assault_rilfe_gun_tilt",
+      "gun_switch_firing_mode_sound",
+      "mgun_gun_aim_sound",
+      "camera_shake_on_shot_high_freq",
+      "gun_sound_mods"
+    ],
+    "gun_anim_var__tpsGunOffsetAlong": -0.06,
+    "gun_anim_var__tpsGunOffsetAcross": 0.03,
+    "gun_anim_var__tpsGunOffsetUp": -0.12,
+    "gun_tilt__tpsAngle": 5.0,
+    "gun_anim_var__fpsGunOffsetAlong": 0.06,
+    "gun_anim_var__fpsGunOffsetAcross": 0.047,
+    "gun_anim_var__fpsGunOffsetUp": -0.025,
+    "gun_tilt__fpsAngle": 3.0,
+    "gun__saveAmmoInChamberOnReload": true,
+    "gun__length": 0.4,
+    "gun__recoilAmount": 0.013,
+    "gun__recoilDirAmount": 0.7,
+    "gun__recoilDir": 0.0,
+    "gun__visualRecoilMult": 3.0,
+    "gun__recoilRiseMult": 0.3,
+    "weapon__aimNodeOffset": 0.2,
+    "meleeSoundType": "mgun",
+    "_group": {
+      "_tags": "sound",
+      "gun_sound__forceOneshot": true
+    },
+    "gun_sound__shotPath:shared:object": {
+      "_tags": "sound",
+      "options:array": {
+        "suppressor:object": {
+          "suppressor": true,
+          "path": "/weapon/mgun/hk_mp5/suppressed"
+        },
+        "default:object": {
+          "path": "/weapon/mgun/hk_mp5"
+        }
+      }
+    },
+    "sound_irqs:shared:object": {
+      "_tags": "sound",
+      "foley_start:object": {
+        "path": "/weapon/mgun/colt_9_mm_smg/reload_foley_start"
+      },
+      "mag_in:object": {
+        "path": "/weapon/mgun/hk_mp5/reload1/change_ammo"
+      },
+      "mag_out:object": {
+        "path": "/weapon/mgun/hk_mp5/reload2/change_ammo"
+      },
+      "shutter_in:object": {
+        "path": "/weapon/mgun/hk_mp5/reload3/change_ammo"
+      },
+      "shutter_out:object": {
+        "path": "/weapon/mgun/hk_mp5/reload4/change_ammo"
+      },
+      "foley_end:object": {
+        "path": "/weapon/mgun/m4a1/reload_foley_end"
+      },
+      "ammo_drop:object": {
+        "watched": "player/weapon/_common/magazine_drop",
+        "type": "matUnderFeet"
       }
     }
   },
@@ -8329,10 +8683,19 @@
       0.05
     ],
     "meleeSoundType": "mgun",
-    "_group": {
-      "_tags": "sound",
-      "gun_sound__forceOneshot": true
-    },
+    "_group": [
+      {
+        "_tags": "gameClient",
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
+      },
+      {
+        "_tags": "sound",
+        "gun_sound__forceOneshot": true
+      }
+    ],
     "gun_sound__shotPath:shared:object": {
       "_tags": "sound",
       "path": "/weapon/mgun/m249"
@@ -10300,10 +10663,19 @@
     "gun__visualRecoilMult": 5.0,
     "weapon__aimNodeOffset": 0.3,
     "meleeSoundType": "mgun",
-    "_group": {
-      "_tags": "sound",
-      "gun_sound__forceOneshot": true
-    },
+    "_group": [
+      {
+        "_tags": "gameClient",
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
+      },
+      {
+        "_tags": "sound",
+        "gun_sound__forceOneshot": true
+      }
+    ],
     "gun_sound__shotPath:shared:object": {
       "_tags": "sound",
       "options:array": {
@@ -11779,7 +12151,11 @@
         "gun_reload_camera_shake__scale": [
           0.09,
           0.04
-        ]
+        ],
+        "gun_use_anim_camera__reload": true,
+        "gun_use_anim_camera__reloadAlt": true,
+        "gun_use_anim_camera__reloadFast": true,
+        "gun_use_anim_camera__inspect": true
       },
       {
         "_tags": "sound",
@@ -15096,6 +15472,9 @@
       },
       "belt_in:object": {
         "path": "/weapon/mgun/pkp_pecheneg/reload_belt_in"
+      },
+      "belt_out:object": {
+        "path": "/weapon/mgun/pkp_pecheneg/reload_belt_out"
       },
       "belt_rattle:object": {
         "path": "/weapon/mgun/pkp_pecheneg/reload_belt_rattle"

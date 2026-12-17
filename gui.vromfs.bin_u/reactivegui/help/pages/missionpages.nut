@@ -201,6 +201,9 @@ function infConfrontation(parts, size) {
       at(x(60), y(370), mkHint(text, "#hints/inf_confrontation/stage_winner_desc", x(470)))
 
 
+      at(x(1230), y(75), mkHint(text, "#hints/inf_confrontation/stage_winner_note_2", x(470),
+        lineToLeft(x, 230)))
+
       at(x(1230), y(215), column([
         "#hints/inf_confrontation/stage_note_1_desc",
         "#hints/inf_confrontation/stage_note_2_desc",
@@ -220,7 +223,7 @@ function infConfrontation(parts, size) {
       at(x(840), y(800), mkHint(text, "#hints/inf_confrontation/capzone_note_3", x(250)), 1)
 
 
-      at(x(920), y(560), mkHint(text, "#hints/inf_confrontation/vehicle_note_1", x(440)))
+      at(x(975), y(550), mkHint(text, "#hints/inf_confrontation/vehicle_note_1", x(440)))
       at(x(1300), y(800), mkHint(text, "#hints/inf_confrontation/vehicle_note_2", x(400)))
     ]
   })

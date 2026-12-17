@@ -515,8 +515,12 @@
       "_tags": "render",
       "hud_icon__mapScale": 0.25,
       "hud_icon__offsetY": 0.4,
-      "hud_icon__maxDistanceSq": 900.0
+      "hud_icon__maxDistanceSq": 2500.0
     }
+  },
+  "ammunition_box_east_90x47x57_undestructable": {
+    "_use": "net_rendinst",
+    "ri_extra__name": "ammunition_box_east_90x47x57_undestructable"
   },
   "capture_zone_proxy_strongpoint": {
     "_use": "supply_node",
@@ -590,10 +594,72 @@
     "hqStrike:tag": {},
     "_group": {
       "_tags": "server",
-      "hq_strike__explosionFx": "bomb_expl_5000kg",
-      "hq_strike__bombTemplate": "hq_strike_bomb_activator",
-      "hq_strike__winTrigger": ""
+      "hq_strike__explosionStartDelay": 3.0,
+      "hq_strike__explosionDelay": [
+        0.5,
+        1.5
+      ],
+      "hq_strike__explosionRadius": 90.0,
+      "hq_strike__mainExplosionDelay": 7.0,
+      "hq_strike__cameraScale": 0.1,
+      "hq_strike__cameraHeight": 45.0,
+      "hq_strike__debriefingTime": 35.0,
+      "hq_strike__winTrigger": "",
+      "hq_strike__explosions:array": {
+        "explosion:object": [
+          {
+            "fx": "explosion_barrel_big"
+          },
+          {
+            "fx": "explosion_barrel_medium"
+          },
+          {
+            "fx": "bomb_expl_1000kg"
+          },
+          {
+            "fx": "tank_explosion_ammo"
+          },
+          {
+            "fx": "bomb_expl_1000kg"
+          },
+          {
+            "fx": "explosion_barrel_big"
+          },
+          {
+            "fx": "explosion_barrel_medium"
+          }
+        ]
+      },
+      "hq_strike__mainExplosion:object": {
+        "fx": "explosion_fire_large"
+      }
     }
+  },
+  "hq_strike_explosion": {
+    "transform": [
+      [
+        1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "hq_strike_explosion__explodeAt": 0.0,
+    "hq_strike_explosion__fx": ""
   },
   "capzone_sector": {
     "_use": [
@@ -636,13 +702,15 @@
       "capzone_sector__owningTeam",
       "capzone_sector__capTeam",
       "capzone_sector__progress",
-      "capzone_sector__presenceCount"
+      "capzone_sector__presenceCount",
+      "capzone_sector__teamLinked"
     ],
     "_replicated": [
       "capzone_sector__owningTeam",
       "capzone_sector__capTeam",
       "capzone_sector__progress",
-      "capzone_sector__presenceCount"
+      "capzone_sector__presenceCount",
+      "capzone_sector__teamLinked"
     ],
     "active": false,
     "capzone__owningTeam": -1,
@@ -657,6 +725,13 @@
         0,
         0,
         0
+      ]
+    },
+    "capzone_sector__teamLinked:list<b>": {
+      "value": [
+        false,
+        false,
+        false
       ]
     },
     "teamPresence:object": {},

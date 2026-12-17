@@ -6,6 +6,8 @@ let buyAndOpenChestWndStyles = {
     chestNameBackgroundImage = "!ui/images/chests_wnd/golden_new_year_header"
     headerBackgroundImageHeight = "512.0/2420w"
     headerBackgroundImageMaxHeight = "0.43ph"
+    headerArtAspect = 2420.0/512
+    headerArtHeight = "(0.43sh) $min (1@swOrRwInVr*512.0/2420)"
     bgCornersShadowSize = "(sw - 1@swOrRwInVr) $max (sw - 2420.0*0.43sh/512)"
     timeExpiredTextParams = "pos:t='0.75pw, 0.4ph-0.5h'"
   }
@@ -14,6 +16,8 @@ let buyAndOpenChestWndStyles = {
     chestNameBackgroundImage = "!ui/images/chests_wnd/silver_common_header"
     headerBackgroundImageHeight = "720.0/1920w"
     headerBackgroundImageMaxHeight = "0.70ph"
+    headerArtAspect = 1920.0/720
+    headerArtHeight = "(0.70sh) $min (1@swOrRwInVr*720.0/1920)"
     bgCornersShadowSize = "(sw - 1@swOrRwInVr) $max (sw - 1920.0*0.70sh/720)"
     timeExpiredTextParams="pos:t='0.65pw, 0.41ph-0.5h'; overlayTextColor:t='active'"
     chestNameTextParams="font-ht:t='40@sf/@pf'"
@@ -23,6 +27,8 @@ let buyAndOpenChestWndStyles = {
     chestNameBackgroundImage = "!ui/images/chests_wnd/silver_summer_header"
     headerBackgroundImageHeight = "720.0/1920w"
     headerBackgroundImageMaxHeight = "0.70ph"
+    headerArtAspect = 1920.0/720
+    headerArtHeight = "(0.70sh) $min (1@swOrRwInVr*720.0/1920)"
     bgCornersShadowSize = "(sw - 1@swOrRwInVr) $max (sw - 1920.0*0.70sh/720)"
     timeExpiredTextParams="pos:t='0.75pw, 0.41ph-0.5h'; overlayTextColor:t='active'"
     chestNameTextParams="font-ht:t='40@sf/@pf'"
@@ -33,6 +39,8 @@ let buyAndOpenChestWndStyles = {
     chestNameBackgroundImage = "!ui/images/chests_wnd/golden_new_year_header"
     headerBackgroundImageHeight = "720.0/1920w"
     headerBackgroundImageMaxHeight = "0.70ph"
+    headerArtAspect = 1920.0/720
+    headerArtHeight = "(0.70sh) $min (1@swOrRwInVr*720.0/1920)"
     bgCornersShadowSize = "(sw - 1@swOrRwInVr) $max (sw - 1920.0*0.70sh/720)"
     timeExpiredTextParams="pos:t='0.75pw, 0.41ph-0.5h'; overlayTextColor:t='active'"
     chestNameTextParams="font-ht:t='40@sf/@pf'"
