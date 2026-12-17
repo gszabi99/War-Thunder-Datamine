@@ -6,6 +6,7 @@ from "%rGui/components/tooltip.nut" import isPadLastUsed, mkHoldCard, tooltipCom
 from "%rGui/weapons/weaponTooltip.nut" import mkModificationTooltip, weaponTooltipFrame
 from "%rGui/weapons/bulletsPenetrationGraphPanel.nut" import mkPenetrationGraphContent
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
+import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 
@@ -39,25 +40,27 @@ function mkGraphPopup(key, { title, graphParams }) {
     stopMouse = true
     onClick = noAction
     flow = FLOW_VERTICAL
-    children = [header, mkPenetrationGraphContent(graphParams, [graphSize[0], height]).__update({ disableInput = true })]
+    children = [header, mkPenetrationGraphContent(graphParams, [graphSize[0], height])]
   }
 }
 
 function mkShellGraph(linkKey, popupKey) {
   let popup = Watched(null)
-  local request = null
+  let request = Watched(null)
   local graphRequestId = 0
-  let keepsHover = @(x, y) request != null
-    && (contains(request.rect, x, y) || cursorInTooltip(popup.get(), x, y))
+  function keepsHover(x, y) {
+    let req = request.get()
+    return req != null && (contains(req.rect, x, y) || cursorInTooltip(popup.get(), x, y))
+  }
 
   function close() {
     gui_scene.clearTimer(popupKey)
-    request = null
+    request.set(null)
     popup.set(null)
   }
 
   function closeOnBack() {
-    if (request == null)
+    if (request.get() == null)
       return false
     close()
     if (isPadLastUsed())
@@ -66,7 +69,7 @@ function mkShellGraph(linkKey, popupKey) {
   }
 
   function mkLink(tooltipId, isCurrent, ownerIsHold = false) {
-    let canOpen = @() isCurrent() && request == null && !hasDaguiModalOverBattle.get()
+    let canOpen = @() isCurrent() && request.get() == null && !hasDaguiModalOverBattle.get()
     function open(isHold) {
       if (!canOpen())
         return false
@@ -75,7 +78,7 @@ function mkShellGraph(linkKey, popupKey) {
         return false
       graphRequestId++
       let key = $"{popupKey}_{graphRequestId}"
-      request = { key, tooltipId, rect }
+      request.set({ key, tooltipId, rect })
       if (ownerIsHold && !isHold)
         gui_scene.setInterval(0.05, function() {
           let { x, y } = darg.get_mouse_cursor_pos()
@@ -99,7 +102,8 @@ function mkShellGraph(linkKey, popupKey) {
   }
 
   eventbus_subscribe("tooltipCard.view", function(p) {
-    if (request == null || request.key != p?.key || request.tooltipId != p?.tooltipId)
+    let req = request.get()
+    if (req == null || req.key != p?.key || req.tooltipId != p?.tooltipId)
       return
     let { view = null } = p
     let series = view?.graphParams
@@ -109,13 +113,16 @@ function mkShellGraph(linkKey, popupKey) {
     if (popup.get() != null)
       popup.mutate(@(box) box.content = content)
     else
-      popup.set({ rect = request.rect, side = "center", ...weaponTooltipFrame, content })
+      popup.set({ rect = req.rect, side = "center", ...weaponTooltipFrame, content })
   })
 
+  let isOpen = Computed(@() request.get() != null)
+  let closeKeys = Computed(@() isOpen.get() ? mkBattleCloseKeys(closeOnBack) : null)
   return freeze({
     close, closeOnBack, mkLink
     keepsHover
     component = @() tooltipComp(popup)
+    backKeys = @() { watch = closeKeys, children = closeKeys.get() }
   })
 }
 

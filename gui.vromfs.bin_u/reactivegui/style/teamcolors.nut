@@ -8,14 +8,6 @@ from "%sqstd/underscore.nut" import isEqual
 from "eventbus" import eventbus_subscribe
 from "%rGui/globals/ui_library.nut" import *
 
-const teamColorNames = [
-  "teamScoreBlueColor", "teamBlueColor", "teamBlueLightColor", "teamBlueInactiveColor", "teamBlueDarkColor", "chatTextTeamColor",
-  "teamScoreRedColor", "teamRedColor", "teamRedLightColor", "teamRedInactiveColor", "teamRedDarkColor", "squadColor",
-  "mySquadLightColor",
-  "chatTextSquadColor", "hudColorRed", "hudColorBlue", "hudColorSquad", "hudColorDarkRed", "hudColorDarkBlue",
-  "hudColorDeathAlly", "hudColorDeathEnemy", "hudColorHero"
-]
-
 let constTeamColors = {
   chatTextPrivateColor  = colors.hud.chatTextPrivateColor
   userlogColoredText    = colors.menu.userlogColoredText
@@ -33,8 +25,8 @@ let forcedTeamColors = mkWatched(persist, "forcedTeamColors", {})
 let teamColors = Computed(function(prev) {
   let cssTexts = calcTeamColors(forcedTeamColors.get(), localTeam.get(), !hasFullLoginState.get() || !isDedicatedSpectator.get())
   let newTeamColors = { ...constTeamColors }
-  foreach (name in teamColorNames)
-    newTeamColors[name] <- cssColorToInt(cssTexts[name])
+  foreach (name, value in cssTexts)
+    newTeamColors[name] <- cssColorToInt(value)
   return prev == FRP_INITIAL || !isEqual(prev, newTeamColors) ? newTeamColors
     : prev
 })

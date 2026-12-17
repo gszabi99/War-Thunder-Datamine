@@ -2534,7 +2534,7 @@
     "horizontal": true
   },
   "attachables": {
-    "ex_armor_02_dm": false
+    "turret_11_back_dm": false
   },
   "sound": {
     "EngineName": "engine_leo2a5",
@@ -2599,9 +2599,7 @@
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
-      "cls_body": "convex_hull",
-      "cls_body_01": "convex_hull",
-      "cls_body_02": "convex_hull"
+      "cls_body": "convex_hull"
     },
     "engine": {
       "horsePowers": 1500.0,
@@ -3757,6 +3755,7 @@
     }
   },
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -4173,6 +4172,12 @@
         "ex_decor_l_08",
         "ex_decor_10"
       ]
+    },
+    "animatedBones": {
+      "node": [
+        "bone_roll_19",
+        "bone_roll_20"
+      ]
     }
   },
   "weapon_presets": {
@@ -4209,15 +4214,21 @@
         "diggingLevel": 0.35,
         "digMaxSpeed": 15.0,
         "digMaxRevSpeed": -12.0,
+        "collisionProps": {
+          "cls_body_01": "convex_hull",
+          "cls_body_02": "convex_hull",
+          "cls_body": "convex_hull",
+          "cls_turret": "convex_hull"
+        },
         "hideNodes": {}
       },
       "disableModEffects": {
         "hideNodes": {
           "node": [
-            "ex_armor_02",
+            "turret_11_back",
             "body_01",
-            "body_02",
-            "roll_01",
+            "turret_11_front",
+            "turret_11_bottom",
             "roll_02",
             "roll_03",
             "roll_04"
@@ -4241,6 +4252,7 @@
       "tier": 3,
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -4749,6 +4761,12 @@
               "ex_decor_r_08",
               "ex_decor_l_08",
               "ex_decor_10"
+            ]
+          },
+          "animatedBones": {
+            "node": [
+              "bone_roll_19",
+              "bone_roll_20"
             ]
           }
         }

@@ -323,8 +323,21 @@ def can_enter_requested_vehicle(vehicle_eid, soldier_eid : EntityId; seat_eids :
 def can_take_vehicle_driver_seat(vehicle_eid, soldier_eid : EntityId)
   return has_requested_vehicle_access(vehicle_eid, soldier_eid, true, true)
 
-def notify_vehicle_access_denied(soldier_eid : EntityId)
-  send_net_event(soldier_eid, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "vehicle/lockUse"))
+def notify_vehicle_access_denied(soldier_eid, vehicle_eid : EntityId)
+  var ownerUserId = 0ul
+  if vehicle_eid != INVALID_ENTITY_ID
+    let soldierTeam = get_int(soldier_eid, "team") ?? TEAM_UNASSIGNED
+    let neutralTeam = int(MultiplayerTeam.MP_TEAM_NEUTRAL)
+    query(vehicle_eid) <| $ [es] (requested_vehicle__purchasedByPlayer : EntityId; requested_vehicle__purchaseTeam : int)
+      if (!requested_vehicle__purchasedByPlayer || requested_vehicle__purchaseTeam == neutralTeam ||
+          !is_teams_friendly(soldierTeam, requested_vehicle__purchaseTeam) ||
+          requested_vehicle__purchasedByPlayer == (get_Eid(soldier_eid, "possessedByPlr") ?? INVALID_ENTITY_ID))
+        return
+      let buyer = player_get_by_eid(requested_vehicle__purchasedByPlayer)
+      if buyer != null
+        ownerUserId = buyer.userId
+  let event = ownerUserId != 0ul ? "can_not_vehicle_use:{string(ownerUserId)}" : "can_not_vehicle_use"
+  send_net_event(soldier_eid, CmdHeroLogEvent(event = event, text = "vehicle/lockUse"))
 
 def try_spawn_into_free_seat(soldier_eid : EntityId; vehicle_eid : EntityId; var spawn_tm : float3x4&; from_vehicle_spawn_point : bool = false) : int
   var seatNo = -1
@@ -639,7 +652,7 @@ def change_seat(human_eid : EntityId; newSeatNo : int; vehicle_seats__seatEids :
         if !canChangeRoom || !canTakeSeat
           return
         if seatOwnsEntityControl && (!seat__vehicleEid || !can_take_vehicle_driver_seat(seat__vehicleEid, human_eid))
-          notify_vehicle_access_denied(human_eid)
+          notify_vehicle_access_denied(human_eid, seat__vehicleEid)
           return
         canSwap = true
       if canSwap

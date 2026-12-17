@@ -1424,9 +1424,7 @@
     },
     "collisionProps": {
       "cls_turret": "convex_hull",
-      "cls_body": "convex_hull",
-      "cls_body_01": "convex_hull",
-      "cls_body_02": "convex_hull"
+      "cls_body": "convex_hull"
     },
     "engine": {
       "horsePowers": 830.0,
@@ -2467,10 +2465,6 @@
       "turret_03_front_dm": {
         "armorThickness": 5.0
       },
-      "ex_armor_02_dm": {
-        "armorThickness": 30.0,
-        "armorClass": "tank_structural_steel"
-      },
       "turret_05_side_dm": {
         "armorThickness": 10.0
       },
@@ -3121,6 +3115,7 @@
     }
   },
   "commonWeapons": {
+    "updateAnimBonesAlways": true,
     "Weapon": [
       {
         "trigger": "gunner0",
@@ -3466,7 +3461,13 @@
           ]
         }
       }
-    ]
+    ],
+    "animatedBones": {
+      "node": [
+        "bone_roll_01",
+        "bone_roll_02"
+      ]
+    }
   },
   "weapon_presets": {
     "preset": {
@@ -3500,6 +3501,12 @@
         "diggingLevel": 0.35,
         "digMaxSpeed": 15.0,
         "digMaxRevSpeed": -12.0,
+        "collisionProps": {
+          "cls_body_01": "convex_hull",
+          "cls_body_02": "convex_hull",
+          "cls_body": "convex_hull",
+          "cls_turret": "convex_hull"
+        },
         "hideNodes": {}
       },
       "disableModEffects": {
@@ -3536,6 +3543,7 @@
       "modClass": "protection",
       "effects": {
         "commonWeapons": {
+          "updateAnimBonesAlways": true,
           "Weapon": [
             {
               "trigger": "gunner0",
@@ -3931,7 +3939,13 @@
                 ]
               }
             }
-          ]
+          ],
+          "animatedBones": {
+            "node": [
+              "bone_roll_01",
+              "bone_roll_02"
+            ]
+          }
         }
       }
     },

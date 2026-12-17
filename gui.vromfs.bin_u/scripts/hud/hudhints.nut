@@ -16,7 +16,8 @@ from "%sqstd/datablock.nut" import blk2SquirrelObjNoArrays
 from "vr" import is_stereo_mode
 from "hudState" import getHudUnitType
 from "%sqstd/string.nut" import startsWith
-from "mission" import get_mplayer_by_id
+from "dagor.localize" import doesLocTextExist
+from "mission" import get_mplayer_by_id, get_mplayer_by_userid
 from "guiMission" import get_mission_difficulty, get_current_mission_desc, OBJECTIVE_TYPE_PRIMARY, OBJECTIVE_TYPE_SECONDARY
 from "console" import register_command
 from "%sqstd/underscore.nut" import isEqual
@@ -3582,6 +3583,19 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     shortcuts = "ID_HUMAN_USE"
   }
 
+  SUPPLY_BUY_TRANSPORT_ON_SPAWN = {
+    hintType = g_hud_hint_types.COMMON
+    locId = "hint/supplyBuyTransportOnSpawn"
+    showEvent = "hint:supply_buy_transport_on_spawn"
+    delayTime = 0.5
+    lifeTime = 5.0
+    totalCount = 3
+    uid = 11252
+    getLocParams = @(_hintData) {
+      terminalIcon = g_hint_tag.IMAGE.makeFullTag({ image = "#ui/gameuiskin#supply_laptop_icon_bw.svg", sizeStyle = "small" })
+    }
+  }
+
   SUPPLY_NOT_ENOUGH_SCORE = {
     hintType = g_hud_hint_types.COMMON
     locId    = "hint/supplyNotEnoughScore"
@@ -3594,6 +3608,16 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     locId    = "hint/vehicle/lockUse"
     showEvent = "hint:vehicle/lockUse"
     lifeTime = 3.0
+    function getText(data, _locParams) {
+      let ownerUserId = data?.ownerUserId
+      let locIdWithOwner = "hint/vehicle/lockUseWithOwner"
+      if (ownerUserId != null && doesLocTextExist(locIdWithOwner)) {
+        let ownerName = buildMplayerName(get_mplayer_by_userid(ownerUserId), false, false)
+        if (ownerName != "")
+          return loc(locIdWithOwner, { ownerName })
+      }
+      return loc(this.locId)
+    }
   }
 
   SUPPLY_SPAWN_BLOCKED = {
@@ -3674,6 +3698,20 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
     locId    = "hint/hqStrikeUnderAttack"
     showEvent = "hint:hq_strike/under_attack"
     lifeTime = 3.0
+  }
+
+  SECTOR_CANNOT_CAPTURE = {
+    hintType = g_hud_hint_types.COMMON
+    getLocId = @(hintData) hintData?.strongpoint ? "hint/sectorCannotCaptureStrongpoint" : "hint/sectorCannotCapture"
+    showEvent = "hint:sector/cannot_capture"
+    lifeTime = 5.0
+  }
+
+  STRONGPOINT_CANNOT_CAPTURE = {
+    hintType = g_hud_hint_types.COMMON
+    locId    = "hint/strongpointCannotCapture"
+    showEvent = "hint:strongpoint/cannot_capture:show"
+    hideEvent = "hint:strongpoint/cannot_capture:hide"
   }
 
   ENTER_DRIVER_SEAT = {

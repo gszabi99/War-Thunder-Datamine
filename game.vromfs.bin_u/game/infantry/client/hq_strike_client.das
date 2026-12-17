@@ -18,8 +18,13 @@ def private zone_letter(zone_id : int) : string
   return letter
 
 [es(tag=gameClient)]
-def hq_strike_explosion_es(evt : EventHqStrikeExplosion)
+def hq_strike_explosion_fx_es(evt : EventHqStrikeExplosion)
   play_effect_at_pos(evt.fx, evt.pos)
+
+[es(tag=gameClient)]
+def hq_strike_cinematic_es(evt : EventHqStrikeCinematic)
+  static_if typeinfo(builtin_function_exists @@ < (arg0 : float3 const&; arg1 : float; arg2 : bool; arg3 : bool) : bool > start_nuclear_streak_view)
+    start_nuclear_streak_view(evt.target, evt.scale, false, true)
 
 [es(tag=gameClient, track=hq_strike__team)]
 def hq_strike_hint_es(evt : Event; hq_strike__team : int; capture_zone__zoneId : int)

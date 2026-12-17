@@ -58,6 +58,15 @@ def find_linked_supply_base(linked_eids : EidList; owner_team : int) : EntityId
       return linkedEid
   return INVALID_ENTITY_ID
 
+def is_strongpoint_linked(linked_eids : EidList; team : int) : bool
+  for linkedEid in linked_eids
+    var owned = false
+    query(linkedEid) <| $ [es] (active : bool; capzone__owningTeam : int)
+      owned = active && capzone__owningTeam == team
+    if owned
+      return true
+  return find_linked_supply_base(linked_eids, team) != INVALID_ENTITY_ID
+
 
 def is_settlement_held(settlement_id : int) : bool
   var held = false

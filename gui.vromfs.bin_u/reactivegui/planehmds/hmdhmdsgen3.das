@@ -44,7 +44,7 @@ class Component : VHudBase
     if !isValid
       return
     let camera = app.flightControlMode.cameraControl.cur
-    isValid = camera != null && measureProjection(camera)
+    isValid = camera != null && camera.camtype == FlightCameraType.FLIGHT_CAMERA_TYPE_FPS && measureProjection(camera)
     if !isValid
       return
     ilsInHmdPanel = props.ilsInHmdPanel

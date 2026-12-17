@@ -1819,7 +1819,7 @@ enumsAddTypes(g_unit_info_type, [
     id = "weapon_presets_slots"
     order = UNIT_INFO_ORDER.WEAPON_PRESETS_SLOTS
     compare = COMPARE_NO_COMPARE
-    infoArmyType = UNIT_INFO_ARMY_TYPE.AIR
+    infoArmyType = UNIT_INFO_ARMY_TYPE.AIR_HELICOPTER
     addToExportDataBlock = function(blk, unit, _unitConfiguration) {
       let presetsInfo = processWeaponPresets(unit.name)
       if (presetsInfo)
@@ -1831,7 +1831,7 @@ enumsAddTypes(g_unit_info_type, [
     order = UNIT_INFO_ORDER.PILONS_INFO
     compare = COMPARE_NO_COMPARE
     headerLocId = "shop/pilonsInfo"
-    infoArmyType = UNIT_INFO_ARMY_TYPE.AIR
+    infoArmyType = UNIT_INFO_ARMY_TYPE.AIR_HELICOPTER
     addToExportDataBlock = function(blk, unit, _unitConfiguration) {
       let slotsList = processWeaponPilons(unit.name)
       if (slotsList)

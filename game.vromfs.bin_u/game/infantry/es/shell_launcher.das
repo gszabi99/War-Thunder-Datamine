@@ -54,10 +54,8 @@ def launch_shell_es(evt : CmdLaunchShell;
                     animchar : AnimcharBaseComponent;
                     trajectory__startNodeIdx : int;
                     human_weap__throwMode : bool;
-                    human_phys__grenadeQuickThrowAngle : float;
-                    human_phys__grenadePointThrowAngle : float;
-                    human_phys__grenadeQuickThrowOffset : float3;
-                    human_phys__grenadePointThrowOffset : float3;
+                    human_phys__grenadeQuickThrowAngle : float3;
+                    human_phys__grenadePointThrowAngle : float3;
                     human_net_phys : HumanActor const?;
                     var human_weap__localProjectileEid : EntityId?;
                     var human_weap__lastShotGunEid : EntityId?;
@@ -111,11 +109,12 @@ def launch_shell_es(evt : CmdLaunchShell;
                                                                       curState.gunAngles.y,
                                                                       curState.leanPosition,
                                                                       curState.height)
-      let throwOffset = isQuickThrow ? human_phys__grenadeQuickThrowOffset : human_phys__grenadePointThrowOffset
-      let throwPoint = baseThrowPoint + rotate(launchTm, throwOffset)
+      let throwPoint = baseThrowPoint + rotate(launchTm, calc_grenade_throw_offset(eid, isQuickThrow))
       let inBodyPoint = *animchar.nodeTree |> geomtree_getNodeWpos(trajectory__startNodeIdx)
 
-      let throwAngle = isQuickThrow ? human_phys__grenadeQuickThrowAngle : human_phys__grenadePointThrowAngle
+      let leanK = safediv(human_net_phys.phys.currentState.leanPosition, human_net_phys.phys.leanDegrees)
+      let throwAngles = isQuickThrow ? human_phys__grenadeQuickThrowAngle : human_phys__grenadePointThrowAngle
+      let throwAngle = lean_lerp(throwAngles.y, throwAngles.x, throwAngles.z, leanK)
       let rotTm = make_rot_cw_zyx(float3(0.0, deg_to_rad(throwAngle), 0.0))
 
       let throwPointOffset = throwPoint - inBodyPoint

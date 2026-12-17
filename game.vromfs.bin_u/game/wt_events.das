@@ -42,6 +42,9 @@ struct EventEntityWasKilledToPart
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct EventHeadShotKill {}
 
+[event(unicast, routing=ROUTING_SERVER_TO_CLIENT, net_liable=ignore)]
+struct EventSupplyTransportHintSpawn {}
+
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct CmdHumanHitNetSound
   offender : EntityId
@@ -161,6 +164,11 @@ struct RequestHqStrike
 struct EventHqStrikeExplosion
   pos : float3
   fx : string
+
+[event(broadcast, routing=ROUTING_SERVER_TO_CLIENT, net_liable=ignore)]
+struct EventHqStrikeCinematic
+  target : float3
+  scale : float
 
 [event(unicast, routing=ROUTING_SERVER_TO_CLIENT)]
 struct EventSupplyTransportHint
@@ -889,6 +897,11 @@ struct EventVerifyZoneNeutralize
   zoneId : int
   team : int
   verified : bool
+
+[cpp_event(unicast)]
+struct EventInfantrySpawnedAtBase
+  zoneId : int 
+  respawnBaseTeam : int 
 
 [event(unicast)]
 struct EventResetSpawnOnUnitEid {}

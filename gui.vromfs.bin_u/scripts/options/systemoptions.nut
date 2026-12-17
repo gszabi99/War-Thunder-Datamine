@@ -33,6 +33,8 @@ from "app" import is_dev_version, get_config_name
 from "%scripts/utils_sa.nut" import findNearest
 from "%globalScripts/unitTypeConsts.nut" import *
 from "types" import String, Function
+from "%scripts/hud/hudExpoHelpers.nut" import isExpoActive
+from "%scripts/missionBuilder/testFlightState.nut" import isTestFlightFromShowroom
 let { has_enough_vram_for_rt = @() true } = require_optional("bvhSettings")
 let unitTypes = require("%scripts/unit/unitTypesList.nut")
 
@@ -2224,7 +2226,7 @@ mSettings = {
     blk = "gameplay/enableVR"
     def = false
     enabled = @() is_windows && (platformId == "win64" || is_dev_version()) && !getGuiValue("compatibilityMode")
-      && (!isInFlight() || isVrModeAllowedInEvent(getRoomEvent()))
+      && (!isInFlight() || (!isExpoActive() && !isTestFlightFromShowroom() && isVrModeAllowedInEvent(getRoomEvent())))
       && getGuiValue("rayTracing", "off") == "off"
     onChanged = "vrModeClick"
   }

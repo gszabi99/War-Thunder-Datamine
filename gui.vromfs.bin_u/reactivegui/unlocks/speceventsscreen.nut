@@ -291,12 +291,19 @@ function rewardSlot(r, w, pics) {
         withRewardTooltip(tooltipId, icoKey, { size = FLEX,
           children = { size = icoSize, pos = [centerPx(innerW, icoSize), centerPx(icoNestH, icoSize)],
             children = mkMarkupIcon(icon.markup, [icoSize, icoSize], pics.effects?[icon.effect]) } })
-        { size = [FLEX, cIco], margin = [blockInterval, 0, 0, 0], children = [marksNest,
-          canPreview ? hoverIconButton($"preview_{unlockId}", "#ui/gameuiskin#btn_preview.svg", loc("mainmenu/btnPreview"),
-            @() sendAction("preview", { unlockId }))
-          : trophyId != null ? hoverIconButton($"prizes_{unlockId}", "#ui/gameuiskin#btn_dice.svg", loc("mainmenu/btnPreview"),
-            @() sendAction("prizes", { trophyId }))
-          : null] }
+        {
+          size = [FLEX, cIco]
+          margin = [blockInterval, 0, 0, 0]
+          children = [
+            marksNest
+            canPreview ? hoverIconButton($"preview_{unlockId}",
+                  "#ui/gameuiskin#btn_preview.svg", loc("mainmenu/btnPreview"),
+                  @() sendAction("preview", { unlockId }))
+              : trophyId != null ? hoverIconButton($"prizes_{unlockId}",
+                  "#ui/gameuiskin#btn_search.svg", loc("mainmenu/rewardsList"),
+                  @() sendAction("prizes", { trophyId }))
+              : null]
+        }
         solid([FLEX, rewardBarH], cssColor("cardProgressBGColor"), { margin = [barTop, 0, 0, 0],
           children = hasCompleted ? solid(FLEX, cssColor("cardProgressFGColor")) : null })
       ] }

@@ -7,6 +7,7 @@ from "json" import parse_json
 from "%rGui/components/text.nut" import mkText, mulAlpha, mkIconPicture
 from "%rGui/components/tooltipCard.nut" import mkFittedUnitCard
 from "%rGui/components/unitCardLinks.nut" import mkUnitCardLinks
+from "%rGui/components/shellCardComponents.nut" import mkShellGraph
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/style/screenState.nut" import safeAreaSizeHud
 from "%rGui/weapons/weaponTooltip.nut" import mkWeaponTooltip, mkModificationTooltip
@@ -176,7 +177,13 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
   let cardLinks = mkUnitCardLinks({ isOwnerShown = @(view) view == cardView.get()?.view,
     cardKey = $"{linkKeyPrefix}LinkCard", graphLinkKey = $"{linkKeyPrefix}PenetrationLink",
     graphKey = $"{linkKeyPrefix}PenetrationGraph" })
-  let closeLinkCard = @(_) cardLinks.close()
+  let shellGraph = mkShellGraph($"{linkKeyPrefix}ShellGraphLink", $"{linkKeyPrefix}ShellGraph")
+  function closeLinkCards(_ = null) {
+    cardLinks.close()
+    shellGraph.close()
+  }
+  let closeShellGraph = @(_) shellGraph.close()
+  let mkGraphLink = @(view) @(id) shellGraph.mkLink(id, @() cardView.get()?.view == view, true)
   let shownCard = Watched(null)
   let shellCardX = Watched(0)
   local requestedId = null
@@ -184,11 +191,12 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
   let isViewMine = Computed(@() (hudExpoView.get()?.isMapHover ?? false) == !showHudChrome)
   let viewCardId = showHudChrome ? cardId : mapCardId
 
+  let mkShellCard = @(view, _) mkModificationTooltip(view, mkGraphLink(view))
   let cardBuilders = {
     UNIT = @(view, hudH) mkUnitCard(view, hudH, cardTimers, statsOffset, cardLinks)
-    MODIFICATION = @(view, _) mkModificationTooltip(view)
-    SINGLE_BULLET = @(view, _) mkModificationTooltip(view)
-    SINGLE_WEAPON = @(view, _) mkWeaponTooltip(view)
+    MODIFICATION = mkShellCard
+    SINGLE_BULLET = mkShellCard
+    SINGLE_WEAPON = @(view, _) mkWeaponTooltip(view, mkGraphLink(view))
   }
 
   function updateTimers() {
@@ -232,7 +240,7 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
   
   
   function updateShownCard(_ = null) {
-    cardLinks.close()
+    closeLinkCards()
     let card = cardView.get()
     let build = cardBuilders?[card?.ttype]
     let content = build == null ? null : build(card.view, safeAreaSizeHud.get().size[1])
@@ -312,8 +320,9 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
       placeSources.each(@(w) w.subscribe(placeShellCard))
       placeShellCard()
       gui_scene.setInterval(1.0, updateTimers, timersTimerId)
-      statsOffset.subscribe(closeLinkCard)
-      isViewMine.subscribe(closeLinkCard)
+      statsOffset.subscribe(closeLinkCards)
+      isViewMine.subscribe(closeLinkCards)
+      shellCardX.subscribe(closeShellGraph)
       if (showHudChrome) {
         eventbus_subscribe("hints.configResponse", onHintsChanged)
         refreshButtonsWidth()
@@ -321,9 +330,10 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
       }
     }
     function onDetach() {
-      statsOffset.unsubscribe(closeLinkCard)
-      isViewMine.unsubscribe(closeLinkCard)
-      cardLinks.close()
+      statsOffset.unsubscribe(closeLinkCards)
+      isViewMine.unsubscribe(closeLinkCards)
+      shellCardX.unsubscribe(closeShellGraph)
+      closeLinkCards()
       gui_scene.clearTimer(timersTimerId)
       placeSources.each(@(w) w.unsubscribe(placeShellCard))
       shownSources.each(@(w) w.unsubscribe(updateShownCard))
@@ -342,7 +352,9 @@ function mkExpoHud(showHudChrome, timersTimerId, linkKeyPrefix) {
         prevButtonKeys = null
       }
     }
-    children = isExpoShown.get() ? [expoArea, ...cardLinks.cards, cardLinks.backKeys] : null
+    children = isExpoShown.get()
+      ? [expoArea, ...cardLinks.cards, cardLinks.backKeys, shellGraph.component, shellGraph.backKeys]
+      : null
   }
 }
 
