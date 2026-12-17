@@ -494,7 +494,6 @@ class Component : Canvas
     let iasKph = iasMps * MPS_TO_KPH
     let machNum = fmw.fm.cache.Mach
     let headingDeg = roundi(norm_ang(headingRad) * radToDeg) % 360
-    let altFt = altM * metrToFeet
     // Left bottom
     setColor(COLOR_GREEN)
     drawStrAnchored(float2(-0.48, 0.15), "M{fmt(":.2f", machNum)}", AnchorHorz.Left, AnchorVert.Center)
@@ -502,7 +501,7 @@ class Component : Canvas
     drawStrAnchored(float2(-0.48, 0.46), "C {headingDeg}", AnchorHorz.Left, AnchorVert.Center)
     // Right bottom
     drawStrAnchored(float2(0.48, 0.15), "H{roundi(altM)}", AnchorHorz.Right, AnchorVert.Center)
-    drawStrAnchored(float2(0.48, 0.46), "R{roundi(altFt / 100.0) * 100}", AnchorHorz.Right, AnchorVert.Center)
+    drawStrAnchored(float2(0.48, 0.46), "R{roundi(altM / 100.0) * 100}", AnchorHorz.Right, AnchorVert.Center)
     setFontSize(fontSize)
 
   def draw()

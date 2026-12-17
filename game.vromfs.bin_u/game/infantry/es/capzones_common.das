@@ -3,6 +3,7 @@ module capzones_common shared
 require math
 require math.base
 require ecs
+require Mission
 require %appGame.infantry.es.team_common
 
 enum CapZoneAIHint
@@ -48,8 +49,29 @@ def both_strongpoints_match_owner(settlement_id : int; settlement_team : int) : 
     return false
   return !hasUnheldStrongpoint && ownedStrongpoints == 2
 
+def find_linked_supply_base(linked_eids : EidList; owner_team : int) : EntityId
+  for linkedEid in linked_eids
+    var isOwnBase = false
+    query(linkedEid) <| $ [es(REQUIRE=supplyBase)] (team : int)
+      isOwnBase = team == owner_team
+    if isOwnBase
+      return linkedEid
+  return INVALID_ENTITY_ID
 
-def find_strongpoint_payer(settlement_zone_id : int; neighbor_eids : EidList; spawn_cost : int) : EntityId
+
+def is_settlement_held(settlement_id : int) : bool
+  var held = false
+  query(get_capture_zone_proxy_eid(settlement_id)) <| $ [es(REQUIRE=sectoredCapzone)] (sectored_capzone__bothStrongpointsMatchOwner : bool;
+                                                                                       sectored_capzone__hasContestedSector : bool)
+    held = sectored_capzone__bothStrongpointsMatchOwner && !sectored_capzone__hasContestedSector
+  return held
+
+
+
+def find_strongpoint_payer(settlement_zone_id : int; neighbor_eids : EidList; linked_eids : EidList; owner_team : int;
+                           spawn_cost : int) : EntityId
+  if empty(neighbor_eids)
+    return find_linked_supply_base(linked_eids, owner_team)
   var payer = INVALID_ENTITY_ID
   var payerPoints = -1
   for settlementEid in neighbor_eids

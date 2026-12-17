@@ -8,6 +8,7 @@ from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
 from "%appGlobals/loading/loadingBriefState.nut" import loadingBrief, resetLoadingBrief, setLoadingBriefFields
 from "%scripts/chat/chatStates.nut" import hasMenuChat
 from "%scripts/loading/loadingTips.nut" import getTip
+from "%scripts/loading/loadingScreenShell.nut" import getLoadingScreenWidgets
 from "%scripts/missions/missionsUtils.nut" import getMissionLocaltionAndConditionText, getLevelMapBackgroundColors
 from "%scripts/options/optionsExtNames.nut" import USEROPT_WEAPONS
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
@@ -56,9 +57,7 @@ let LoadingBrief = class (BaseGuiHandlerWT) {
   gm = 0
   gt = 0
 
-  
-  getWidgetsList = @() [{ widgetId = DargWidgets.SCREEN, screen = "loadingBrief",
-    transform = { pos = [0, 0], size = [to_pixels("sw"), to_pixels("sh")] } }]
+  getWidgetsList = @() getLoadingScreenWidgets(this, "loadingBrief")
 
   function initScreen() {
     this.gm = get_game_mode()

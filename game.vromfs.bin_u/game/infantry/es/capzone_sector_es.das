@@ -382,6 +382,26 @@ def capzone_strongpoint_remove_settlement_owner_es(evt : Event; capzone_strongpo
   query(get_capture_zone_proxy_eid(capzone_strongpoint__settlementZoneId)) <| $ [es(REQUIRE=sectoredCapzone)] (var sectored_capzone__bothStrongpointsMatchOwner : bool&)
     sectored_capzone__bothStrongpointsMatchOwner = false
 
+
+def private update_strongpoint_spawn_place(strongpoint_zone_id : int; settlement_zone_id : int)
+  
+  static_if typeinfo(builtin_function_exists @@ < (arg0 : int; arg1 : bool) : void > capture_zone_set_settlement_held)
+    capture_zone_set_settlement_held(strongpoint_zone_id, is_settlement_held(settlement_zone_id))
+
+[es(tag=server, track=(sectored_capzone__bothStrongpointsMatchOwner, sectored_capzone__hasContestedSector),
+    REQUIRE=(sectoredCapzone, sectored_capzone__bothStrongpointsMatchOwner, sectored_capzone__hasContestedSector))]
+def sectored_capzone_strongpoint_spawn_place_es(evt : Event; capture_zone__zoneId : int)
+  let settlementZoneId = capture_zone__zoneId
+  query() <| $ [es(REQUIRE=strongpoint)] (capture_zone__zoneId aka strongpoint_capture_zone__zoneId : int;
+                                          capzone_strongpoint__settlementZoneId : int)
+    if capzone_strongpoint__settlementZoneId == settlementZoneId
+      update_strongpoint_spawn_place(strongpoint_capture_zone__zoneId, settlementZoneId)
+
+
+[es(tag=server, on_appear, track=capzone_strongpoint__settlementZoneId, REQUIRE=strongpoint)]
+def capzone_strongpoint_spawn_place_es(evt : Event; capture_zone__zoneId : int; capzone_strongpoint__settlementZoneId : int)
+  update_strongpoint_spawn_place(capture_zone__zoneId, capzone_strongpoint__settlementZoneId)
+
 [es(tag=server, on_event=EventMissionUnload, REQUIRE=capzoneSector)]
 def capzone_sector_mission_unload(evt : Event; eid : EntityId)
   destroyEntity(eid)

@@ -340,6 +340,16 @@ def on_billboard_camera_arc_change_es(evt : EventChangeBillboardCamera;
   if tv_billboard_camera__pointIdx >= tv_billboard_camera__pointTypeSeq |> length()
     tv_billboard_camera__pointIdx = 0
 
+[es(tag=noHangar, track=human_net_phys__isSwimming, REQUIRE=(controlledHero, expoVisitor))]
+def expo_return_swimming_player_es(evt : Event;
+                                   eid : EntityId;
+                                   human_net_phys__isSwimming : bool)
+  if !human_net_phys__isSwimming
+    return
+  find_query() <| $ [es(REQUIRE=expo_teleport_point__radius)] (transform : float3x4)
+    sendEvent(eid, EventExpoTeleport(pos = transform[3], dir = transform[0]))
+    return true
+
 
 [es(tag=noHangar, before=main_update_camera_es)]
 def expo_model_tracer_updater_es(act : UpdateStageInfoAct;

@@ -25,6 +25,7 @@ import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%rGui/control/gui_buttons.nut" as JB
 from "dagor.debug" import logerr
 from "daRg" import get_mouse_cursor_pos
+from "math" import floor
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/ctrlsState.nut" import showConsoleButtons
@@ -117,6 +118,9 @@ function placeBesideRect(rect, w, h, side) {
   let x = side == "left" ? (left > safeL ? left : right) : (right + w < maxX ? right : left)
   return [clamp(x, safeL, max(safeL, maxX - w)), besideY]
 }
+
+
+let snapToPixels = @(pos) [floor(pos[0]), floor(pos[1])]
 
 
 local hiddenKey = null
@@ -399,9 +403,9 @@ function tooltipComp(stateW = state) {
     }
     function update() {
       if (rect != null)
-        return { transform = { translate = placeBesideRect(rect, w, h, side) } }
+        return { transform = { translate = snapToPixels(placeBesideRect(rect, w, h, side)) } }
       let { x, y } = get_mouse_cursor_pos()
-      return { transform = { translate = placeTooltipBox(x, y, w, h, isAbove) } }
+      return { transform = { translate = snapToPixels(placeTooltipBox(x, y, w, h, isAbove)) } }
     }
     children = box
   }

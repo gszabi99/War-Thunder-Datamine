@@ -7,14 +7,14 @@ let LoadingHangarHandler = class (BaseGuiHandlerWT) {
   
   needVoiceChat = false
 
-  getWidgetsList = getLoadingScreenWidgets
+  getWidgetsList = @() getLoadingScreenWidgets(this)
 
   function initScreen() {
     initLoadingScreen()
     this.scene.findObject("cutscene_update").setUserData(this)
   }
 
-  onUpdate = @(_obj, _dt) updateLoadingScreen()
+  onUpdate = @(_obj, _dt) this.isSceneActiveNoModals() ? updateLoadingScreen() : null
 }
 register_gui_handler("LoadingHangarHandler", LoadingHangarHandler)
 

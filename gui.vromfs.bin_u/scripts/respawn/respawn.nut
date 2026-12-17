@@ -3824,7 +3824,8 @@ ecs.register_es("supply_node_spawn_block_", {
 ecs.register_es("strongpoint_supply_settlements_", {
   onChange = @(_eid, _comp) broadcastZoneSpawnsChanged()
 }, {
-  comps_track = [["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST]]
+  comps_track = [["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST], ["capzone__owningTeam", ecs.TYPE_INT],
+    ["supply_graph__linkedEids", ecs.TYPE_EID_LIST]]
 })
 
 ecs.register_es("selected_human_weight_es", {

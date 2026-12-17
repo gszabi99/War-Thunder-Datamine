@@ -40,9 +40,9 @@ def setup_radar_data(props : Properties&; var storage : CanvasParams&)
   storage.lineWidth = props |> getFloat("lineWidth", 1.)
 
 def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : float2; radius : float)
-  let altMinFt = -10000.0
-  let altMaxFt = 60000.0
-  let altSpanFt = altMaxFt - altMinFt
+  let altMinM = -3000.0
+  let altMaxM = 18000.0
+  let altSpanM = altMaxM - altMinM
   // Position strictly right of origin, between 1st and 2nd ring
   let scpX = origin.x + radius * 0.65
   let scpH = radius * 0.59
@@ -61,26 +61,26 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
   var fctxElev : StdGuiFontContext
   get_font_context(fctxElev, data.fontId, 0, 0, data.radarFontSize - 2)
   for i in range(-1, 7)
-    let altFt = float(i) * 10000.0
-    let yPos = scpBot - ((altFt - altMinFt) / altSpanFt) * scpH
+    let altM = float(i) * 3000.0
+    let yPos = scpBot - ((altM - altMinM) / altSpanM) * scpH
     let tk <- to_array_move(fixed_array<float2>(float2(scpX, yPos), float2(scpX + majorTickLen, yPos)))
     ctx |> render_line_aa(tk, false, data.lineWidth, float2(0., 0.), colCyan)
-  // Minor ticks at 5000 ft intervals
-  for i in range(-2, 12)
-    let altFt = float(i) * 5000.0 + 5000.0
-    if altFt >= altMaxFt
+  // Minor ticks at 1500 m intervals
+  for i in range(-2, 14)
+    let altM = float(i) * 1500.0 + 1500.0
+    if altM >= altMaxM
       continue
-    if roundi(altFt) % 10000 == 0
+    if roundi(altM) % 3000 == 0
       continue
-    let yPos = scpBot - ((altFt - altMinFt) / altSpanFt) * scpH
+    let yPos = scpBot - ((altM - altMinM) / altSpanM) * scpH
     let tk <- to_array_move(fixed_array<float2>(float2(scpX, yPos), float2(scpX + tickLen * 0.6, yPos)))
     ctx |> render_line_aa(tk, false, data.lineWidth * 0.7, float2(0., 0.), colCyanDim)
 
   // Own aircraft altitude marker (triangle pointing left)
   let hero = get_controlled_hero()
   if hero != null && !hero.isDelayed
-    let ownAltFt = hero.pos.y * metrToFeet
-    let ownY = scpBot - clamp((ownAltFt - altMinFt) / altSpanFt, 0.0, 1.0) * scpH
+    let ownAltM = hero.pos.y
+    let ownY = scpBot - clamp((ownAltM - altMinM) / altSpanM, 0.0, 1.0) * scpH
     let ownArrow <- to_array_move(fixed_array<float2>(
       float2(scpX + arrowW, ownY - arrowW * 0.5),
       float2(scpX, ownY),
@@ -95,10 +95,10 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
         scanDistRel = target.distanceRel
   var scanAltM : float2
   if get_radar_hud_distance_max() > 0.1 && Radar`getScanHeightsAtDistanceRel(scanDistRel, scanAltM.x, scanAltM.y)
-    let scanTopAltFt = scanAltM.y * metrToFeet
-    let scanBotAltFt = scanAltM.x * metrToFeet
-    let scanBandRel = clamp((scanTopAltFt - scanBotAltFt) / altSpanFt, 0.0, 1.0)
-    let scanBotRel = clamp((scanBotAltFt - altMinFt) / altSpanFt, 0.0, 1.0 - scanBandRel)
+    let scanTopAltM = scanAltM.y
+    let scanBotAltM = scanAltM.x
+    let scanBandRel = clamp((scanTopAltM - scanBotAltM) / altSpanM, 0.0, 1.0)
+    let scanBotRel = clamp((scanBotAltM - altMinM) / altSpanM, 0.0, 1.0 - scanBandRel)
     let scanTopY = scpBot - (scanBotRel + scanBandRel) * scpH
     let scanBotY = scpBot - scanBotRel * scpH
     let bracketW = radius * 0.02
@@ -109,15 +109,15 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
     let scanVert <- to_array_move(fixed_array<float2>(float2(scpX - bracketW, scanTopY), float2(scpX - bracketW, scanBotY)))
     ctx |> render_line_aa(scanVert, false, data.lineWidth * 0.7, float2(0., 0.), colGreen)
     ctx |> set_color(colWhite)
-    let scanTopKft = roundi(scanTopAltFt / 1000.0)
-    let scanTopLbl = fmt(":d", scanTopKft)
+    let scanTopKm = roundi(scanTopAltM * 0.001)
+    let scanTopLbl = fmt(":d", scanTopKm)
     let scanTopBox = get_str_bbox(scanTopLbl, scanTopLbl |> length(), fctxElev)
     let scanLblMidY = (scanTopY + scanBotY) * 0.5
     let scanLblHalfGap = max(scanBotY - scanTopY, scanTopBox.width.y * 1.1) * 0.5
     ctx |> goto_xy(scpX - bracketW - scanTopBox.width.x - radius * 0.005, scanLblMidY - scanLblHalfGap + scanTopBox.width.y * 0.4)
     ctx |> draw_str_scaled(1.0, scanTopLbl, scanTopLbl |> length())
-    let scanBotKft = roundi(scanBotAltFt / 1000.0)
-    let scanBotLbl = fmt(":d", scanBotKft)
+    let scanBotKm = roundi(scanBotAltM * 0.001)
+    let scanBotLbl = fmt(":d", scanBotKm)
     let scanBotBox = get_str_bbox(scanBotLbl, scanBotLbl |> length(), fctxElev)
     ctx |> goto_xy(scpX - bracketW - scanBotBox.width.x - radius * 0.005, scanLblMidY + scanLblHalfGap + scanBotBox.width.y * 0.4)
     ctx |> draw_str_scaled(1.0, scanBotLbl, scanBotLbl |> length())
@@ -125,8 +125,8 @@ def draw_elevation_scope(var ctx : GuiContext&; data : CanvasParams&; origin : f
   // Target blips to the right of the line
   Radar`foreach_visible_target() <| $(var target)
     if target.targetType == int(RadarTargetType.TYPE_TARGET)
-      let altFt = target.height * metrToFeet
-      let yPos = scpBot - clamp((altFt - altMinFt) / altSpanFt, 0.0, 1.0) * scpH
+      let altM = target.height
+      let yPos = scpBot - clamp((altM - altMinM) / altSpanM, 0.0, 1.0) * scpH
       let blipColor = target.isSelected && target.isSelectedTargetOfInterest ? colYellow : colGreen
       let bh = radius * 0.015
       let bw = radius * 0.02
@@ -153,35 +153,35 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
   let isCompact = rdata.size.y < 350.0
 
   if !isCompact
-    // Range NM at ~1:30 position on compass with filled triangles above/below
-    let distNmVal = get_radar_hud_distance_max() * kmetrToNavMile
-    let distNmStr = "{fmt(":d", roundi(distNmVal))}"
+    // Range km at ~1:30 position on compass with filled triangles above/below
+    let distKmVal = get_radar_hud_distance_max() * 0.001
+    let distKmStr = "{fmt(":d", roundi(distKmVal))}"
     ctx |> set_color(colGreen)
     ctx |> set_font(data.fontId, 0, 0)
     ctx |> set_font_ht(30)
-    var fctxNm : StdGuiFontContext
-    get_font_context(fctxNm, data.fontId, 0, 0, 30)
-    let nmBox = get_str_bbox(distNmStr, distNmStr |> length(), fctxNm)
-    let nmOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
-    let nmR = size.y * 0.59 * 1.12
-    let nmAngle = -PI * 0.25
-    let nmCenter = nmOrigin + float2(cos(nmAngle), sin(nmAngle)) * nmR
-    ctx |> goto_xy(nmCenter.x - nmBox.width.x * 0.5, nmCenter.y + nmBox.width.y * 0.4)
-    ctx |> draw_str_scaled(1.0, distNmStr, distNmStr |> length())
-    let triSz = nmBox.width.y * 0.9
-    let triGap = nmBox.width.y * 0.3
-    let triW = nmBox.width.y * 0.45
-    let triTopY = nmCenter.y - nmBox.width.y * 0.6 - triGap
+    var fctxRng : StdGuiFontContext
+    get_font_context(fctxRng, data.fontId, 0, 0, 30)
+    let rngBox = get_str_bbox(distKmStr, distKmStr |> length(), fctxRng)
+    let rngOrigin = pos + float2(size.x * 0.5, size.y * 0.63)
+    let rngR = size.y * 0.59 * 1.12
+    let rngAngle = -PI * 0.25
+    let rngCenter = rngOrigin + float2(cos(rngAngle), sin(rngAngle)) * rngR
+    ctx |> goto_xy(rngCenter.x - rngBox.width.x * 0.5, rngCenter.y + rngBox.width.y * 0.4)
+    ctx |> draw_str_scaled(1.0, distKmStr, distKmStr |> length())
+    let triSz = rngBox.width.y * 0.9
+    let triGap = rngBox.width.y * 0.3
+    let triW = rngBox.width.y * 0.45
+    let triTopY = rngCenter.y - rngBox.width.y * 0.6 - triGap
     let triUpArr <- to_array_move(fixed_array<float2>(
-      float2(nmCenter.x - triW, triTopY),
-      float2(nmCenter.x + triW, triTopY),
-      float2(nmCenter.x, triTopY - triSz)))
+      float2(rngCenter.x - triW, triTopY),
+      float2(rngCenter.x + triW, triTopY),
+      float2(rngCenter.x, triTopY - triSz)))
     ctx |> render_poly(triUpArr, colGreen)
-    let triBotY = nmCenter.y + nmBox.width.y * 0.6 + triGap
+    let triBotY = rngCenter.y + rngBox.width.y * 0.6 + triGap
     let triDnArr <- to_array_move(fixed_array<float2>(
-      float2(nmCenter.x - triW, triBotY),
-      float2(nmCenter.x + triW, triBotY),
-      float2(nmCenter.x, triBotY + triSz)))
+      float2(rngCenter.x - triW, triBotY),
+      float2(rngCenter.x + triW, triBotY),
+      float2(rngCenter.x, triBotY + triSz)))
     ctx |> render_poly(triDnArr, colGreen)
 
   // Radar sector — nearly full-circle layout per J-35 reference
@@ -220,10 +220,9 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
     Radar`foreach_visible_target() <| $(var target)
       if target.targetType == int(RadarTargetType.TYPE_TARGET)
         if target.isSelected && target.isSelectedTargetOfInterest
-          let tgtAltFt = target.height * metrToFeet
-          let tgtAltKft = roundi(tgtAltFt / 1000.0)
-          let altStr = "{tgtAltKft}K"
-          let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * mpsToKnots
+          let tgtAltKm = target.height * 0.001
+          let altStr = "{fmt(":.1f", tgtAltKm)}"
+          let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * MPS_TO_KPH
           let spdStr = "{roundi(tgtSpd)}"
           let tgtAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
           let tgtAzDeg = tgtAzRad * 180.0 / PI
@@ -445,7 +444,7 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
     ctx |> render_sector_aa(origin, radius2, float2(scanAzimuthMin - PI * 0.5, scanAzimuthMax - PI * 0.5), data.lineWidth, colYellow, transparentColor)
 
   // Range rings: 2 inner + compass ring as outermost
-  let distMaxNm = get_radar_hud_distance_max() * kmetrToNavMile
+  let distMaxKm = get_radar_hud_distance_max() * 0.001
   let ringRadii = fixed_array<float>(radius * 0.5, radius * 1.0)
   ctx |> set_font(data.fontId, 0, 0)
   ctx |> set_font_ht(data.radarFontSize - 2)
@@ -455,8 +454,8 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
     let rr = ringRadii[ri]
     ctx |> render_ellipse_aa(origin, float2(rr), data.lineWidth * 0.5, colCyanDim, transparentColor)
     let ringFrac = float(ri + 1) * 0.5
-    let ringNm = roundi(distMaxNm * ringFrac)
-    let ringLbl = "{ringNm}"
+    let ringKm = roundi(distMaxKm * ringFrac)
+    let ringLbl = "{ringKm}"
     let ringLblBox = get_str_bbox(ringLbl, ringLbl |> length(), fctxRing)
     let lblAngle = -PI * 0.75
     let lblPos = origin + float2(cos(lblAngle), sin(lblAngle)) * rr

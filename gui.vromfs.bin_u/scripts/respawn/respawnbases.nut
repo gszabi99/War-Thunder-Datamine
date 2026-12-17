@@ -37,7 +37,13 @@ function getSupplySpawnCost(unit) {
 
 let strongpointSuppliesQuery = ecs.SqQuery("respawnBasesStrongpointSuppliesQuery", {
   comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["capzone_strongpoint__settlementZoneId", ecs.TYPE_INT],
-    ["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST]]
+    ["capzone__owningTeam", ecs.TYPE_INT], ["supply_node__nearestSettlementEids", ecs.TYPE_EID_LIST],
+    ["supply_graph__linkedEids", ecs.TYPE_EID_LIST]]
+})
+
+let supplyBaseQuery = ecs.SqQuery("respawnBasesSupplyBaseQuery", {
+  comps_ro = [["team", ecs.TYPE_INT]]
+  comps_rq = ["supplyBase"]
 })
 
 let canPaySpawn = @(comp, spawnCost) comp.supply_node__points >= (spawnCost ?? comp.supply_node__spawnCost)
@@ -65,10 +71,14 @@ function getAttackedStrongpointNames(zoneId, team) {
 
 
 function findStrongpointPayer(strongpoint, spawnCost) {
+  let settlementEids = strongpoint.supply_node__nearestSettlementEids.getAll()
+  if (settlementEids.len() == 0)
+    return strongpoint.supply_graph__linkedEids.getAll()
+      .findvalue(@(eid) supplyBaseQuery(eid, @(_, comp) comp.team) == strongpoint.capzone__owningTeam)
   let settlementZoneId = strongpoint.capzone_strongpoint__settlementZoneId
   local payer = null
   local payerPoints = -1
-  foreach (settlementEid in strongpoint.supply_node__nearestSettlementEids.getAll()) {
+  foreach (settlementEid in settlementEids) {
     local canOwnSettlementPay = false
     supplyNodesQuery(settlementEid, function(_, comp) {
       if (!canPaySpawn(comp, spawnCost))
@@ -89,11 +99,6 @@ let supplyDepotQuery = ecs.SqQuery("respawnBasesSupplyDepotQuery", {
   comps_ro = [["capture_zone__zoneId", ecs.TYPE_INT], ["supply_node__hasBaseLink", ecs.TYPE_BOOL],
     ["supply_node__points", ecs.TYPE_INT], ["supply_node__maxPoints", ecs.TYPE_INT],
     ["supply_node__pointsPerMinute", ecs.TYPE_INT], ["supply_node__spawnCost", ecs.TYPE_INT]]
-})
-
-let supplyBaseQuery = ecs.SqQuery("respawnBasesSupplyBaseQuery", {
-  comps_ro = [["team", ecs.TYPE_INT]]
-  comps_rq = ["supplyBase"]
 })
 
 let zoneSpawnProxyQuery = ecs.SqQuery("respawnBasesZoneSpawnProxyQuery", {
@@ -143,7 +148,9 @@ let getSupplyDepot = @(eid) supplyDepotQuery(eid, @(_, comp) {
 
 function getStrongpointPayerDepot(eid, unitCost) {
   let payerEid = strongpointSuppliesQuery(eid, @(_, comp) findStrongpointPayer(comp, unitCost) ?? findStrongpointPayer(comp, 0))
-  return payerEid != null ? getSupplyDepot(payerEid) : null
+  if (payerEid == null)
+    return null
+  return supplyBaseQuery(payerEid, @(_eid, _comp) { isBase = true }) ?? getSupplyDepot(payerEid)
 }
 
 let mkSupplySpawnState = @(cost, reasonLocId) { cost, reasonLocId }
@@ -173,6 +180,8 @@ function getZoneSupplySpawnState(zoneId, depot, unit, localTeam) {
     return null
   if (!hasBaseForUnit)
     return mkSupplySpawnState(0, "supply/map/respawnNotForUnit")
+  if (depot?.isBase)
+    return { ...mkSupplySpawnState(0, null), isFree = true, depot }
   let unitCost = unit != null ? getSupplySpawnCost(unit) : null
   let { hasEnoughSupplies = true, strongpointsHeld = true } = getZoneSpawnStates(unitCost)?[zoneId] ?? {}
   let reasonLocId = !strongpointsHeld ? "multiplayer/strongpointsNotHeldForSpawn"

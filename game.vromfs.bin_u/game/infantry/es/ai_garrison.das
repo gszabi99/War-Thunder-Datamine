@@ -242,6 +242,7 @@ def garrison_update_es(info : UpdateStageInfoAct;
                        strongpoint : Tag const?;
                        capzone_strongpoint__settlementZoneId : int = -1;
                        supply_node__nearestSettlementEids : EidList const?;
+                       supply_graph__linkedEids : EidList const?;
                        var garrison__nextUpdateAt : float&;
                        var garrison__alertUntil : float&;
                        var garrison__attackedUntil : float&;
@@ -299,11 +300,7 @@ def garrison_update_es(info : UpdateStageInfoAct;
     return
 
   if strongpoint != null && garrison__respawnAt >= 0.0
-    var settlementAllowsSpawn = false
-    query(get_capture_zone_proxy_eid(capzone_strongpoint__settlementZoneId)) <| $ [es(REQUIRE=sectoredCapzone)] (sectored_capzone__hasContestedSector : bool;
-                                                                                                                 sectored_capzone__bothStrongpointsMatchOwner : bool)
-      settlementAllowsSpawn = !sectored_capzone__hasContestedSector && sectored_capzone__bothStrongpointsMatchOwner
-    if !settlementAllowsSpawn
+    if !is_settlement_held(capzone_strongpoint__settlementZoneId)
       return
 
   var freePoints = 0
@@ -320,9 +317,10 @@ def garrison_update_es(info : UpdateStageInfoAct;
     let garrisonBotSpawnCost = strongpoint != null ? get_mission_garrison_spawn_cost() : 0
     var payerEid = INVALID_ENTITY_ID
     if garrisonBotSpawnCost > 0
-      if supply_node__nearestSettlementEids == null
+      if supply_node__nearestSettlementEids == null || supply_graph__linkedEids == null
         return
-      payerEid = find_strongpoint_payer(capzone_strongpoint__settlementZoneId, *supply_node__nearestSettlementEids, garrisonBotSpawnCost)
+      payerEid = find_strongpoint_payer(capzone_strongpoint__settlementZoneId, *supply_node__nearestSettlementEids,
+                                        *supply_graph__linkedEids, owner, garrisonBotSpawnCost)
       if payerEid == INVALID_ENTITY_ID
         return
     var tm = point_transform

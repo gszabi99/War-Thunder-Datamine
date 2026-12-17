@@ -19,7 +19,7 @@ let colRed        = E3DCOLOR(Color4(float4(1.0, 0.15, 0.1, 1.)))
 let colTransp     = E3DCOLOR(Color4(float4(0., 0., 0., 0.)))
 
 let FONT_SZ = 20
-let RANGE_M = 18520.0
+let RANGE_M = 20000.0
 let fullPageMinHeight = 350.0
 let radarArea = float4(0.03, 0., 0.97, 1.0)
 
@@ -376,13 +376,13 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
   // Inner range ring
   ctx |> render_ellipse_aa(origin, float2(ring1R), data.lineWidth * 0.5, colCyanDim, colTransp)
 
-  // NM label on inner ring
+  // km label on inner ring
   let labelAngle = -PI * 0.25
   let labelDir = float2(cos(labelAngle), sin(labelAngle))
   ctx |> set_font_ht(data.radarFontSize - 2)
   var fctxRng : StdGuiFontContext
   get_font_context(fctxRng, data.fontId, 0, 0, data.radarFontSize - 2)
-  let dStr = "5"
+  let dStr = "10"
   let dBox = get_str_bbox(dStr, dStr |> length(), fctxRng)
   let lPos = origin + labelDir * ring1R
   ctx |> set_color(colCyan)
@@ -428,7 +428,7 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
 
     // -- Range value with filled up/down arrows --
     let rangeSlotX = frameL + osbMargin
-    let rangeStr = "10.0"
+    let rangeStr = "{fmt(":.1f", RANGE_M * 0.001)}"
     let rangeBox = get_str_bbox(rangeStr, rangeStr |> length(), fctxOsb)
     let rangeCx = rangeSlotX + rangeBox.width.x * 0.5
     let arrowH = lineH * 0.385

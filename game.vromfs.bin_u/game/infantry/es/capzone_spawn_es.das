@@ -97,10 +97,13 @@ def verify_spawn_on_supply_node_es(evt : EventVerifySpawnOnSupplyNode;
 def verify_spawn_on_strongpoint_es(evt : EventVerifySpawnOnSupplyNode;
                                    capture_zone__zoneId : int;
                                    capzone_strongpoint__settlementZoneId : int;
-                                   supply_node__nearestSettlementEids : EidList)
+                                   capzone__owningTeam : int;
+                                   supply_node__nearestSettlementEids : EidList;
+                                   supply_graph__linkedEids : EidList)
   if capture_zone__zoneId != evt.zoneId
     return
-  let payerEid = find_strongpoint_payer(capzone_strongpoint__settlementZoneId, supply_node__nearestSettlementEids, evt.cost)
+  let payerEid = find_strongpoint_payer(capzone_strongpoint__settlementZoneId, supply_node__nearestSettlementEids,
+                                        supply_graph__linkedEids, capzone__owningTeam, evt.cost)
   if payerEid == INVALID_ENTITY_ID
     evt.verified = false
   elif evt.spend
