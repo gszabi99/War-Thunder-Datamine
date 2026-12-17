@@ -87,6 +87,7 @@ function getPurchaseCost(cfg) {
   let cost = getUnlockCost(id)
   let canBuy = (cost.gold == 0 || hasFeature("SpendGold")) && (cfg?.stages ?? []).len() <= 1 && !isUnlockOpened(id)
     && !(cfg.manualOpen && canClaimUnlockReward(id)) && !cost.isZero() && isUnlockVisibleByTime(id, false)
+    && !(getUnlockById(id)?.hidden ?? false)
   return canBuy ? cost : null
 }
 
