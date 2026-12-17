@@ -3,7 +3,6 @@ require math
 require DagorSystem
 require %appGame.wt_events
 require %appGame.infantry.es.team_common
-require %appGame.infantry.es.capzones_common
 
 def private find_supply_graph_node(name : string) : EntityId
   var found = INVALID_ENTITY_ID
@@ -139,7 +138,15 @@ def supply_node_nearest_settlements_es(evt : Event)
 def strongpoint_verify_capture_es(evt : EventVerifyZoneCapture;
                                   capture_zone__zoneId : int;
                                   supply_graph__linkedEids : EidList)
-  if capture_zone__zoneId == evt.zoneId && !is_strongpoint_linked(supply_graph__linkedEids, evt.team)
+  if capture_zone__zoneId != evt.zoneId
+    return
+  var linked = false
+  for linkedEid in supply_graph__linkedEids
+    query(linkedEid) <| $ [es] (active : bool; capzone__owningTeam : int)
+      linked ||= active && capzone__owningTeam == evt.team
+    query(linkedEid) <| $ [es(REQUIRE=supplyBase)] (team : int)
+      linked ||= team == evt.team
+  if !linked
     evt.verified = false
 
 def private add_supplies(team : int; dt : float)

@@ -90,13 +90,17 @@ class BulletGroup {
     return (this.gunInfo?.gunIdx ?? 0)
   }
 
+
+  function canSetBullet(bulletName) {
+    let bulletIdx = this.bullets.values.indexof(bulletName)
+    return bulletIdx != null && this.bullets.items[bulletIdx].enabled
+  }
+
   function setBullet(bulletName) {
-    if (this.selectedName == bulletName)
+    if (this.selectedName == bulletName || !this.canSetBullet(bulletName))
       return false
 
     let bulletIdx = this.bullets.values.indexof(bulletName)
-    if (bulletIdx == null)
-      return false
 
     this.selectedName = bulletName
     this.selectedBullet = null

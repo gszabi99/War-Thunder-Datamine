@@ -1932,7 +1932,8 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
         if (getModificationBulletsGroup(item.name) != "") {
           let id = getBulletGroupIndex(this.airName, item)
           local isChanged = false
-          if (id >= 0)
+
+          if (id >= 0 && amount)
             isChanged = this.setLastBullets(item, id)
           if (isChanged)
             return
@@ -2146,9 +2147,9 @@ register_gui_handler("WeaponsModalHandler", class (BaseGuiHandlerWT) {
     if (!(groupIdx in this.lastBullets))
       return false
 
-    let curBullets = getSavedBullets(this.airName, groupIdx)
-    let isChanged = curBullets != item.name && !("isDefaultForGroup" in item && curBullets == "")
+    let prevBullets = getSavedBullets(this.airName, groupIdx)
     setUnitLastBullets(this.air, groupIdx, item.name)
+    let isChanged = prevBullets != getSavedBullets(this.airName, groupIdx)
     if (isChanged) {
       this.guiScene.playSound("check")
     }

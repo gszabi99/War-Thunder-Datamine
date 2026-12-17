@@ -1,16 +1,10 @@
 require ecs
-require ecs.safe
 require app
 require net
 require Mission
 require DagorDataBlock
-require DagorRandom
-require Dacoll
 require math.base
 require %appGame.wt_events
-
-let
-  EXPLOSION_TRACE_HEIGHT = 100.0
 
 def private hq_strike_target(linked_eids : EidList) : EntityId
   var target = INVALID_ENTITY_ID
@@ -40,27 +34,6 @@ def private can_launch_hq_strike(site_eid : EntityId; team : int) : bool
   let teamHasStrike = find_query() <| $ [es] (hq_strike__team : int)
     return hq_strike__team == team
   return !teamHasStrike
-
-def private hq_strike_explosion_pos(center : float3; radius : float) : float3
-  let angle = rnd_float(0.0, 2.0 * PI)
-  let dist = rnd_float(0.0, radius)
-  let from = center + float3(cos(angle) * dist, EXPLOSION_TRACE_HEIGHT, sin(angle) * dist)
-  var t = 2.0 * EXPLOSION_TRACE_HEIGHT
-  if tracedown_normalized(from, t, ETF_DEFAULT)
-    return from - float3(0.0, t, 0.0)
-  return float3(from.x, center.y, from.z)
-
-def private create_hq_strike_explosion(item : Object; base_pos : float3; radius : float; explode_at : float) : bool
-  let fx = item.fx ?? ""
-  if empty(fx)
-    return false
-  var tm = IDENT_TM
-  tm[3] = hq_strike_explosion_pos(base_pos + (item.tm ?? IDENT_TM)[3], radius)
-  createEntity("hq_strike_explosion") <| $(var init : ComponentsInitializer)
-    set(init, "transform", tm)
-    set(init, "hq_strike_explosion__explodeAt", explode_at)
-    set(init, "hq_strike_explosion__fx", fx)
-  return true
 
 [es(tag=server)]
 def hq_strike_request_es(evt : RequestHqStrike;
@@ -94,19 +67,12 @@ def hq_strike_request_es(evt : RequestHqStrike;
     hq_strike__team = requester_team
     hq_strike__explodeAt = get_sync_time() + hq_strike__duration
 
-[unused_argument(hq_strike__debriefingTime), es(tag=server, after=sectored_capzone_update_es)]
+[es(tag=server, after=sectored_capzone_update_es)]
 def hq_strike_update_es(info : UpdateStageInfoAct;
                         sectored_capzone__sectorEids : EidList;
                         supply_graph__linkedEids : EidList;
-                        hq_strike__explosions : Array;
-                        hq_strike__explosionStartDelay : float;
-                        hq_strike__explosionDelay : float2;
-                        hq_strike__explosionRadius : float;
-                        hq_strike__mainExplosion : Object;
-                        hq_strike__mainExplosionDelay : float;
-                        hq_strike__cameraScale : float;
-                        hq_strike__cameraHeight : float;
-                        hq_strike__debriefingTime : float;
+                        hq_strike__explosionFx : string;
+                        hq_strike__bombTemplate : string;
                         hq_strike__winTrigger : string;
                         var hq_strike__team : int&;
                         var hq_strike__explodeAt : float&)
@@ -120,36 +86,21 @@ def hq_strike_update_es(info : UpdateStageInfoAct;
   if get_sync_time() < hq_strike__explodeAt
     return
   hq_strike__explodeAt = -1.0
-  let baseTm = get_TMatrix(hq_strike_target(supply_graph__linkedEids), "transform")
-  if baseTm != null
-    let basePos = (*baseTm)[3]
-    broadcast_net_event(EventHqStrikeCinematic(target = basePos + float3(0.0, hq_strike__cameraHeight, 0.0), scale = hq_strike__cameraScale))
-    let strikeAt = get_sync_time()
-    var explodeAt = strikeAt + hq_strike__explosionStartDelay
-    for i in range(length(hq_strike__explosions))
-      let item = hq_strike__explosions[i] as Object
-      if item != null && create_hq_strike_explosion(*item, basePos, hq_strike__explosionRadius, explodeAt)
-        explodeAt += rnd_float(hq_strike__explosionDelay.x, hq_strike__explosionDelay.y)
-    create_hq_strike_explosion(hq_strike__mainExplosion, basePos, 0.0, strikeAt + hq_strike__mainExplosionDelay)
-    static_if typeinfo(builtin_function_exists @@ < (arg0 : float) : void > set_mission_default_debriefing_time)
-      set_mission_default_debriefing_time(hq_strike__debriefingTime)
+  let fx = hq_strike__explosionFx
+  let bombTemplate = hq_strike__bombTemplate
+  query(hq_strike_target(supply_graph__linkedEids)) <| $ [es] (transform : float3x4)
+    broadcast_net_event(EventHqStrikeExplosion(pos = transform[3], fx = fx))
+    if !empty(bombTemplate)
+      createEntity(bombTemplate) <| $(var init : ComponentsInitializer)
+        var bombTm = IDENT_TM
+        bombTm[3] = transform[3]
+        set(init, "transform", bombTm)
   using() <| $(var blk : DataBlock)
     set(blk, "target", hq_strike__winTrigger)
     set(blk, "activate_type", "ignoreConditions")
     set(blk, "check_trigger_status", false)
     set(blk, "after_activation", "disable")
     call_mission_action("triggerActivate", blk)
-
-[es(tag=server, no_order)]
-def hq_strike_explosion_es(info : UpdateStageInfoAct;
-                           eid : EntityId;
-                           transform : float3x4;
-                           hq_strike_explosion__explodeAt : float;
-                           hq_strike_explosion__fx : string)
-  if get_sync_time() < hq_strike_explosion__explodeAt
-    return
-  broadcast_net_event(EventHqStrikeExplosion(pos = transform[3], fx = hq_strike_explosion__fx))
-  destroyEntity(eid)
 
 [es(tag=server, track=supply_laptop__team, REQUIRE=supplyLaptop)]
 def hq_strike_laptop_available_es(evt : Event;

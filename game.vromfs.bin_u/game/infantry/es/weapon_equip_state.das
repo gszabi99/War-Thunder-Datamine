@@ -153,7 +153,12 @@ def update_weapon_equip_state(evt : CmdPostPhysUpdate; eid : EntityId;
     if wearOff
       currentState.gunTraceTimer += evt.dt
       if segphysHumanFlags.wasWeaponDown
-        start_weapon_equip_from_back(phys)
+        assume prevWeapEquipState = phys.previousState.weapEquipState
+        prevWeapEquipState.progress = 1.
+        prevWeapEquipState.curState = HUWeaponEquipState.EES_EQUIPING
+        weapEquipState.nextSlot = weapEquipState.curSlot
+        weapEquipState.progress = 1.
+        weapEquipState.curState = HUWeaponEquipState.EES_EQUIPING
       elif currentState.gunTraceTimer > human_weap__gunTraceTime
         weapEquipState.curState = HUWeaponEquipState.EES_EQUIPED
     currentState.gunBackoffAmount = approach(currentState.gunBackoffAmount, backoff, evt.dt, human_weap__gunBackoffVisc)

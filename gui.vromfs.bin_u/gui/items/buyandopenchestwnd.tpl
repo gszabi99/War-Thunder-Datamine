@@ -158,9 +158,8 @@ root {
 
       tdiv {
         id:t='prizes_list'
+        pos:t='0.5pw - 0.5w, 0.5ph - 0.5h<<^hasUserstatRewards>> + 60@sf/@pf<</hasUserstatRewards>>'
         position:t='absolute'
-        flow:t='vertical'
-        gap:t='<<prizesRowsGap>>'
         display:t='hide'
       }
 

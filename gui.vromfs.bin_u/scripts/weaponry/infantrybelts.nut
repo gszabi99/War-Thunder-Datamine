@@ -176,13 +176,15 @@ let InfantryBeltGroup = class {
       || shopIsModificationPurchased(this.unit.name, beltId) != 0
   }
 
+  function canSetBullet(bulletName) {
+    return this.bullets.values.contains(bulletName) && this.isBeltAvailable(bulletName)
+  }
+
   function setBullet(bulletName) {
-    if (this.selectedName == bulletName)
+    if (this.selectedName == bulletName || !this.canSetBullet(bulletName))
       return false
 
     let bulletIdx = this.bullets.values.indexof(bulletName)
-    if (bulletIdx == null || !this.isBeltAvailable(bulletName))
-      return false
 
     this.selectedName = bulletName
     this.selectedBullet = null

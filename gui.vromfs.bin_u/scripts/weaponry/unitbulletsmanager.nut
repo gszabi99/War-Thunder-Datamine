@@ -148,7 +148,7 @@ let UnitBulletsManager = class {
 
   _bulletsSetValueRecursion = false
   function changeBulletsValue(bulGroup, bulletName) {
-    if (!bulletName || bulletName == bulGroup.selectedName)
+    if (!bulletName || bulletName == bulGroup.selectedName || !bulGroup.canSetBullet(bulletName))
       return
 
     if (this._bulletsSetValueRecursion) {

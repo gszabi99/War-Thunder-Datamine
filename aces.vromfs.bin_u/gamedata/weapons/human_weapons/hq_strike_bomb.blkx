@@ -1,0 +1,88 @@
+{
+  "mass": 15.0,
+  "momentOfInertia": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "caliber": 1.0,
+  "speed": 0.01,
+  "speedPitch": 0.0,
+  "maxDistance": 10.0,
+  "physMat": "walkRay",
+  "useFutureContacts": false,
+  "logCCD": false,
+  "frictionGround": 100.0,
+  "entityTemplate": "tnt_block_shell",
+  "entityPhysTemplate": "tnt_explosion_phys",
+  "normalizationPreset": "heat",
+  "ricochetPreset": "he",
+  "groundRicochetPreset": "bomb_ground",
+  "secondaryShattersPreset": "ap",
+  "stabilityThreshold": 0.5,
+  "stabilityCaliberToArmorThreshold": 5.0,
+  "stabilityReductionAfterRicochet": 0.3,
+  "stabilityReductionAfterPenetration": 0.15,
+  "bulletType": "he_bomb",
+  "slopeEffectPreset": "ap",
+  "fresnel": [
+    0.23,
+    0.1,
+    2.0
+  ],
+  "useEffectiveArmorThicknessForShatter": true,
+  "explodeOnRendinst": true,
+  "explosiveType": "tga_16",
+  "explosiveMass": 3361.0,
+  "damageMass": 5080.0,
+  "collisionResource": {
+    "props": {
+      "volumeBox": "box"
+    }
+  },
+  "ccdSpheres": {
+    "ccd": [
+      [
+        0.0,
+        0.05,
+        0.0,
+        0.015
+      ],
+      [
+        0.0,
+        0.2,
+        0.0,
+        0.015
+      ],
+      [
+        0.0,
+        -0.05,
+        0.0,
+        0.015
+      ]
+    ]
+  },
+  "stabilityRicochetModifier": {
+    "mod1": [
+      0.0,
+      0.5
+    ],
+    "mod2": [
+      15.0,
+      0.7
+    ],
+    "mod3": [
+      30.0,
+      0.99
+    ]
+  },
+  "pressureDamage": {
+    "damageType": "pressure"
+  },
+  "shellSound": {
+    "explosionPath": "impact/grenade"
+  },
+  "solver": {
+    "energyConservation": 0.85
+  }
+}

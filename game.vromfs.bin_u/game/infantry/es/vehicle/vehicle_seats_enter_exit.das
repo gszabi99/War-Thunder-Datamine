@@ -37,16 +37,16 @@ def vehicle_seats_es_enter_exit(evt : CmdUseVehicle;
                               human_vehicle__can_take_seat : bool = true;
                               human_use_object__lockVehicleUse : bool = false)
     if !isInVehicle && !vehicle__otherPlayersCanEnter && squad_member__playerEid != vehicle_ownedByPlayer
-      notify_vehicle_access_denied(requester, INVALID_ENTITY_ID)
+      send_net_event(requester, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "hint/vehicle/lockUse"))
       return
 
     let canEnter = can_enter_vehicle(vehicle__isPlayerCanEnterBlocked, vehicle__isPlayerCanEnter)
     if !isInVehicle && !canEnter
-      notify_vehicle_access_denied(requester, INVALID_ENTITY_ID)
+      send_net_event(requester, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "hint/vehicle/lockUse"))
       return
 
     if !can_enter_requested_vehicle(vehicle_eid, requester, vehicle_seats__seatEids)
-      notify_vehicle_access_denied(requester, vehicle_eid)
+      send_net_event(requester, CmdHeroLogEvent(event = "can_not_vehicle_use", text = "vehicle/lockUse"))
       return
 
     let playerGroup = get_int64(squad_member__playerEid, "groupId") ?? int64(INVALID_SQUAD_ID)
