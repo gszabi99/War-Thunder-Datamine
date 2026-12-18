@@ -23,6 +23,9 @@ function showDargTooltip(handler, tooltipId, rect) {
   closeGenericTooltip(obj, handler)
   destroyModalInfo()
   
+  if (!handler.isSceneActiveNoModals())
+    return
+  
   handler.guiScene.replaceContentFromText(obj, "", 0, handler)
   let { l, t, r, b } = rect
   

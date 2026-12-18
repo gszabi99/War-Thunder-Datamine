@@ -333,12 +333,15 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
                                                       capzone_sector__capTeam : int;
                                                       capzone_sector__progress : float;
                                                       var capzone_sector__presenceCount : IntList&;
+                                                      var capzone_sector__teamLinked : BoolList&;
                                                       var active aka sector_active : bool&;
                                                       var capzone__owningTeam aka sector_capzone__owningTeam : int&;
                                                       var capzone__capTeam : int&;
                                                       var capzone__progress : float&)
-      let canCapture1 = owner != 1 && is_team_linked(1, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
-      let canCapture2 = owner != 2 && is_team_linked(2, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
+      let linked1 = is_team_linked(1, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
+      let linked2 = is_team_linked(2, capzone_sector__neighborEids, ownerByEid, strongpointOwner)
+      let canCapture1 = owner != 1 && linked1
+      let canCapture2 = owner != 2 && linked2
       hasContestedSector ||= presence1[i] > 0 && presence2[i] > 0 && (owner == 1 || canCapture1) && (owner == 2 || canCapture2)
       sector_active = settlementActive && (canCapture1 || canCapture2)
       sector_capzone__owningTeam = canCapture1 == canCapture2 ? TEAM_UNASSIGNED : (canCapture1 ? 2 : 1)
@@ -346,6 +349,8 @@ def sectored_capzone_update_es(info : UpdateStageInfoAct;
       capzone__progress = abs(capzone_sector__progress)
       capzone_sector__presenceCount[1] = presence1[i]
       capzone_sector__presenceCount[2] = presence2[i]
+      capzone_sector__teamLinked[1] = linked1
+      capzone_sector__teamLinked[2] = linked2
 
   sectored_capzone__hasContestedSector = hasContestedSector
 
@@ -409,12 +414,3 @@ def capzone_sector_mission_unload(evt : Event; eid : EntityId)
 [es(tag=server, on_event=EventMissionUnload, REQUIRE=sectoredCapzone)]
 def sectored_capzone_mission_unload(evt : Event; eid : EntityId)
   destroyEntity(eid)
-
-[es(tag=gameClient, REQUIRE=watchedByPlr, no_order)]
-def unit_near_sectored_capzone_es(info : UpdateStageInfoAct;
-                                  transform aka hero_transform : float3x4;
-                                  unit__closeUpZoomRadiusSq : float;
-                                  var unit__enableCloseUpZoom : bool&)
-  let heroPos = hero_transform[3].xz
-  unit__enableCloseUpZoom = find_query() <| $ [es(REQUIRE=sectoredCapzone)] (active : bool; transform : float3x4)
-    return active && length_sq(transform[3].xz - heroPos) < unit__closeUpZoomRadiusSq

@@ -79,7 +79,7 @@ def vehicle_seats_enter_exit_seat_server_es(evt : CmdAcquireVehicleSeat;
     if !has(eid, "vehicle_spawn_point") || !is_free_passenger_seat(reqSeatEid)
       return
   elif !can_enter_requested_vehicle(eid, requester, vehicle_seats__seatEids)
-    notify_vehicle_access_denied(requester)
+    notify_vehicle_access_denied(requester, eid)
     return
 
   var canUseVehicle = true

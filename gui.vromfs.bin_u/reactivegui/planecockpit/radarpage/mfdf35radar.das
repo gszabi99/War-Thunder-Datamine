@@ -157,14 +157,17 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
   ctx |> set_color(f15Blue)
   ctx |> render_frame(frameL, frameT, frameR, frameB, data.lineWidth)
 
+  let isCompact = rdata.size.y < 350.0
+
   // Range NM top-right corner of blue frame
   let distNmVal = get_radar_hud_distance_max() * kmetrToNavMile
   let distNmStr = "{fmt(":d", roundi(distNmVal))}NM"
   ctx |> set_color(f15Green)
   ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(30)
+  let nmFontSz = isCompact ? 20 : 30
+  ctx |> set_font_ht(nmFontSz)
   var fctxNm : StdGuiFontContext
-  get_font_context(fctxNm, data.fontId, 0, 0, 30)
+  get_font_context(fctxNm, data.fontId, 0, 0, nmFontSz)
   let nmBox = get_str_bbox(distNmStr, distNmStr |> length(), fctxNm)
   ctx |> goto_xy(frameR - nmBox.width.x - rdata.size.x * 0.01, frameT + nmBox.width.y * 1.1 + rdata.size.y * 0.05)
   ctx |> draw_str_scaled(1.0, distNmStr, distNmStr |> length())
@@ -188,51 +191,52 @@ def draw_radar_hud(var ctx : GuiContext&; rdata : ElemRenderData& const; rstate 
 
   // Clip all radar drawing to blue frame bounds
   ctx |> set_viewport(frameL, frameT, frameR, frameB)
-  draw_sector_radar(ctx, data, radarPos, radarSize, heading, barY, frameT, frameB)
+  draw_sector_radar(ctx, data, radarPos, radarSize, heading, barY, frameT, frameB, isCompact)
   ctx |> restore_viewport()
 
-  // Bottom separator
-  let barLine <- to_array_move(fixed_array<float2>(float2(pos.x + size.x * 0.1, barY), float2(pos.x + size.x * 0.9, barY)))
-  ctx |> render_line_aa(barLine, false, data.lineWidth, float2(0., 0.), f15Green)
+  if !isCompact
+    // Bottom separator
+    let barLine <- to_array_move(fixed_array<float2>(float2(pos.x + size.x * 0.1, barY), float2(pos.x + size.x * 0.9, barY)))
+    ctx |> render_line_aa(barLine, false, data.lineWidth, float2(0., 0.), f15Green)
 
-  // Elevation scope
-  draw_elevation_scope(ctx, data, size, frameL, frameT, frameB)
+    // Elevation scope
+    draw_elevation_scope(ctx, data, size, frameL, frameT, frameB)
 
-  // Target info line below barY (yellow): altitude, speed, aspect, heading
-  ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(data.radarFontSize + 4)
-  var fctxInfo : StdGuiFontContext
-  get_font_context(fctxInfo, data.fontId, 0, 0, data.radarFontSize + 4)
-  Radar`foreach_visible_target() <| $(var target)
-    if target.targetType == int(RadarTargetType.TYPE_TARGET)
-      if target.isSelected && target.isSelectedTargetOfInterest
-        let tgtAltFt = target.height * metrToFeet
-        let tgtAltKft = roundi(tgtAltFt / 1000.0)
-        let altStr = "{tgtAltKft}K"
-        let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * mpsToKnots
-        let spdStr = "{roundi(tgtSpd)}"
-        let tgtAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
-        let tgtAzDeg = tgtAzRad * 180.0 / PI
-        let aspectRad = atan2(target.losHorSpeed, -target.losSpeed)
-        let aspectAngle = clamp(roundi(abs(aspectRad) * 180.0 / PI), 0, 180)
-        let aspectSide = target.losHorSpeed >= 0.0 ? "L" : "R"
-        let aspectStr = "{aspectAngle}{aspectSide}"
-        let tgtHeading = roundi(heading + tgtAzDeg + 180.0) % 360
-        let hdgStr = "{fmt(":03d", tgtHeading)}"
-        let infoStr = "{altStr}  {spdStr}  {aspectStr}  {hdgStr}"
-        ctx |> set_color(f15Yellow)
-        let infoBox = get_str_bbox(infoStr, infoStr |> length(), fctxInfo)
-        ctx |> goto_xy(pos.x + (size.x - infoBox.width.x) * 0.5, barY + size.y * 0.08)
-        ctx |> draw_str_scaled(1.0, infoStr, infoStr |> length())
+    // Target info line below barY (yellow): altitude, speed, aspect, heading
+    ctx |> set_font(data.fontId, 0, 0)
+    ctx |> set_font_ht(data.radarFontSize + 4)
+    var fctxInfo : StdGuiFontContext
+    get_font_context(fctxInfo, data.fontId, 0, 0, data.radarFontSize + 4)
+    Radar`foreach_visible_target() <| $(var target)
+      if target.targetType == int(RadarTargetType.TYPE_TARGET)
+        if target.isSelected && target.isSelectedTargetOfInterest
+          let tgtAltFt = target.height * metrToFeet
+          let tgtAltKft = roundi(tgtAltFt / 1000.0)
+          let altStr = "{tgtAltKft}K"
+          let tgtSpd = sqrt(target.losSpeed * target.losSpeed + target.losHorSpeed * target.losHorSpeed) * mpsToKnots
+          let spdStr = "{roundi(tgtSpd)}"
+          let tgtAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
+          let tgtAzDeg = tgtAzRad * 180.0 / PI
+          let aspectRad = atan2(target.losHorSpeed, -target.losSpeed)
+          let aspectAngle = clamp(roundi(abs(aspectRad) * 180.0 / PI), 0, 180)
+          let aspectSide = target.losHorSpeed >= 0.0 ? "L" : "R"
+          let aspectStr = "{aspectAngle}{aspectSide}"
+          let tgtHeading = roundi(heading + tgtAzDeg + 180.0) % 360
+          let hdgStr = "{fmt(":03d", tgtHeading)}"
+          let infoStr = "{altStr}  {spdStr}  {aspectStr}  {hdgStr}"
+          ctx |> set_color(f15Yellow)
+          let infoBox = get_str_bbox(infoStr, infoStr |> length(), fctxInfo)
+          ctx |> goto_xy(pos.x + (size.x - infoBox.width.x) * 0.5, barY + size.y * 0.08)
+          ctx |> draw_str_scaled(1.0, infoStr, infoStr |> length())
 
-  // Bottom labels: fixed-size button boxes with centered text
-  ctx |> set_color(f15Green)
-  ctx |> set_font(data.fontId, 0, 0)
-  ctx |> set_font_ht(data.radarFontSize)
-  if hdgHero != null && !hdgHero.isDelayed
-    let hdgStr = "{fmt(":03d", roundi(heading) % 360)}"
-    ctx |> goto_xy(pos.x + size.x * 0.48, barY - size.y * 0.06)
-    ctx |> draw_str_scaled(1.0, hdgStr, hdgStr |> length())
+    // Bottom labels: fixed-size button boxes with centered text
+    ctx |> set_color(f15Green)
+    ctx |> set_font(data.fontId, 0, 0)
+    ctx |> set_font_ht(data.radarFontSize)
+    if hdgHero != null && !hdgHero.isDelayed
+      let hdgStr = "{fmt(":03d", roundi(heading) % 360)}"
+      ctx |> goto_xy(pos.x + size.x * 0.48, barY - size.y * 0.06)
+      ctx |> draw_str_scaled(1.0, hdgStr, hdgStr |> length())
 
 
 def draw_targets(var ctx : GuiContext&; data : CanvasParams&; origin : float2; size : float2)
@@ -345,7 +349,7 @@ def draw_compass_arc(var ctx : GuiContext&; data : CanvasParams&; origin : float
       ctx |> draw_str_scaled(1.0, lbl, lbl |> length())
 
 
-def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2; size : float2; compass : float; barY : float; frameT : float; frameB : float)
+def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2; size : float2; compass : float; barY : float; frameT : float; frameB : float; is_compact : bool)
   let radius = size.y * 0.55
   let radius2 = float2(radius)
   let origin = pos + float2(size.x * 0.5, size.y)
@@ -391,8 +395,8 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
   // Targets
   draw_targets(ctx, data, origin, size)
 
-  // Launch zone clipped at barY (horizontal separator line)
-  ctx |> set_viewport(origin.x - size.x, origin.y - size.y, origin.x + size.x, barY)
+  // Launch zone clipped at separator (barY in full mode, frameB in compact)
+  ctx |> set_viewport(origin.x - size.x, origin.y - size.y, origin.x + size.x, is_compact ? frameB : barY)
   draw_launch_zone(ctx, origin, size)
   ctx |> restore_viewport()
 
@@ -416,71 +420,72 @@ def draw_sector_radar(var ctx : GuiContext&; data : CanvasParams&; pos : float2;
     let cueRLine <- to_array_move(fixed_array<float2>(float2(cueCenterMid.x + cueOffX, cueCenterMid.y - cueHalfH), float2(cueCenterMid.x + cueOffX, cueCenterMid.y + cueHalfH)))
     ctx |> render_line_aa(cueRLine, false, data.lineWidth, float2(0., 0.), f15White)
 
-  // Closure rate scale (knots): -600 to 2000
-  let vcMin = -600.0
-  let vcMax = 2000.0
-  let vcRange = vcMax - vcMin
-  let scaleX = pos.x + size.x - size.x * 0.03
-  let scaleTop = frameT + (frameB - frameT) * 0.64
-  let scaleBot = frameT + (frameB - frameT) * 0.98
-  let scaleH = scaleBot - scaleTop
-  let arrowW = size.x * 0.036
+  if !is_compact
+    // Closure rate scale (knots): -600 to 2000
+    let vcMin = -600.0
+    let vcMax = 2000.0
+    let vcRange = vcMax - vcMin
+    let scaleX = pos.x + size.x - size.x * 0.03
+    let scaleTop = frameT + (frameB - frameT) * 0.64
+    let scaleBot = frameT + (frameB - frameT) * 0.98
+    let scaleH = scaleBot - scaleTop
+    let arrowW = size.x * 0.036
 
-  // Dashed vertical backbone line
-  let dashH = scaleH * 0.06
-  let gapH = dashH * 0.5
-  var dy2 = 0.0
-  while dy2 < scaleH
-    let y0 = scaleTop + dy2
-    let y1 = min(y0 + dashH, scaleBot)
-    let dseg <- to_array_move(fixed_array<float2>(float2(scaleX, y0), float2(scaleX, y1)))
-    ctx |> render_line_aa(dseg, false, data.lineWidth, float2(0., 0.), f15Green)
-    dy2 += dashH + gapH
+    // Dashed vertical backbone line
+    let dashH = scaleH * 0.06
+    let gapH = dashH * 0.5
+    var dy2 = 0.0
+    while dy2 < scaleH
+      let y0 = scaleTop + dy2
+      let y1 = min(y0 + dashH, scaleBot)
+      let dseg <- to_array_move(fixed_array<float2>(float2(scaleX, y0), float2(scaleX, y1)))
+      ctx |> render_line_aa(dseg, false, data.lineWidth, float2(0., 0.), f15Green)
+      dy2 += dashH + gapH
 
-  // Closure rate from TargetOfInterest.distanceRate
-  let hero = get_controlled_hero()
-  var closureRate = 0.0
-  var hasClosureRate = false
-  if hero != null && !hero.isDelayed
-    using() <| $(var toi : TargetOfInterest#)
-      if hero.sensors.getSelectedTargetOfInterest(hero.detector, toi)
-        closureRate = -toi.distanceRate * mpsToKnots
-        hasClosureRate = true
+    // Closure rate from TargetOfInterest.distanceRate
+    let hero = get_controlled_hero()
+    var closureRate = 0.0
+    var hasClosureRate = false
+    if hero != null && !hero.isDelayed
+      using() <| $(var toi : TargetOfInterest#)
+        if hero.sensors.getSelectedTargetOfInterest(hero.detector, toi)
+          closureRate = -toi.distanceRate * mpsToKnots
+          hasClosureRate = true
 
-  // Closure rate marker and info for selected target
-  if hasClosureRate
-    let vcClamped = clamp(closureRate, vcMin, vcMax)
-    let vcY = scaleBot - ((vcClamped - vcMin) / vcRange) * scaleH
-    let chevron <- to_array_move(fixed_array<float2>(
-      float2(scaleX - arrowW * 0.5, vcY - arrowW * 0.5),
-      float2(scaleX, vcY),
-      float2(scaleX - arrowW * 0.5, vcY + arrowW * 0.5)))
-    ctx |> render_line_aa(chevron, false, data.lineWidth, float2(0., 0.), f15Green)
-    ctx |> set_font(data.fontId, 0, 0)
-    ctx |> set_font_ht(data.radarFontSize + 4)
-    var fctxVc : StdGuiFontContext
-    get_font_context(fctxVc, data.fontId, 0, 0, data.radarFontSize + 4)
-    let lineH = float(data.radarFontSize + 4) * 1.3
-    // Bearing-distance line above closure speed
-    Radar`foreach_visible_target() <| $(var target)
-      if target.targetType == int(RadarTargetType.TYPE_TARGET)
-        if target.isSelected && target.isSelectedTargetOfInterest
-          let targetAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
-          let bearingDeg = roundi(compass + targetAzRad * 180.0 / PI) % 360
-          var brStr = "{fmt(":03d", bearingDeg)}"
-          if get_radar_hud_has_distance_scale() && target.distanceRel >= 0.0
-            let distNm = roundi(get_radar_hud_distance_max() * target.distanceRel * kmetrToNavMile)
-            brStr = "{fmt(":03d", bearingDeg)}-{fmt(":d", distNm)}"
-          let brBox = get_str_bbox(brStr, brStr |> length(), fctxVc)
-          ctx |> set_color(f15Yellow)
-          ctx |> goto_xy(scaleX - arrowW * 0.5 - brBox.width.x - size.x * 0.005, vcY - lineH + brBox.width.y * 0.4)
-          ctx |> draw_str_scaled(1.0, brStr, brStr |> length())
-    // Closure speed value
-    let vcStr = "{fmt(":d", roundi(closureRate))}"
-    let vcBox = get_str_bbox(vcStr, vcStr |> length(), fctxVc)
-    ctx |> set_color(f15Yellow)
-    ctx |> goto_xy(scaleX - arrowW * 0.5 - vcBox.width.x - size.x * 0.005, vcY + vcBox.width.y * 0.4)
-    ctx |> draw_str_scaled(1.0, vcStr, vcStr |> length())
+    // Closure rate marker and info for selected target
+    if hasClosureRate
+      let vcClamped = clamp(closureRate, vcMin, vcMax)
+      let vcY = scaleBot - ((vcClamped - vcMin) / vcRange) * scaleH
+      let chevron <- to_array_move(fixed_array<float2>(
+        float2(scaleX - arrowW * 0.5, vcY - arrowW * 0.5),
+        float2(scaleX, vcY),
+        float2(scaleX - arrowW * 0.5, vcY + arrowW * 0.5)))
+      ctx |> render_line_aa(chevron, false, data.lineWidth, float2(0., 0.), f15Green)
+      ctx |> set_font(data.fontId, 0, 0)
+      ctx |> set_font_ht(data.radarFontSize + 4)
+      var fctxVc : StdGuiFontContext
+      get_font_context(fctxVc, data.fontId, 0, 0, data.radarFontSize + 4)
+      let lineH = float(data.radarFontSize + 4) * 1.3
+      // Bearing-distance line above closure speed
+      Radar`foreach_visible_target() <| $(var target)
+        if target.targetType == int(RadarTargetType.TYPE_TARGET)
+          if target.isSelected && target.isSelectedTargetOfInterest
+            let targetAzRad = get_radar_hud_azimuth_min() + (get_radar_hud_azimuth_max() - get_radar_hud_azimuth_min()) * target.azimuthRel
+            let bearingDeg = roundi(compass + targetAzRad * 180.0 / PI) % 360
+            var brStr = "{fmt(":03d", bearingDeg)}"
+            if get_radar_hud_has_distance_scale() && target.distanceRel >= 0.0
+              let distNm = roundi(get_radar_hud_distance_max() * target.distanceRel * kmetrToNavMile)
+              brStr = "{fmt(":03d", bearingDeg)}-{fmt(":d", distNm)}"
+            let brBox = get_str_bbox(brStr, brStr |> length(), fctxVc)
+            ctx |> set_color(f15Yellow)
+            ctx |> goto_xy(scaleX - arrowW * 0.5 - brBox.width.x - size.x * 0.005, vcY - lineH + brBox.width.y * 0.4)
+            ctx |> draw_str_scaled(1.0, brStr, brStr |> length())
+      // Closure speed value
+      let vcStr = "{fmt(":d", roundi(closureRate))}"
+      let vcBox = get_str_bbox(vcStr, vcStr |> length(), fctxVc)
+      ctx |> set_color(f15Yellow)
+      ctx |> goto_xy(scaleX - arrowW * 0.5 - vcBox.width.x - size.x * 0.005, vcY + vcBox.width.y * 0.4)
+      ctx |> draw_str_scaled(1.0, vcStr, vcStr |> length())
 
   let compassBR = radius * 1.1
   ctx |> set_viewport(origin.x - compassBR, origin.y - compassBR, origin.x + compassBR, origin.y - radius * 0.3)

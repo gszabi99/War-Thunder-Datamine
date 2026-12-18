@@ -38,6 +38,7 @@ function mkViewRows(rows) {
       itemId
       isHeader = row?.isHeader ?? false
       label = locText(row.label)
+      hint = row?.hint
       control = control == null ? null : toPlainControl(control)
     })
     if (control == null || control.kind == "button")

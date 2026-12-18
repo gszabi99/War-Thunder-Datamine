@@ -430,7 +430,10 @@ def init_human_anim_vars(evt : Event;
                          var human_anim__rotateRightElbowVarId : int&;
                          var human_anim__climbTrajBlendParamVarId : int&;
                          var human_anim__isDoubleSprintVarId : int&;
-                         var human_anim__bodyDirVarId : int&)
+                         var human_anim__bodyDirVarId : int&;
+                         human_anim__isWoman : bool = false)
+  
+  phys_vars |> registerVar("is_woman", human_anim__isWoman ? 1.0 : 0.0)
   human_anim__gunPitchVarId = phys_vars |> registerVar("aim_pitch", 0.f)
   human_anim__persCourseVarId = phys_vars |> registerVar("pers_course", 0.f)
   human_anim__bodyDirVarId = phys_vars |> registerVar("body_dir", 0.f)

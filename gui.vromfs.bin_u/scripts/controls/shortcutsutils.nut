@@ -311,6 +311,8 @@ function buildHotkeyItem(rowIdx, shortcuts, item, params) {
   else if (item.type == CONTROL_TYPE.BUTTON) {
     labelLocId = ""
     control = { kind = "button", text = $"#controls/{item.id}" }
+    if ("hintLocId" in item)
+      hotkeyData.hint <- loc(item.hintLocId)
   }
   else
     log($"Error: wrong shortcut - {item.id}")

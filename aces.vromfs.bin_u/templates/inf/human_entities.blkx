@@ -1570,17 +1570,45 @@
     "human_net_phys__replicateAimMode": true,
     "human_phys__crawlThreshold": -0.1,
     "human_phys__crawlTransitionMoveSpeedMult": 0.0,
-    "human_phys__grenadeQuickThrowAngle": -1.0,
-    "human_phys__grenadePointThrowAngle": 1.0,
+    "human_phys__grenadeQuickThrowAngle": [
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "human_phys__grenadePointThrowAngle": [
+      1.0,
+      1.0,
+      1.0
+    ],
     "human_phys__grenadeQuickThrowOffset": [
       0.2,
       -0.1,
       -0.11
     ],
+    "human_phys__grenadeQuickThrowOffsetLeanLeft": [
+      0.2,
+      -0.1,
+      0.311
+    ],
+    "human_phys__grenadeQuickThrowOffsetLeanRight": [
+      0.2,
+      -0.1,
+      -0.111
+    ],
     "human_phys__grenadePointThrowOffset": [
       0.35,
       0.05,
       0.11
+    ],
+    "human_phys__grenadePointThrowOffsetLeanLeft": [
+      0.35,
+      0.05,
+      0.31
+    ],
+    "human_phys__grenadePointThrowOffsetLeanRight": [
+      0.35,
+      0.05,
+      -0.41
     ],
     "human_net_phys__minStaminaLevelToHoldBreath": 0.24,
     "human_net_phys__drainStaminaSpeedOnHoldBreath": 2.5,
@@ -2623,8 +2651,14 @@
   "capturer": {
     "capturer__updatePeriod": 0.25,
     "capturer__nextUpdateAt": 0.0,
-    "_tracked": "capturer__sectorEid",
-    "_replicated": "capturer__sectorEid",
+    "_tracked": [
+      "capturer__capZonesIn",
+      "capturer__sectorEid"
+    ],
+    "_replicated": [
+      "capturer__capZonesIn",
+      "capturer__sectorEid"
+    ],
     "capturer__capZonesIn:list<eid>": {},
     "capturer__sectorEid:eid": {}
   },

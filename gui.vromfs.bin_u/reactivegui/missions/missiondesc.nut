@@ -11,6 +11,7 @@ import "%rGui/components/scrollBox.nut" as scrollBox
 import "%rGui/components/button.nut" as button
 import "%rGui/style/fontsState.nut" as fontsState
 import "%rGui/style/cssColor.nut" as cssColor
+import "%rGui/style/textColorTable.nut" as textColorTable
 
 let [fontNormal, fontMedium] = ["normal", "medium"].map(@(f) fontsState.get(f))
 let [flagSize, countryFlagSize, countriesH] = [[cssConst("bigCountyIconWidth"), px("0.66@bigCountyIconHeight")],
@@ -27,7 +28,8 @@ let [commonColor, titleColor, coopColor, warningColor, activeColor] = ["commonTe
 
 let vCenterHalfUp = @(h, item) { size = [SIZE_TO_CONTENT, h - 1], vplace = ALIGN_CENTER, children = item }
 let headerText = @(text) text == "" ? null : textArea(text, fontNormal, activeColor)
-let descrText = @(text, indent) text == "" ? null : textArea(text, fontNormal, commonColor, { indent, hangingIndent = indent })
+let descrText = @(text, indent) text == "" ? null : textArea(text, fontNormal, commonColor,
+  { indent, hangingIndent = indent, colorTable = textColorTable.get() })
 let image = @(size, img, ovr = {}) { size, rendObj = ROBJ_IMAGE, keepAspect = KEEP_ASPECT_FIT, image = img }.__update(ovr)
 let countryFlag = freeze({ size = countryFlagSize, pos = [0, roundPx((countriesH - countryFlagSize[1]) / 2.0)],
   margin = [0, blockInterval, 0, 0], rendObj = ROBJ_IMAGE })
@@ -77,7 +79,7 @@ function mkMissionDesc(p) {
     let rewards = desc?.rewards ?? []
     let restriction = get("hotas4_tutorial_usage_restriction")
     let block = @(item, text) [get(item) == "" ? null : gapBox, headerText(get(item)), descrText(get(text), descIndent)]
-    return { watch = [descW, isMapShownW], size = [(isMapShownW.get() ? width - mapSide : width) - textColRightGap,
+    return { watch = [descW, isMapShownW, textColorTable], size = [(isMapShownW.get() ? width - mapSide : width) - textColRightGap,
       SIZE_TO_CONTENT], padding = textsPad, flow = FLOW_VERTICAL, children = [
         restriction == "" ? gapBox
           : { size = FLEX_H, padding = [0, 0, textGap, 0], children = textArea(restriction, fontNormal, warningColor) }

@@ -21,6 +21,8 @@ from "dagor.workcycle" import resetTimeout
 from "guiMission" import select_training_mission, get_meta_mission_info_by_gm_and_name
 from "%scripts/dagui_library.nut" import *
 from "%globalScripts/gameModeNativeConsts.nut" import *
+from "%scripts/options/systemOptions.nut" import isVrModeEnable, disableVrModeValue
+from "%scripts/missionBuilder/testFlightConst.nut" import BACK_TO_SHOWROOM_EVENTBUS_NAME
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -112,13 +114,8 @@ function clickToReqUnlock(params) {
   reqUnlockByClient(unlockName)
 }
 
-function enterShowroom(restorePosition = false) {
-  const misName = "showroom"
-  let misBlk = get_meta_mission_info_by_gm_and_name(GM_SINGLE_MISSION, misName)
-  if (!misBlk || (("reqFeature" in misBlk) && !hasFeature(misBlk.reqFeature)))
-    return
-
-  let startShowroom = function() {
+function startShowroom(misName, misBlk, restorePosition) {
+  function start() {
     checkQueueAndStart(function() {
       refreshExpoShowcase()
       startExpoBqSession()
@@ -132,9 +129,36 @@ function enterShowroom(restorePosition = false) {
   }
 
   if (misBlk?.requiredPackage != null)
-    checkPackageAndAskDownload([misBlk.requiredPackage], null, startShowroom)
+    checkPackageAndAskDownload([misBlk.requiredPackage], null, start)
   else
-    startShowroom()
+    start()
+}
+
+
+function enterShowroom(restorePosition = false) {
+  const misName = "showroom"
+  let misBlk = get_meta_mission_info_by_gm_and_name(GM_SINGLE_MISSION, misName)
+  if (!misBlk || (("reqFeature" in misBlk) && !hasFeature(misBlk.reqFeature)))
+    return
+
+  if (!isVrModeEnable()) {
+    startShowroom(misName, misBlk, restorePosition)
+    return
+  }
+
+  scene_msg_box(
+    "suggestion_to_disable_vr_mode_for_showroom",
+    null,
+    loc("msg/suggestion_visit_showroom/noVrMode"),
+    [
+      ["cancel", @() null],
+      ["disable", function() {
+        disableVrModeValue()
+        startShowroom(misName, misBlk, restorePosition)
+      }]
+    ],
+    "disable"
+  )
 }
 
 function suggestVisitShowroom() {
@@ -161,7 +185,7 @@ function suggestVisitShowroom() {
 }
 
 eventbus_subscribe("suggestVisitShowroom", @(_) suggestVisitShowroom())
-eventbus_subscribe("gui_return_to_expo_from_test_flight", @(_) enterShowroom(true))
+eventbus_subscribe(BACK_TO_SHOWROOM_EVENTBUS_NAME, @(_) enterShowroom(true))
 
 addListenersWithoutEnv({
   SignOut = @(_) clickCountByUnlock.clear()

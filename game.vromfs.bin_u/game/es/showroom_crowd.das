@@ -280,6 +280,7 @@ def private spawn_visitors(visitor_template : string;
     let idleTagPrefix = group?.idleTagPrefix ?? ""
     let idleClips = group?.idleClipSeconds ?as Array
     let startIdleVariant = group?.startIdleVariant ?? 0
+    let isWoman = group?.isWoman ?? false
     if bodies == null || outfit == null || length(*bodies) == 0 || idleClips == null || length(*idleClips) == 0
       logerr("showroom_crowd: look group '{groupName}' has no bodies, outfit or idleClipSeconds")
       continue
@@ -320,6 +321,8 @@ def private spawn_visitors(visitor_template : string;
               set(init, "civil_visitor__idleClipSeconds", clipSeconds)
             if startIdleVariant > 0
               set(init, "civil_visitor__startIdleVariant", startIdleVariant)
+            if isWoman
+              set(init, "human_anim__isWoman", true)
       pointIdx += 1
 
 [es(on_appear, REQUIRE=showroom_crowd_exhibit__half)]

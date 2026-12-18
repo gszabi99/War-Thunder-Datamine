@@ -727,6 +727,7 @@ return [
   {
     id = "ID_PLANE_CAMERA_CYCLE_SETTINGS"
     type = CONTROL_TYPE.BUTTON
+    hintLocId = "guiHints/camera_cycle_settings"
     onClick = @() broadcastEvent("OpenCameraCycleSettings", { isHelicopter = false })
     showFunc = @() hasFeature("CameraCycleOrder")
   }

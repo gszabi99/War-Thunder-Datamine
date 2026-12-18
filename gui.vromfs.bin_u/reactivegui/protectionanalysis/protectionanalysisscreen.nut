@@ -5,6 +5,7 @@ from "%rGui/components/text.nut" import mkText
 from "%rGui/components/checkbox.nut" import mkFormCheckbox
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
+from "%rGui/components/shellTooltipCard.nut" import hoverShellCard, hideShellCard, shellGraphHover
 from "%rGui/weapons/shellSelectOptions.nut" import shellSelectOptions, mkSliderRowCache
 from "%appGlobals/protectionAnalysis/protectionAnalysisState.nut" import protectionAnalysisScreen, protectionAnalysisUiBoxes
 from "%sqstd/underscore.nut" import isEqual
@@ -37,13 +38,15 @@ let listBottomMargin = cssConst("bottomMenuPanelHeight")
 let halfUp = @(space, size) roundPx((space - size) / 2.0)
 let soundWt = require_optional("sound_wt")
 const toggleKey = "protection_analysis_toggle"
+const shellCardKey = "protection_analysis_shell_card"
 
 
-let sendAction = @(action, params = {}) screenHelpItems.get() != null && action != "tooltip" ? null
+let sendAction = @(action, params = {}) screenHelpItems.get() != null ? null
   : eventbus_send("protectionAnalysis.action", { ...params, action })
 let goBack = @() sendAction("back")
 let onEsc = @() screenHelpItems.get() != null ? closeScreenHelp() : goBack()
-let onTooltip = @(tooltipId, rect = null) sendAction("tooltip", tooltipId == null ? {} : { tooltipId, rect })
+let hideShell = @() hideShellCard(shellCardKey)
+let onTooltip = @(tooltipId, rect) hoverShellCard(shellCardKey, tooltipId, rect)
 
 function setUiBox(id, box) {
   if (!isEqual(protectionAnalysisUiBoxes.get()?[id], box))
@@ -56,7 +59,12 @@ function boxOf(elem) {
 let reportUiBox = @(id) @(_, elem) setUiBox(id, boxOf(elem))
 
 let markFullScreen = @(id) @(isOn) setUiBox(id, isOn ? { l = 0, t = 0, r = sw(100), b = sh(100) } : null)
-let [markHelp, markModal] = [markFullScreen("help"), markFullScreen("modal")]
+let [markHelp, markModal, markShellCard] = [markFullScreen("help"), markFullScreen("modal"), markFullScreen("shellCard")]
+let shellCardMark = { size = 0, onAttach = @() markShellCard(true), onDetach = @() markShellCard(false) }
+function shellHover() {
+  let hover = shellGraphHover()
+  return hover.__merge({ children = hover.children == null ? null : [shellCardMark].extend(hover.children) })
+}
 
 local hitCameraBox = null
 local isHitCameraShown = false
@@ -184,7 +192,7 @@ function mkContent(w, filterText) {
       { padding = [0, tablePad], flow = FLOW_VERTICAL, children = [
         shellSelectOptions({ optionsW = mainOptionsW, width = optionsWidth, filterText, onTooltip, onBack = onEsc, keyPrefix = "pa_",
           onSelect = @(id, idx) sendAction("option", { id, idx }), onSlider = @(id, value) sendAction("slider", { id, value }),
-          onFilter = @(text) sendAction("filter", { text }), listBottomMargin })
+          onFilter = @(text) sendAction("filter", { text }), listBottomMargin, onClose = hideShell })
         @() { watch = saveChoiceW, margin = [2 * blockInterval, 0, blockInterval, 0],
           children = saveChoiceW.get() == null ? null : saveChoice }
       ] }
@@ -385,6 +393,7 @@ return @() {
     foreach (p in uiBoxWatches)
       p[0].unsubscribe(p[1])
     protectionAnalysisUiBoxes.set({})
+    hideShell()
   }
-  children = [hitCameraPlace, mkLeftPanel(), mkBottomRow(), screenHelpOverlay]
+  children = [hitCameraPlace, mkLeftPanel(), mkBottomRow(), shellHover, screenHelpOverlay]
 }

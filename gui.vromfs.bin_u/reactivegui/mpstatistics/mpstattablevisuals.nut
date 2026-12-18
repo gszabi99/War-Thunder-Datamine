@@ -9,7 +9,8 @@ import "%appGlobals/style/cssColors.nut" as cssColors
 
 let fontNormal = fontsState.get("normal")
 let isLowWidth = cssConst("isWide") == 0
-let cellFont = isLowWidth ? fontsState.get("small") : fontNormal
+let fontSmall = fontsState.get("small")
+let cellFont = isLowWidth ? fontSmall : fontNormal
 let headerIconFont = fontsState.get(isLowWidth ? "normal" : "medium")
 let rowH = cssConst("rows16height")
 const weaponIds = ["mine", "additionalGuns", "torpedo", "rocket", "bomb"]
@@ -92,7 +93,7 @@ function mkCellContent(id, cell, invert, key, colors) {
         mkImage(isAuto ? (isTop ? "#ui/gameuiskin#table_best_autosquad_background.svg" : "#ui/gameuiskin#table_autosquad_background")
             : $"#ui/gameuiskin#icon_{isTop ? "best_" : ""}squad{team == "red" ? "_enemy" : ""}.svg",
           size, size)
-        mkText(cell.text, cellFont, color, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER })
+        mkText(cell.text, fontSmall, color, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER })
       ]
     }
   }

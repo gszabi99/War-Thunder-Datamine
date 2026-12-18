@@ -38,7 +38,7 @@ from "console" import register_command
 from "dagor.math" import IPoint2
 from "dagor.workcycle" import setTimeout, clearTimer, defer
 from "dagor.random" import frnd
-from "%sqstd/math.nut" import PI, cos, sin
+from "%sqstd/math.nut" import PI, cos, sin, ceil
 from "%sqstd/datablock.nut" import isDataBlock, convertBlk
 from "%scripts/dagui_library.nut" import *
 from "%scripts/items/itemsConsts.nut" import itemType
@@ -52,6 +52,8 @@ const NEXT_PRIZE_ANIM_DELAY_SEC = 1
 const CHEST_OPEN_ANIM_DURATION_SEC = 2
 const CHEST_SHOW_ANIM_DURATION_SEC = 2
 const PRIZES_LOG_WAIT_MAX_ATTEMPTS = 5
+const PRIZES_ROWS_GAP = "2@blockInterval"
+const PRIZES_TEXT_MARGIN_Y = "1@blockInterval"
 
 
 let decolorizeRegExp = regexp2(@"\<color(/?[^>]+)>")
@@ -239,12 +241,15 @@ function needsLogConfirmWait(prizes) {
 
 let getDefaultPrizeTooltipId = @(prize) getTooltipType("PRIZE").getTooltipId(isDataBlock(prize) ? convertBlk(prize) : prize)
 
-function getUnitPrizeIcon(unit) {
+function getUnitImageView(unit) {
   if (unit == null)
     return null
   let image = getUnitTooltipImage(unit)
-  return "".concat("width:t='1.5@itemWidth'; ",
-    LayersIcon.getCustomSizeIconData(image, "1.5@itemWidth, 0.5w"))
+  return {
+    imageData = "".concat("width:t='1.5@itemWidth'; ",
+      LayersIcon.getCustomSizeIconData(image, "1.5@itemWidth, 0.5w"))
+    cellWidthUnits = 1.5
+  }
 }
 
 function getUnitPrizeText(unit, params = null) {
@@ -320,11 +325,9 @@ let offerTypes = {
         return null
 
       let prizeForIcon = this.getPrizeForIcon(prize, {parsedContent = params?.parsedContent ?? parseTrophyContent(trophy, params?.prizeItemId)})
-      if (prizeForIcon?.unit) {
-        let unit = getAircraftByName(prizeForIcon.unit)
-        return getUnitPrizeIcon(unit)
-      }
-      return "".concat( "width:t='h';", getPrizeImageByConfig(prizeForIcon, true, ""))
+      if (prizeForIcon?.unit)
+        return getUnitImageView(getAircraftByName(prizeForIcon.unit))
+      return { imageData = "".concat("width:t='h';", getPrizeImageByConfig(prizeForIcon, true, "")) }
     }
 
     getPrizeTooltipId = @(prize) getTooltipType("ITEM").getTooltipId(to_integer_safe(prize.item, prize.item, false))
@@ -337,8 +340,7 @@ let offerTypes = {
     }
 
     function getImage(prize, _params = null) {
-      let unit = getAircraftByName(prize.unit)
-      return getUnitPrizeIcon(unit)
+      return getUnitImageView(getAircraftByName(prize.unit))
     }
 
     getPrizeTooltipId = @(prize) getTooltipType("UNIT").getTooltipId(prize.unit)
@@ -368,10 +370,10 @@ let offerTypes = {
       if (unit == null)
         return null
 
-      let image = getUnitTooltipImage(unit)
-      return "".concat("width:t='1.5@itemWidth'; ",
-        LayersIcon.getCustomSizeIconData(image, "1.5@itemWidth, 0.5w"),
+      let view = getUnitImageView(unit)
+      view.imageData = "".concat(view.imageData,
         LayersIcon.getCustomSizeIconData("#ui/gameuiskin#talisman.avif", "0.5ph, 0.5ph", ["0.5pw-0.5w, ph-h"]))
+      return view
     }
   }
   entitlement = {
@@ -439,7 +441,7 @@ let offerTypes = {
 
       item = item.getContentItem() ?? item
       if (item.iType == itemType.VEHICLE)
-        return "".concat( "width:t='1.5@itemWidth';", getPrizeImageByConfig(prize, true, ""))
+        return { imageData = "".concat("width:t='1.5@itemWidth';", getPrizeImageByConfig(prize, true, "")), cellWidthUnits = 1.5 }
       return null
     }
 
@@ -718,12 +720,53 @@ function addRaysInScreenCoords(props, raysArray) {
   }
 }
 
-function getPrizesView(prizes, bgDelay = 0) {
+function packPrizeRows(res, maxUnitsPerRow) {
+  local totalUnits = 0.0
+  foreach (prize in res)
+    totalUnits += prize.cellWidthUnits
+  let rowsCount = max(1, ceil(totalUnits / maxUnitsPerRow).tointeger())
+  let perRow = (res.len() + rowsCount - 1) / rowsCount
+
+  let prizeRows = []
+  local perRowMax = 0
+  local maxRowUnits = 0.0
+  local curRowPrizes = []
+  local curRowUnits = 0.0
+  foreach (prize in res) {
+    if (curRowPrizes.len() >= perRow
+        || (curRowPrizes.len() > 0 && curRowUnits + prize.cellWidthUnits > maxUnitsPerRow)) {
+      perRowMax = max(perRowMax, curRowPrizes.len())
+      maxRowUnits = max(maxRowUnits, curRowUnits)
+      prizeRows.append(curRowPrizes)
+      curRowPrizes = []
+      curRowUnits = 0.0
+    }
+    curRowPrizes.append(prize)
+    curRowUnits += prize.cellWidthUnits
+  }
+  if (curRowPrizes.len() > 0) {
+    perRowMax = max(perRowMax, curRowPrizes.len())
+    maxRowUnits = max(maxRowUnits, curRowUnits)
+    prizeRows.append(curRowPrizes)
+  }
+  return { prizeRows, perRowMax, maxRowUnits }
+}
+
+function getPrizesView(prizes, rowMaxWidthPx, areaHeightPx) {
   refreshLastTrophiesFromLog()
 
-  let count = prizes.len()
-  let chestItemWidth = min(to_pixels("0.99@rw") / count, to_pixels("1@itemWidth"))
-  let margin = (to_pixels("1@rw") - count * chestItemWidth) / (2 * count)
+  if (prizes.len() == 0)
+    return { prizes = [], prizeRows = [], prizesTextMarginY = PRIZES_TEXT_MARGIN_Y }
+
+  let rowWidthPx = min(to_pixels("0.99@rw"), rowMaxWidthPx)
+  let rowMarginWidthPx = min(to_pixels("1@rw"), rowMaxWidthPx)
+  let itemWidthPx = to_pixels("1@itemWidth")
+  let maxUnitsPerRow = rowWidthPx.tofloat() / itemWidthPx
+  let rowsGapPx = to_pixels(PRIZES_ROWS_GAP)
+  let textIconReservePx = to_pixels("1@sIco") + to_pixels("1@blockInterval")
+  let textMarginsPx = 2 * to_pixels(PRIZES_TEXT_MARGIN_Y)
+  let normalFontH = getFontLineHeightPx("fontNormal")
+  let smallFontH = getFontLineHeightPx("fontSmall")
 
   let res = []
   foreach (prize in prizes) {
@@ -763,11 +806,15 @@ function getPrizesView(prizes, bgDelay = 0) {
       }
     }
 
-    let customImageData = offerTypes?[offerType].getImage(prize, params)
+    let imageView = offerTypes?[offerType].getImage(prize, params)
+    let customImageData = imageView?.imageData
     let text = offerTypes?[offerType].getTextView(prize, params)
+    local textHeightPx = textMarginsPx
     if (text != null)
-      foreach (idx, t in text)
+      foreach (idx, t in text) {
         t.idx <- idx.tostring()
+        textHeightPx += (t?.textParams.indexof("smallFont") ?? -1) >= 0 ? smallFontH : normalFontH
+      }
 
     res.append({
       customImageData
@@ -777,8 +824,8 @@ function getPrizesView(prizes, bgDelay = 0) {
       textBlock = text
       sortIdx
       additionalSortParam
-      margin = clamp(margin, 0, to_pixels("4@blockInterval"))
-      chestItemWidth
+      cellWidthUnits = imageView?.cellWidthUnits ?? 1.0
+      textHeightPx
       chestItemRarityColor = (item && item?.isRare()) ? item.getRarityColor() : "#45AACC"
     })
   }
@@ -786,13 +833,57 @@ function getPrizesView(prizes, bgDelay = 0) {
   res.sort(@(a, b) a.sortIdx <=> b.sortIdx
     || a.additionalSortParam <=> b.additionalSortParam)
 
+  foreach (idx, prize in res)
+    prize.idx <- idx
+
+  let iconMinPx = itemWidthPx / 4
+  local chestItemWidth = itemWidthPx
+  local packed = packPrizeRows(res, maxUnitsPerRow)
+  let seenWidths = {}
+  for (local iter = 0; iter < 16; iter++) {
+    local totalRowTextHeightPx = 0
+    foreach (row in packed.prizeRows) {
+      local rowTextHeightPx = 0
+      foreach (prize in row)
+        rowTextHeightPx = max(rowTextHeightPx, prize.textHeightPx)
+      totalRowTextHeightPx += rowTextHeightPx
+    }
+    let rowsCount = packed.prizeRows.len()
+    let widthFromPackPx = (rowWidthPx / packed.maxRowUnits).tointeger()
+    let verticalBudgetPx = areaHeightPx - rowsCount * rowsGapPx
+    let iconMaxPx = max(iconMinPx, (verticalBudgetPx - totalRowTextHeightPx) / rowsCount)
+    let newChestItemWidth = min(min(itemWidthPx, widthFromPackPx), iconMaxPx)
+    if (newChestItemWidth == chestItemWidth || newChestItemWidth in seenWidths)
+      break
+    seenWidths[chestItemWidth] <- true
+    chestItemWidth = newChestItemWidth
+    packed = packPrizeRows(res, rowWidthPx.tofloat() / chestItemWidth)
+  }
+
+  let { prizeRows, perRowMax, maxRowUnits } = packed
+  let margin = clamp(((rowMarginWidthPx - maxRowUnits * chestItemWidth) / (perRowMax + 1)).tointeger(),
+    0, to_pixels("4@blockInterval"))
+
+  foreach (prize in res) {
+    let textMaxWidthPx = (prize.cellWidthUnits * chestItemWidth).tointeger()
+    foreach (t in prize.textBlock ?? [])
+      t.maxWidthPx <- max(1, textMaxWidthPx
+        - ((t?.iconBeforeText != null || t?.iconAfterText != null) ? textIconReservePx : 0))
+    if (chestItemWidth < itemWidthPx && prize.cellWidthUnits > 1)
+      prize.customImageData = prize.customImageData.replace("1.5@itemWidth",
+        (prize.cellWidthUnits * chestItemWidth).tointeger().tostring())
+  }
+
   let rays = []
   addRaysInScreenCoords(raysForPrizesProps, rays)
 
   foreach (prize in res)
     prize["rays"] <- rays
 
-  return { bgDelay,  prizes = res.map(@(val, idx) val.__update({idx})) }
+  let prizeRowsView = prizeRows.map(@(row) { prizes = row })
+
+  return { prizes = res, prizeRows = prizeRowsView, prizesTextMarginY = PRIZES_TEXT_MARGIN_Y,
+    chestItemWidth, margin }
 }
 
 function getStageViewData(stageData, currentProgress) {
@@ -840,7 +931,8 @@ class BuyAndOpenChestHandler (BaseGuiHandlerWT) {
   function getSceneTplView() {
     return {
       chestName = this.chestItem.getName(false)
-      hasUserstatRewards = this.chestItem?.itemDef.tags.additionalRewardUnlock
+      hasUserstatRewards = this.hasUserstatRewards()
+      prizesRowsGap = PRIZES_ROWS_GAP
     }.__update(this.styleConfig)
   }
 
@@ -902,6 +994,21 @@ class BuyAndOpenChestHandler (BaseGuiHandlerWT) {
   getInventoryChest = @() getInventoryItemById(this.chestItem.id)
   getCanOpenChest = @()  (this.getInventoryChest()?.amount ?? 0) > 0
   getPrizeObjByIdx = @(idx) this.scene.findObject($"prize_{idx}")
+  function getPrizesRowMaxWidthPx() {
+    return (to_pixels(this.styleConfig.headerArtHeight) * this.styleConfig.headerArtAspect).tointeger()
+  }
+
+  function hasUserstatRewards() {
+    return this.chestItem?.itemDef.tags.additionalRewardUnlock != null
+  }
+
+  function getPrizesAreaBottomLimitPx() {
+    return to_pixels(this.styleConfig.headerArtHeight) - to_pixels("97@sf/@pf")
+  }
+
+  function getPrizesAreaTopLimitPx() {
+    return to_pixels("1@bh") + to_pixels("1@buttonCloseHeight") + to_pixels(PRIZES_ROWS_GAP)
+  }
 
   function updateMaxUseAmount() {
     this.maxUseAmount = this.getCanOpenChest()
@@ -1204,19 +1311,33 @@ class BuyAndOpenChestHandler (BaseGuiHandlerWT) {
     }
     this.resetPrizesLogWait()
 
-    let prizesView = getPrizesView(prizes, 300)
+    let prizesView = getPrizesView(prizes, this.getPrizesRowMaxWidthPx(),
+      this.getPrizesAreaBottomLimitPx() - this.getPrizesAreaTopLimitPx())
     this.decolorizeText(prizesView)
     let data = handyman.renderCached("%gui/items/buyAndOpenChestPrizes.tpl", prizesView)
     let prizeNest = this.scene.findObject("prizes_list")
     this.guiScene.replaceContentFromText(prizeNest, data, data.len(), this)
     let thisHandler = this
     prizeNest.show(true)
+    defer(@() thisHandler?.isValid() ? thisHandler.clampPrizesListPosition(prizeNest) : null)
     defer(@() thisHandler?.isValid() ? thisHandler.updateStrikeText(prizeNest, prizesView.prizes) : null )
     defer(@() thisHandler?.isValid() ? thisHandler.optimizeShadowsLayer(prizeNest) : null )
     this.updateUseAmountControls()
     this.updateButtons()
     this.curShowPrizeIdx = null
     this.startOpening()
+  }
+
+  function clampPrizesListPosition(prizeNest) {
+    if (!prizeNest?.isValid())
+      return
+    let headerHeightPx = prizeNest.getParent().getSize()[1]
+    let rowsHeightPx = prizeNest.getSize()[1]
+    let centerPosYPx = (headerHeightPx - rowsHeightPx) / 2
+      + (this.hasUserstatRewards() ? 0 : to_pixels("60@sf/@pf"))
+    let newPosYPx = max(this.getPrizesAreaTopLimitPx(),
+      min(centerPosYPx, this.getPrizesAreaBottomLimitPx() - to_pixels(PRIZES_ROWS_GAP) - rowsHeightPx))
+    prizeNest.pos = $"0.5pw - 0.5w, {newPosYPx}"
   }
 
   function decolorizeText(prizesView) {
