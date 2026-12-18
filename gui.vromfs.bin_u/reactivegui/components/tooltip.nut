@@ -22,7 +22,6 @@
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 import "%rGui/style/cssColorTable.nut" as cssColorTable
-import "%rGui/style/textColorTable.nut" as textColorTable
 import "%rGui/control/gui_buttons.nut" as JB
 from "dagor.debug" import logerr
 from "daRg" import get_mouse_cursor_pos
@@ -385,16 +384,15 @@ function tooltipComp(stateW = state) {
     return { watch = stateW }
 
   let { content, bgOvr = null, valign = null, rect = null, side = "center", delay = 0 } = tooltip
-  let isText = content instanceof String
   let box = tooltipBg.__merge(bgOvr ?? {}, { key = tooltip, disableInput = delay > 0,
     animations = delay <= 0 ? null : [{ prop = AnimProp.opacity, from = 0.0, to = 0.0, duration = delay, play = true }]
-    children = isText ? mkTooltipText(content, { colorTable = textColorTable.get() }) : content })
+    children = content instanceof String ? mkTooltipText(content) : content })
   let border = box.borderWidth
   let layoutBorder = tooltip?.contentBorderWidth ?? border
   local [w, h] = calc_comp_size(box).map(@(v) v - 2 * layoutBorder)
   let isAbove = valign == ALIGN_TOP
   return {
-    watch = isText ? [stateW, textColorTable] : stateW
+    watch = stateW
     pos = [-border, -border]
     zOrder = Layers.Tooltip
     behavior = [Behaviors.RtPropUpdate, Behaviors.RecalcHandler]

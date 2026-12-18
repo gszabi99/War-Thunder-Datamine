@@ -4,8 +4,6 @@ require %game.events
 require net
 require HumanPhys
 require WeapHelpers
-require DngHuman
-require DagorMath
 
 def anim_attach(var slot_attach__slotId : int&;
                 eid : EntityId;
@@ -26,27 +24,6 @@ def anim_detach(var slot_attach__slotId : int&;
 def is_grenade_thrower_in_hands(owner_eid : EntityId)
   return (get_int(owner_eid, "human_weap__currentGunSlot") ?? -1) == int(HUWeaponSlots.EWS_GRENADE)
 
-
-def lean_lerp(no_lean, left, right : float; lean_k : float)
-  return lean_k < 0.0 ? lerp(no_lean, left, -lean_k) : lerp(no_lean, right, lean_k)
-
-def lean_lerp(no_lean, left, right : float3; lean_k : float)
-  return lean_k < 0.0 ? lerp(no_lean, left, float3(-lean_k)) : lerp(no_lean, right, float3(lean_k))
-
-def calc_grenade_throw_offset(human_eid : EntityId; is_quick_throw : bool)
-  var offset = float3()
-  query(human_eid) <| $ [es] (human_net_phys : HumanActor;
-                              human_phys__grenadeQuickThrowOffset : float3;
-                              human_phys__grenadeQuickThrowOffsetLeanLeft : float3;
-                              human_phys__grenadeQuickThrowOffsetLeanRight : float3;
-                              human_phys__grenadePointThrowOffset : float3;
-                              human_phys__grenadePointThrowOffsetLeanLeft : float3;
-                              human_phys__grenadePointThrowOffsetLeanRight : float3)
-    let leanK = safediv(human_net_phys.phys.currentState.leanPosition, human_net_phys.phys.leanDegrees)
-    offset = (is_quick_throw
-      ? lean_lerp(human_phys__grenadeQuickThrowOffset, human_phys__grenadeQuickThrowOffsetLeanLeft, human_phys__grenadeQuickThrowOffsetLeanRight, leanK)
-      : lean_lerp(human_phys__grenadePointThrowOffset, human_phys__grenadePointThrowOffsetLeanLeft, human_phys__grenadePointThrowOffsetLeanRight, leanK))
-  return offset
 
 def attach_projectile(owner_eid : EntityId;
                       gun_eid : EntityId;

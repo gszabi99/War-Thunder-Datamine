@@ -10,7 +10,7 @@ from "%rGui/utils/cacheByKey.nut" import cacheByKey
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%rGui/style/fontsState.nut" as fontsState
-import "%rGui/style/textColorTable.nut" as textColorTable
+import "%rGui/style/teamColors.nut" as teamColors
 import "%appGlobals/style/cssColors.nut" as cssColors
 
 let font = fontsState.get("small")
@@ -67,18 +67,18 @@ function mkPlayerLink(link, colors, psnEmbed, onPlayerCard, onPlayerContext) {
 function mkLogLayout(key, props, header = null) {
   let { content, onPlayerCard = null, onPlayerContext = null } = props
   let psnEmbed = mkPsnIconEmbed(font, 0, true)
+  let colors = Computed(@() cssColorTable.__merge(teamColors.get()))
   let logText = function() {
     let parsed = content.get() ?? emptyLog
-    let colors = textColorTable.get()
     return textArea(psnIconToEmbed(parsed.text), font, cssColorTable.white, {
       key
       hangingIndent = wrapIndent
-      colorTable = colors
+      colorTable = colors.get()
       embed = parsed.links.reduce(function(out, link) {
-        out[link.key] <- mkPlayerLink(link, colors, psnEmbed, onPlayerCard, onPlayerContext)
+        out[link.key] <- mkPlayerLink(link, colors.get(), psnEmbed, onPlayerCard, onPlayerContext)
         return out
       }, clone psnEmbed)
-    }).__update({ watch = [content, textColorTable] })
+    }).__update({ watch = [content, colors] })
   }
   let scroll = makeSideScroll({ size = FLEX_H, padding = logInset, children = logText }, { needReservePlace = false })
   return { size = FLEX, flow = FLOW_VERTICAL, children = [header, scroll] }

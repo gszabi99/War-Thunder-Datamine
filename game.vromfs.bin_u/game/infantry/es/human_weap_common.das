@@ -182,15 +182,6 @@ def reset_weapon_state(var phys : HumanPhys&)
   weapEquipState.curState = HUWeaponEquipState.EES_HOLSTERING
   weapEquipState.nextSlot = phys.appliedCT.chosenWeapon
 
-def start_weapon_equip_from_back(var phys : HumanPhys&)
-  assume prevWeapEquipState = phys.previousState.weapEquipState
-  assume currWeapEquipState = phys.currentState.weapEquipState
-  prevWeapEquipState.progress = 1.
-  prevWeapEquipState.curState = HUWeaponEquipState.EES_EQUIPING
-  currWeapEquipState.nextSlot = currWeapEquipState.curSlot
-  currWeapEquipState.progress = 1.
-  currWeapEquipState.curState = HUWeaponEquipState.EES_EQUIPING
-
 
 def check_gun_trace(var phys : HumanPhys;
                     gun_tm : float3x4;
@@ -425,14 +416,10 @@ def clear_throw_mode(human_eid : EntityId;
                      grenade_thrower_eid : EntityId;
                      human_weap__gunEids : EidList;
                      var human_weap__throwMode : bool&;
-                     var phys : HumanPhys) : bool
+                     var phys : HumanPhys)
   human_weap__throwMode = false
-  if phys.appliedCT.chosenWeapon != HUWeaponSlots.EWS_GRENADE
-    return false
-  if take_grenade_in_hand(human_eid, grenade_thrower_eid)
-    return true
-  switch_to_first_weap_with_ammo(human_weap__gunEids, phys)
-  return false
+  if phys.appliedCT.chosenWeapon == HUWeaponSlots.EWS_GRENADE && !take_grenade_in_hand(human_eid, grenade_thrower_eid)
+    switch_to_first_weap_with_ammo(human_weap__gunEids, phys)
 
 
 def can_quick_throw_via_rethrow(throw_mode : bool;
@@ -1009,9 +996,7 @@ def human_weap_gun_update(var human_net_phys : HumanActor;
 
   if (human_weap__throwMode && ctx.isForReal && grenadeThrower != null &&
       grenadeThrower.state == GrenadeThrowState.GTS_READY && !ctx.isDowned)
-    let tookNextGrenade = clear_throw_mode(ctx.eid, gunEid, human_weap__gunEids, human_weap__throwMode, phys)
-    if tookNextGrenade && phys.currentState.weapEquipState.curSlot == HUWeaponSlots.EWS_GRENADE
-      start_weapon_equip_from_back(phys)
+    clear_throw_mode(ctx.eid, gunEid, human_weap__gunEids, human_weap__throwMode, phys)
     if is_server()
       query(ctx.eid) <| $ [es] (var human_weap__grenadeThrowServerConfirmed : bool&)
         human_weap__grenadeThrowServerConfirmed = true

@@ -25,7 +25,6 @@ from "eventbus" import eventbus_subscribe, eventbus_send
 from "%scripts/dagui_library.nut" import *
 from "dasevents" import EventExpoSaveReturnState
 from "unitCalculcation" import calculate_tank_bullet_parameters
-from "%scripts/missionBuilder/testFlightConst.nut" import BACK_TO_SHOWROOM_EVENTBUS_NAME
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -183,7 +182,7 @@ let HudExpo = class (UnitHudController) {
   function onTestFlight() {
     ecs.g_entity_mgr.sendEvent(controlledHeroEid.get(), EventExpoSaveReturnState())
     guiStartTestflight({ unit = this.tracedUnit, source = "expo" },
-      { eventbusName = BACK_TO_SHOWROOM_EVENTBUS_NAME })
+      { eventbusName = "gui_return_to_expo_from_test_flight" })
   }
 
   onShowInfo = @() openUnitWikiInfo(this.tracedUnit, "expo")

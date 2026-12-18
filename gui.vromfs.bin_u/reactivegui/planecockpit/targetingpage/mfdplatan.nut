@@ -3,10 +3,10 @@ from "%rGui/airState.nut" import TurretYaw, TurretPitch
 from "%rGui/planeState/planeToolsState.nut" import AimLockDist, AimLockValid, RocketMode, BombingMode, TimeBeforeBombRelease
 from "%rGui/hud/targetTrackerState.nut" import IsTargetTracked
 from "%rGui/planeState/planeWeaponState.nut" import CurWeaponName
-from "dagor.localize" import doesLocTextExist, loc
 from "dagor.math" import cvt
 from "dagor.time" import get_local_unixtime, unixtime_to_local_timetbl
 from "%rGui/globals/ui_library.nut" import *
+from "%globalScripts/loc_helpers.nut" import loc_checked
 
 const baseColor = Color(70, 255, 0)
 const baseLineWidth = 3
@@ -512,10 +512,8 @@ function shellName(isChina) {
     pos = const [pw(80), ph(90)]
     color = baseColor
     fontSize = 20
-    font = Fonts.hud
-    text = CurWeaponName.get() && CurWeaponName.get() != "" && doesLocTextExist(CurWeaponName.get())
-      ? loc(CurWeaponName.get())
-      : RocketMode.get() ? (isChina ? "火箭" : "НАР") : ""
+    font = Fonts.ils31
+    text = RocketMode.get() ? (isChina ? "火箭" : "НАР") : (CurWeaponName.get() && CurWeaponName.get() != "" ? loc_checked(CurWeaponName.get()) : "")
   }
 }
 

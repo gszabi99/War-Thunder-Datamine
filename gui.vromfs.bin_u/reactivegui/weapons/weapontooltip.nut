@@ -474,7 +474,7 @@ function mkFooter(desc) {
   }
 }
 
-function mkWeaponTooltip(desc, mkGraphLink = null) {
+function mkWeaponTooltip(desc) {
   let { topReqBlock = null, reqText = null, presetsWeapons = [], gameModeRestrictions = null,
     bulletPenetrationData = null, estimatedDamageToBases = null, delayed = false, changeToSpecs = null,
     showFooter = false, maxPresetsInRow = null } = desc
@@ -490,7 +490,7 @@ function mkWeaponTooltip(desc, mkGraphLink = null) {
         gameModeRestrictions == null ? null : mkRestrictions(gameModeRestrictions),
         estimatedDamageToBases == null ? null : mkTitledRows(estimatedDamageToBases.estimatedDamageTitle,
           estimatedDamageToBases.params.map(@(p) activeValue(p.damageValue, p.text))),
-        bulletPenetrationData == null ? null : mkPenetration(bulletPenetrationData, mkGraphLink),
+        bulletPenetrationData == null ? null : mkPenetration(bulletPenetrationData),
         delayed ? mkDelayed() : null,
         changeToSpecs == null ? null : mkTitledRows(changeToSpecs.changeSpecTitle,
           changeToSpecs.changeToSpecsParams.map(@(p) $"{p.effectValue} - {p.text}"), changeToSpecs.changeSpecNotice),

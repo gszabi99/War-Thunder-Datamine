@@ -1,12 +1,10 @@
 from "gameplayBinding" import isInFlight
 from "guiOptions" import getGuiOptionsMode, setGuiOptionsMode
 from "mission" import get_game_mode, set_game_mode
-from "gameModeNativeConsts" import GM_TEST_FLIGHT
 from "%scripts/mainmenu/topMenuStates.nut" import topMenuShopActive
 from "%scripts/user/playerCountry.nut" import profileCountrySq
 from "%scripts/sqDagui/framework/gui_handlers.nut" import get_gui_handler, has_gui_handler
 from "%scripts/baseGuiHandlerManagerWT.nut" import loadHandler
-from "%scripts/missionBuilder/testFlightConst.nut" import BACK_TO_SHOWROOM_EVENTBUS_NAME
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -32,7 +30,6 @@ function restoreTestFlightCaller() {
   if (optionsMode >= 0)
     setGuiOptionsMode(optionsMode)
   handlersManager.callStartFunc(withResearchFocusForCountry(value))
-  setLastCalledGuiTestflight(null)
   return true
 }
 
@@ -92,6 +89,4 @@ return {
   set_last_called_gui_testflight = setLastCalledGuiTestflight
   restoreTestFlightCaller
   missionBuilderVehicleConfigForBlk
-  isTestFlightFromShowroom = @() lastCalledGuiTestflight.value?.eventbusName == BACK_TO_SHOWROOM_EVENTBUS_NAME
-    && get_game_mode() == GM_TEST_FLIGHT
 }
