@@ -9977,7 +9977,7 @@
           "lim2": [
             -177.0,
             -2.0,
-            85.0,
+            84.0,
             85.0
           ],
           "lim3": [
@@ -10076,7 +10076,7 @@
           "lim2": [
             -177.0,
             -2.0,
-            85.0,
+            84.0,
             85.0
           ],
           "lim3": [
@@ -10175,7 +10175,7 @@
           "lim2": [
             -177.0,
             -2.0,
-            85.0,
+            84.0,
             85.0
           ],
           "lim3": [
@@ -10274,7 +10274,7 @@
           "lim2": [
             -177.0,
             -2.0,
-            85.0,
+            84.0,
             85.0
           ],
           "lim3": [
@@ -10367,7 +10367,7 @@
           "lim1": [
             -180.0,
             -1.0,
-            86.0,
+            84.0,
             85.0
           ],
           "lim2": [
@@ -10454,7 +10454,7 @@
           "lim1": [
             -180.0,
             -1.0,
-            86.0,
+            84.0,
             85.0
           ],
           "lim2": [
@@ -10541,7 +10541,7 @@
           "lim1": [
             -180.0,
             -1.0,
-            86.0,
+            84.0,
             85.0
           ],
           "lim2": [
@@ -10628,7 +10628,7 @@
           "lim1": [
             -180.0,
             -1.0,
-            86.0,
+            84.0,
             85.0
           ],
           "lim2": [
@@ -17698,21 +17698,21 @@
       154.0,
       1185.8
     ],
-    "waterMassVel": -172000.0,
-    "waterMassMult": 400.0,
-    "additionalWaterDeathThreshold": 200000000.0,
-    "additionalWaterShouldDiePercent": 0.24,
+    "waterMassVel": -552549.0,
+    "waterMassMult": 1939.0,
+    "additionalWaterDeathThreshold": 157676320.0,
+    "additionalWaterShouldDiePercent": 0.35,
     "fatalBreachDrownTime": 45.0,
     "maxHeelingAngle": 15.0,
     "maxHeelingTime": 40.0,
     "criticalHeelingAnglePercent": 0.5,
     "maxCriticalHeelingTime": 1.0,
-    "maxTrimmingAngle": 3.5,
+    "maxTrimmingAngle": 5.9,
     "maxTrimmingTime": 20.0,
     "criticalTrimmingAnglePercent": 0.75,
     "maxCriticalTrimmingTime": 5.0,
     "heelingDeathHeightOffsetMult": 1.0,
-    "sideCenterOfMassOffsetPercent": 0.2,
+    "sideCenterOfMassOffsetPercent": 0.135,
     "minCaliberToBreach": 0.2,
     "minExplRadiusToBreach": 0.5,
     "deadCoverCounterfloodingRel": 0.5,
@@ -17722,44 +17722,38 @@
     "cover": [
       {
         "part": "cover_01_dm",
-        "weight": 0.1,
+        "weight": 0.15,
         "maxWaterAlive": 1.0
       },
       {
         "part": "cover_02_dm",
-        "weight": 0.25,
+        "weight": 0.2,
         "maxWaterAlive": 1.0
       },
       {
         "part": "cover_03_dm",
-        "weight": 0.55,
+        "weight": 0.45,
         "maxWaterAlive": 1.0,
         "innerParts": {
-          "part": [
-            {
-              "partNo": "engine_room_01_dm",
-              "critWaterLevel": 0.5
-            },
-            {
-              "partNo": "engine_room_02_dm",
-              "critWaterLevel": 0.5
-            }
-          ]
+          "part": {
+            "partNo": "ammunition_storage_charges_01_dm",
+            "critWaterLevel": 0.15
+          }
         }
       },
       {
         "part": "cover_04_dm",
-        "weight": 0.65,
+        "weight": 0.54,
         "maxWaterAlive": 1.0,
         "innerParts": {
           "part": [
             {
-              "partNo": "engine_room_03_dm",
-              "critWaterLevel": 0.5
+              "partNo": "ammunition_storage_charges_02_dm",
+              "critWaterLevel": 0.18
             },
             {
-              "partNo": "engine_room_04_dm",
-              "critWaterLevel": 0.5
+              "partNo": "ammunition_storage_shells_01_dm",
+              "critWaterLevel": 0.19
             }
           ]
         }
@@ -17768,57 +17762,83 @@
         "part": "cover_05_dm",
         "weight": 1.0,
         "maxWaterAlive": 1.0,
-        "innerParts": {}
-      },
-      {
-        "part": "cover_06_dm",
-        "weight": 0.6,
-        "maxWaterAlive": 1.0,
-        "innerParts": {}
-      },
-      {
-        "part": "cover_07_dm",
-        "weight": 0.65,
-        "maxWaterAlive": 1.0,
         "innerParts": {
-          "part": {
-            "partNo": "transmission_01_dm",
-            "critWaterLevel": 0.4
-          }
+          "part": [
+            {
+              "partNo": "engine_room_01_dm",
+              "critWaterLevel": 0.19
+            },
+            {
+              "partNo": "engine_room_02_dm",
+              "critWaterLevel": 0.2
+            }
+          ]
         }
       },
       {
-        "part": "cover_08_dm",
-        "weight": 0.55,
+        "part": "cover_06_dm",
+        "weight": 0.78,
         "maxWaterAlive": 1.0,
         "innerParts": {
-          "part": {
-            "partNo": "transmission_01_dm",
-            "critWaterLevel": 0.4
-          }
+          "part": [
+            {
+              "partNo": "engine_room_03_dm",
+              "critWaterLevel": 0.18
+            },
+            {
+              "partNo": "engine_room_04_dm",
+              "critWaterLevel": 0.19
+            }
+          ]
+        }
+      },
+      {
+        "part": "cover_07_dm",
+        "weight": 0.54,
+        "maxWaterAlive": 1.0
+      },
+      {
+        "part": "cover_08_dm",
+        "weight": 0.3,
+        "maxWaterAlive": 1.0,
+        "innerParts": {
+          "part": [
+            {
+              "partNo": "transmission_01_dm",
+              "critWaterLevel": 0.12
+            },
+            {
+              "partNo": "ammunition_storage_shells_02_dm",
+              "critWaterLevel": 0.1
+            },
+            {
+              "partNo": "transmission_02_dm",
+              "critWaterLevel": 0.12
+            }
+          ]
         }
       },
       {
         "part": "cover_09_dm",
-        "weight": 0.25,
+        "weight": 0.2,
         "maxWaterAlive": 1.0,
         "innerParts": {
-          "part": {
-            "partNo": "engine_room_01_dm",
-            "critWaterLevel": 0.5
-          }
+          "part": [
+            {
+              "partNo": "transmission_03_dm",
+              "critWaterLevel": 0.07
+            },
+            {
+              "partNo": "transmission_04_dm",
+              "critWaterLevel": 0.07
+            }
+          ]
         }
       },
       {
         "part": "cover_10_dm",
-        "weight": 0.1,
-        "maxWaterAlive": 1.0,
-        "innerParts": {
-          "part": {
-            "partNo": "engine_room_01_dm",
-            "critWaterLevel": 0.5
-          }
-        }
+        "weight": 0.15,
+        "maxWaterAlive": 1.0
       }
     ]
   },

@@ -1583,7 +1583,7 @@
   },
   "shipDamageControl": {
     "shipDamageControlEnabled": true,
-    "shipDamageControlCoeff": 0.154
+    "shipDamageControlCoeff": 0.106
   },
   "sensors": {
     "sensor": [
@@ -3576,21 +3576,21 @@
       154.0,
       1185.8
     ],
-    "waterMassVel": -172000.0,
-    "waterMassMult": 400.0,
-    "additionalWaterDeathThreshold": 400000000.0,
+    "waterMassVel": -1053953.0,
+    "waterMassMult": 3513.0,
+    "additionalWaterDeathThreshold": 239586670.0,
     "additionalWaterShouldDiePercent": 0.3,
     "fatalBreachDrownTime": 45.0,
-    "maxHeelingAngle": 14.0,
+    "maxHeelingAngle": 17.0,
     "maxHeelingTime": 40.0,
     "criticalHeelingAnglePercent": 0.5,
     "maxCriticalHeelingTime": 1.0,
-    "maxTrimmingAngle": 3.5,
+    "maxTrimmingAngle": 6.6,
     "maxTrimmingTime": 20.0,
     "criticalTrimmingAnglePercent": 0.75,
     "maxCriticalTrimmingTime": 5.0,
     "heelingDeathHeightOffsetMult": 1.0,
-    "sideCenterOfMassOffsetPercent": 0.06,
+    "sideCenterOfMassOffsetPercent": 0.533,
     "minCaliberToBreach": 0.2,
     "minExplRadiusToBreach": 0.5,
     "deadCoverCounterfloodingRel": 0.5,
@@ -3600,71 +3600,89 @@
     "cover": [
       {
         "part": "cover_01_dm",
-        "weight": 0.1,
+        "weight": 0.15,
         "maxWaterAlive": 1.0
       },
       {
         "part": "cover_02_dm",
-        "weight": 0.25,
+        "weight": 0.2,
         "maxWaterAlive": 1.0
       },
       {
         "part": "cover_03_dm",
-        "weight": 0.5,
-        "maxWaterAlive": 1.0
+        "weight": 0.69,
+        "maxWaterAlive": 1.0,
+        "innerParts": {
+          "part": {
+            "partNo": "ammunition_storage_shells_02_dm",
+            "critWaterLevel": 0.2
+          }
+        }
       },
       {
         "part": "cover_05_dm",
-        "weight": 0.7,
+        "weight": 1.0,
         "maxWaterAlive": 1.0,
         "innerParts": {
           "part": [
             {
               "partNo": "engine_room_01_dm",
-              "critWaterLevel": 0.4
+              "critWaterLevel": 0.21
             },
             {
-              "partNo": "engine_room_02_dm",
-              "critWaterLevel": 0.6
+              "partNo": "transmission_01_dm",
+              "critWaterLevel": 0.16
             }
           ]
         }
       },
       {
         "part": "cover_06_dm",
-        "weight": 1.0,
+        "weight": 0.6,
         "maxWaterAlive": 1.0,
         "innerParts": {
-          "part": {
-            "partNo": "transmission_01_dm",
-            "critWaterLevel": 0.4
-          }
+          "part": [
+            {
+              "partNo": "engine_room_02_dm",
+              "critWaterLevel": 0.2
+            },
+            {
+              "partNo": "transmission_02_dm",
+              "critWaterLevel": 0.15
+            }
+          ]
         }
       },
       {
         "part": "cover_07_dm",
-        "weight": 1.0,
-        "maxWaterAlive": 1.0,
-        "innerParts": {
-          "part": {
-            "partNo": "transmission_02_dm",
-            "critWaterLevel": 0.4
-          }
-        }
-      },
-      {
-        "part": "cover_08_dm",
-        "weight": 0.5,
+        "weight": 0.54,
         "maxWaterAlive": 1.0
       },
       {
+        "part": "cover_08_dm",
+        "weight": 0.35,
+        "maxWaterAlive": 1.0,
+        "innerParts": {
+          "part": [
+            {
+              "partNo": "ammunition_storage_shells_03_dm",
+              "critWaterLevel": 0.16
+            },
+            {
+              "partNo": "ammunition_storage_shells_04_dm",
+              "critWaterLevel": 0.16
+            }
+          ]
+        }
+      },
+      {
         "part": "cover_09_dm",
-        "weight": 0.5,
+        "weight": 0.2,
         "maxWaterAlive": 1.0
       },
       {
         "part": "cover_10_dm",
-        "weight": 0.2,
+        "weight": 0.15,
         "maxWaterAlive": 1.0
       }
     ]

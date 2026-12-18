@@ -130,7 +130,7 @@ function openShellGraphCard(key, tooltipId, rect, side, view, isHold) {
   }, HOVER_TIMER)
 }
 
-let hoverCards = [parentComp, graph.component]
+let hoverCards = [parentComp, graph.component, graph.backKeys]
 
 return freeze({
   openShellGraphCard
