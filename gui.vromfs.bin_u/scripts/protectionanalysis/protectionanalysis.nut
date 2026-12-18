@@ -10,6 +10,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/sqDagui/framework/handlerType.nut" import handlerType
 from "%scripts/dargScreenBridge.nut" import subscribeScreenActions, whenNoModals
+from "%scripts/dargTooltipBridge.nut" import showDargTooltip, hideDargTooltip
 from "%scripts/clientState/clientStates.nut" import isInMenu
 from "%scripts/hud/hitCameraSettings.nut" import updateHitCameraSettings
 from "%scripts/controls/controlsVisual.nut" import getAxisTextOrAxisName
@@ -140,6 +141,7 @@ let ProtectionAnalysis = class (BaseGuiHandlerWT) {
 
   updateOptions = @() setProtectionAnalysisField("options", options.getView())
   function onDestroy() {
+    hideDargTooltip(this)
     protectionAnalysisUiBoxes.unsubscribe(this.onUiBoxes)
     release_protection_turret_pose()
     set_detachable_parts_removed(false)
@@ -405,7 +407,9 @@ subscribeScreenActions("protectionAnalysis.action", ProtectionAnalysis, {
   weapons = @(h, _) h.onWeaponsInfo()
   repair = @(_, __) repairUnit()
   back = @(h, _) h.goBack()
-}.map(whenNoModals))
+}.map(whenNoModals).__update({
+  tooltip = @(h, p) p?.tooltipId == null ? hideDargTooltip(h) : showDargTooltip(h, p.tooltipId, p?.rect)
+}))
 
 return freeze({
   canOpen = function(unit) {

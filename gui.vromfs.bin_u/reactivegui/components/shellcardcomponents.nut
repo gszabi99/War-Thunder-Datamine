@@ -3,7 +3,7 @@ import "daRg" as darg
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "%rGui/dagui/units.nut" import px
 from "%rGui/components/tooltip.nut" import isPadLastUsed, mkHoldCard, tooltipComp
-from "%rGui/weapons/weaponTooltip.nut" import mkModificationTooltip, mkWeaponTooltip, weaponTooltipFrame
+from "%rGui/weapons/weaponTooltip.nut" import mkModificationTooltip, weaponTooltipFrame
 from "%rGui/weapons/bulletsPenetrationGraphPanel.nut" import mkPenetrationGraphContent
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 import "%rGui/style/fontsState.nut" as fontsState
@@ -121,7 +121,7 @@ function mkShellGraph(linkKey, popupKey) {
 
 let mkShellTooltip = @(rect, side, view, mkGraphLink) {
   rect, side, ...weaponTooltipFrame
-  content = ("presetsWeapons" in view ? mkWeaponTooltip : mkModificationTooltip)(view, mkGraphLink).__update({
+  content = mkModificationTooltip(view, mkGraphLink).__update({
     rendObj = ROBJ_SOLID
     color = cssColors.frameHeaderBackgroundColor
     behavior = Behaviors.Button

@@ -908,7 +908,7 @@ let touchBack = {
 }
 
 let screenChildren = [poiResetter, flightMenuBox, topInfo, topRightInfo, orderStatus, noRespawnText, spectatorTitle,
-  spectatorControls, gamercard]
+  spectatorControls, gamercard, shellGraphHover]
 
 return mkOrderActivationLayer({ sendAction, hasBlur = true }, @() {
   watch = [isHudShownW, isSpectateW, canTouchBackW]
@@ -917,8 +917,7 @@ return mkOrderActivationLayer({ sendAction, hasBlur = true }, @() {
     canTouchBackW.get() ? touchBack : null
     ...(isHudShownW.get() ? screenChildren : [dlDataStat])
     ...menuKeys
-    
-    isHudShownW.get() ? shellGraphHover : showHudKey
+    isHudShownW.get() ? null : showHudKey
     ...(isSpectateW.get() ? spectatorKeys : [])
   ]
 })

@@ -8,7 +8,6 @@
 
 
 
-
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
 from "%rGui/components/text.nut" import mkText
@@ -102,7 +101,7 @@ let mkSliderRowCache = @(optionsW, width, onSlider, keyPrefix) cacheByKey(@(id) 
 
 function shellSelectOptions(p) {
   let { optionsW, width, filterText, onSelect, onFilter, onTooltip, onBack, onSlider = null, keyPrefix = "",
-    listBottomMargin = null, onClose = null } = p
+    listBottomMargin = null } = p
   let sliderRowOf = mkSliderRowCache(optionsW, width, onSlider, keyPrefix)
   let applyFilter = @() onFilter(filterText.get())
   function setFilter(_, text) {
@@ -138,7 +137,7 @@ function shellSelectOptions(p) {
       children = [
         label == null ? null : labelRow(width, label)
         { size = [width, rowH], valign = ALIGN_CENTER, children = comboBox({ id = key, options, onHover,
-          onUnhover = @() onTooltip(null, null), onClose, hoverSingleOption = true, listBottomMargin }, null, @(_, i) onSelect(id, i),
+          onUnhover = @() onTooltip(null, null), hoverSingleOption = true, listBottomMargin }, null, @(_, i) onSelect(id, i),
           [width, rowH - 4 * dpPx]) }
       ]
     }
