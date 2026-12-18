@@ -196,134 +196,57 @@
       },
       "conditions": {},
       "actions": {
-        "missionMarkAsRespawnPoint": [
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": "t1_spawns",
-            "team": "A",
-            "ewZone": "fake_ew_zone_humans",
-            "hideForEnemy": true,
-            "tags": {
-              "human": true
-            }
-          },
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": "t2_spawns",
-            "team": "B",
-            "ewZone": "fake_ew_zone_humans",
-            "hideForEnemy": true,
-            "tags": {
-              "human": true
-            }
-          },
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": "t1_kamikaze_spawns",
-            "team": "A",
-            "kamikazeResp": true,
-            "blockedForArtillery": false,
-            "tags": {}
-          },
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": "t2_kamikaze_spawns",
-            "team": "B",
-            "kamikazeResp": true,
-            "blockedForArtillery": false,
-            "tags": {}
-          },
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": [
-              "t1_tankspawn_group_01",
-              "t1_tankspawn_group_02"
-            ],
-            "team": "A",
-            "isIndividual": true,
-            "ewZone": "fake_ew_zone_humans",
-            "hideForEnemy": true,
-            "tags": {
-              "human": false,
-              "tank": true
-            }
-          },
-          {
-            "loc_name": "",
-            "radius": -1.0,
-            "target": [
-              "t2_tankspawn_group_01",
-              "t2_tankspawn_group_02"
-            ],
-            "team": "B",
-            "isIndividual": true,
-            "ewZone": "fake_ew_zone_humans",
-            "hideForEnemy": true,
-            "tags": {
-              "human": false,
-              "tank": true
-            }
-          }
-        ],
-        "missionBattleArea": {
-          "air": false,
-          "ground": true,
-          "mapArea": true,
-          "airMapArea": false,
-          "killArea": false,
-          "detectionArea": false,
-          "killOutOfBattleArea": true,
-          "area": "battle_area",
-          "team": "Both"
-        },
-        "missionMarkAsRearmZone": [
-          {
-            "army": 1,
-            "area_name": "t1_rearm_zone"
-          },
-          {
-            "army": 1,
-            "area_name": [
-              "sector_capzone_a_rearm_t1",
-              "sector_capzone_b_rearm_t1",
-              "sector_capzone_c_rearm_t1",
-              "sector_capzone_d_rearm_t1",
-              "sector_capzone_e_rearm_t1",
-              "sector_capzone_f_rearm_t1",
-              "sector_capzone_g_rearm_t1",
-              "sector_capzone_h_rearm_t1",
-              "sector_capzone_i_rearm_t1",
-              "sector_capzone_j_rearm_t1",
-              "sector_capzone_k_rearm_t1"
-            ]
-          },
-          {
-            "army": 2,
-            "area_name": "t2_rearm_zone"
-          },
-          {
-            "army": 2,
-            "area_name": [
-              "sector_capzone_a_rearm_t2",
-              "sector_capzone_b_rearm_t2",
-              "sector_capzone_c_rearm_t2",
-              "sector_capzone_d_rearm_t2",
-              "sector_capzone_e_rearm_t2",
-              "sector_capzone_f_rearm_t2",
-              "sector_capzone_g_rearm_t2",
-              "sector_capzone_h_rearm_t2",
-              "sector_capzone_i_rearm_t2",
-              "sector_capzone_j_rearm_t2",
-              "sector_capzone_k_rearm_t2"
-            ]
-          }
-        ],
         "missionMarkAsCaptureZone": [
+          {
+            "army": 1,
+            "timeMultiplier": 1.3335,
+            "disableZone": false,
+            "name_for_respawn_base": "",
+            "target": "strongpoint_g1",
+            "canCaptureByGM": true,
+            "strongpoint": true,
+            "strongpointIdx": 1,
+            "transportSpawn": "strongpoint_g1_garage",
+            "useHUDMarkers": true,
+            "showBorderOnMap": true,
+            "zoneDefenders": {},
+            "respawnBase": {
+              "target": "strongpoint_g1_spawn_01",
+              "settlementHeldTarget": "strongpoint_g1_spawn_02",
+              "name": "1",
+              "tags": {
+                "human": true
+              }
+            },
+            "capture_tags": {
+              "human": true
+            }
+          },
+          {
+            "army": 2,
+            "timeMultiplier": 1.3335,
+            "disableZone": false,
+            "name_for_respawn_base": "",
+            "target": "strongpoint_g2",
+            "canCaptureByGM": true,
+            "strongpoint": true,
+            "strongpointIdx": 2,
+            "transportSpawn": "strongpoint_g2_garage",
+            "useHUDMarkers": true,
+            "showBorderOnMap": true,
+            "zoneDefenders": {},
+            "respawnBase": {
+              "target": "strongpoint_g2_spawn_01",
+              "settlementHeldTarget": "strongpoint_g2_spawn_02",
+              "name": "1",
+              "tags": {
+                "human": true
+              }
+            },
+            "capture_tags": {
+              "human": true
+            }
+          },
           {
             "army": 1,
             "timeMultiplier": 1.3335,
@@ -615,56 +538,6 @@
             "respawnBase": {
               "target": "strongpoint_f2_spawn_01",
               "settlementHeldTarget": "strongpoint_f2_spawn_02",
-              "name": "1",
-              "tags": {
-                "human": true
-              }
-            },
-            "capture_tags": {
-              "human": true
-            }
-          },
-          {
-            "army": 1,
-            "timeMultiplier": 1.3335,
-            "disableZone": false,
-            "name_for_respawn_base": "",
-            "target": "strongpoint_g1",
-            "canCaptureByGM": true,
-            "strongpoint": true,
-            "strongpointIdx": 1,
-            "transportSpawn": "strongpoint_g1_garage",
-            "useHUDMarkers": true,
-            "showBorderOnMap": true,
-            "zoneDefenders": {},
-            "respawnBase": {
-              "target": "strongpoint_g1_spawn_01",
-              "settlementHeldTarget": "strongpoint_g1_spawn_02",
-              "name": "1",
-              "tags": {
-                "human": true
-              }
-            },
-            "capture_tags": {
-              "human": true
-            }
-          },
-          {
-            "army": 2,
-            "timeMultiplier": 1.3335,
-            "disableZone": false,
-            "name_for_respawn_base": "",
-            "target": "strongpoint_g2",
-            "canCaptureByGM": true,
-            "strongpoint": true,
-            "strongpointIdx": 2,
-            "transportSpawn": "strongpoint_g2_garage",
-            "useHUDMarkers": true,
-            "showBorderOnMap": true,
-            "zoneDefenders": {},
-            "respawnBase": {
-              "target": "strongpoint_g2_spawn_01",
-              "settlementHeldTarget": "strongpoint_g2_spawn_02",
               "name": "1",
               "tags": {
                 "human": true
@@ -1261,6 +1134,133 @@
                   "tank": true
                 }
               }
+            ]
+          }
+        ],
+        "missionMarkAsRespawnPoint": [
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": "t1_spawns",
+            "team": "A",
+            "ewZone": "fake_ew_zone_humans",
+            "hideForEnemy": true,
+            "tags": {
+              "human": true
+            }
+          },
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": "t2_spawns",
+            "team": "B",
+            "ewZone": "fake_ew_zone_humans",
+            "hideForEnemy": true,
+            "tags": {
+              "human": true
+            }
+          },
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": "t1_kamikaze_spawns",
+            "team": "A",
+            "kamikazeResp": true,
+            "blockedForArtillery": false,
+            "tags": {}
+          },
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": "t2_kamikaze_spawns",
+            "team": "B",
+            "kamikazeResp": true,
+            "blockedForArtillery": false,
+            "tags": {}
+          },
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": [
+              "t1_tankspawn_group_01",
+              "t1_tankspawn_group_02"
+            ],
+            "team": "A",
+            "isIndividual": true,
+            "ewZone": "fake_ew_zone_humans",
+            "hideForEnemy": true,
+            "tags": {
+              "human": false,
+              "tank": true
+            }
+          },
+          {
+            "loc_name": "",
+            "radius": -1.0,
+            "target": [
+              "t2_tankspawn_group_01",
+              "t2_tankspawn_group_02"
+            ],
+            "team": "B",
+            "isIndividual": true,
+            "ewZone": "fake_ew_zone_humans",
+            "hideForEnemy": true,
+            "tags": {
+              "human": false,
+              "tank": true
+            }
+          }
+        ],
+        "missionBattleArea": {
+          "air": false,
+          "ground": true,
+          "mapArea": true,
+          "airMapArea": false,
+          "killArea": false,
+          "detectionArea": false,
+          "killOutOfBattleArea": true,
+          "area": "battle_area",
+          "team": "Both"
+        },
+        "missionMarkAsRearmZone": [
+          {
+            "army": 1,
+            "area_name": "t1_rearm_zone"
+          },
+          {
+            "army": 1,
+            "area_name": [
+              "sector_capzone_a_rearm_t1",
+              "sector_capzone_b_rearm_t1",
+              "sector_capzone_c_rearm_t1",
+              "sector_capzone_d_rearm_t1",
+              "sector_capzone_e_rearm_t1",
+              "sector_capzone_f_rearm_t1",
+              "sector_capzone_g_rearm_t1",
+              "sector_capzone_h_rearm_t1",
+              "sector_capzone_i_rearm_t1",
+              "sector_capzone_j_rearm_t1",
+              "sector_capzone_k_rearm_t1"
+            ]
+          },
+          {
+            "army": 2,
+            "area_name": "t2_rearm_zone"
+          },
+          {
+            "army": 2,
+            "area_name": [
+              "sector_capzone_a_rearm_t2",
+              "sector_capzone_b_rearm_t2",
+              "sector_capzone_c_rearm_t2",
+              "sector_capzone_d_rearm_t2",
+              "sector_capzone_e_rearm_t2",
+              "sector_capzone_f_rearm_t2",
+              "sector_capzone_g_rearm_t2",
+              "sector_capzone_h_rearm_t2",
+              "sector_capzone_i_rearm_t2",
+              "sector_capzone_j_rearm_t2",
+              "sector_capzone_k_rearm_t2"
             ]
           }
         ],

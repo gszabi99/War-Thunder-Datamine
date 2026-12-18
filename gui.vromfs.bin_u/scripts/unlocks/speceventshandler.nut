@@ -252,7 +252,7 @@ let SpecEvents = class (BaseGuiHandlerWT) {
       }
     }))
     
-    if (autoScrollToEvent)
+    if (autoScrollToEvent || this.scrollSeq == 0)
       setSpecEventsField("scrollTo", { seq = ++this.scrollSeq, idx = eventsList.findindex(@(v)
         (v.beginTs == -1 || v.beginTs <= currTs) && (v.endTs == -1 || v.endTs > currTs)) ?? eventsList.len() - 1 })
     setSpecEventsField("orders", null)

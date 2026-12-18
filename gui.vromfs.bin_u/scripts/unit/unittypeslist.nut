@@ -144,7 +144,7 @@ let unitTypes = {
     local res = 0
     foreach (t in this.types)
       if (crewUnitTypeMask & (1 << t.crewUnitType))
-        res = res | t.esUnitType
+        res = res | t.bit
     return res
   }
 

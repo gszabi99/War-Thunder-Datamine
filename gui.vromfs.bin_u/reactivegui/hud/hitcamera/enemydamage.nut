@@ -3,7 +3,7 @@ from "%appGlobals/hud/hitCameraState.nut" import hitCameraSettings
 from "%rGui/hud/hitCamera/enemyDamageState.nut" import partsOrder, shownParts, PART_SHOW_SEC
 from "%rGui/hud/hitCamera/hitCameraSize.nut" import hitCameraHeight, iconSize
 
-let partFontSize = getFontDefHt("small_text_hud")
+let partFontSize = getFontDefHt("tiny_text_hud")
 let belowHitCameraY = hitCameraHeight + iconSize + fpx(6)
 
 let mkPart = @(partName, part) {
@@ -12,7 +12,7 @@ let mkPart = @(partName, part) {
   padding = const [1, 0]
   rendObj = ROBJ_TEXT
   text = loc($"dmg_msg_short/{partName}")
-  font = Fonts.small_text_hud
+  font = Fonts.tiny_text_hud
   fontSize = partFontSize
   color = part.color
   fontFx = FFT_SHADOW

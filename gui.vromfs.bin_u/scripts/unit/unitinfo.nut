@@ -3,12 +3,15 @@ import "%sqStdLibs/helpers/u.nut" as u
 import "%globalScripts/iconRender/icon3dByGameTemplate.nut" as icon3dByGameTemplate
 import "%globalScripts/iconRender/forceRealTimeRenderIcon.nut" as forceRealTimeRenderIcon
 import "regexp2" as regexp2
+import "%scripts/g_listener_priority.nut" as g_listener_priority
+from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/money.nut" import Cost
 from "%scripts/unit/unitParams.nut" import findUnitNoCase, getEsUnitType
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
 from "%scripts/weaponry/modificationInfo.nut" import getHumanIconAttachments
 from "%scripts/clientState/contentPacks.nut" import havePackage
+from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "scriptRespondent" import registerRespondent
 from "blkGetters" import get_ranks_blk
 from "hangar" import hangar_get_loaded_unit_name, hangar_is_high_quality
@@ -215,20 +218,22 @@ function getUnitTypesInCountries() {
   foreach (unitType in unitTypes.types)
     defaultCountryData[unitType.esUnitType] <- false
 
-  __types_for_coutries = {}
+  let res = {}
   foreach (country in shopCountriesList)
-    __types_for_coutries[country] <- clone defaultCountryData
+    res[country] <- clone defaultCountryData
 
   foreach (unit in getAllUnits()) {
     if (!unit.unitType.isAvailable())
       continue
     let esUnitType = unit.unitType.esUnitType
-    let countryData = __types_for_coutries?[getUnitCountry(unit)]
+    let countryData = res?[getUnitCountry(unit)]
     if (countryData != null && !countryData?[esUnitType])
       countryData[esUnitType] <- unit?.isBought() ?? false
   }
 
-  return __types_for_coutries
+  if (isProfileReceived.get())
+    __types_for_coutries = res
+  return res
 }
 
 let countriesByUnitType = {}
@@ -252,6 +257,17 @@ function getCountriesByUnitTypes() {
 function getCountriesByUnitType(unitType) {
   return getCountriesByUnitTypes()?[unitType] ?? []
 }
+
+function invalidateUnitTypesInCountriesCache(_p) {
+  __types_for_coutries = null
+  countriesByUnitType.clear()
+}
+
+addListenersWithoutEnv({
+  UnitBought = invalidateUnitTypesInCountriesCache
+  UnlockedCountriesUpdate = invalidateUnitTypesInCountriesCache
+  SignOut = invalidateUnitTypesInCountriesCache
+}, g_listener_priority.UNIT_CREW_CACHE_UPDATE)
 
 function getBattleTypeByUnit(unit) {
   let esUnitType = getEsUnitType(unit)
