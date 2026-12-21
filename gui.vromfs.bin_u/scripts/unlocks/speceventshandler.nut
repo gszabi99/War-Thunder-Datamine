@@ -4,7 +4,7 @@ from "%scripts/sqDagui/framework/gui_handlers.nut" import register_gui_handler
 from "%scripts/baseGuiHandlerWT.nut" import BaseGuiHandlerWT
 from "%scripts/breadcrumb.nut" import setBreadcrumbGoBackParams, getBackSceneName
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById, getAllUnlocksWithBlkOrder
-from "%scripts/time.nut" import getTimestampFromStringUtc, buildDateStr
+from "%scripts/time.nut" import getTimestampFromStringUtc, buildDateStr, buildDateTimeStr
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
 from "%scripts/unlocks/unlocksAction.nut" import openUnlockManually, buyUnlock
 from "%scripts/unit/unitInfo.nut" import getUnitName
@@ -30,6 +30,7 @@ from "dagor.workcycle" import deferOnce
 from "%scripts/unlocks/unlocksModule.nut" import getUnlockCost, findUnusableUnitForManualUnlock, canClaimUnlockReward,
   isUnlockComplete, isUnlockOpened, getUnlockCompletedVal, isUnlockVisibleByTime
 from "%scripts/dagui_library.nut" import *
+from "%scripts/promo/promoActions.nut" import addPromoAction
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -49,9 +50,9 @@ function getEventStatusText(data) {
     return loc("mainmenu/dataFinishedTimeShort", { time = buildDateStr(endTs) })
 
   if (currTs < beginTs)
-    return loc("mainmenu/dataStartTimeShort", { time = buildDateStr(beginTs) })
+    return loc("mainmenu/dataStartTimeShort", { time = buildDateTimeStr(beginTs, false, false) })
 
-  return loc("mainmenu/dataRemaningTimeShort", { time = buildDateStr(endTs) })
+  return loc("mainmenu/dataRemaningTimeShort", { time = buildDateTimeStr(endTs, false, false) })
 }
 
 function getOrderStatusText(data, isCompleted) {
@@ -64,9 +65,9 @@ function getOrderStatusText(data, isCompleted) {
     return loc("mainmenu/taskOverdueTime", { time = buildDateStr(endTs) })
 
   if (currTs < beginTs)
-    return loc("mainmenu/taskStartTime", { time = buildDateStr(beginTs) })
+    return loc("mainmenu/taskStartTime", { time = buildDateTimeStr(beginTs, false, false) })
 
-  return loc("mainmenu/taskRemaningTime", { time = buildDateStr(endTs) })
+  return loc("mainmenu/taskRemaningTime", { time = buildDateTimeStr(endTs, false, false) })
 }
 
 function getUnlockIcon(cfg) {
@@ -424,6 +425,8 @@ function openSpecEventsWnd(eventKey = null) {
   handlersManager.releaseMainMenuUnlessResearchOpen()
   handlersManager.loadHandler(SpecEvents, { selectedEventKey = eventKey })
 }
+
+addPromoAction("event_hub", @(_handler, params, _obj) openSpecEventsWnd(params?[0]))
 
 return freeze({
   openSpecEventsWnd

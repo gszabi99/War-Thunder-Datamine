@@ -40,7 +40,6 @@ let mkIcon = @(icon) {
     text = icon
     font = fontBigBold
     color = 0xFFFFFFFF
-    fontTex = Picture("ui/gradient_v.ddsx")
     ...liveStatsShade
   }
 }
@@ -65,11 +64,22 @@ let mkPlate = @(plate) {
   children = [
     {
       size = plateSize
-      children = [].extend(commonBg(const { image = "#ui/gameuiskin#ribbonbar_bg", repeat = "expand", position = "4" }),
+      children = [].extend(
+        commonBg(const {
+          image = "#ui/gameuiskin#ribbonbar_bg"
+          repeat = "expand"
+          position = "4"
+        }),
         [plate.icon == null ? null : mkIcon(plate.icon)],
-        commonBg(const { image = "#ui/gameuiskin#pattern_bright_texture", repeat = "repeat",
-          position = "4", tile = PATTERN_TILE, size = plateSize }),
-        [mkValue(plate.text, plate.icon != null)])
+        commonBg(const {
+          image = "#ui/gameuiskin#pattern_bright_texture"
+          repeat = "repeat"
+          position = "4"
+          tile = PATTERN_TILE
+          size = plateSize
+        }),
+        [mkValue(plate.text, plate.icon != null)]
+      )
     }
     plate.label == "" ? null : {
       size = [plateSize[0], SIZE_TO_CONTENT]

@@ -78,7 +78,7 @@ contactsScreen.subscribe(function(state) {
   resetScroll(null)
 })
 curGroup.subscribe(resetScroll)
-let listContentH = Watched(0)
+let listContentH = Computed(@() rowH * (rows.get().len() + (hasMore.get() ? 1 : 0)))
 let listAreaW = Watched(0)
 let listAreaH = Watched(0)
 
@@ -236,8 +236,6 @@ let mkList = @(sendAction) @(listW, _offset, _viewH) @() {
   watch = [rows, hasMore]
   size = [listW, SIZE_TO_CONTENT]
   flow = FLOW_VERTICAL
-  behavior = Behaviors.RecalcHandler
-  onRecalcLayout = @(_initial, elem) listContentH.set(elem.getHeight())
   children = rows.get().map(@(row, idx) mkRow(row, idx, sendAction)) 
     .append(hasMore.get() ? mkRow(null, rows.get().len(), sendAction) : null) 
 }

@@ -31,6 +31,7 @@ let timeText = @(timer) {
   color = activeTextColor
   ...hudTextShade
   behavior = timer?.textEnd == null ? null : Behaviors.RtPropUpdate
+  rtRecalcLayout = true
   text = timer?.text ?? ""
   update = timer?.textEnd == null ? null : mkCountdownUpdate(timer.textEnd)
 }

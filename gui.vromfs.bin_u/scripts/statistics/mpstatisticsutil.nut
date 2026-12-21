@@ -486,7 +486,7 @@ function getExpBonusIndexForPlayer(player, expSkillBonuses, skillBonusType) {
 
 function getPlayerUnitName(player) {
   let ownedUnitName = player?.ownedUnitName ?? ""
-  return ownedUnitName != "" ? ownedUnitName : (player?.aircraftName ?? "")
+  return getAircraftByName(ownedUnitName)?.isHuman() ? ownedUnitName : (player?.aircraftName ?? "")
 }
 
 function getUnitCardTooltipId(player) {

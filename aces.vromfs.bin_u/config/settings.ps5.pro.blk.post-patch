@@ -38,3 +38,10 @@
   "@delete-all:ssaoQuality":i=0
   ssaoQuality:i=2
 }
+
+// Each entry skips every tex pack whose path ends with it, in all addon res packages and their patches.
+// Temporary: the UHQ DLC pack does not match the base game textures; remove it when the DLC ships the matching pack.
+"@delete-all:skipTexPacks" {}
+skipTexPacks {
+  pack:t="uhq_vehicles_tanks/germ_panzerjager_tiger.dxp.bin"
+}

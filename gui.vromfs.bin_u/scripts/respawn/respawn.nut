@@ -1561,7 +1561,7 @@ let RespawnController = class (BaseGuiHandlerWT) {
             }
             else if (spawn.isZoneRespawnBase && spawn.id == zoneId) {
               highlightZoneId = zoneId
-              hint = colorize("activeTextColor", spawn.name)
+              hint = colorize("activeTextColor", spawn.getTitle())
               break
             }
           }

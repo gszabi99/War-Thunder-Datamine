@@ -5,7 +5,12 @@ from "%scripts/dagui_library.nut" import *
 let { g_hud_event_manager } = require("%scripts/hud/hudEventManager.nut")
 
 let sectors = {}
+let heroCapturerEid = Watched(ecs.INVALID_ENTITY_ID)
 let heroSectorEid = Watched(ecs.INVALID_ENTITY_ID)
+
+let capturerSectorQuery = ecs.SqQuery("capturerSectorQuery", {
+  comps_ro = [["capturer__sectorEid", ecs.TYPE_EID]]
+})
 
 
 
@@ -51,6 +56,9 @@ function syncHeroRing() {
     sendStop()
 }
 
+heroCapturerEid.subscribe(function(eid) {
+  heroSectorEid.set(capturerSectorQuery.perform(eid, @(_eid, comp) comp.capturer__sectorEid) ?? ecs.INVALID_ENTITY_ID)
+})
 heroSectorEid.subscribe(@(_) syncHeroRing())
 
 function onSectorUpdate(eid, comp) {
@@ -71,12 +79,24 @@ function onSectorDestroy(eid) {
 
 ecs.register_es("capzone_sector_hero_track_ui",
   {
-    [["onInit", "onChange"]] = @(_eid, comp) heroSectorEid.set(comp.capturer__sectorEid)
-    onDestroy = @() heroSectorEid.set(ecs.INVALID_ENTITY_ID)
+    [["onInit", "onChange"]] = @(eid, comp) heroCapturerEid.set(comp.vehicle__controlledByDriver ?? eid)
+    onDestroy = @() heroCapturerEid.set(ecs.INVALID_ENTITY_ID)
   },
   {
     comps_rq = ["watchedByPlr"]
     comps_no = ["isReplayObserved"]
+    comps_track = [["vehicle__controlledByDriver", ecs.TYPE_EID, null]]
+  }
+)
+
+ecs.register_es("capzone_sector_capturer_track_ui",
+  {
+    onChange = function(eid, comp) {
+      if (eid == heroCapturerEid.get())
+        heroSectorEid.set(comp.capturer__sectorEid)
+    }
+  },
+  {
     comps_track = [["capturer__sectorEid", ecs.TYPE_EID]]
   }
 )

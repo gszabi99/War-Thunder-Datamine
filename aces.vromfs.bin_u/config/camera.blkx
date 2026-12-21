@@ -867,6 +867,29 @@
       }
     }
   },
+  "vr_ejected": {
+    "type": "LooseFlightCamera",
+    "fov": 55.0,
+    "viewDistanceAir": 20.0,
+    "viewDistanceGround": 20.0,
+    "minHeight": 10.0,
+    "velocity": 0.0,
+    "maxTimeToStop": 0.0,
+    "cameraShakeMultiplier": 1.0,
+    "transitionFadeInTime": 0.12,
+    "transitionFadeOutTime": 0.2,
+    "viscosity": 0.01,
+    "minRotationSpeedK": 0.0,
+    "condition": {
+      "and": {
+        "isInVr": {},
+        "isFlightModel": {},
+        "not": {
+          "isHumanDrone": {}
+        }
+      }
+    }
+  },
   "killer": {
     "type": "KillerFlightCamera",
     "fov": 30.0,
@@ -5470,6 +5493,7 @@
         "loose",
         "human_drone_loose",
         "ejected",
+        "vr_ejected",
         "human",
         "camera_ship_death",
         "camera_ground_death",

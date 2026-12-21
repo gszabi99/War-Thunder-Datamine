@@ -394,7 +394,7 @@ function mkAmmoRole(descTbl) {
             ammoRoleIsRecommended ? mkIcon("ui/gameuiskin#icon_star.svg", [0, markGap], markSize, weaponPresetColor)
               : null
             { rendObj = ROBJ_SOLID, color = badgeColor, padding = [1, px("5@sf/@pf")],
-              children = mkText(ammoRoleBadge, { color = badgeTextColor }) }
+              children = mkText(ammoRoleBadge, { preformatted = FMT_NO_WRAP, color = badgeTextColor }) }
           ]
         }
         ammoRoleDetail == "" ? null : mkRowText(ammoRoleDetail, 0)
