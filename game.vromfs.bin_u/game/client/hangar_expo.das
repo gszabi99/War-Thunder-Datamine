@@ -36,11 +36,6 @@ def create_back_model(unit_name : string;
     if model.empty()
       return
     var templ = "background_model_expo"
-    if anchor != INVALID_ENTITY_ID && cd.unitType == UnitType.UT_HeavyVehicle
-      let vehiclePhys = datablock_get_block_by_name_ex(cd.modelBlk, "VehiclePhys")
-      let tracks = datablock_get_block_by_name_ex(*vehiclePhys, "tracks")
-      if datablock_getInt(*tracks, "trackCount", 0) > 0
-        templ += "+background_model_tracks"
     if need_lightning
       templ += cd.unitType == UnitType.UT_Airplane ? "+expo_model_lighting_plane" : "+expo_model_lighting_tank"
     res = createEntity(templ) <| $(init)
