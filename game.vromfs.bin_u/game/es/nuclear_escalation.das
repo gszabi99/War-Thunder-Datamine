@@ -1193,3 +1193,10 @@ def sync_storage_hp_es(evt : EventUnitDamage;
                        var equip_storage__relHp : float&)
   if int(evt.partId.globalId) == equip_storage__dpBody.x
     equip_storage__relHp = *unit__ref.unit.visual |> dm_get_rel_hp(equip_storage__dpBody.x)
+
+[es(tag=server, on_appear, REQUIRE=nuclear_sound_alarm_source)]
+def create_nuclear_sound_alarm_object_es(evt : Event;
+                                         transform : float3x4)
+  createEntity("nuclear_sound_alarm_object") <| $(init)
+    init |> set("transform", transform)
+

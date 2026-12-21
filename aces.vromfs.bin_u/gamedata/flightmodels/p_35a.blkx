@@ -36,25 +36,20 @@
     },
     "armor_engine": {
       "engine1_dm": {
-        "genericDamageMult": 1.6,
         "hp": 60.5
       }
     },
     "c_dural3": {
       "aileron_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 23.5
       },
       "aileron_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 23.5
       },
       "elevator0_dm": {
-        "genericDamageMult": 0.3,
         "hp": 16.0
       },
       "elevator1_dm": {
-        "genericDamageMult": 0.3,
         "hp": 16.0
       },
       "fin_dm": {
@@ -79,7 +74,6 @@
         "hp": 14.5
       },
       "rudder_dm": {
-        "genericDamageMult": 0.3,
         "hp": 19.4
       },
       "stab1_dm": {
@@ -91,37 +85,32 @@
     },
     "c_dural7": {
       "fuse1_dm": {
-        "hp": 65.8
+        "hp": 65.8,
+        "deadExplProb": 0.5
       },
       "fuse_dm": {
-        "hp": 55.7
+        "hp": 55.7,
+        "deadExplProb": 0.5
       },
       "tail_dm": {
-        "genericDamageMult": 0.5,
         "hp": 73.0
       },
       "wing1_l_dm": {
-        "genericDamageMult": 0.3,
-        "hp": 73.4
+        "hp": 79.3
       },
       "wing1_r_dm": {
-        "genericDamageMult": 0.3,
-        "hp": 73.4
+        "hp": 79.3
       },
       "wing2_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 40.5
       },
       "wing2_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 40.5
       },
       "wing_l_dm": {
-        "genericDamageMult": 0.3,
         "hp": 80.5
       },
       "wing_r_dm": {
-        "genericDamageMult": 0.3,
         "hp": 80.5
       }
     },
@@ -147,22 +136,22 @@
     },
     "dural40": {
       "spar1_l_dm": {
-        "hp": 60.5
+        "hp": 37.8
       },
       "spar1_r_dm": {
-        "hp": 60.5
+        "hp": 37.8
       },
       "spar2_l_dm": {
-        "hp": 43.5
+        "hp": 19.5
       },
       "spar2_r_dm": {
-        "hp": 43.5
+        "hp": 19.5
       },
       "spar_l_dm": {
-        "hp": 60.5
+        "hp": 47.2
       },
       "spar_r_dm": {
-        "hp": 60.5
+        "hp": 47.2
       }
     },
     "protected_controls": {
@@ -170,13 +159,13 @@
         "hp": 60.5
       },
       "wingcontrol_dm": {
-        "hp": 48.7
+        "hp": 42.3
       },
       "wingcontrol_l_dm": {
         "hp": 60.5
       },
       "wingcontrol_r_dm": {
-        "hp": 43.2
+        "hp": 42.1
       }
     },
     "steel": {
@@ -200,8 +189,8 @@
     },
     "steel_pilot": {
       "pilot_dm": {
-        "fireProtectionHp": 20.0,
-        "hp": 20.0
+        "hp": 20.0,
+        "fireProtectionHp": 20.0
       }
     },
     "steel_tank_s": {
@@ -209,7 +198,10 @@
         "hp": 70.5
       },
       "tank2_dm": {
-        "hp": 70.5
+        "hp": 69.9
+      },
+      "tank3_dm": {
+        "hp": 69.9
       }
     }
   },
@@ -740,19 +732,16 @@
             "smoke": 0.2
           },
           {
-            "damage": 30.0,
-            "wing_r_dm": 0.1,
-            "wing_l_dm": 0.1
+            "damage": 45.0,
+            "tail_dm": 0.4
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 0.6
           },
           {
             "damage": 50.0,
-            "wing_r_dm": 0.2,
-            "wing_l_dm": 0.2
-          },
-          {
-            "damage": 100.0,
-            "wing_r_dm": 0.3,
-            "wing_l_dm": 0.3
+            "tail_dm": 1.0
           },
           {
             "damage": 200.0,
@@ -775,48 +764,41 @@
         ],
         "onKill": [
           {
-            "wingcontrol_l_dm": 1.0,
-            "wingcontrol_r_dm": 1.0,
-            "nothing": 9.0
+            "tail_dm": 1.0,
+            "nothing": 10.0
           },
           {
-            "damage": 7.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
-            "nothing": 8.0
-          },
-          {
-            "damage": 10.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 3.0,
+            "tail_dm": 1.0,
             "nothing": 7.0
           },
           {
-            "damage": 20.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 7.0,
+            "tail_dm": 1.0,
             "nothing": 6.0
           },
           {
-            "damage": 30.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 10.0,
+            "tail_dm": 1.0,
             "nothing": 5.0
           },
           {
-            "damage": 50.0,
+            "damage": 20.0,
+            "tail_dm": 1.0,
+            "nothing": 4.0
+          },
+          {
+            "damage": 30.0,
+            "tail_dm": 1.0,
+            "nothing": 3.0
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 100.0,
             "fire": 5.0,
             "spar1_r_dm": 1.0,
             "spar2_r_dm": 1.0,
@@ -840,19 +822,16 @@
             "smoke": 0.2
           },
           {
-            "damage": 30.0,
-            "wing_r_dm": 0.1,
-            "wing_l_dm": 0.1
+            "damage": 45.0,
+            "tail_dm": 0.4
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 0.6
           },
           {
             "damage": 50.0,
-            "wing_r_dm": 0.2,
-            "wing_l_dm": 0.2
-          },
-          {
-            "damage": 100.0,
-            "wing_r_dm": 0.3,
-            "wing_l_dm": 0.3
+            "tail_dm": 1.0
           },
           {
             "damage": 200.0,
@@ -875,48 +854,41 @@
         ],
         "onKill": [
           {
-            "wingcontrol_l_dm": 1.0,
-            "wingcontrol_r_dm": 1.0,
-            "nothing": 9.0
+            "tail_dm": 1.0,
+            "nothing": 10.0
           },
           {
-            "damage": 7.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
-            "nothing": 8.0
-          },
-          {
-            "damage": 10.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 3.0,
+            "tail_dm": 1.0,
             "nothing": 7.0
           },
           {
-            "damage": 20.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 7.0,
+            "tail_dm": 1.0,
             "nothing": 6.0
           },
           {
-            "damage": 30.0,
-            "spar1_r_dm": 1.0,
-            "spar2_r_dm": 1.0,
-            "spar1_l_dm": 1.0,
-            "spar2_l_dm": 1.0,
-            "canCut": true,
+            "damage": 10.0,
+            "tail_dm": 1.0,
             "nothing": 5.0
           },
           {
-            "damage": 50.0,
+            "damage": 20.0,
+            "tail_dm": 1.0,
+            "nothing": 4.0
+          },
+          {
+            "damage": 30.0,
+            "tail_dm": 1.0,
+            "nothing": 3.0
+          },
+          {
+            "damage": 40.0,
+            "tail_dm": 1.0,
+            "nothing": 2.0
+          },
+          {
+            "damage": 100.0,
             "fire": 5.0,
             "spar1_r_dm": 1.0,
             "spar2_r_dm": 1.0,
@@ -1109,15 +1081,15 @@
       {
         "name": "spar_l_dm",
         "onKill": {
-          "nothing": 100.0,
-          "cut": 0.001
+          "nothing": 2.0,
+          "cut": 3.0
         }
       },
       {
         "name": "spar_r_dm",
         "onKill": {
-          "nothing": 100.0,
-          "cut": 0.001
+          "nothing": 2.0,
+          "cut": 3.0
         }
       },
       {
@@ -1292,6 +1264,62 @@
       },
       {
         "name": "tank2_dm",
+        "onHit": [
+          {
+            "fire": 0.03,
+            "leak": 0.5
+          },
+          {
+            "damage": 10.0,
+            "fire": 0.5,
+            "leak": 0.7
+          },
+          {
+            "damage": 80.0,
+            "expl": 0.5,
+            "fire": 0.8,
+            "leak": 0.9
+          },
+          {
+            "damage": 200.0,
+            "damageType": "explosion",
+            "expl": 0.5,
+            "fire": 0.5,
+            "canCut": true
+          },
+          {
+            "damage": 250.0,
+            "damageType": "explosion",
+            "spar1_l_dm": 0.5,
+            "spar1_r_dm": 0.5,
+            "expl": 1.0,
+            "canCut": true
+          }
+        ],
+        "onKill": [
+          {
+            "fire": 3.0,
+            "leak": 12.0,
+            "nothing": 85.0
+          },
+          {
+            "damage": 30.0,
+            "fire": 15.0,
+            "leak": 25.0
+          },
+          {
+            "damage": 80.0,
+            "fire": 50.0,
+            "leak": 30.0
+          },
+          {
+            "damage": 200.0,
+            "expl": 1.0
+          }
+        ]
+      },
+      {
+        "name": "tank3_dm",
         "onHit": [
           {
             "fire": 0.03,
@@ -1812,6 +1840,7 @@
       },
       {
         "name": "wing_l_dm",
+        "defaultEffectPart": "spar_l_dm",
         "onHit": [
           {
             "smoke": 0.1,
@@ -1873,6 +1902,7 @@
       },
       {
         "name": "wing_r_dm",
+        "defaultEffectPart": "spar_r_dm",
         "onHit": [
           {
             "smoke": 0.1,
@@ -2574,66 +2604,66 @@
   "cutting": {
     "_emtr_break_wing0_l_from": [
       -0.448201,
-      -0.487098,
-      0.866234
+      -0.487097,
+      0.866233
     ],
     "_emtr_break_wing0_l_to": [
       -0.448201,
-      -0.487098,
-      1.2478
+      -0.487097,
+      1.1886
     ],
     "emtr_break_wing1_l_from": [
       -0.448201,
-      -0.487098,
-      1.82467
+      -0.487097,
+      1.70391
     ],
     "emtr_break_wing1_l_to": [
       -0.448201,
-      -0.487098,
-      2.55231
+      -0.487097,
+      2.47986
     ],
     "emtr_break_wing2_l_from": [
       -0.448201,
-      -0.487098,
+      -0.487097,
       3.64378
     ],
     "emtr_break_wing2_l_to": [
       -0.448201,
-      -0.487098,
+      -0.487097,
       4.37525
     ],
     "_emtr_break_wing0_r_from": [
       -0.448201,
-      -0.487098,
+      -0.487097,
       -0.866234
     ],
     "_emtr_break_wing0_r_to": [
       -0.448201,
-      -0.487098,
-      -1.2478
+      -0.487097,
+      -1.1886
     ],
     "emtr_break_wing1_r_from": [
       -0.448201,
-      -0.487098,
-      -1.82467
+      -0.487097,
+      -1.70391
     ],
     "emtr_break_wing1_r_to": [
       -0.448201,
-      -0.487098,
-      -2.55231
+      -0.487097,
+      -2.47986
     ],
     "emtr_break_wing2_r_from": [
       -0.448201,
-      -0.487098,
+      -0.487097,
       -3.64378
     ],
     "emtr_break_wing2_r_to": [
       -0.448201,
-      -0.487098,
-      -4.37526
+      -0.487097,
+      -4.37525
     ],
     "emtr_break_wing_tail": [
-      -4.22069,
+      -2.92069,
       0.0,
       0.0
     ],
@@ -2641,7 +2671,7 @@
     "emtr_break_stab_l_from": [
       -4.69198,
       -0.0276122,
-      0.45314
+      0.453141
     ],
     "emtr_break_stab_l_to": [
       -4.69198,
@@ -2650,23 +2680,23 @@
     ],
     "emtr_break_stab_r_from": [
       -4.69198,
-      -0.0276113,
-      -0.45314
+      -0.0276109,
+      -0.453142
     ],
     "emtr_break_stab_r_to": [
       -4.69198,
-      -0.0276113,
-      -1.42259
+      -0.0276109,
+      -1.4226
     ],
     "emtr_break_fin_from": [
       -4.45743,
-      0.387499,
-      0.02237
+      0.3875,
+      0.0223708
     ],
     "emtr_break_fin_to": [
       -4.45743,
       1.25899,
-      0.02237
+      0.0223708
     ]
   }
 }

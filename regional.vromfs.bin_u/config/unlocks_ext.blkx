@@ -439,6 +439,35 @@
       }
     },
     {
+      "id": "2026_12_19_poll_check",
+      "type": "achievement",
+      "hidden": true,
+      "mode": {
+        "type": "missionsPlayedScore",
+        "num": 3,
+        "condition": [
+          {
+            "type": "online"
+          },
+          {
+            "type": "activity",
+            "percent": 50
+          },
+          {
+            "type": "playerUnitRank",
+            "minRank": 3,
+            "inSession": true,
+            "inSessionAnd": false
+          },
+          {
+            "type": "timeRange",
+            "beginDate": "2026-12-19 09:00:00",
+            "endDate": "2026-12-26 19:00:00"
+          }
+        ]
+      }
+    },
+    {
       "id": "2020_06_target_discounts_usa_hidden_condition",
       "type": "challenge",
       "hidden": true,
@@ -5339,6 +5368,33 @@
           {
             "type": "unlocked",
             "unlock": "jp_shi_1st_sensha_rentai_burma_1942"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2026_12_21_infantry_cbt_4_poll",
+      "type": "achievement",
+      "hidden": true,
+      "mode": {
+        "type": "missionsPlayedScore",
+        "num": 1,
+        "condition": [
+          {
+            "type": "online"
+          },
+          {
+            "type": "gameModeInfoString",
+            "name": "name",
+            "exactName": true,
+            "value": "cbt_human_confrontation",
+            "locParamName": "conditions/missionType",
+            "locValuePrefix": "missions/short/"
+          },
+          {
+            "type": "timeRange",
+            "beginDate": "2026-12-21 09:00:00",
+            "endDate": "2026-12-27 13:30:00"
           }
         ]
       }
@@ -132627,6 +132683,44 @@
       }
     },
     {
+      "id": "gift_infantry_cbt_event_trophy_09",
+      "locId": "item/test_gift_infantry_cbt_event_trophy",
+      "locDescId": "test_gift_infantry_cbt_event_trophy/desc",
+      "userLogId": "infantry_cbt_4_event_trophy",
+      "type": "trophy",
+      "amount_trophies": 1,
+      "chapter": "infantry_cbt",
+      "manualOpen": true,
+      "visibleDays": 1.0,
+      "visibleDaysAfter": 1.0,
+      "mode": {
+        "type": "totalMissionScore",
+        "score": 2147483646,
+        "chardType": "char_static_progress",
+        "num": 10000000,
+        "hostCondition": [
+          {
+            "type": "online"
+          },
+          {
+            "type": "gameModeInfoString",
+            "name": "name",
+            "exactName": false,
+            "value": "human_"
+          },
+          {
+            "type": "timeRange",
+            "beginDate": "2026-12-21 07:00:00",
+            "endDate": "2026-12-28 07:00:00"
+          },
+          {
+            "type": "playerHasFeature",
+            "feature": "HumanEventAccess"
+          }
+        ]
+      }
+    },
+    {
       "id": "gift_2023_atomic_thunder_filler_trophy_1",
       "locId": "item/gift_filler_trophy",
       "locDescId": "common_filler_gift/desc",
@@ -137622,7 +137716,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -137686,7 +137779,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -137750,7 +137842,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -137814,7 +137905,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -137878,7 +137968,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -137942,7 +138031,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -138006,7 +138094,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -138855,7 +138942,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -138919,7 +139005,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -138983,7 +139068,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -139047,7 +139131,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -139111,7 +139194,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -139175,7 +139257,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -142764,7 +142845,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -142828,7 +142908,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -142892,7 +142971,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -142956,7 +143034,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -143020,7 +143097,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -143084,7 +143160,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -146973,7 +147048,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147037,7 +147111,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147101,7 +147174,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147165,7 +147237,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147229,7 +147300,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147293,7 +147363,6 @@
       "costGoldDiscountProgress1": 19000000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -147357,7 +147426,6 @@
       "costGoldDiscountProgress1": 19000000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149258,7 +149326,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149322,7 +149389,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149386,7 +149452,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149450,7 +149515,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149514,7 +149578,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -149578,7 +149641,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150527,7 +150589,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150591,7 +150652,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150655,7 +150715,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150719,7 +150778,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150783,7 +150841,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -150847,7 +150904,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153404,7 +153460,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153468,7 +153523,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153532,7 +153586,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153596,7 +153649,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153660,7 +153712,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153724,7 +153775,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153788,7 +153838,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153852,7 +153901,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -153916,7 +153964,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -154837,7 +154884,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -154901,7 +154947,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -154965,7 +155010,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -155029,7 +155073,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -155093,7 +155136,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -155157,7 +155199,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -155221,7 +155262,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162040,7 +162080,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162104,7 +162143,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162168,7 +162206,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162232,7 +162269,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162296,7 +162332,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162360,7 +162395,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -162424,7 +162458,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164384,7 +164417,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164448,7 +164480,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164512,7 +164543,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164576,7 +164606,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164640,7 +164669,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164704,7 +164732,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164768,7 +164795,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164832,7 +164858,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -164896,7 +164921,6 @@
       "costGoldDiscountProgress1": 33250000,
       "costGoldDiscountValue1": 80,
       "visibleDays": 1.0,
-      "visibleDaysAfter": 30.0,
       "showInDesc": true,
       "mode": {
         "type": "totalMissionScore",
@@ -167251,8 +167275,8 @@
       "group": "coupon_upgrade",
       "icon": "https://static-ggc.gaijin.net/items/coupon_upgrade_q4.png",
       "lockStyle": "lock",
+      "hidden": true,
       "isForceVisibleInTree": true,
-      "manualOpen": true,
       "mode": {
         "type": "totalMissionScore",
         "score": 2147483646,
@@ -167310,8 +167334,8 @@
       "amount_trophies": 1,
       "chapter": "2026_12_tank",
       "lockStyle": "lock",
+      "hidden": true,
       "showInDesc": true,
-      "manualOpen": true,
       "mode": {
         "type": "char_unlocks",
         "num": 1,
@@ -167336,7 +167360,7 @@
       "icon": "!https://static-ggc.gaijin.net/decals/2026_12_tank_event_decals.avif",
       "lockStyle": "lock",
       "showInDesc": true,
-      "manualOpen": true,
+      "hidden": true,
       "mode": {
         "type": "char_unlocks",
         "num": 2,
@@ -167359,8 +167383,8 @@
       "amount_trophies": 1,
       "chapter": "2026_12_tank",
       "lockStyle": "lock",
+      "hidden": true,
       "showInDesc": true,
-      "manualOpen": true,
       "mode": {
         "type": "char_unlocks",
         "num": 3,
@@ -167385,7 +167409,7 @@
       "icon": "!https://static-ggc.gaijin.net/decals/2026_12_tank_event_decals.avif",
       "lockStyle": "lock",
       "showInDesc": true,
-      "manualOpen": true,
+      "hidden": true,
       "mode": {
         "type": "char_unlocks",
         "num": 4,
@@ -167408,8 +167432,8 @@
       "icon": "!https://static-ggc.gaijin.net/avatar_frames/frame_flame.avif",
       "chapter": "2026_12_tank",
       "lockStyle": "lock",
+      "hidden": true,
       "showInDesc": true,
-      "manualOpen": true,
       "mode": {
         "type": "char_unlocks",
         "num": 5,
@@ -167429,9 +167453,9 @@
       "userLogId": "50392",
       "chapter": "2026_12_tank",
       "lockStyle": "lock",
+      "hidden": true,
       "isForceVisibleInTree": true,
       "isMainReward": true,
-      "manualOpen": true,
       "mode": {
         "type": "char_unlocks",
         "num": 6,
@@ -167449,7 +167473,7 @@
       "id": "02_12_2026_tank_stage",
       "locId": "marathon_tank_stage_1/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
@@ -167513,7 +167537,7 @@
       "id": "04_12_2026_tank_stage",
       "locId": "marathon_tank_stage_2/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
@@ -167577,7 +167601,7 @@
       "id": "06_12_2026_tank_stage",
       "locId": "marathon_tank_stage_3/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
@@ -167641,7 +167665,7 @@
       "id": "08_12_2026_tank_stage",
       "locId": "marathon_tank_stage_4/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
@@ -167705,7 +167729,7 @@
       "id": "10_12_2026_tank_stage",
       "locId": "marathon_tank_stage_5/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
@@ -167769,7 +167793,7 @@
       "id": "12_12_2026_tank_stage",
       "locId": "marathon_tank_stage_6/name",
       "chapter": "2026_12_tank",
-      "manualOpen": true,
+      "hidden": true,
       "type": "achievement",
       "group": "tasks",
       "costGold": 599,
