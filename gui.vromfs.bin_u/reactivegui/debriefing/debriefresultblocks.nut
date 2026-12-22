@@ -27,7 +27,7 @@ let progressInset = px("2@dp")
 let thumbW = cssConst("sliderThumbWidth")
 let stageCardSize = freeze([smallItemSize, smallItemSize])
 let wagerHeight = cssConst("debrWagerHeight")
-let wagerSize = freeze([(0.7 * wagerHeight).tointeger(), wagerHeight])
+let wagerSlotSize = freeze([(0.7 * wagerHeight).tointeger(), wagerHeight])
 let wagerBadgeSize = (0.5 * wagerHeight).tointeger()
 let checkSize = cssConst("mIco")
 let pendingWagerText = loc("debriefing/wager_result_will_be_later")
@@ -134,9 +134,10 @@ function mkPveProgress(data, onCommand, progressW) {
   }
 }
 
-let mkTrophyImage = @(key, item, onCommand, size) item == null ? null : mkResultItem(key,
+let mkResultIcon = @(key, item, onCommand, size, tooltip = null) mkResultItem(key,
   { layered_image = item.layered_image, fullSizeImage = true, enableBackground = false,
-    tooltipId = item?.tooltipId, isTooltipByHold = item?.isTooltipByHold ?? false }, onCommand, [size, size])
+    tooltip, tooltipId = tooltip == null ? item?.tooltipId : null,
+    isTooltipByHold = item?.isTooltipByHold ?? false }, onCommand, [size, size])
 
 let mkPve = @(data, onCommand, progressW) {
   size = [flex(), trophySize]
@@ -144,13 +145,13 @@ let mkPve = @(data, onCommand, progressW) {
     mkPveProgress(data, onCommand, progressW)
     data?.reachedItem == null ? null : {
       size = trophySize, hplace = ALIGN_RIGHT
-      children = mkTrophyImage("debriefPveReached", data.reachedItem, onCommand, trophySize)
+      children = mkResultIcon("debriefPveReached", data.reachedItem, onCommand, trophySize)
     }
     data?.rewardItem == null ? null : {
       size = trophySize, hplace = ALIGN_RIGHT, pos = [roundPx(-0.25 * trophySize), 0]
       children = {
         size = prizeSize, hplace = ALIGN_CENTER, vplace = ALIGN_CENTER, pos = [0.5, 0.5]
-        children = mkTrophyImage("debriefPveReward", data.rewardItem, onCommand, prizeSize)
+        children = mkResultIcon("debriefPveReward", data.rewardItem, onCommand, prizeSize)
       }
     }
     !data?.receivedEarlier ? null : mkText(receivedEarlierText, trophyFont, cssColors.activeTextColor,
@@ -214,19 +215,22 @@ function mkWager(data, onCommand) {
   let ended = result == "WagerWin" || result == "WagerFail"
   let won = result == "WagerWin" || result == "WagerStageWin"
   let tooltip = result == null ? pendingWagerText : ended ? "\n".join([resultText, winsText, failsText], true) : null
-  let card = result != null && !ended ? item : item.__merge({ tooltipId = null, tooltip })
   return {
     flow = FLOW_HORIZONTAL
     valign = ALIGN_CENTER
-    gap
+    gap = max(gap, 4 * cssConst("dp")) + roundPx(0.5 * (wagerHeight - wagerSlotSize[0]))
     children = [
       {
-        size = wagerSize
-        children = [
-          mkResultItem("debriefActiveWagerItem", card, onCommand, wagerSize)
-          result == null ? null : mkBadge("debriefWagerResult",
-            won ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#icon_primary_fail.svg", wagerBadgeSize)
-        ]
+        size = wagerSlotSize
+        children = {
+          size = wagerHeight
+          hplace = ALIGN_CENTER
+          children = [
+            mkResultIcon("debriefActiveWagerItem", item, onCommand, wagerHeight, tooltip)
+            result == null ? null : mkBadge("debriefWagerResult",
+              won ? "#ui/gameuiskin#favorite" : "#ui/gameuiskin#icon_primary_fail.svg", wagerBadgeSize)
+          ]
+        }
       }
       ended ? fitTextArea(resultText, font, cssColors.userlogColoredText) : null
     ]

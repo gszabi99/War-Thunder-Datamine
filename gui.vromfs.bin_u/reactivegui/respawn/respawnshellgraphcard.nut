@@ -2,7 +2,7 @@ from "%rGui/globals/ui_library.nut" import *
 import "daRg" as darg
 from "eventbus" import eventbus_send
 from "%rGui/components/modalWindowsMngr.nut" import addModalWindow, removeModalWindow
-from "%rGui/components/tooltip.nut" import isPadLastUsed, tooltipComp
+from "%rGui/components/tooltip.nut" import isTooltipPadMode, tooltipComp
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
 import "%rGui/components/moveCursorToKey.nut" as moveCursorToKey
@@ -71,7 +71,7 @@ function openHold(current) {
       return
     if (graph.closeOnBack())
       return
-    let isPad = isPadLastUsed()
+    let isPad = isTooltipPadMode()
     dismissedHoverKey = (!isPad && isCursorOver(current.key)) ? current.key : null
     closeShellGraphCard()
     if (isPad)

@@ -94,6 +94,7 @@ function mkStateMarks(member, view, pics) {
   let mark = { size = markSize, rendObj = ROBJ_IMAGE, image = isLeader ? pics.leader : pics.status,
     color = statusColors?[status] ?? statusColors.offline }
   return {
+    minHeight = ph(50)
     flow = FLOW_HORIZONTAL
     children = [
       !view.showCrossplay ? mark : {

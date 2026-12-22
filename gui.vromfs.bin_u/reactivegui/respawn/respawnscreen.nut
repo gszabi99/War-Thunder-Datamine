@@ -715,7 +715,7 @@ let spectatorChat = {
   pos = [px("1@bw"), px("sh - 1@bh - 1@bottomMenuPanelHeight") - spectatorChatSize[1]]
   size = spectatorChatSize
   children = [
-    mkWindowChat()
+    mkWindowChat(cssColors.hudTextBgShade, cssColors.listboxBgColor)
     { size = [FLEX, 0], pos = [0, -px("0.005@scrn_tgt")], valign = ALIGN_BOTTOM, children = voiceChat }
   ]
 }

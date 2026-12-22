@@ -1,5 +1,5 @@
 from "%rGui/globals/ui_library.nut" import *
-from "%rGui/components/text.nut" import pictureName
+from "%rGui/components/avatar.nut" import mkAvatarPicture
 from "%rGui/components/animatedFrame.nut" import mkAnimFrameIcon, mkStaticFrameImg
 
 
@@ -16,7 +16,7 @@ function mkAvatar(size, icon, frameImagePath, framesCount, key = null) {
         : {
             rendObj = ROBJ_IMAGE
             size = FLEX
-            image = Picture(pictureName(icon))
+            image = mkAvatarPicture(icon, size)
           }
       !hasFrame ? null
         : !isAnimated ? mkStaticFrameImg(frameImagePath, key)

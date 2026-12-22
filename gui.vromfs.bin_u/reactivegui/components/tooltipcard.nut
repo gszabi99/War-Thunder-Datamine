@@ -13,9 +13,11 @@ from "%rGui/globals/ui_library.nut" import *
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
-from "%rGui/components/tooltip.nut" import showTooltip, hideTooltip, isPadLastUsed, mkTooltipText, isHoldOpening
+from "%rGui/components/tooltip.nut" import showTooltip, hideTooltip, isTooltipPadMode, mkTooltipText, isHoldOpening,
+  isCursorOnTooltip
 from "%rGui/components/contactTooltip.nut" import mkContactTooltip
 from "%rGui/ctrlsState.nut" import showConsoleButtons
+import "daRg" as darg
 from "json" import parse_json, object_to_json_string
 from "%sqstd/underscore.nut" import isEqual
 from "%rGui/components/battleTaskCard.nut" import mkTaskCardParts, mkImage
@@ -61,28 +63,37 @@ local dismissedRow = null
 local nextRequestId = 0
 let showCardTooltip = @(params) showTooltip(pending?.delay == null ? params : params.__merge({ delay = pending.delay }))
 
-function requestTooltipCard(key, tooltipId, rect, onNoCard = null, onCard = null, dismissOnClick = false, delay = null,
-    onShellCard = null, trackRequest = false) {
+function requestCard(key, tooltipId, rect, options) {
+  let { onNoCard = null, onCard = null, dismissOnClick = false, delay = null, onShellCard = null,
+    trackRequest = false, unitLinks = null } = options
   if (dismissOnClick && dismissedRow?.key == key && dismissedRow.tooltipId == tooltipId)
     return
+  pending?.unitLinks?.close()
   dismissedRow = null
   gui_scene.clearTimer(TIMERS_TIMER)
   let requestId = trackRequest ? ++nextRequestId : null
-  pending = { key, tooltipId, rect, onNoCard, onCard, dismissOnClick, onShellCard, requestId, overCard = false,
-    delay = isHoldOpening() ? 0 : delay }
+  pending = { key, tooltipId, rect, onNoCard, onCard, dismissOnClick, onShellCard, requestId,
+    unitLinks, overCard = false, delay = isHoldOpening() ? 0 : delay }
   eventbus_send("tooltipCard.request", { key, tooltipId, ...(trackRequest ? { requestId } : null),
+    ...(unitLinks != null ? { hasUnitCardLinks = true } : null),
     ...(onShellCard != null ? { respawnGraph = true } : null) })
 }
 
-function showTooltipCard(key, tooltipId, rect, onNoCard = null, onCard = null, dismissOnClick = false) {
-  if (showConsoleButtons.get() && isPadLastUsed())
+let requestTooltipCard = @(key, tooltipId, rect, onNoCard = null, onCard = null, dismissOnClick = false,
+    delay = null, onShellCard = null, trackRequest = false)
+  requestCard(key, tooltipId, rect, { onNoCard, onCard, dismissOnClick, delay, onShellCard, trackRequest })
+
+function showOnHover(key, tooltipId, rect, options) {
+  if (isTooltipPadMode())
     return false
-  requestTooltipCard(key, tooltipId, rect, onNoCard, onCard, dismissOnClick)
+  requestCard(key, tooltipId, rect, options)
   return true
 }
 
-let showUnitPickerCard = @(key, tooltipId, rect)
-  showTooltipCard(key, tooltipId, rect, null, null, true)
+let showTooltipCard = @(key, tooltipId, rect, onNoCard = null) showOnHover(key, tooltipId, rect, { onNoCard })
+
+let showUnitPickerCard = @(key, tooltipId, rect, unitLinks = null)
+  showOnHover(key, tooltipId, rect, { dismissOnClick = true, unitLinks })
 
 function hideShownCard() {
   if (shown == null)
@@ -95,6 +106,7 @@ function hideTooltipCard(key = null) {
   if (key == null || dismissedRow?.key == key)
     dismissedRow = null
   if (key == null || pending?.key == key) {
+    pending?.unitLinks?.close()
     pending = null
     gui_scene.clearTimer(TIMERS_TIMER)
   }
@@ -124,7 +136,17 @@ function leaveTooltipCard(key) {
   let req = pending
   if (req?.key != key)
     return
-  gui_scene.resetTimeout(LEAVE_GRACE_SEC, @() pending == req && !req.overCard ? hideTooltipCard(key) : null, LEAVE_TIMER)
+  function checkLeave() {
+    if (pending != req || req.overCard)
+      return
+    if (req.unitLinks != null) {
+      let pos = darg.get_mouse_cursor_pos()
+      if (req.unitLinks.isCursorOn(pos.x, pos.y) || (shown?.key == key && isCursorOnTooltip(shown, pos)))
+        return gui_scene.resetTimeout(LEAVE_GRACE_SEC, checkLeave, LEAVE_TIMER)
+    }
+    hideTooltipCard(key)
+  }
+  gui_scene.resetTimeout(LEAVE_GRACE_SEC, checkLeave, LEAVE_TIMER)
 }
 
 let mkUnitPanel = @(view, width, timers, imageCut, statsScroll, mkTooltipInput, dismissOnClick)
@@ -187,19 +209,22 @@ function showUnitCard(owner, tooltipId, rect, side, view, timers) {
     gui_scene.setInterval(1.0,
       @() eventbus_send("tooltipCard.timers", { key, tooltipId, unitName, viewTimers = view.timers }), TIMERS_TIMER)
   let req = pending
-  let card = mkUnitCardTooltip(view, timersW, rect, side, null, null, req.dismissOnClick)
+  let { unitLinks } = req
+  unitLinks?.close()
+  let input = unitLinks?.mkTooltipInput(owner, req.dismissOnClick)
+  let card = mkUnitCardTooltip(view, timersW, rect, side, null, input, req.dismissOnClick)
+  card.overlays <- unitLinks?.cards
   if (req.dismissOnClick)
     card.bgOvr = unitCardBg.__merge({
       behavior = Behaviors.Button
       stopMouse = true
       skipDirPadNav = true
-      function onHover(on) {
+      function onElemState(sf) {
         if (pending != req)
           return
-        if (req.overCard == on)
-          return
-        req.overCard = on
-        if (!on)
+        let wasOver = req.overCard
+        req.overCard = (sf & S_HOVER) != 0
+        if (wasOver && !req.overCard)
           leaveTooltipCard(key)
       }
       function onClick(evt = null) {
@@ -349,7 +374,8 @@ eventbus_subscribe("tooltipCard.view", function(p) {
 })
 
 eventbus_subscribe("tooltipCard.refillUnit", @(unitName) unitName != null && pending?.unitName == unitName
-  ? eventbus_send("tooltipCard.request", { key = pending.key, tooltipId = pending.tooltipId }) : null)
+  ? eventbus_send("tooltipCard.request", { key = pending.key, tooltipId = pending.tooltipId,
+    ...(pending.unitLinks != null ? { hasUnitCardLinks = true } : null) }) : null)
 eventbus_subscribe("tooltipCard.refillItems", @(_) pending?.ttype == "ITEM" || pending?.ttype == "INVENTORY"
   ? eventbus_send("tooltipCard.request", { key = pending.key, tooltipId = pending.tooltipId }) : null)
 eventbus_subscribe("tooltipCard.timersView", @(p) pending != null && pending.key == p?.key && pending.tooltipId == p?.tooltipId

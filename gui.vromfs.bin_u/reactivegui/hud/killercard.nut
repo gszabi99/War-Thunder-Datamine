@@ -56,7 +56,7 @@ let mkCaption = @(text) {
 let mkAvatarBox = @(pilotIcon, frameImagePath, framesCount) {
   size = avatarSize
   margin = [0, 0, 0, cardPx(7)]
-  children = mkAvatar(FLEX, pilotIcon, frameImagePath, framesCount, "killerCardFrame")
+  children = mkAvatar(avatarSize, pilotIcon, frameImagePath, framesCount, "killerCardFrame")
 }
 
 let mkXrayDoll = @(layers) {

@@ -24,7 +24,9 @@ let sendModalOpen = @(isOpen) eventbus_send("respawn.action", { action = "modalO
 local request = null
 local nextId = 0
 
-function closeUnitHold() {
+function closeUnitHold(initiatorKey = null) {
+  if (initiatorKey != null && request?.params.key != initiatorKey)
+    return
   request = null
   links.close()
   gui_scene.clearTimer(TIMERS_TIMER)
@@ -66,7 +68,9 @@ function isCursorOnUnitHoldOrInitiator() {
 
 
 
-function releaseUnitHold(keepInitiator = true) {
+function releaseUnitHold(keepInitiator = true, initiatorKey = null) {
+  if (initiatorKey != null && request?.params.key != initiatorKey)
+    return
   if (keepInitiator ? isCursorOnUnitHoldOrInitiator() : isCursorOnUnitHold())
     return
   closeUnitHold()

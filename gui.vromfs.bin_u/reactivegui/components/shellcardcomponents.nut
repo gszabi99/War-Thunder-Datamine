@@ -2,7 +2,7 @@ from "%rGui/globals/ui_library.nut" import *
 import "daRg" as darg
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "%rGui/dagui/units.nut" import px
-from "%rGui/components/tooltip.nut" import isPadLastUsed, mkHoldCard, tooltipComp
+from "%rGui/components/tooltip.nut" import isTooltipPadMode, mkHoldCard, tooltipComp
 from "%rGui/weapons/weaponTooltip.nut" import mkModificationTooltip, mkWeaponTooltip, weaponTooltipFrame
 from "%rGui/weapons/bulletsPenetrationGraphPanel.nut" import mkPenetrationGraphContent
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
@@ -63,7 +63,7 @@ function mkShellGraph(linkKey, popupKey) {
     if (request.get() == null)
       return false
     close()
-    if (isPadLastUsed())
+    if (isTooltipPadMode())
       darg.move_mouse_cursor(linkKey, true)
     return true
   }
@@ -95,7 +95,7 @@ function mkShellGraph(linkKey, popupKey) {
       size = FLEX_H
       skipDirPadNav = true
       onClick = noAction
-      onHover = @(on) on && !isPadLastUsed() ? open(false) : null
+      onHover = @(on) on && !isTooltipPadMode() ? open(false) : null
       onElemState
       onDetach
     }

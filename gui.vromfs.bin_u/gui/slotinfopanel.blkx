@@ -7,14 +7,15 @@
     "left": "1@bw",
     "position": "relative",
     "flow": "horizontal",
-    "overflow": "hidden",
     "css-hier-invalidate": "yes",
     "display": "hide",
-    "blur": {},
-    "blur_foreground": {},
     "tdiv": [
       {
-        "flow": "vertical",
+        "position": "absolute",
+        "size": "pw, ph",
+        "overflow": "hidden",
+        "blur": {},
+        "blur_foreground": {},
         "tdiv": {
           "id": "slot_collapse",
           "css-hier-invalidate": "yes",
@@ -65,7 +66,11 @@
             },
             "directionImg": {}
           }
-        },
+        }
+      },
+      {
+        "width": "1@arrowButtonHeight",
+        "padding-top": "1@arrowButtonHeight",
         "VerticalListBox": {
           "id": "slot_info_listbox",
           "position": "relative",

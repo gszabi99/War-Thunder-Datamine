@@ -9,13 +9,12 @@
 
 
 
-
 from "%rGui/globals/ui_library.nut" import *
 import "daRg" as darg
 from "eventbus" import eventbus_send, eventbus_subscribe
 from "json" import parse_json
 import "%rGui/components/battleCloseHotkeys.nut" as mkBattleCloseKeys
-from "%rGui/components/tooltip.nut" import tooltipComp, isPadLastUsed, mkHoldCard
+from "%rGui/components/tooltip.nut" import tooltipComp, isTooltipPadMode, mkHoldCard
 from "%rGui/components/tooltipCard.nut" import nestedUnitCardBuilders
 from "%rGui/components/shellCardComponents.nut" import mkShellGraph, mkShellTooltip, contains, cursorInTooltip
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
@@ -23,18 +22,21 @@ from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 function mkUnitCardLinks(params) {
   let { isOwnerShown, cardKey, graphLinkKey, graphKey } = params
   let cardW = Watched(null)
-  let canCloseOnBack = Watched(false)
+  let isEnterable = Watched(false)
+  let tierTimer = $"{cardKey}Tier"
   let graph = mkShellGraph(graphLinkKey, graphKey)
   local openLink = null
   local nextLinkId = 0
 
   function close() {
-    if (openLink != null)
+    if (openLink != null) {
       gui_scene.clearTimer(openLink.requestKey)
+      gui_scene.clearTimer(tierTimer)
+    }
     openLink = null
     graph.close()
     cardW.set(null)
-    canCloseOnBack.set(false)
+    isEnterable.set(false)
   }
 
   let requestLinkCard = @(link, revealTier = false) eventbus_send("tooltipCard.request", {
@@ -51,7 +53,7 @@ function mkUnitCardLinks(params) {
       close()
   }
 
-  function mkInput(owner, anchorKey, tooltipId) {
+  function mkInput(owner, anchorKey, tooltipId, hoverOnly) {
     let canOpen = @() isOwnerShown(owner) && !hasDaguiModalOverBattle.get()
     function open(isHold, rect) {
       if (!canOpen() || rect == null)
@@ -59,13 +61,13 @@ function mkUnitCardLinks(params) {
       close()
       nextLinkId++
       openLink = { owner, anchorKey, tooltipId, rect, isHold, requestKey = $"{cardKey}_{nextLinkId}",
-        isReleased = false, graphId = null }
+        hoverOnly, isReleased = false, graphId = null }
       requestLinkCard(openLink)
       return true
     }
 
     let isOpen = @() openLink?.owner == owner && openLink.anchorKey == anchorKey && openLink.tooltipId == tooltipId
-    let { onElemState, onDetach } = mkHoldCard(anchorKey, function(on) {
+    let hold = hoverOnly ? null : mkHoldCard(anchorKey, function(on) {
       if (on)
         return open(true, gui_scene.getCompAABBbyKey(anchorKey))
       if (isOpen()) {
@@ -80,13 +82,14 @@ function mkUnitCardLinks(params) {
     return {
       behavior = Behaviors.Button
       skipDirPadNav = true
+      eventPassThrough = hoverOnly
       onClick = @() null
-      onElemState
-      onDetach
+      onElemState = hold?.onElemState
+      onDetach = hold?.onDetach
       function onHover(on, evt) {
-        if (on && !isPadLastUsed())
+        if (on && !isTooltipPadMode() && (!isOpen() || openLink.isHold))
           open(false, evt.targetRect)
-        else if (!on && isOpen() && !openLink.isHold && openLink.graphId == null)
+        else if (!on && isOpen() && !openLink.isHold && !isEnterable.get())
           close()
       }
     }
@@ -102,12 +105,12 @@ function mkUnitCardLinks(params) {
     let graphId = isShellTooltipType ? p.view?.bulletPenetrationData?.kineticPenetration?.tooltipId : null
     if (link.isReleased && graphId == null)
       return close()
-    if (link.graphId != graphId) {
+    if (link.graphId != graphId || cardW.get() == null) {
       graph.close()
       gui_scene.clearTimer(link.requestKey)
       link.graphId = graphId
-      canCloseOnBack.set(graphId != null)
-      if (graphId != null && !link.isHold)
+      isEnterable.set(link.hoverOnly || graphId != null)
+      if (isEnterable.get() && !link.isHold)
         gui_scene.setInterval(0.05, @() updateHover(link), link.requestKey)
     }
     let side = p?.side ?? "right"
@@ -123,27 +126,26 @@ function mkUnitCardLinks(params) {
       })
     }))
     if (p?.tierRevealDelay != null)
-      gui_scene.resetTimeout(p.tierRevealDelay, @() openLink == link ? requestLinkCard(link, true) : null,
-        link.requestKey)
+      gui_scene.resetTimeout(p.tierRevealDelay, @() openLink == link ? requestLinkCard(link, true) : null, tierTimer)
   })
 
   function closeOnBack() {
     if (graph.closeOnBack())
       return true
-    if (openLink?.graphId == null)
+    if (!isEnterable.get())
       return false
     let { anchorKey } = openLink
     close()
-    if (isPadLastUsed())
+    if (isTooltipPadMode())
       darg.move_mouse_cursor(anchorKey, true)
     return true
   }
 
-  let closeKeys = Computed(@() canCloseOnBack.get() ? mkBattleCloseKeys(closeOnBack) : null)
+  let closeKeys = Computed(@() isEnterable.get() ? mkBattleCloseKeys(closeOnBack) : null)
 
   return freeze({
-    mkTooltipInput = @(owner) @(anchorKey, tooltipId)
-      parse_json(tooltipId)?.ttype in nestedUnitCardBuilders ? mkInput(owner, anchorKey, tooltipId) : {}
+    mkTooltipInput = @(owner, hoverOnly = false) @(anchorKey, tooltipId)
+      parse_json(tooltipId)?.ttype in nestedUnitCardBuilders ? mkInput(owner, anchorKey, tooltipId, hoverOnly) : {}
     close
     closeOnBack
     backKeys = @() { watch = closeKeys, children = closeKeys.get() }

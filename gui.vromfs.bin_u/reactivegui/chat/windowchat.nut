@@ -79,10 +79,11 @@ let mkTab = @(key, name, idx) watchElemState(@(sf) {
   ]
 })
 
-let chatTabs = {
+let mkChatTabs = @(color) {
+  key = "windowChatTabs"
   size = FLEX_H
   rendObj = ROBJ_SOLID
-  color = cssColors.frameBackgroundColor
+  color
   flow = FLOW_HORIZONTAL
   children = [mkTab("mpchat", loc("mainmenu/chat"), CHAT_TAB), mkTab("battlelog", loc("options/_Bttl"), BATTLE_TAB)]
 }
@@ -175,14 +176,15 @@ let inputRow = @() {
 
 let openHotkeys = [["^Enter | NumEnter", openInput]]
 
-function mkWindowChat() {
+function mkWindowChat(logColor = cssColors.frameBackgroundColor, tabsColor = cssColors.frameBackgroundColor) {
+  let chatTabs = mkChatTabs(tabsColor)
   let chatLogBox = mkLogBox("windowChatLog", mkChatLog(), mkMessageRow)
   let battleLogBox = mkLogBox("windowBattleLog", scrollableData.make(battleLogState), battleLogEntry)
   let logBox = @() {
     watch = tabW
     size = FLEX
     rendObj = ROBJ_SOLID
-    color = cssColors.frameBackgroundColor
+    color = logColor
     children = tabW.get() == CHAT_TAB ? chatLogBox : battleLogBox
   }
   return @() {

@@ -9,6 +9,7 @@ from "%scripts/weaponry/weaponrySelectModal.nut" import getWeaponryChoiceGrid, h
 from "%scripts/dagui_natives.nut" import is_mouse_last_time_used
 from "%sqStdLibs/helpers/subscriptions.nut" import subscribe_handler, removeAllListenersByEnv
 from "gameplayBinding" import isInFlight
+from "guiRespawn" import isRespawnScreen
 import "%scripts/weaponry/unitBulletsManager.nut" as UnitBulletsManager
 from "%scripts/respawn/respawnWeaponPresets.nut" import RespawnWeaponPresets
 
@@ -83,7 +84,12 @@ let RespawnWeapons = class {
 
   getBulletsGroups = @() this.bulletsManager.getBulletsGroups()
   canChangeBulletsCount = @() this.bulletsManager.canChangeBulletsCount()
-  getGroup = @(cellId) this.getBulletsGroups()?[getBulletGroupIdxByItemId(cellId)]
+  canEditAmmoCount = @() this.canChangeWeaponry || !isRespawnScreen()
+
+  function getCountGroup(cellId) {
+    let group = this.canEditAmmoCount() ? this.getBulletsGroups()?[getBulletGroupIdxByItemId(cellId)] : null
+    return group?.gunInfo?.isBulletBelt == false ? group : null
+  }
 
   function getCellModel(cell) {
     let { unit, bulletsManager, canChangeWeaponry } = this
@@ -103,7 +109,7 @@ let RespawnWeapons = class {
       return null
     let view = getWeaponItemViewParams(cell.id, unit, item, this.getShowItemParams().__update({
       bulletsManager
-      selectBulletsByManager = canChangeWeaponry ? bulletsManager : null
+      selectBulletsByManager = this.canEditAmmoCount() ? bulletsManager : null
       visualDisabled = !bulGroup.active
       hasMenu = canChangeWeaponry && bulGroup.canChangeBullet()
     }))
@@ -219,20 +225,20 @@ let RespawnWeapons = class {
   }
 
   function setBulletsCount(cellId, value) {
-    let group = this.getGroup(cellId)
+    let group = this.getCountGroup(cellId)
     if (group != null)
       this.bulletsManager.changeBulletsCount(group, value)
   }
 
   function changeBulletsCount(cellId, diff) {
-    let group = this.getGroup(cellId)
+    let group = this.getCountGroup(cellId)
     if (group != null)
       this.bulletsManager.changeBulletsCount(group, group.bulletsCount + diff)
   }
 
   function stepBullets(cellId, diff) {
-    let group = this.getGroup(cellId)
-    if (group != null && this.canChangeWeaponry && this.canChangeBulletsCount())
+    let group = this.getCountGroup(cellId)
+    if (group != null && this.canChangeBulletsCount())
       stepBulletsCount(this.bulletsManager, group, diff)
   }
 

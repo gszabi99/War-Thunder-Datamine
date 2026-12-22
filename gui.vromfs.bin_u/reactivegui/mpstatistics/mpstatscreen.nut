@@ -1,9 +1,11 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/components/text.nut" import mkText
-from "%rGui/components/tooltip.nut" import withHoverTooltip, hideTooltip, mkHoldCard
+from "%rGui/components/tooltip.nut" import withHoverTooltip, hideTooltip, mkHoldCard, isTooltipPadMode, isTooltipShown
 from "%rGui/components/tooltipCard.nut" import requestTooltipCard, showTooltipCard, hideTooltipCard,
   showUnitPickerCard, leaveTooltipCard
+from "%rGui/components/unitCardLinks.nut" import mkUnitCardLinks
+from "%rGui/respawn/respawnUnitHoldWnd.nut" import openUnitHold, releaseUnitHold, closeUnitHold
 from "json" import parse_json
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/blurPanel.nut" import fullScreenBlurPanel
@@ -80,10 +82,18 @@ local requestId = 0
 local cardKey = null
 
 local cardCell = null
+let unitLinks = mkUnitCardLinks({
+  isOwnerShown = isTooltipShown
+  cardKey = "mpStatUnitChild"
+  graphLinkKey = "mpStatPenetrationLink"
+  graphKey = "mpStatPenetrationGraph"
+})
 
 function closeCard() {
   if (cardKey != null)
     hideTooltipCard(cardKey)
+  else if (cardCell != null)
+    closeUnitHold(cardCell.key)
   cardKey = null
   cardCell = null
 }
@@ -93,10 +103,10 @@ function leaveCell(key) {
   if (hovered?.key != key)
     return
   hovered = null
-  if (cardCell != null)
-    leaveTooltipCard(cardKey)
-  else
+  if (cardCell == null)
     closeCard()
+  else if (cardKey != null)
+    leaveTooltipCard(cardKey)
 }
 
 function detachCell(key) {
@@ -129,17 +139,23 @@ function openCellCard(isHold) {
   if (hovered == null || getCurrentTooltipId(teamsW.get(), hovered) != hovered.tooltipId)
     return false
   let { key, tooltipId, rect } = hovered
-  let isEnterable = !isHold && parse_json(tooltipId)?.ttype == "UNIT"
+  let isUnit = parse_json(tooltipId)?.ttype == "UNIT"
+  if (isUnit && isHold && isTooltipPadMode()) {
+    closeCard()
+    openUnitHold({ key, tooltipId, isHold })
+    cardCell = hovered
+    return true
+  }
   
-  let newKey = isEnterable ? $"mpStatUnitCard_{key}" : $"mpStatCard{++requestId}"
+  let newKey = isUnit ? $"mpStatUnitCard_{key}" : $"mpStatCard{++requestId}"
   if (newKey != cardKey)
     closeCard()
   cardKey = newKey
-  cardCell = isEnterable ? hovered : null
-  if (isHold)
+  cardCell = isUnit ? hovered : null
+  if (isUnit)
+    showUnitPickerCard(cardKey, tooltipId, rect, unitLinks)
+  else if (isHold)
     requestTooltipCard(cardKey, tooltipId, rect)
-  else if (isEnterable)
-    showUnitPickerCard(cardKey, tooltipId, rect)
   else
     showTooltipCard(cardKey, tooltipId, rect)
   return true
@@ -206,8 +222,17 @@ function mkRow(slot, row, cells, columns, invert, sf, colors) {
   let rowCells = inOrder(cells, invert)
   let cellComps = columns.map(@(col, idx) mkCell(col, rowCells[idx], slot, row, invert, colors))
   let isSelected = @() selectedW.get()?.slot == slot && selectedW.get()?.row == row
-  let canHold = @() hovered?.slot == slot && hovered.row == row
-  let holdCard = mkHoldCard(key, @(on) !canHold() ? false : on ? openCellCard(true) : closeCard(), canHold)
+  let inRow = @(cell) cell?.slot == slot && cell.row == row
+  let canHold = @() inRow(hovered)
+  let holdCard = mkHoldCard(key, function(on) {
+    if (on)
+      return canHold() && openCellCard(true)
+    if (cardKey == null && inRow(cardCell))
+      releaseUnitHold(true, cardCell.key)
+    else if (canHold() && (cardCell == null || (sf.get() & S_ACTIVE) != 0))
+      closeCard()
+    return false
+  }, canHold)
   return @() {
     watch = [sf, selectedW]
     key
@@ -381,7 +406,7 @@ let statsScoreLine = {
   pos = [0, px("@titleLogoPlateHeight + 1@bh + 0.02@scrn_tgt")]
   children = mpScoreLine
 }
-let backHotkeys = [[ $"^Esc | {JB.B}", @() sendAction("nav", { id = "btn_back" }) ]]
+let backHotkeys = [[ $"^Esc | {JB.B}", @() unitLinks.closeOnBack() ? null : sendAction("nav", { id = "btn_back" }) ]]
 let statsScreenSize = [sw(100), sh(100)]
 let orderLayer = mkOrderActivationLayer({ sendAction, hasBlur = false }, [
   tablesBox

@@ -231,6 +231,7 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
   function updateContentVisibility(_obj = null) {
     let currentIndex = this.listboxObj.getValue()
     let isPanelHidden = currentIndex == -1
+    this.infoPanelObj.overflow = isPanelHidden ? "visible" : "hidden"
     let collapseBtnContainer = this.scene.findObject("slot_collapse")
     if (checkObj(collapseBtnContainer))
       collapseBtnContainer.collapsed = isPanelHidden ? "yes" : "no"
@@ -245,6 +246,10 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
       return
     let currentIndex = this.listboxObj.getValue()
     let isPanelHidden = currentIndex == -1
+    if (isPanelHidden && this.showTabs) {
+      this.updateAirInfo(false)
+      this.updateCrewInfo(false)
+    }
     foreach (index, tabInfo in this.tabsInfo) {
       let discountObj = this.listboxObj.findObject(tabInfo.discountId)
       if (checkObj(discountObj))
@@ -282,17 +287,25 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
       : "maxHeightWithoutSlotbar"]
   }
 
-  function updateAirInfo(force = false) {
+  function updateAirInfo(showContent = null) {
     let unit = this.getCurShowUnit()
     this.updateUnitIcon(unit)
     this.updateUnitInfoMaxHeight(unit)
 
     let contentObj = this.scene.findObject("air_info_content")
-    if (!checkObj(contentObj) || (! contentObj.isVisible() && ! force))
+    let fillContent = checkObj(contentObj) && (showContent ?? contentObj.isVisible())
+    if (!fillContent && !this.showTabs)
       return
 
+    let discount = unit ? getMaxWeaponryDiscountByUnitName(unit.name) : 0
+    this.setTabDiscount("unit_lb_discount", discount > 0 ? ($"-{discount}%") : "",
+      discount > 0 ? format(loc("discount/mods/tooltip"), discount.tostring()) : "")
+    if (!fillContent)
+      return
+
+    showCurBonus(this.scene.findObject("btnAirInfoWeaponry_discount"), discount, "mods", true, true)
+
     this.updateTestDriveButtonText(unit)
-    this.updateWeaponryDiscounts(unit)
     this.updateWeaponryNewIcon(unit)
     fillAirInfo(unit, true, contentObj, this,
       { showRewardsInfoOnlyForPremium = true, inHangar = true, overrideMods = getUnitOverrideMods(unit) })
@@ -393,34 +406,25 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
     this.doWhenActiveOnce("updateCrewInfo")
   }
 
-  function updateCrewInfo(force = false) {
+  function updateCrewInfo(showContent = null) {
     let contentObj = this.scene.findObject("crew_info_content")
-    if (!checkObj(contentObj) || (! contentObj.isVisible() && ! force))
+    let fillContent = checkObj(contentObj) && (showContent ?? contentObj.isVisible())
+    if (!fillContent && !this.showTabs)
       return
 
     let country = profileCountrySq.get()
     let crewIdInCountry = getSelectedCrews(country)
     let crewCountryId = shopCountriesList.findindex(@(v) v == country) ?? -1
     let crewData = getCrew(crewCountryId, crewIdInCountry)
-    if (crewData == null)
-      return
-
     let unit = getCrewUnit(crewData)
-    if (unit == null)
-      return
-
-    let discountInfo = getCrewDiscountInfo(crewCountryId, crewIdInCountry)
+    let discountInfo = unit == null ? {} : getCrewDiscountInfo(crewCountryId, crewIdInCountry)
     let maxDiscount = getCrewMaxDiscountByInfo(discountInfo)
     let discountText = maxDiscount > 0 ? ($"-{maxDiscount}%") : ""
-    let discountTooltip = getCrewDiscountsTooltipByInfo(discountInfo)
+    let discountTooltip = maxDiscount > 0 ? getCrewDiscountsTooltipByInfo(discountInfo) : ""
 
-    if (checkObj(this.listboxObj)) {
-      let obj = this.listboxObj.findObject("crew_lb_discount")
-      if (checkObj(obj)) {
-        obj.setValue(discountText)
-        obj.tooltip = discountTooltip
-      }
-    }
+    this.setTabDiscount("crew_lb_discount", discountText, discountTooltip)
+    if (!fillContent || unit == null)
+      return
 
     let crewUnitType = unit.getCrewUnitType()
     let unitCountry  = getUnitCountry(unit)
@@ -499,6 +503,11 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
     guiStartProfile({ initialSheet = "UnlockAchievement" })
   }
 
+  function onEventDiscountsDataUpdated(_p) {
+    if (this.showTabs && checkObj(this.listboxObj) && this.listboxObj.getValue() == -1)
+      this.doWhenActiveOnce("updateVisibleTabContent")
+  }
+
   function updateAirAndCrewInfo() {
     this.isPerformedUpdateInfo = false
     if (!this?.isValid())
@@ -541,19 +550,13 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
     obj.setValue(unit.unitType.getTestFlightText())
   }
 
-  function updateWeaponryDiscounts(unit) {
-    let discount = unit ? getMaxWeaponryDiscountByUnitName(unit.name) : 0
-    let discountObj = this.scene.findObject("btnAirInfoWeaponry_discount")
-    showCurBonus(discountObj, discount, "mods", true, true)
-    if (checkObj(discountObj))
-      discountObj.show(discount > 0)
-
-    if (checkObj(this.listboxObj)) {
-      let obj = this.listboxObj.findObject("unit_lb_discount")
-      if (checkObj(obj)) {
-        obj.setValue(discount > 0 ? ($"-{discount}%") : "")
-        obj.tooltip = format(loc("discount/mods/tooltip"), discount.tostring())
-      }
+  function setTabDiscount(id, text, tooltip) {
+    if (!this.showTabs || !checkObj(this.listboxObj))
+      return
+    let obj = this.listboxObj.findObject(id)
+    if (checkObj(obj)) {
+      obj.setValue(text)
+      obj.tooltip = tooltip
     }
   }
 

@@ -19,6 +19,7 @@
 
 
 
+
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 import "%rGui/style/cssColorTable.nut" as cssColorTable
@@ -250,11 +251,18 @@ function dropHold() {
   held = null
 }
 
-function isCursorOn(key) {
+function isCursorOn(key, pos = null) {
   let box = gui_scene.getCompAABBbyKey(key)
-  let { x, y } = get_mouse_cursor_pos()
+  let { x, y } = pos ?? get_mouse_cursor_pos()
   return box != null && box.l <= x && x <= box.r && box.t <= y && y <= box.b
 }
+
+function isTooltipShown(owner) {
+  let tooltip = state.get()
+  return tooltip?.key == owner && tooltip?.delay == 0
+}
+
+let isCursorOnTooltip = @(owner, pos) isTooltipShown(owner) && isCursorOn(state.get(), pos)
 
 function onHoldCardState(key, onHold, canHold, sf) {
   if (!showConsoleButtons.get())
@@ -393,8 +401,8 @@ function tooltipComp(stateW = state) {
   let layoutBorder = tooltip?.contentBorderWidth ?? border
   local [w, h] = calc_comp_size(box).map(@(v) v - 2 * layoutBorder)
   let isAbove = valign == ALIGN_TOP
-  return {
-    watch = isText ? [stateW, textColorTable] : stateW
+  let watch = isText ? [stateW, textColorTable] : stateW
+  let contentBox = {
     pos = [-border, -border]
     zOrder = Layers.Tooltip
     behavior = [Behaviors.RtPropUpdate, Behaviors.RecalcHandler]
@@ -411,6 +419,8 @@ function tooltipComp(stateW = state) {
     }
     children = box
   }
+  return tooltip?.overlays == null ? contentBox.__update({ watch })
+    : { watch, children = [contentBox, ...tooltip.overlays] }
 }
 
 return freeze({
@@ -430,5 +440,8 @@ return freeze({
   tooltipDetach
   hideTooltip
   isPadLastUsed
+  isTooltipPadMode = @() showConsoleButtons.get() && isPadLastUsed()
+  isCursorOnTooltip
+  isTooltipShown
   isHoldOpening = @() holdOpenings > 0
 })
