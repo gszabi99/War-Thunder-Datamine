@@ -15,10 +15,7 @@ require %appGame.infantry.es.human_weap_common
 
 def cleanup_dropped_gun(gun_eid : EntityId; var item_container : EidList)
   query(gun_eid) <| $ [es] (gun__ammoHolderIds : IntList const?;
-                            gun__shell_prop_ids : PropsIdList const?;
-                            gun__ammoHolderEid : EntityId = INVALID_ENTITY_ID)
-    if !!gun__ammoHolderEid
-      destroyEntity(gun__ammoHolderEid)
+                            gun__shell_prop_ids : PropsIdList const?)
     let matchAmmo = gun__ammoHolderIds != null && gun__shell_prop_ids != null
     var idx = length(item_container) - 1
     while idx >= 0

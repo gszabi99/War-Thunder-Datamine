@@ -1123,6 +1123,7 @@ def human_gun_to_custom_props(gun_eid : EntityId;
     if (gun__curShellId != null)
       custom_props |> set("shellPropsId", *gun__curShellId)
     if update_ammo_holder
+      human_gun_custom_props_cleanup(custom_props)
       custom_props |> set("itemEid", gun__ammoHolderEid != null ? *gun__ammoHolderEid : INVALID_ENTITY_ID)
       if gun__ammoHolderEid != null
         *gun__ammoHolderEid = INVALID_ENTITY_ID

@@ -19,8 +19,10 @@ from "%scripts/crew/crew.nut" import isAllCrewsMinLevel, getCrewName, getCrewLev
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton, setColoredDoubleTextToButton
 from "%scripts/money.nut" import Cost
 from "%scripts/tasker.nut" import addTask
-from "%scripts/slotbar/crewsList.nut" import getCrewsList, isCrewListOverrided
+from "%scripts/slotbar/crewsList.nut" import getCrewsList
 from "%scripts/guiTutorial.nut" import gui_modal_tutor
+from "%scripts/unit/unitsData.nut" import getAllUnits
+from "%appGlobals/login/loginState.nut" import loginState
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/slotbar/slotbarState.nut" import flushSlotbarUpdate, suspendSlotbarUpdates
@@ -346,9 +348,8 @@ let CrewHandler = class (BaseGuiHandlerWT) {
       "[CREW_MAX_LEVEL] isCrewMaxLevel does not match the crew level ",
       $"/*isCrewMaxLevel = {isMaxLevelByCountry}, level = {this.crewCurLevel} / {maxLevel}, ",
       $"unit = {this.curUnit?.name}, crewUnitType = {this.curCrewUnitType}, crewId = {this.crew?.id}, ",
-      $"listedCrewId = {crewsList?[this.countryId].crews[this.idInCountry].id}, ",
-      $"countryId = {this.countryId}, wndCountry = {country}, crewCountry = {this.crew?.country}, ",
-      $"crewsListCountries = {toString(crewsList.map(@(c) c?.country))}, isOverrided = {isCrewListOverrided.get()}, ",
+      $"wndCountry = {country}, isBought = {this.curUnit?.isBought()}, isUsable = {this.curUnit?.isUsable()}, ",
+      $"allUnits = {getAllUnits().len()}, loginState = {loginState.get()}, ",
       $"wndCountryUnitTypes = {toString(getUnitTypesInCountries()?[country])}*/"))
   }
 

@@ -61,13 +61,16 @@ function mkConfrontationCapZone() {
     if (capZone == null)
       return null
 
-    let { iconIdx = -1, strongpointIdx = -1, strongpointName = "" } = capZone
+    let { iconIdx = -1, strongpointIdx = -1, strongpointName = "", progress = 0.0 } = capZone
+
+    let zoneProgress = strongpointIdx >= 0 ? progress * 0.01 : captureProgress
     let zoneTeamA = capZone.numCapturersTeamA
     let zoneTeamB = capZone.numCapturersTeamB
 
     return {
-      iconIdx, captureProgress, zoneName, strongpointIdx, strongpointName,
-      isMyTeamCapture = (localTeam.get() == 1) == (captureProgress < 0)
+      iconIdx, zoneName, strongpointIdx, strongpointName,
+      captureProgress = zoneProgress
+      isMyTeamCapture = (localTeam.get() == 1) == (zoneProgress < 0)
       numCapturersTeamA = numCapturersTeamA ?? max(zoneTeamA, 0)
       numCapturersTeamB = numCapturersTeamB ?? max(zoneTeamB, 0)
     }

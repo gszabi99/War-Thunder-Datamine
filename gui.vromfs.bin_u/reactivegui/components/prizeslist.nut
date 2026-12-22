@@ -27,6 +27,8 @@ let iconMargin = freeze({ margin = [0, itemPadding, 0, 0] })
 let avatarTitleMargin = freeze({ margin = [0, 0, 0, itemPadding] })
 let headerMargin = freeze({ margin = [0, 0, itemPadding, 0] })
 let blockInterval = cssConst("blockInterval")
+let headerTags = freeze({ b = { font = fontMedium } })
+let titleTags = freeze({ b = { font = fontSmall } })
 
 let trophiesTitleMargin = @(left) { margin = [blockInterval / 2, 0, blockInterval - blockInterval / 2, left] }
 let highlightedLine = freeze({ rendObj = ROBJ_SOLID, color = cssColors.evenTrColor })
@@ -82,7 +84,7 @@ function mkTitleBlock(row, isLocked, sizes) {
     mkImg(classIco, icoSize, lockedColor ?? roleColor(shopItemType), iconMargin)
     mkImg(icon2, isIcon2Country ? countryIcoSize : icoSize, lockedColor ?? WHITE, iconMargin)
     avatar == null ? null : mkAvatarImage(avatar, cIco)
-    textArea(title, titleFont, cssColors.commonTextColor).__update(listOfTrophies
+    textArea(title, titleFont, cssColors.commonTextColor, { tagsTable = titleTags }).__update(listOfTrophies
       ? trophiesTitleMargin(avatar == null ? 0 : itemPadding) : avatar == null ? {} : avatarTitleMargin)
   ]
 }
@@ -163,7 +165,7 @@ function mkPrizesList(view, mkTooltip, props = {}) {
     size = FLEX_H
     flow = FLOW_VERTICAL
     children = [
-      header == "" ? null : textArea(header, sizes.headerFont, cssColors.commonTextColor).__update(headerMargin)
+      header == "" ? null : textArea(header, sizes.headerFont, cssColors.commonTextColor, { tagsTable = headerTags }).__update(headerMargin)
       ...rows.map(@(row, idx) mkRow(row, $"{keyPrefix}_{idx}", isLocked, mkTooltip, onButtonClick, sizes))
     ]
   }

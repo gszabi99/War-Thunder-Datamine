@@ -222,16 +222,19 @@ function getUnitTypesInCountries() {
   foreach (country in shopCountriesList)
     res[country] <- clone defaultCountryData
 
+  local hasBoughtUnits = false
   foreach (unit in getAllUnits()) {
     if (!unit.unitType.isAvailable())
       continue
     let esUnitType = unit.unitType.esUnitType
     let countryData = res?[getUnitCountry(unit)]
-    if (countryData != null && !countryData?[esUnitType])
-      countryData[esUnitType] <- unit?.isBought() ?? false
+    if (countryData != null && !countryData?[esUnitType] && (unit?.isBought() ?? false)) {
+      countryData[esUnitType] <- true
+      hasBoughtUnits = true
+    }
   }
 
-  if (isProfileReceived.get())
+  if (isProfileReceived.get() && hasBoughtUnits)
     __types_for_coutries = res
   return res
 }
