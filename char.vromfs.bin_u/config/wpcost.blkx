@@ -93804,11 +93804,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_usa",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -93829,7 +93829,7 @@
     "defaultCommonPresetMassPerSec": 9.98,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 3,
-    "needBuyToOpenNextInTier3": 3,
+    "needBuyToOpenNextInTier3": 4,
     "needBuyToOpenNextInTier4": 3,
     "weapons": {
       "fa_18e_block_2_default": {
@@ -93872,6 +93872,28 @@
         "sum_weapons": {
           "rocketguns_us_aim9x_block_2_sidewinder": 4,
           "containers_us_lau_115ca_aim9x_block_2_x2": 4
+        }
+      },
+      "fa_18e_block_2_aim_120b": {
+        "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+        "aamGuidanceType": "arh",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 130,
+        "sum_weapons": {
+          "rocketguns_us_aim_120b": 2,
+          "containers_us_lau_115ca_aim120_x2": 4,
+          "rocketguns_us_aim_120b_ejection_default": 2
+        }
+      },
+      "fa_18e_block_2_aim_120b_tutorial": {
+        "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+        "aamGuidanceType": "arh",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 130,
+        "sum_weapons": {
+          "rocketguns_us_aim_120b": 2
         }
       },
       "fa_18e_block_2_aim_120c": {
@@ -94448,13 +94470,13 @@
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "arh",
         "weaponmask": 128,
-        "reqModification": "us_aim_120c"
+        "reqModification": "us_aim_120b"
       },
       "containers_us_lau_115ca_aim120_x2": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "arh",
         "weaponmask": 128,
-        "reqModification": "us_aim_120c"
+        "reqModification": "us_aim_120b"
       },
       "rocketguns_us_aim_120c_5_ejection_default": {
         "isWeaponForCustomSlot": true,
@@ -95961,7 +95983,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "f_4c_g_suit": {
         "prevModification": "new_compressor_jet",
@@ -95970,16 +95992,16 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
       "cd_98": {
         "prevModification": "f_4c_g_suit",
         "tier": 3,
         "repairCostCoef": 0.056,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620
+        "openCostGold": 540
       },
       "hp_105_jet": {
         "prevModification": "cd_98",
@@ -95988,7 +96010,7 @@
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670
+        "openCostGold": 690
       },
       "f_4c_CdMin_Fuse": {
         "tier": 1,
@@ -95997,7 +96019,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "structure_str": {
         "tier": 2,
@@ -96006,16 +96028,16 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
       "new_cover": {
         "tier": 3,
         "modClass": "lth",
         "repairCostCoef": 0.047,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620
+        "openCostGold": 540
       },
       "air_extinguisher": {
         "prevModification": "new_cover",
@@ -96025,7 +96047,7 @@
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670
+        "openCostGold": 690
       },
       "countermeasures_launcher_chaff": {
         "reqModification": "countermeasures_belt_pack",
@@ -96039,7 +96061,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "us_agm_84d": {
         "prevModification": "countermeasures_belt_pack",
@@ -96047,19 +96069,82 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_asm_arh_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_agm_84"
       },
-      "us_arm": {
+      "us_agm_65f": {
         "prevModification": "us_agm_84d",
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "fa_18e_block_2_agm_65f"
+      },
+      "us_agm_84h": {
+        "reqModification": "us_agm_65f",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_arm_phi0_tft",
-        "tutorialMissionWeapon": "fa_18e_block_2_agm_88"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "fa_18e_block_2_agm_84h"
+      },
+      "us_aim_9m": {
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430,
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "fa_18e_block_2_aim_9m"
+      },
+      "us_aim_120c": {
+        "reqModification": "us_aim_9m",
+        "addMrank": 1,
+        "tier": 2,
+        "reqExp": 9900,
+        "value": 15000,
+        "costGold": 0,
+        "openCostGold": 490,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18e_block_2_aim_120c"
+      },
+      "us_aim_120d": {
+        "reqModification": "us_aim_120c",
+        "addMrank": 1,
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18e_block_2_aim_120d"
+      },
+      "us_aim_9x_block_2": {
+        "reqModification": "us_aim_120d",
+        "addMrank": 2,
+        "tier": 4,
+        "reqExp": 14000,
+        "value": 22000,
+        "costGold": 0,
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "fa_18e_block_2_aim_9x_2"
+      },
+      "us_aim_120b": {
+        "reqModification": "us_aim_9m",
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18e_block_2_aim_120b_tutorial"
       },
       "M60_air_targets": {
         "reqModification": "M60_belt_pack",
@@ -96090,47 +96175,39 @@
         "ammoCount": 412
       },
       "M60_belt_pack": {
-        "tier": 1,
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 420
-      },
-      "M60_new_gun": {
-        "reqModification": "M60_belt_pack",
+        "prevModification": "us_aim_120b",
         "tier": 2,
-        "repairCostCoef": 0.016,
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
-      "us_agm_65f": {
-        "prevModification": "M60_new_gun",
+      "M60_new_gun": {
+        "reqModification": "M60_belt_pack",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "repairCostCoef": 0.016,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "fa_18e_block_2_agm_65f"
+        "openCostGold": 540
       },
-      "us_agm_84h": {
-        "reqModification": "us_agm_65f",
+      "us_arm": {
+        "prevModification": "M60_new_gun",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "fa_18e_block_2_agm_84h"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_arm_phi0_tft",
+        "tutorialMissionWeapon": "fa_18e_block_2_agm_88"
       },
       "us_an_asq_228_pod": {
         "tier": 1,
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "us_gbu_laser": {
         "reqModification": "us_an_asq_228_pod",
@@ -96138,27 +96215,28 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_gbu_12"
       },
       "us_agm_65e": {
         "reqModification": "us_gbu_laser",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
+        "openCostGold": 540,
         "tutorialMission": "aircraft_atgm_laser_container_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_agm_65e"
       },
       "us_gbu_53": {
         "prevModification": "us_agm_65e",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
+        "openCostGold": 690,
         "tutorialMission": "aircraft_guided_bombs_ir_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_gbu_53"
       },
@@ -96167,7 +96245,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_guided_bombs_gnss_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_gbu_38"
       },
@@ -96178,69 +96256,30 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_gbu_54"
       },
       "us_agm_62_2_erdl": {
         "prevModification": "us_jdam",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
+        "openCostGold": 540,
         "tutorialMission": "aircraft_guided_bombs_tv_tft",
         "tutorialMissionWeapon": "fa_18e_block_2_walleye"
       },
       "us_agm154c1_jsow": {
         "prevModification": "us_agm_62_2_erdl",
-        "tier": 4,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_guided_bombs_ir_tft",
-        "tutorialMissionWeapon": "fa_18e_block_2_agm_154c1"
-      },
-      "us_aim_9m": {
-        "tier": 1,
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 420,
-        "tutorialMission": "aircraft_aam_ir",
-        "tutorialMissionWeapon": "fa_18e_block_2_aim_9m"
-      },
-      "us_aim_120c": {
-        "reqModification": "us_aim_9m",
-        "tier": 2,
-        "reqExp": 9900,
-        "value": 15000,
-        "costGold": 0,
-        "openCostGold": 470,
-        "tutorialMission": "aircraft_aam_arh",
-        "tutorialMissionWeapon": "fa_18e_block_2_aim_120c"
-      },
-      "us_aim_120d": {
-        "reqModification": "us_aim_120c",
-        "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
-        "costGold": 0,
-        "openCostGold": 620,
-        "tutorialMission": "aircraft_aam_arh",
-        "tutorialMissionWeapon": "fa_18e_block_2_aim_120d"
-      },
-      "us_aim_9x_block_2": {
-        "reqModification": "us_aim_120d",
         "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_aam_ir",
-        "tutorialMissionWeapon": "fa_18e_block_2_aim_9x_2"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_guided_bombs_ir_tft",
+        "tutorialMissionWeapon": "fa_18e_block_2_agm_154c1"
       },
       "premExpMul": {
         "tier": 0,
@@ -96290,11 +96329,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_britain",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -96314,7 +96353,7 @@
     "defaultCommonPresetMassPerSec": 9.98,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 3,
-    "needBuyToOpenNextInTier3": 3,
+    "needBuyToOpenNextInTier3": 4,
     "needBuyToOpenNextInTier4": 3,
     "weapons": {
       "fa_18f_block_2_raaf_default": {
@@ -96357,6 +96396,28 @@
         "sum_weapons": {
           "rocketguns_us_aim9x_block_2_sidewinder": 4,
           "containers_us_lau_115ca_aim9x_block_2_x2": 4
+        }
+      },
+      "fa_18f_block_2_raaf_aim_120b": {
+        "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+        "aamGuidanceType": "arh",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 130,
+        "sum_weapons": {
+          "rocketguns_us_aim_120b": 2,
+          "containers_us_lau_115ca_aim120b_x2": 4,
+          "rocketguns_us_aim_120b_ejection_default": 2
+        }
+      },
+      "fa_18f_block_2_raaf_aim_120b_tutorial": {
+        "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+        "aamGuidanceType": "arh",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 130,
+        "sum_weapons": {
+          "rocketguns_us_aim_120b": 2
         }
       },
       "fa_18f_block_2_raaf_aim_120c": {
@@ -96933,13 +96994,13 @@
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "arh",
         "weaponmask": 128,
-        "reqModification": "us_aim_120d"
+        "reqModification": "us_aim_120b"
       },
       "containers_us_lau_115ca_aim120b_x2": {
         "isWeaponForCustomSlot": true,
         "aamGuidanceType": "arh",
         "weaponmask": 128,
-        "reqModification": "us_aim_120d"
+        "reqModification": "us_aim_120b"
       },
       "rocketguns_us_aim_120c_5_ejection_default": {
         "isWeaponForCustomSlot": true,
@@ -98410,7 +98471,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "f_4c_g_suit": {
         "prevModification": "new_compressor_jet",
@@ -98419,16 +98480,16 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
       "cd_98": {
         "prevModification": "f_4c_g_suit",
         "tier": 3,
         "repairCostCoef": 0.056,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620
+        "openCostGold": 540
       },
       "hp_105_jet": {
         "prevModification": "cd_98",
@@ -98437,7 +98498,7 @@
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670
+        "openCostGold": 690
       },
       "f_4c_CdMin_Fuse": {
         "tier": 1,
@@ -98446,7 +98507,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "structure_str": {
         "tier": 2,
@@ -98455,16 +98516,16 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
       "new_cover": {
         "tier": 3,
         "modClass": "lth",
         "repairCostCoef": 0.047,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620
+        "openCostGold": 540
       },
       "air_extinguisher": {
         "prevModification": "new_cover",
@@ -98474,7 +98535,7 @@
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670
+        "openCostGold": 690
       },
       "countermeasures_launcher_chaff": {
         "reqModification": "countermeasures_belt_pack",
@@ -98488,7 +98549,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "us_agm_84d": {
         "prevModification": "countermeasures_belt_pack",
@@ -98496,19 +98557,82 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_asm_arh_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_84"
       },
-      "us_arm": {
+      "us_agm_65f": {
         "prevModification": "us_agm_84d",
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_65f"
+      },
+      "us_agm_84h": {
+        "reqModification": "us_agm_65f",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_arm_phi0_tft",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_88"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_atgm_ir_tft",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_84h"
+      },
+      "us_aim_9m": {
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430,
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_9m"
+      },
+      "us_aim_120c": {
+        "reqModification": "us_aim_9m",
+        "addMrank": 1,
+        "tier": 2,
+        "reqExp": 9900,
+        "value": 15000,
+        "costGold": 0,
+        "openCostGold": 490,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_120c"
+      },
+      "us_aim_120d": {
+        "reqModification": "us_aim_120c",
+        "addMrank": 1,
+        "tier": 3,
+        "reqExp": 11000,
+        "value": 17000,
+        "costGold": 0,
+        "openCostGold": 540,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_120d"
+      },
+      "us_aim_9x_block_2": {
+        "reqModification": "us_aim_120d",
+        "addMrank": 2,
+        "tier": 4,
+        "reqExp": 14000,
+        "value": 22000,
+        "costGold": 0,
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_aam_ir",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_9x_2"
+      },
+      "us_aim_120b": {
+        "reqModification": "us_aim_9m",
+        "tier": 1,
+        "reqExp": 8800,
+        "value": 14000,
+        "costGold": 0,
+        "openCostGold": 430,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_120b_tutorial"
       },
       "M60_air_targets": {
         "reqModification": "M60_belt_pack",
@@ -98539,47 +98663,39 @@
         "ammoCount": 472
       },
       "M60_belt_pack": {
-        "tier": 1,
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 420
-      },
-      "M60_new_gun": {
-        "reqModification": "M60_belt_pack",
+        "prevModification": "us_aim_120b",
         "tier": 2,
-        "repairCostCoef": 0.016,
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470
+        "openCostGold": 490
       },
-      "us_agm_65f": {
-        "prevModification": "M60_new_gun",
+      "M60_new_gun": {
+        "reqModification": "M60_belt_pack",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "repairCostCoef": 0.016,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_65f"
+        "openCostGold": 540
       },
-      "us_agm_84h": {
-        "reqModification": "us_agm_65f",
+      "us_arm": {
+        "prevModification": "M60_new_gun",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_atgm_ir_tft",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_84h"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_arm_phi0_tft",
+        "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_88"
       },
       "us_an_asq_228_pod": {
         "tier": 1,
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420
+        "openCostGold": 430
       },
       "us_gbu_laser": {
         "reqModification": "us_an_asq_228_pod",
@@ -98587,27 +98703,28 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_gbu_12"
       },
       "us_agm_65e": {
         "reqModification": "us_gbu_laser",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
+        "openCostGold": 540,
         "tutorialMission": "aircraft_atgm_laser_container_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_agm_65e"
       },
       "us_gbu_53": {
         "prevModification": "us_agm_65e",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
+        "openCostGold": 690,
         "tutorialMission": "aircraft_guided_bombs_ir_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_gbu_53"
       },
@@ -98616,7 +98733,7 @@
         "reqExp": 8800,
         "value": 14000,
         "costGold": 0,
-        "openCostGold": 420,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_guided_bombs_gnss_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_gbu_38"
       },
@@ -98627,69 +98744,30 @@
         "reqExp": 9900,
         "value": 15000,
         "costGold": 0,
-        "openCostGold": 470,
+        "openCostGold": 490,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_gbu_54"
       },
       "us_agm_62_2_erdl": {
         "prevModification": "us_jdam",
         "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
+        "reqExp": 11000,
+        "value": 17000,
         "costGold": 0,
-        "openCostGold": 620,
+        "openCostGold": 540,
         "tutorialMission": "aircraft_guided_bombs_tv_tft",
         "tutorialMissionWeapon": "fa_18f_block_2_raaf_walleye"
       },
       "us_agm154c1_jsow": {
         "prevModification": "us_agm_62_2_erdl",
-        "tier": 4,
-        "reqExp": 14000,
-        "value": 22000,
-        "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_guided_bombs_ir_tft",
-        "tutorialMissionWeapon": "fa_18f_block_2_agm_154c1"
-      },
-      "us_aim_9m": {
-        "tier": 1,
-        "reqExp": 8800,
-        "value": 14000,
-        "costGold": 0,
-        "openCostGold": 420,
-        "tutorialMission": "aircraft_aam_ir",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_9m"
-      },
-      "us_aim_120c": {
-        "reqModification": "us_aim_9m",
-        "tier": 2,
-        "reqExp": 9900,
-        "value": 15000,
-        "costGold": 0,
-        "openCostGold": 470,
-        "tutorialMission": "aircraft_aam_arh",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_120c"
-      },
-      "us_aim_120d": {
-        "reqModification": "us_aim_120c",
-        "tier": 3,
-        "reqExp": 13000,
-        "value": 20000,
-        "costGold": 0,
-        "openCostGold": 620,
-        "tutorialMission": "aircraft_aam_arh",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_120d"
-      },
-      "us_aim_9x_block_2": {
-        "reqModification": "us_aim_120d",
         "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
         "costGold": 0,
-        "openCostGold": 670,
-        "tutorialMission": "aircraft_aam_ir",
-        "tutorialMissionWeapon": "fa_18f_block_2_raaf_aim_9x_2"
+        "openCostGold": 690,
+        "tutorialMission": "aircraft_guided_bombs_ir_tft",
+        "tutorialMissionWeapon": "fa_18f_block_2_agm_154c1"
       },
       "premExpMul": {
         "tier": 0,
@@ -125435,14 +125513,14 @@
     "needBuyToOpenNextInTier3": 1,
     "needBuyToOpenNextInTier4": 1,
     "weapons": {
-      "f_16a_block_15_adf_killstreak_default": {
+      "f_16a_block_20_mlu_killstreak_default": {
         "image": "!#ui/gameuiskin#pilons.avif",
         "hasCountermeasures": true,
         "mass_per_sec": 9.98,
         "hideInGui": true,
         "weaponmask": 2
       },
-      "f_16a_block_15_adf_1xb61": {
+      "f_16a_block_20_mlu_1xb61": {
         "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
         "weaponDamage": 2,
         "totalBombCount": 1,
@@ -125457,7 +125535,7 @@
           "drop_tank_us_370_gal_wing_f_16_1": 1
         }
       },
-      "f_16a_block_15_adf_killstreak_b61_5kt_nt": {
+      "f_16a_block_20_mlu_killstreak_b61_5kt_nt": {
         "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
         "weaponDamage": 200000,
         "totalNuclearYield": 5,
@@ -125473,7 +125551,7 @@
           "drop_tank_us_370_gal_wing_f_16_1": 1
         }
       },
-      "f_16a_block_15_adf_killstreak_b61_30kt_nt": {
+      "f_16a_block_20_mlu_killstreak_b61_30kt_nt": {
         "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
         "weaponDamage": 1200000,
         "totalNuclearYield": 30,
@@ -127522,11 +127600,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_china",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -128894,6 +128972,7 @@
       },
       "cn_pl12a": {
         "reqModification": "cn_pl12",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 11000,
         "value": 17000,
@@ -128904,7 +128983,7 @@
       },
       "cn_pl10": {
         "reqModification": "cn_pl12a",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 17000,
         "value": 26000,
@@ -128942,6 +129021,7 @@
       },
       "cn_sns_bomb": {
         "prevModification": "cn_glide_bomb",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 17000,
         "value": 26000,
@@ -128981,6 +129061,7 @@
       },
       "ch_kd_88a": {
         "reqModification": "ch_kd_88",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 17000,
         "value": 26000,
@@ -133772,6 +133853,1560 @@
         "tier": 0,
         "value": 0,
         "costGold": 3300
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_usa",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_germany_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_germany",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_britain_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_britain",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_france_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_france",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_sweden_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_sweden",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
+      }
+    },
+    "spare": {
+      "value": 0,
+      "costGold": 65
+    }
+  },
+  "f_16c_block_50_italy_killstreak": {
+    "value": 860000,
+    "reqExp": 320000,
+    "trainCost": 250000,
+    "train2Cost": 860000,
+    "train3Cost_gold": 3600,
+    "train3Cost_exp": 1350000,
+    "repairTimeHrsArcade": 198.18,
+    "repairTimeHrsHistorical": 762.94,
+    "repairTimeHrsSimulation": 767.3,
+    "repairTimeHrsNoCrewArcade": 732.36,
+    "repairTimeHrsNoCrewHistorical": 1861.88,
+    "repairTimeHrsNoCrewSimulation": 1870.6,
+    "repairCostArcade": 4427,
+    "repairCostHistorical": 12779,
+    "repairCostSimulation": 15047,
+    "repairCostPerMinArcade": 1829,
+    "repairCostPerMinHistorical": 1822,
+    "repairCostPerMinSimulation": 1490,
+    "repairCostFullUpgradedArcade": 4427,
+    "repairCostFullUpgradedHistorical": 12779,
+    "repairCostFullUpgradedSimulation": 15047,
+    "battleTimeAwardArcade": 580,
+    "battleTimeAwardHistorical": 1400,
+    "battleTimeAwardSimulation": 1400,
+    "avgAwardArcade": 4025,
+    "avgAwardHistorical": 11617,
+    "avgAwardSimulation": 18527,
+    "timedAwardSimulation": 1720,
+    "rewardMulArcade": 0.94,
+    "rewardMulHistorical": 3.19,
+    "rewardMulSimulation": 5.0,
+    "expMul": 2.56,
+    "battleTimeArcade": 13.58,
+    "battleTimeHistorical": 9.48,
+    "battleTimeSimulation": 7.24,
+    "rank": 8,
+    "economicRankArcade": 38,
+    "economicRankHistorical": 39,
+    "economicRankSimulation": 39,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
+    "country": "country_italy",
+    "unitClass": "exp_fighter",
+    "unitMoveType": "air",
+    "speed": 600.0,
+    "maxAmmo": 514,
+    "maxFlightTimeMinutes": 75,
+    "commonWeaponImage": "!#ui/gameuiskin#cannon.avif",
+    "customClassIco": "!#ui/gameuiskin#f_16c_block_50_ico.svg",
+    "customImage": "!#ui/unitskin#f_16c_block_50.ddsx",
+    "crewTotalCount": 1,
+    "customTooltipImage": "!#ui/aircrafts/f_16c_block_50.avif",
+    "killStreak": true,
+    "weaponmask": 138,
+    "isPresentInShop": false,
+    "economicRank": 28,
+    "reloadTime_cannon": 40.0,
+    "hasWeaponSlots": true,
+    "defaultCommonPresetMassPerSec": 9.98,
+    "needBuyToOpenNextInTier1": 1,
+    "needBuyToOpenNextInTier2": 1,
+    "needBuyToOpenNextInTier3": 1,
+    "needBuyToOpenNextInTier4": 1,
+    "weapons": {
+      "f_16c_block_50_killstreak_default": {
+        "image": "!#ui/gameuiskin#pilons.avif",
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "hideInGui": true,
+        "weaponmask": 2
+      },
+      "f_16c_block_50_1xb61": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 2,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_5kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 200000,
+        "totalNuclearYield": 5,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_5kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "f_16c_block_50_killstreak_b61_30kt_nt": {
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+        "weaponDamage": 1200000,
+        "totalNuclearYield": 30,
+        "totalBombCount": 1,
+        "hasCountermeasures": true,
+        "mass_per_sec": 9.98,
+        "weaponmask": 138,
+        "sum_weapons": {
+          "rocketguns_us_aim9l_sidewinder_default": 2,
+          "rocketguns_us_aim_120a_default": 2,
+          "bombguns_us_b61_30kt": 1,
+          "drop_tank_us_370_gal_wing_f_16": 1,
+          "drop_tank_us_370_gal_wing_f_16_1": 1
+        }
+      },
+      "rocketguns_us_aim_120a_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9l_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "rocketguns_us_aim9m_sidewinder_default": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "default",
+        "weaponmask": 128
+      },
+      "bombguns_us_b61": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 996,
+        "totalBombCount": 1,
+        "weaponDamage": 2,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_30kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 30.0,
+        "weaponDamage": 1200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "bombguns_us_b61_5kt": {
+        "isWeaponForCustomSlot": true,
+        "totalBombRocketMass": 350,
+        "totalBombCount": 1,
+        "totalNuclearYield": 5.0,
+        "weaponDamage": 200000,
+        "weaponmask": 8,
+        "reqModification": "us_500lb_mk82"
+      },
+      "drop_tank_us_370_gal_wing_f_16": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "drop_tank_us_370_gal_wing_f_16_1": {
+        "isWeaponForCustomSlot": true,
+        "weaponmask": 0
+      },
+      "custom_presets": {
+        "slot": [
+          {
+            "index": 1,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          },
+          {
+            "index": 2,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 3,
+            "b61": {
+              "bombguns_us_b61": 1
+            },
+            "b61_5kt": {
+              "bombguns_us_b61_5kt": 1
+            },
+            "b61_30kt": {
+              "bombguns_us_b61_30kt": 1
+            }
+          },
+          {
+            "index": 4,
+            "ptb_slot4": {
+              "drop_tank_us_370_gal_wing_f_16": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot7": 8
+              }
+            }
+          },
+          {
+            "index": 8,
+            "ptb_slot7": {
+              "drop_tank_us_370_gal_wing_f_16_1": 1,
+              "DependentWeaponPreset": {
+                "ptb_slot4": 4
+              }
+            }
+          },
+          {
+            "index": 10,
+            "aim_120a_default": {
+              "rocketguns_us_aim_120a_default": 1
+            }
+          },
+          {
+            "index": 11,
+            "aim_9l_wingtip_default": {
+              "rocketguns_us_aim9l_sidewinder_default": 1
+            },
+            "aim_9m_wingtip_default": {
+              "rocketguns_us_aim9m_sidewinder_default": 1
+            }
+          }
+        ]
+      }
+    },
+    "modifications": {
+      "us_500lb_mk82": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "us_2000lb_mk84": {
+        "tier": 1,
+        "reqExp": 26000,
+        "value": 40000,
+        "costGold": 0,
+        "openCostGold": 105
+      },
+      "premExpMul": {
+        "tier": 0,
+        "value": 0,
+        "costGold": 3200
       }
     },
     "spare": {
@@ -513449,11 +515084,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_britain",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -514536,6 +516171,7 @@
       },
       "us_arm": {
         "prevModification": "bk_27_new_gun",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -514573,6 +516209,7 @@
       },
       "uk_brimstone_dm": {
         "reqModification": "us_gbu54b",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 25000,
         "value": 38000,
@@ -514602,6 +516239,7 @@
       },
       "us_aim_120c": {
         "reqModification": "us_aim_120b",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -514612,7 +516250,7 @@
       },
       "uk_aim132": {
         "reqModification": "us_aim_120c",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 25000,
         "value": 38000,
@@ -514669,11 +516307,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_italy",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -515662,6 +517300,7 @@
       },
       "us_arm": {
         "prevModification": "bk_27_new_gun",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -515699,6 +517338,7 @@
       },
       "uk_brimstone_dm": {
         "reqModification": "us_gbu54b",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 25000,
         "value": 38000,
@@ -515728,6 +517368,7 @@
       },
       "us_aim_120c": {
         "reqModification": "us_aim_120b",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -515738,7 +517379,7 @@
       },
       "de_aim2000": {
         "reqModification": "us_aim_120c",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 25000,
         "value": 38000,
@@ -515795,11 +517436,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_germany",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -516887,6 +518528,7 @@
       },
       "us_arm": {
         "prevModification": "bk_27_new_gun",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -516934,6 +518576,7 @@
       },
       "uk_brimstone_dm": {
         "reqModification": "us_gbu54b",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 20000,
         "value": 31000,
@@ -516963,6 +518606,7 @@
       },
       "us_aim_120c": {
         "reqModification": "us_aim_120b",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 15000,
         "value": 23000,
@@ -516973,7 +518617,7 @@
       },
       "de_aim2000": {
         "reqModification": "us_aim_120c",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 20000,
         "value": 31000,
@@ -580272,11 +581916,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_ussr",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -582340,6 +583984,7 @@
       },
       "su_arm": {
         "prevModification": "GSh_301_new_gun",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -582409,6 +584054,7 @@
       "su_r_74m": {
         "reqModification": "mig_29_r_27er",
         "prevModification": "su_kab_gps",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 11000,
         "value": 17000,
@@ -582419,7 +584065,7 @@
       },
       "su_r_74m2": {
         "reqModification": "su_r_74m",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -582457,6 +584103,7 @@
       },
       "gps_atgm": {
         "prevModification": "su_kab_laser",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -582496,6 +584143,7 @@
       },
       "ir_atgm": {
         "prevModification": "su_25_x38ml",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -592395,11 +594043,11 @@
     "battleTimeHistorical": 9.48,
     "battleTimeSimulation": 7.24,
     "rank": 9,
-    "economicRankArcade": 42,
-    "economicRankHistorical": 42,
-    "economicRankSimulation": 42,
-    "economicRankTankHistorical": 39,
-    "economicRankTankSimulation": 36,
+    "economicRankArcade": 41,
+    "economicRankHistorical": 41,
+    "economicRankSimulation": 41,
+    "economicRankTankHistorical": 38,
+    "economicRankTankSimulation": 35,
     "country": "country_japan",
     "unitClass": "exp_fighter",
     "unitMoveType": "air",
@@ -594505,6 +596153,7 @@
       },
       "su_arm": {
         "prevModification": "GSh_301_new_gun",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -594563,6 +596212,7 @@
       },
       "su_kab_gps": {
         "prevModification": "asm",
+        "addMrank": 1,
         "tier": 2,
         "reqExp": 9900,
         "value": 15000,
@@ -594574,6 +596224,7 @@
       "su_rvv_md": {
         "reqModification": "mig_29_r_27er1",
         "prevModification": "su_kab_gps",
+        "addMrank": 1,
         "tier": 3,
         "reqExp": 11000,
         "value": 17000,
@@ -594584,7 +596235,7 @@
       },
       "su_rvv_md2": {
         "reqModification": "su_rvv_md",
-        "addMrank": 1,
+        "addMrank": 2,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,
@@ -594661,6 +596312,7 @@
       },
       "ir_atgm": {
         "prevModification": "su_x38ml_e",
+        "addMrank": 1,
         "tier": 4,
         "reqExp": 14000,
         "value": 22000,

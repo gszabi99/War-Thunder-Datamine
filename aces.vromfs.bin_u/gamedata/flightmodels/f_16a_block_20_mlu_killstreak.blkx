@@ -6,13 +6,22 @@
   "gearSinkRangeLR": 0.178,
   "gearSinkRangeC": 0.164,
   "haveCCIPForRocket": true,
-  "haveCCIPForBombs": true,
+  "haveCCIPForBombs": [
+    true,
+    true
+  ],
   "gyroSight": true,
   "haveCCIPForGun": true,
-  "haveCCRPForBombs": true,
+  "haveCCRPForBombs": [
+    true,
+    true
+  ],
   "haveCCRPForGun": true,
   "laserDesignator": true,
-  "havePointOfInterestDesignator": true,
+  "havePointOfInterestDesignator": [
+    true,
+    true
+  ],
   "hasAimingPointsMemory": true,
   "ilsElbit967": true,
   "mfdCamLantirn": true,
@@ -3912,17 +3921,6 @@
     "maxSpeed": 256.1,
     "turnTime": 25.0
   },
-  "user_skin": {
-    "name": "f_16a_block_20_mlu",
-    "replace_tex": [
-      {
-        "from": "f_16a_block_20_mlu_c*"
-      },
-      {
-        "from": "f_16a_block_20_mlu_n*"
-      }
-    ]
-  },
   "bailout": {
     "buttonHoldTime": 1.0,
     "wreckSpeed": 10.0,
@@ -5428,20 +5426,20 @@
   "weapon_presets": {
     "preset": [
       {
-        "name": "f_16a_block_15_adf_killstreak_default",
+        "name": "f_16a_block_20_mlu_killstreak_default",
         "blk": "gamedata/flightModels/weaponPresets/empty.blk"
       },
       {
-        "name": "f_16a_block_15_adf_1xb61",
-        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_15_adf_1xb61.blk"
+        "name": "f_16a_block_20_mlu_1xb61",
+        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_20_mlu_1xb61.blk"
       },
       {
-        "name": "f_16a_block_15_adf_killstreak_b61_5kt_nt",
-        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_15_adf_killstreak_b61_5kt_nt.blk"
+        "name": "f_16a_block_20_mlu_killstreak_b61_5kt_nt",
+        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_20_mlu_killstreak_b61_5kt_nt.blk"
       },
       {
-        "name": "f_16a_block_15_adf_killstreak_b61_30kt_nt",
-        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_15_adf_killstreak_b61_30kt_nt.blk"
+        "name": "f_16a_block_20_mlu_killstreak_b61_30kt_nt",
+        "blk": "gamedata/flightModels/weaponPresets/f_16a_block_20_mlu_killstreak_b61_30kt_nt.blk"
       }
     ]
   },
@@ -5730,6 +5728,19 @@
     },
     "us_2000lb_mk84": {
       "tier": 1
+    }
+  },
+  "default_skin": {
+    "name": "f_16a_block_20_mlu_killstreak",
+    "replace_tex": {
+      "from": "f_16a_block_20_mlu_c*",
+      "to": "f_16a_block_20_mlu_killstreak_c*"
+    }
+  },
+  "user_skin": {
+    "name": "f_16a_block_20_mlu_killstreak",
+    "replace_tex": {
+      "from": "f_16a_block_20_mlu_killstreak_c*"
     }
   }
 }
