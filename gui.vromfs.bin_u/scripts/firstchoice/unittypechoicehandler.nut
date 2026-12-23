@@ -77,15 +77,17 @@ let UnitTypeChoiceHandler = class (BaseGuiHandlerWT) {
   selItemIdx = -1
   unitTypesList = null
   currentHoveredBtn = null
+  typesInCountries = null
 
   function initScreen() {
     isFirstChoiceShown.set(true)
+    this.typesInCountries = getUnitTypesInCountries()
 
     this.unitTypesList = []
     let visibleCountries = {}
     foreach (unitType in unitTypes.types) {
       local isAvailable = false
-      foreach (country in getCountriesByUnitType(unitType.esUnitType))
+      foreach (country in getCountriesByUnitType(this.typesInCountries, unitType.esUnitType))
         if (unitType.isAvailableForFirstChoice(country)) {
           isAvailable = true
           visibleCountries[country] <- true
@@ -126,13 +128,14 @@ let UnitTypeChoiceHandler = class (BaseGuiHandlerWT) {
   }
 
   function checkSelection(country, unitType) {
-    let availData = getUnitTypesInCountries()
-    return availData?[country][unitType.esUnitType] ?? false
+    return this.typesInCountries?[country][unitType.esUnitType] ?? false
   }
 
   function applyUnitTypeSelection(uType) {
     let { esUnitType } = uType
-    let countriesList = getUnitTypesInCountries().filter(@(v) v?[esUnitType] ?? false).keys()
+    let countriesList = getCountriesByUnitType(this.typesInCountries, esUnitType)
+    if (countriesList.len() == 0)
+      return
     let country = countriesList[rnd() % countriesList.len()]
     if (!this.checkSelection(country, uType))
       return
@@ -158,7 +161,7 @@ let UnitTypeChoiceHandler = class (BaseGuiHandlerWT) {
       let country = crewData.country
       foreach (unitType in unitTypes.types) {
         if (!unitType.isAvailable()
-            || !getCountriesByUnitType(unitType.esUnitType).len())
+            || !getCountriesByUnitType(this.typesInCountries, unitType.esUnitType).len())
           continue
 
         let tasksData = createReserveTasksData(country, unitType, false, true)

@@ -142,6 +142,7 @@ function canGetTrophyPrize(prize) {
 function getTrophyPrizeLogMatch(prize, prizeInLog) {
   local isConfirmed = false
   local isConfirmable = true
+  local confirmedPrize = null
   if (prize?.unit) {
     
     
@@ -156,9 +157,18 @@ function getTrophyPrizeLogMatch(prize, prizeInLog) {
     isConfirmed = prize.warpoints == prizeInLog?.warpoints
   else if (prize?.gold)
     isConfirmed = prize.gold == prizeInLog?.gold
+  else if (prize?.item)
+    isConfirmed = prize.item == prizeInLog?.item
+      && (prize?.count ?? 1) == (prizeInLog?.count ?? 1)
+  else if (prize?.multiAwardsOnWorthGold != null) {
+    isConfirmable = prize?.premExpMul != null
+    isConfirmed = prizeInLog?.result.premExpMul.unit0 != null
+  }
   else
     isConfirmable = false
-  return { isConfirmed, isConfirmable }
+  if (isConfirmed)
+    confirmedPrize = prize?.multiAwardsOnWorthGold != null ? prizeInLog : prize
+  return { isConfirmed, isConfirmable, confirmedPrize }
 }
 
 
@@ -173,16 +183,16 @@ function parseTrophyContent(trophy, prizeItemId) {
   local hasConfirmableContent = false
 
   foreach (trophyPrize in content) {
-    let { isConfirmable, isConfirmed } = getTrophyPrizeLogMatch(trophyPrize, prizeInLog)
-    if (isConfirmed)
-      confirmedPrize = trophyPrize
+    let match = getTrophyPrizeLogMatch(trophyPrize, prizeInLog)
+    if (match.isConfirmed)
+      confirmedPrize = match.confirmedPrize
 
     if (trophyPrize?.availableIfAllPrizesReceived) {
       allReceivedPrizes.append(trophyPrize)
       continue
     }
     allPrizes.append(trophyPrize)
-    if (isConfirmable)
+    if (match.isConfirmable)
       hasConfirmableContent = true
   }
 
@@ -317,17 +327,6 @@ let offerTypes = {
       return availablePrizes.len() == 1
         ? availablePrizes[0]
         : allPrizes.len() == 1 ? allPrizes[0] : trophy
-    }
-
-    function getImage(prize, params = {}) {
-      let trophy = params?.trophy ?? findItemById(prize.item)
-      if (trophy == null)
-        return null
-
-      let prizeForIcon = this.getPrizeForIcon(prize, {parsedContent = params?.parsedContent ?? parseTrophyContent(trophy, params?.prizeItemId)})
-      if (prizeForIcon?.unit)
-        return getUnitImageView(getAircraftByName(prizeForIcon.unit))
-      return { imageData = "".concat("width:t='h';", getPrizeImageByConfig(prizeForIcon, true, "")) }
     }
 
     getPrizeTooltipId = @(prize) getTooltipType("ITEM").getTooltipId(to_integer_safe(prize.item, prize.item, false))
@@ -530,7 +529,22 @@ function getTrophyText(prize, params = {}) {
   return doublePrizeTexts
 }
 
+function getTrophyImage(prize, params = {}) {
+  let trophy = params?.trophy ?? findItemById(prize.item)
+  if (trophy == null)
+    return null
+
+  let prizeForIcon = offerTypes.trophy.getPrizeForIcon(prize,
+    {parsedContent = params?.parsedContent ?? parseTrophyContent(trophy, params?.prizeItemId)})
+  let prizeOfferType = getTrophyRewardType(prizeForIcon)
+  let prizeImageView = prizeOfferType != "trophy" && offerTypes?[prizeOfferType].getImage != null
+    ? offerTypes[prizeOfferType].getImage(prizeForIcon)
+    : null
+  return prizeImageView ?? { imageData = "".concat("width:t='h';", getPrizeImageByConfig(prizeForIcon, true, "")) }
+}
+
 offerTypes.trophy.getTextView <- getTrophyText
+offerTypes.trophy.getImage <- getTrophyImage
 
 let debugPrizes = [
   {

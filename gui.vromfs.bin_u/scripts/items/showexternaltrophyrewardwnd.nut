@@ -61,7 +61,7 @@ function checkRecivedAllPrizes(config) {
     show = [ EULT_OPEN_TROPHY ]
     needStackItems = false
     checkFunc = @(userLog) expectedPrizes.findvalue(
-      @(p) p.itemId == (p.isInternalTrophy ? userLog?.body.trophyItemId : userLog?.body.itemId)
+      @(p) p.itemId.tostring() == (p.isInternalTrophy ? userLog?.body.trophyItemId : userLog?.body.itemId)?.tostring()
     ) != null
   })
   foreach (prize in expectedPrizes) {
@@ -70,8 +70,8 @@ function checkRecivedAllPrizes(config) {
       continue
     }
 
-    let prizeUserlogs = userLogs.filter(@(userLog) prize.itemId
-      == (prize.isInternalTrophy ? userLog?.trophyItemId : userLog?.itemId))
+    let prizeUserlogs = userLogs.filter(@(userLog) prize.itemId.tostring()
+      == (prize.isInternalTrophy ? userLog?.trophyItemId : userLog?.itemId)?.tostring())
     if (prizeUserlogs.len() == 0) {
       notReceivedPrizes.append(prize)
       continue

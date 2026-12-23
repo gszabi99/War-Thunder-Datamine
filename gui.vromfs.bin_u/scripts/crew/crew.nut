@@ -43,12 +43,18 @@ let maxCrewLevel = {
   [CUT_HUMAN] = 85
 }
 
-function isCountryHasAnyEsUnitType(country, esUnitTypeMask) {
-  let typesList = (getUnitTypesInCountries()?[country] ?? {})
-  foreach (esUnitType, isInCountry in typesList)
+function isCountryHasAnyEsUnitType(countryUnitTypes, esUnitTypeMask) {
+  foreach (esUnitType, isInCountry in countryUnitTypes)
     if (isInCountry && (esUnitTypeMask & (1 << esUnitType)))
       return true
   return false
+}
+
+function isSkillForCrew(skillItem, crewUnitType, countryUnitTypes) {
+  if (crewUnitType >= 0)
+    return skillItem.isVisible(crewUnitType)
+  return isCountryHasAnyEsUnitType(countryUnitTypes,
+    unitTypes.getEsUnitTypeMaskByCrewUnitTypeMask(skillItem.crewUnitTypeMask))
 }
 
 function getCrewByCountry(country, idInCountry) {
@@ -307,20 +313,9 @@ function isAllCrewsMinLevel() {
   return true
 }
 
-
-function isCrewMaxLevel(crew, unit, country, crewUnitType = -1) {
-  foreach (page in crewSkillPages) {
-    if (crewUnitType >= 0 && !page.isVisible(crewUnitType))
-      continue
-
-    foreach (skillItem in page.items)
-      if ((crewUnitType < 0 || skillItem.isVisible(crewUnitType))
-          && isCountryHasAnyEsUnitType(country,
-            unitTypes.getEsUnitTypeMaskByCrewUnitTypeMask(skillItem.crewUnitTypeMask))
-          && getCrewMaxSkillValue(skillItem) > getCrewSkillValue(crew.id, unit, page.id, skillItem.name))
-        return false
-  }
-  return true
+function isCrewMaxLevel(crewLevel, crewUnitType) {
+  let maxLevel = getMaxCrewLevel(crewUnitType)
+  return maxLevel > 0 && crewLevel >= maxLevel
 }
 
 function getCrewTotalSteps(skillItem) {
@@ -373,15 +368,13 @@ function getMaxAvailbleCrewStepValue(skillItem, curValue, skillPoints) {
 
 
 function doWithAllSkills(crew, crewUnitType, action) {
-  let country = getCrewCountry(crew)
+  let countryUnitTypes = (crewUnitType < 0 ? getUnitTypesInCountries()?[getCrewCountry(crew)] : null) ?? {}
   foreach (page in crewSkillPages) {
     if (crewUnitType >= 0 && !page.isVisible(crewUnitType))
       continue
 
     foreach (skillItem in page.items)
-      if ((crewUnitType < 0 || skillItem.isVisible(crewUnitType))
-          && isCountryHasAnyEsUnitType(country,
-            unitTypes.getEsUnitTypeMaskByCrewUnitTypeMask(skillItem.crewUnitTypeMask)))
+      if (isSkillForCrew(skillItem, crewUnitType, countryUnitTypes))
         action(page, skillItem)
   }
 }

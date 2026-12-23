@@ -1203,13 +1203,10 @@ function getSlotCrewHintData(crew, unit) {
     ? getSpecTypeByCrewAndUnit(crew, unit)
     : null
 
-  let isMaxLevel = (crew && unit)
-    ? isCrewMaxLevel(crew, unit, crew.country, unit.getCrewUnitType())
-    : ""
-  let needCurPoints = (crew != null) && !isMaxLevel
-  let crewLevelText = (crew && unit)
-    ? getCrewLevel(crew, unit, unit.getCrewUnitType()).tointeger().tostring()
-    : ""
+  let crewUnitType = unit?.getCrewUnitType()
+  let crewLevel = (crew && unit) ? getCrewLevel(crew, unit, crewUnitType) : null
+  let needCurPoints = crewLevel != null && !isCrewMaxLevel(crewLevel, crewUnitType)
+  let crewLevelText = crewLevel == null ? "" : crewLevel.tointeger().tostring()
 
   return {
     hasUnit

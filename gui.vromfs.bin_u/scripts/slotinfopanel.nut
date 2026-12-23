@@ -14,7 +14,7 @@ from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType, addTooltipT
 from "%scripts/slotbar/playerCurUnit.nut" import getShowedUnit, getShowedUnitName, setShowUnit
 from "%scripts/slotbar/slotbarOverride.nut" import getUnitOverrideMods
 from "%scripts/user/playerCountry.nut" import profileCountrySq
-from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitCountry
+from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/unit/unitChecks.nut" import checkUnitModsUpdate, checkSecondaryWeaponModsRecount
 from "%scripts/crew/crewPointsText.nut" import getCrewSpText
 from "%scripts/missions/modificationTutorial.nut" import needShowUnseenModTutorialForUnit
@@ -427,10 +427,10 @@ class SlotInfoPanel (BaseGuiHandlerWT) {
       return
 
     let crewUnitType = unit.getCrewUnitType()
-    let unitCountry  = getUnitCountry(unit)
     let specType = getSpecTypeByCrewAndUnit(crewData, unit)
-    let isMaxLevel = isCrewMaxLevel(crewData, unit, unitCountry, crewUnitType)
-    local crewLevelText = getCrewLevel(crewData, unit, crewUnitType)
+    let crewLevel = getCrewLevel(crewData, unit, crewUnitType)
+    let isMaxLevel = isCrewMaxLevel(crewLevel, crewUnitType)
+    local crewLevelText = crewLevel
     if (isMaxLevel)
       crewLevelText = "".concat(
         crewLevelText,

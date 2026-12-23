@@ -1244,7 +1244,11 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     let isExtTrophy = itemId == "@external_inventory_trophy"
 
     if (isItemDefAutoConsume && isExtTrophy) {
-      let usedText = getTrophyRewardText(logObj, false, "userlogColoredText")
+      let talismanUnit = getAircraftByName(logObj?.result.premExpMul.unit0 ?? "")
+      let usedText = talismanUnit != null
+        ? colorize("userlogColoredText",
+          "".concat(loc("modification/premExpMul"), loc("ui/colon"), getUnitName(talismanUnit, false)))
+        : getTrophyRewardText(logObj, false, "userlogColoredText")
       res.name = " ".concat(loc("userlog/trophy/received"), usedText)
       let receivedItem = findItemById(logObj?.item)
       if (receivedItem == null) {

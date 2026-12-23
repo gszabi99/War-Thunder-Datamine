@@ -62,11 +62,11 @@ function getReserveUnits(country, esUnitType) {
   return result
 }
 
-function isCountryAvailable(country, unitType) {
+function isCountryAvailable(country, unitType, typesInCountries) {
   if (!unitType.isAvailableForFirstChoice(country))
     return false
 
-  return getUnitTypesInCountries()?[country][unitType.esUnitType]
+  return typesInCountries?[country][unitType.esUnitType]
 }
 
 let CountryChoiceHandler = class (BaseGuiHandlerWT) {
@@ -83,19 +83,21 @@ let CountryChoiceHandler = class (BaseGuiHandlerWT) {
   esUnitType = null
   unitType = null
   isNewStyleView = null
+  typesInCountries = null
 
   function initScreen() {
     isFirstChoiceShown.set(true)
     this.isNewStyleView = this.isNewStyleView ?? !hasRunTutorialDialog()
 
     this.esUnitType = this.esUnitType ?? getFirstChosenUnitType()
+    this.typesInCountries = getUnitTypesInCountries()
 
     this.listObj = this.scene.findObject("countries")
     this.countryInfoHolderObj = showObjById("country_info_div", this.isNewStyleView, this.scene)
     let visibleCountries = {}
     foreach (unitType in unitTypes.types) {
       local isAvailable = false
-      foreach (country in getCountriesByUnitType(unitType.esUnitType))
+      foreach (country in getCountriesByUnitType(this.typesInCountries, unitType.esUnitType))
         if (unitType.isAvailableForFirstChoice(country)) {
           isAvailable = true
           visibleCountries[country] <- true
@@ -114,9 +116,10 @@ let CountryChoiceHandler = class (BaseGuiHandlerWT) {
   }
 
   function updateState() {
-    let allCountriesByUnitType = this.unitType ? getCountriesByUnitType(this.esUnitType) : this.countries
+    let allCountriesByUnitType = this.unitType ? getCountriesByUnitType(this.typesInCountries, this.esUnitType) : this.countries
     let uType = this.unitType
-    let availCountries = allCountriesByUnitType.filter(@(country) isCountryAvailable(country, uType))
+    let typesInCountries = this.typesInCountries
+    let availCountries = allCountriesByUnitType.filter(@(country) isCountryAvailable(country, uType, typesInCountries))
 
     this.curArmyName = this.unitType ? this.unitType.armyId : unitTypes.AIRCRAFT.armyId
     let recomendedCountries = []
@@ -155,7 +158,7 @@ let CountryChoiceHandler = class (BaseGuiHandlerWT) {
         userIdStr.get(),
         this.unitType.name,
         toString(this.countries),
-        toString(getUnitTypesInCountries(), 2)
+        toString(this.typesInCountries, 2)
       )
       script_net_assert_once("empty countries list", message)
     }

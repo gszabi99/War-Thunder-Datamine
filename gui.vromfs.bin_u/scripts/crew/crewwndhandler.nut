@@ -13,7 +13,7 @@ from "%scripts/crew/skillsPageStatus.nut" import getPageStatus
 from "%scripts/crew/crewWndRoleToXrayParts.nut" import getPartsListToHighlight
 from "%scripts/crew/crewPointsText.nut" import getCrewSpText
 from "%scripts/crew/crewSpecType.nut" import getSpecTypeByCrewAndUnit, getSpecTypeByCrewAndUnitName
-from "%scripts/unit/unitInfo.nut" import getUnitName, getUnitTypesInCountries
+from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/crew/crew.nut" import isAllCrewsMinLevel, getCrewName, getCrewLevel, getMaxCrewLevel, getCrewSkillNewValue, getCrewSkillCost, getSkillCrewLevel
   , isCrewMaxLevel, getCrewSkillPointsToMaxAllSkills, createCrewBuyPointsHandler, getCrewUnit, getCrew, getCrewSkillValue, loadCrewSkills
 from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton, setColoredDoubleTextToButton
@@ -21,8 +21,6 @@ from "%scripts/money.nut" import Cost
 from "%scripts/tasker.nut" import addTask
 from "%scripts/slotbar/crewsList.nut" import getCrewsList
 from "%scripts/guiTutorial.nut" import gui_modal_tutor
-from "%scripts/unit/unitsData.nut" import getAllUnits
-from "%appGlobals/login/loginState.nut" import loginState
 from "%scripts/weaponry/weaponryActions.nut" import open_weapons_for_unit
 from "%scripts/gamercard/gamercard.nut" import updateGamercards
 from "%scripts/slotbar/slotbarState.nut" import flushSlotbarUpdate, suspendSlotbarUpdates
@@ -317,9 +315,7 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     }
     this.updateSkillsHandlerPoints()
 
-    let maxLevel = getMaxCrewLevel(this.curCrewUnitType)
-    this.isMaxLevel = maxLevel > 0 && this.crewCurLevel >= maxLevel
-    this.checkMaxLevelMismatch(maxLevel)
+    this.isMaxLevel = isCrewMaxLevel(this.crewCurLevel, this.curCrewUnitType)
     this.scene.findObject("crew_cur_skills").setValue(
       this.isMaxLevel ? "" : round_by_value(this.crewCurLevel, 0.5).tostring())
     this.scene.findObject("crew_max_skills").setValue("".concat(
@@ -332,25 +328,6 @@ let CrewHandler = class (BaseGuiHandlerWT) {
     this.updatePointsText()
     this.updateBuyAllButton()
     this.updateAvailableSkillsIcons()
-  }
-
-  function checkMaxLevelMismatch(maxLevel) {
-    if (this.curCrewUnitType != this.curUnit?.getCrewUnitType())
-      return
-
-    let crewsList = getCrewsList()
-    let country = crewsList?[this.countryId].country
-    let isMaxLevelByCountry = isCrewMaxLevel(this.crew, this.curUnit, country, this.curCrewUnitType)
-    if (isMaxLevelByCountry == this.isMaxLevel)
-      return
-
-    logerr("".concat(
-      "[CREW_MAX_LEVEL] isCrewMaxLevel does not match the crew level ",
-      $"/*isCrewMaxLevel = {isMaxLevelByCountry}, level = {this.crewCurLevel} / {maxLevel}, ",
-      $"unit = {this.curUnit?.name}, crewUnitType = {this.curCrewUnitType}, crewId = {this.crew?.id}, ",
-      $"wndCountry = {country}, isBought = {this.curUnit?.isBought()}, isUsable = {this.curUnit?.isUsable()}, ",
-      $"allUnits = {getAllUnits().len()}, loginState = {loginState.get()}, ",
-      $"wndCountryUnitTypes = {toString(getUnitTypesInCountries()?[country])}*/"))
   }
 
   function getCurCountryName() {

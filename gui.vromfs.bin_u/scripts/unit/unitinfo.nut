@@ -3,15 +3,12 @@ import "%sqStdLibs/helpers/u.nut" as u
 import "%globalScripts/iconRender/icon3dByGameTemplate.nut" as icon3dByGameTemplate
 import "%globalScripts/iconRender/forceRealTimeRenderIcon.nut" as forceRealTimeRenderIcon
 import "regexp2" as regexp2
-import "%scripts/g_listener_priority.nut" as g_listener_priority
-from "%sqStdLibs/helpers/subscriptions.nut" import addListenersWithoutEnv
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/money.nut" import Cost
 from "%scripts/unit/unitParams.nut" import findUnitNoCase, getEsUnitType
 from "%scripts/weaponry/infantryTemplates.nut" import getUnitTemplateNames
 from "%scripts/weaponry/modificationInfo.nut" import getHumanIconAttachments
 from "%scripts/clientState/contentPacks.nut" import havePackage
-from "%appGlobals/login/loginState.nut" import isProfileReceived
 from "scriptRespondent" import registerRespondent
 from "blkGetters" import get_ranks_blk
 from "hangar" import hangar_get_loaded_unit_name, hangar_is_high_quality
@@ -209,11 +206,7 @@ function isLoadedModelHighQuality(def = true) {
   return hangar_is_high_quality()
 }
 
-local __types_for_coutries = null 
 function getUnitTypesInCountries() {
-  if (__types_for_coutries)
-    return __types_for_coutries
-
   let defaultCountryData = {}
   foreach (unitType in unitTypes.types)
     defaultCountryData[unitType.esUnitType] <- false
@@ -222,55 +215,20 @@ function getUnitTypesInCountries() {
   foreach (country in shopCountriesList)
     res[country] <- clone defaultCountryData
 
-  local hasBoughtUnits = false
   foreach (unit in getAllUnits()) {
     if (!unit.unitType.isAvailable())
       continue
     let esUnitType = unit.unitType.esUnitType
     let countryData = res?[getUnitCountry(unit)]
-    if (countryData != null && !countryData?[esUnitType] && (unit?.isBought() ?? false)) {
+    if (countryData != null && !countryData?[esUnitType] && (unit?.isBought() ?? false))
       countryData[esUnitType] <- true
-      hasBoughtUnits = true
-    }
   }
-
-  if (isProfileReceived.get() && hasBoughtUnits)
-    __types_for_coutries = res
   return res
 }
 
-let countriesByUnitType = {}
-function getCountriesByUnitTypes() {
-  if (countriesByUnitType.len() > 0)
-    return countriesByUnitType
-
-  countriesByUnitType.clear()
-  foreach (countryName, countryData in getUnitTypesInCountries()) {
-    foreach (unitType, available in countryData) {
-      if (!available)
-        continue
-      if (unitType not in countriesByUnitType)
-        countriesByUnitType[unitType] <- []
-      u.appendOnce(countryName, countriesByUnitType[unitType])
-    }
-  }
-  return countriesByUnitType
+function getCountriesByUnitType(typesInCountries, esUnitType) {
+  return typesInCountries.filter(@(countryData) countryData?[esUnitType] ?? false).keys()
 }
-
-function getCountriesByUnitType(unitType) {
-  return getCountriesByUnitTypes()?[unitType] ?? []
-}
-
-function invalidateUnitTypesInCountriesCache(_p) {
-  __types_for_coutries = null
-  countriesByUnitType.clear()
-}
-
-addListenersWithoutEnv({
-  UnitBought = invalidateUnitTypesInCountriesCache
-  UnlockedCountriesUpdate = invalidateUnitTypesInCountriesCache
-  SignOut = invalidateUnitTypesInCountriesCache
-}, g_listener_priority.UNIT_CREW_CACHE_UPDATE)
 
 function getBattleTypeByUnit(unit) {
   let esUnitType = getEsUnitType(unit)
