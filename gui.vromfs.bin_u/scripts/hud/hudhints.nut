@@ -1246,6 +1246,8 @@ enums.enumsAddTypesAsInstances(g_hud_hints, {
       if (participantsAStr.len() > 0 && participantsBStr.len() > 0)
         res = "".concat(participantsAStr, spaceStr,
           loc("country/VS").tolower(), spaceStr, participantsBStr, "\n", res)
+      else if (participantsAStr.len() > 0 || participantsBStr.len() > 0)
+        res = "".concat("".concat(participantsAStr, participantsBStr).strip(), "\n", res)
 
       return res
     }

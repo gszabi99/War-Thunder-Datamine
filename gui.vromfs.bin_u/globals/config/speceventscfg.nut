@@ -17,6 +17,12 @@ const eventsFilters = [
 
 let eventsCfg = {
 
+  ["aerosledge/tasks"] = {
+    eventLocId = "unlocks/chapter/aerosledge"
+    bgImage = "!https://static-ggc.gaijin.net/event_promo/ussr_aero_nkl_26_42_promo.avif"
+    groups = ["aerosledge/tasks"]
+    unitType = ES_UNIT_TYPE_TANK
+  },
   ["winter_movie_ship/tasks"] = {
     eventLocId = "unlocks/chapter/winter_movie"
     bgImage = "!https://static-ggc.gaijin.net/event_promo/battleship_king_georg_v_promo.avif"
