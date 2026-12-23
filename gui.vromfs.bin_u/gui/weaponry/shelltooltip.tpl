@@ -76,8 +76,8 @@ tdiv {
           <</ammoRoleIsRecommended>>
           ammoRoleBadge {
             type:t='<<ammoRoleType>>'
-            tooltipDesc {
-              tinyFont:t='yes'
+            textareaNoTab {
+              smallFont:t='yes'
               text:t='<<ammoRoleBadge>>'
             }
           }
