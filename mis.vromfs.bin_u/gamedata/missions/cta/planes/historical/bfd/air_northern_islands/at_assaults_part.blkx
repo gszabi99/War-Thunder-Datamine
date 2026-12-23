@@ -1,0 +1,396 @@
+{
+  "selected_tag": "",
+  "bin_dump_file": "",
+  "mission_settings": {
+    "player": {
+      "army": 1,
+      "wing": ""
+    },
+    "player_teamB": {
+      "army": 2,
+      "wing": ""
+    },
+    "mission": {
+      "level": "levels/air_northern_islands.bin",
+      "type": "domination",
+      "environment": "Day",
+      "weather": "hazy",
+      "deathPenaltyMulRounds": 0.0,
+      "stars": {
+        "latitude": 52.5,
+        "longitude": 13.0,
+        "year": 1945,
+        "month": 4,
+        "day": 2
+      }
+    },
+    "spectator_points": {}
+  },
+  "imports": {
+    "import_record": [
+      {
+        "file": "gamedata/missions/templates/air_templates/gs/assaults_gs_template.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/units_sets/plane_sets_assaults/at_t1_usa_rank_06.blk",
+        "rankRange": [
+          0,
+          28
+        ],
+        "allowedUnitTypes": "isAirplanesAllowed",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/units_sets/plane_sets_assaults/at_t1_usa_rank_07.blk",
+        "rankRange": [
+          29,
+          50
+        ],
+        "allowedUnitTypes": "isAirplanesAllowed",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/units_sets/plane_sets_assaults/at_t2_germ_rank_06.blk",
+        "rankRange": [
+          0,
+          28
+        ],
+        "allowedUnitTypes": "isAirplanesAllowed",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/units_sets/plane_sets_assaults/at_t2_germ_rank_07.blk",
+        "rankRange": [
+          29,
+          50
+        ],
+        "allowedUnitTypes": "isAirplanesAllowed",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      }
+    ]
+  },
+  "triggers": {
+    "isCategory": true,
+    "is_enabled": true
+  },
+  "mission_objectives": {
+    "isCategory": true,
+    "is_enabled": true
+  },
+  "variables": {
+    "ai_assaults_saved": 0,
+    "ft_helicopters_pad_exclusive": false
+  },
+  "dialogs": {},
+  "airfields": {},
+  "effects": {},
+  "units": {},
+  "areas": {
+    "at_area": {
+      "type": "Sphere",
+      "tm": [
+        [
+          -4345.98,
+          0.0,
+          -15398.6
+        ],
+        [
+          0.0,
+          16000.0,
+          0.0
+        ],
+        [
+          15398.6,
+          0.0,
+          -4345.98
+        ],
+        [
+          12977.0,
+          3558.55,
+          9307.88
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t2_spawn_01_01": {
+      "type": "Point",
+      "tm": [
+        [
+          0.952186,
+          0.0,
+          -0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.305527,
+          0.0,
+          0.952186
+        ],
+        [
+          4982.74,
+          3558.55,
+          9504.6
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t1_spawn_01_01": {
+      "type": "Point",
+      "tm": [
+        [
+          -0.952186,
+          0.0,
+          0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.305527,
+          0.0,
+          -0.952186
+        ],
+        [
+          19801.6,
+          3558.54,
+          5114.2
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t2_spawn_01_02": {
+      "type": "Point",
+      "tm": [
+        [
+          0.952186,
+          0.0,
+          -0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.305527,
+          0.0,
+          0.952186
+        ],
+        [
+          6153.99,
+          3558.55,
+          13483.3
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t1_spawn_01_02": {
+      "type": "Point",
+      "tm": [
+        [
+          -0.952186,
+          0.0,
+          0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.305527,
+          0.0,
+          -0.952186
+        ],
+        [
+          20974.3,
+          3558.54,
+          9099.91
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t1_spawn_02_01": {
+      "type": "Point",
+      "tm": [
+        [
+          -0.952186,
+          0.0,
+          0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.305527,
+          0.0,
+          -0.952186
+        ],
+        [
+          20767.2,
+          3558.54,
+          11115.5
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t1_spawn_02_02": {
+      "type": "Point",
+      "tm": [
+        [
+          -0.952186,
+          0.0,
+          0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.305527,
+          0.0,
+          -0.952186
+        ],
+        [
+          18558.8,
+          3558.55,
+          3578.35
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t2_spawn_02_01": {
+      "type": "Point",
+      "tm": [
+        [
+          0.952186,
+          0.0,
+          -0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.305527,
+          0.0,
+          0.952186
+        ],
+        [
+          7489.1,
+          3558.56,
+          15343.2
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "at_t2_spawn_02_02": {
+      "type": "Point",
+      "tm": [
+        [
+          0.952186,
+          0.0,
+          -0.305527
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.305527,
+          0.0,
+          0.952186
+        ],
+        [
+          5207.5,
+          3558.56,
+          7481.06
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    }
+  },
+  "objLayers": {},
+  "wayPoints": {}
+}

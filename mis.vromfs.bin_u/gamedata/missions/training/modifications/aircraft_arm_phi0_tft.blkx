@@ -109,12 +109,7 @@
         },
         "unitSetProperties": [
           {
-            "object": [
-              "target_tank01",
-              "target_tank03",
-              "target_tank04",
-              "target_tank05"
-            ],
+            "object": "targets_squad",
             "calmDetection": true,
             "forceVisibleOnMap": true,
             "forceLockTarget": false,
@@ -127,10 +122,6 @@
           {
             "object": "player",
             "speed": 450.0
-          },
-          {
-            "object": "target_tank02",
-            "isImmortal": true
           }
         ],
         "playerOptions": {
@@ -1178,7 +1169,7 @@
           "check_objects": "any",
           "check_parts": "any",
           "value": 0.8,
-          "object": "target_tank01",
+          "object": "targets_squad",
           "planePart": "",
           "tankPart": ""
         }
@@ -1191,7 +1182,7 @@
             "debug_respawn"
           ]
         },
-        "unitDamage": {
+        "__unitDamage": {
           "power": 1.0,
           "useEffect": false,
           "countEffects": 1,
@@ -1208,8 +1199,9 @@
             10.0,
             15.0
           ],
-          "target": "target_tank01",
-          "doExplosion": true
+          "target": "targets_squad",
+          "doExplosion": true,
+          "useForTriggerFiltered": true
         },
         "triggerEnable": {
           "target": "mission_completed"
@@ -1809,6 +1801,63 @@
           "attack_type": "dont_aim"
         },
         "way": {}
+      },
+      {
+        "name": "target_tank02",
+        "tm": [
+          [
+            -0.793354,
+            0.0,
+            -0.608761
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.608761,
+            0.0,
+            -0.793354
+          ],
+          [
+            2057.43,
+            14.0661,
+            1718.0
+          ]
+        ],
+        "unit_class": "germ_flarakpz_1",
+        "objLayer": 1,
+        "closed_waypoints": false,
+        "isShipSpline": false,
+        "shipTurnRadius": 100.0,
+        "weapons": "",
+        "bullets0": "",
+        "bullets1": "",
+        "bullets2": "",
+        "bullets3": "",
+        "bulletsCount0": 0,
+        "bulletsCount1": 0,
+        "bulletsCount2": 0,
+        "bulletsCount3": 0,
+        "crewSkillK": 0.0,
+        "applyAllMods": false,
+        "props": {
+          "army": 2,
+          "count": 1,
+          "formation_type": "rows",
+          "formation_div": 3,
+          "formation_step": [
+            2.5,
+            2.0
+          ],
+          "formation_noise": [
+            0.1,
+            0.1
+          ],
+          "attack_type": "dont_aim"
+        },
+        "way": {}
       }
     ],
     "armada": {
@@ -1873,66 +1922,6 @@
       },
       "way": {}
     },
-    "structures": {
-      "name": "target_tank02",
-      "tm": [
-        [
-          -0.793354,
-          0.0,
-          -0.608761
-        ],
-        [
-          0.0,
-          1.0,
-          0.0
-        ],
-        [
-          0.608761,
-          0.0,
-          -0.793354
-        ],
-        [
-          2068.92,
-          14.2341,
-          1691.74
-        ]
-      ],
-      "unit_class": "tank_target_25_char",
-      "objLayer": 1,
-      "closed_waypoints": false,
-      "isShipSpline": false,
-      "shipTurnRadius": 100.0,
-      "weapons": "",
-      "bullets0": "",
-      "bullets1": "",
-      "bullets2": "",
-      "bullets3": "",
-      "bulletsCount0": 0,
-      "bulletsCount1": 0,
-      "bulletsCount2": 0,
-      "bulletsCount3": 0,
-      "crewSkillK": 0.0,
-      "applyAllMods": false,
-      "props": {
-        "army": 2,
-        "count": 1,
-        "formation_type": "rows",
-        "formation_div": 3,
-        "formation_step": [
-          2.5,
-          2.0
-        ],
-        "formation_noise": [
-          0.1,
-          0.1
-        ],
-        "isDelayed": true,
-        "setStealth": true,
-        "targetAir": false,
-        "targetGnd": false
-      },
-      "way": {}
-    },
     "squad": {
       "name": "targets_squad",
       "tm": [
@@ -1962,7 +1951,8 @@
           "target_tank01",
           "target_tank03",
           "target_tank04",
-          "target_tank05"
+          "target_tank05",
+          "target_tank02"
         ]
       }
     }

@@ -1,0 +1,470 @@
+{
+  "selected_tag": "",
+  "bin_dump_file": "",
+  "mission_settings": {
+    "player": {
+      "army": 1
+    },
+    "player_teamB": {
+      "army": 2
+    },
+    "mission": {
+      "level": "levels/air_archipelago.bin",
+      "type": "domination",
+      "environment": "Day",
+      "weather": "clear"
+    }
+  },
+  "imports": {},
+  "triggers": {
+    "isCategory": true,
+    "is_enabled": true,
+    "airfileds_top_init": {
+      "is_enabled": true,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "initMission": {}
+      },
+      "conditions": {},
+      "actions": {
+        "comment": {
+          "value": "air spawns for top ranks"
+        },
+        "varSetBool": {
+          "value": true,
+          "var": "force_air_spawn"
+        }
+      },
+      "else_actions": {}
+    }
+  },
+  "mission_objectives": {
+    "isCategory": true,
+    "is_enabled": true
+  },
+  "variables": {},
+  "dialogs": {},
+  "airfields": {},
+  "effects": {},
+  "units": {
+    "objectGroups": [
+      {
+        "name": "t1_airfield_top",
+        "tm": [
+          [
+            0.988114,
+            0.0,
+            0.153721
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.153721,
+            0.0,
+            0.988114
+          ],
+          [
+            38119.4,
+            635.9037,
+            29959.6
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_3000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        }
+      },
+      {
+        "name": "t2_airfield_top",
+        "tm": [
+          [
+            -0.846132,
+            0.0,
+            -0.532977
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.532977,
+            0.0,
+            -0.846132
+          ],
+          [
+            -41614.6,
+            544.197,
+            -19427.4
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_3000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        }
+      },
+      {
+        "name": "t1_airfield_top_reload",
+        "tm": [
+          [
+            0.87951,
+            0.0,
+            -0.475883
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.475883,
+            0.0,
+            0.87951
+          ],
+          [
+            18530.7,
+            604.9279,
+            22160.2
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_3000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 1,
+          "active": true
+        }
+      },
+      {
+        "name": "t2_airfield_top_reload",
+        "tm": [
+          [
+            -0.964387,
+            0.0,
+            -0.264494
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.264494,
+            0.0,
+            -0.964387
+          ],
+          [
+            -28164.6,
+            589.8215,
+            -4464.6
+          ]
+        ],
+        "unit_class": "dynaf_pg_1line_3000_universal",
+        "objLayer": 2,
+        "props": {
+          "army": 2,
+          "active": true
+        }
+      }
+    ]
+  },
+  "areas": {
+    "t2_fighters_area_top": {
+      "type": "Sphere",
+      "tm": [
+        [
+          -2602.89,
+          0.0,
+          3037.29
+        ],
+        [
+          0.0,
+          4000.0,
+          0.0
+        ],
+        [
+          -3037.29,
+          0.0,
+          -2602.89
+        ],
+        [
+          -41338.6,
+          1762.72,
+          -19487.8
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    },
+    "t1_bombers_area_top": {
+      "type": "Sphere",
+      "tm": [
+        [
+          1278.18,
+          0.0,
+          -5862.28
+        ],
+        [
+          0.0,
+          6000.0,
+          0.0
+        ],
+        [
+          5862.28,
+          0.0,
+          1278.18
+        ],
+        [
+          38199.5,
+          2408.75,
+          30071.2
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    },
+    "t1_fighters_area_top": {
+      "type": "Sphere",
+      "tm": [
+        [
+          853.949,
+          0.0,
+          -3907.81
+        ],
+        [
+          0.0,
+          4000.0,
+          0.0
+        ],
+        [
+          3907.81,
+          0.0,
+          853.949
+        ],
+        [
+          38199.6,
+          1408.75,
+          30071.2
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    },
+    "airfields_area_46km": {
+      "type": "Sphere",
+      "tm": [
+        [
+          81458.8,
+          0.0,
+          -42760.5
+        ],
+        [
+          0.0,
+          92000.0,
+          0.0
+        ],
+        [
+          42760.5,
+          0.0,
+          81458.8
+        ],
+        [
+          -6151.52,
+          1362.26,
+          12429.9
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    },
+    "t2_air_spawn_bomber_top": {
+      "type": "Box",
+      "tm": [
+        [
+          75.9153,
+          0.0,
+          65.0912
+        ],
+        [
+          0.0,
+          100.0,
+          0.0
+        ],
+        [
+          -19527.4,
+          0.0,
+          22774.6
+        ],
+        [
+          -43602.1,
+          2717.25,
+          -21427.6
+        ]
+      ],
+      "props": {}
+    },
+    "t2_air_spawn_top": {
+      "type": "Box",
+      "tm": [
+        [
+          75.9153,
+          0.0,
+          65.0912
+        ],
+        [
+          0.0,
+          100.0,
+          0.0
+        ],
+        [
+          -19527.4,
+          0.0,
+          22774.6
+        ],
+        [
+          -42852.0,
+          1782.94,
+          -20784.7
+        ]
+      ],
+      "props": {}
+    },
+    "t1_air_spawn_bomber_top": {
+      "type": "Box",
+      "tm": [
+        [
+          -97.4762,
+          0.0,
+          -22.325
+        ],
+        [
+          0.0,
+          100.0,
+          0.0
+        ],
+        [
+          6697.5,
+          0.0,
+          -29242.8
+        ],
+        [
+          41111.5,
+          2380.99,
+          30708.1
+        ]
+      ],
+      "props": {}
+    },
+    "t1_air_spawn_top": {
+      "type": "Box",
+      "tm": [
+        [
+          -97.4762,
+          0.0,
+          -22.325
+        ],
+        [
+          0.0,
+          100.0,
+          0.0
+        ],
+        [
+          6697.5,
+          0.0,
+          -29242.8
+        ],
+        [
+          40146.5,
+          1390.3,
+          30497.2
+        ]
+      ],
+      "props": {}
+    },
+    "airfields_reload_area_26km": {
+      "type": "Sphere",
+      "tm": [
+        [
+          16407.8,
+          0.0,
+          -49343.5
+        ],
+        [
+          0.0,
+          52000.0,
+          0.0
+        ],
+        [
+          49343.5,
+          0.0,
+          16407.8
+        ],
+        [
+          -6151.52,
+          1362.26,
+          12429.9
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    },
+    "t2_bombers_area_top": {
+      "type": "Sphere",
+      "tm": [
+        [
+          -3904.31,
+          0.0,
+          4555.92
+        ],
+        [
+          0.0,
+          6000.0,
+          0.0
+        ],
+        [
+          -4555.92,
+          0.0,
+          -3904.31
+        ],
+        [
+          -41338.8,
+          2762.72,
+          -19487.6
+        ]
+      ],
+      "objLayer": 3,
+      "props": {}
+    }
+  },
+  "objLayers": {
+    "layer": [
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      }
+    ]
+  },
+  "wayPoints": {}
+}

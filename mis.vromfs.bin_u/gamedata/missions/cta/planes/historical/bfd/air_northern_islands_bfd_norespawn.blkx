@@ -1,0 +1,1174 @@
+{
+  "selected_tag": "",
+  "bin_dump_file": "",
+  "mission_settings": {
+    "player": {
+      "army": 1,
+      "wing": [
+        "t1_player01",
+        "t1_player02",
+        "t1_player03",
+        "t1_player04",
+        "t1_player05",
+        "t1_player06",
+        "t1_player07",
+        "t1_player08",
+        "t1_player09",
+        "t1_player10",
+        "t1_player11",
+        "t1_player12",
+        "t1_player13",
+        "t1_player14",
+        "t1_player15",
+        "t1_player16",
+        "t1_player17",
+        "t1_player18",
+        "t1_player19",
+        "t1_player20",
+        "t1_player21",
+        "t1_player22",
+        "t1_player23",
+        "t1_player24",
+        "t1_player25",
+        "t1_player26",
+        "t1_player27",
+        "t1_player28",
+        "t1_player29",
+        "t1_player30",
+        "t1_player31",
+        "t1_player32"
+      ]
+    },
+    "player_teamB": {
+      "army": 2,
+      "wing": [
+        "t2_player01",
+        "t2_player02",
+        "t2_player03",
+        "t2_player04",
+        "t2_player05",
+        "t2_player06",
+        "t2_player07",
+        "t2_player08",
+        "t2_player09",
+        "t2_player10",
+        "t2_player11",
+        "t2_player12",
+        "t2_player13",
+        "t2_player14",
+        "t2_player15",
+        "t2_player16",
+        "t2_player17",
+        "t2_player18",
+        "t2_player19",
+        "t2_player20",
+        "t2_player21",
+        "t2_player22",
+        "t2_player23",
+        "t2_player24",
+        "t2_player25",
+        "t2_player26",
+        "t2_player27",
+        "t2_player28",
+        "t2_player29",
+        "t2_player30",
+        "t2_player31",
+        "t2_player32",
+        "t2_player33"
+      ]
+    },
+    "mission": {
+      "level": "levels/air_northern_islands.bin",
+      "type": "domination",
+      "environment": "Day",
+      "weather": "clear",
+      "locName": "missions/_BfD_norespawn;location/air_northern_islands",
+      "locDesc": "missions/_BfD_norespawn/desc",
+      "scoreLimit": 5300,
+      "timeLimit": 25,
+      "deathPenaltyMul": 0.4,
+      "country_axis": "germany",
+      "country_allies": "usa",
+      "restoreType": "attempts",
+      "optionalTakeOff": false,
+      "allowedUnitTypes": {
+        "isAirplanesAllowed": true,
+        "isTanksAllowed": false,
+        "isShipsAllowed": false,
+        "isHelicoptersAllowed": false
+      }
+    },
+    "atmosphere": {
+      "pressure": 760.0,
+      "temperature": 18.0
+    },
+    "spectator_points": {},
+    "briefing": {
+      "place_loc": "",
+      "date_loc": "",
+      "objective_loc": "",
+      "music": "action_01",
+      "part": {
+        "event": "",
+        "minTime": 0,
+        "slide": {
+          "map": true,
+          "minTime": 4,
+          "picture": "",
+          "showAirMap": false,
+          "icon": [
+            {
+              "icontype": "tank",
+              "side": "ally",
+              "target": "briefing_t1_road_01"
+            },
+            {
+              "icontype": "tank",
+              "side": "ally",
+              "target": "briefing_t1_road_02"
+            },
+            {
+              "icontype": "artillery",
+              "side": "enemy",
+              "target": "briefing_t2_def_point_01"
+            },
+            {
+              "icontype": "artillery",
+              "side": "enemy",
+              "target": "briefing_t2_def_point_02"
+            },
+            {
+              "icontype": "artillery",
+              "side": "enemy",
+              "target": "briefing_t2_def_point_03"
+            },
+            {
+              "icontype": "tank",
+              "side": "enemy",
+              "target": "briefing_t2_road_01"
+            },
+            {
+              "icontype": "tank",
+              "side": "enemy",
+              "target": "briefing_t2_road_02"
+            },
+            {
+              "icontype": "fighter",
+              "side": "ally",
+              "target": "briefing_t1_air_spawn",
+              "lookAt": "briefing_t2_air_spawn"
+            },
+            {
+              "icontype": "fighter",
+              "side": "enemy",
+              "target": "briefing_t2_air_spawn",
+              "lookAt": "briefing_t1_air_spawn"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "imports": {
+    "import_record": [
+      {
+        "file": "gamedata/missions/cta/planes/historical/BfD/air_northern_islands/airfields_part.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/cta/planes/historical/BfD/air_northern_islands/carriers_part.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/cta/planes/historical/BfD/air_northern_islands/stc_static_units_part.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/base_logic_template.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/players_counter_template.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/cta/planes/historical/BfD/air_northern_islands/at_assaults_part.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/cta/planes/historical/BfD/air_northern_islands/bdt_bases_destroy_part.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      },
+      {
+        "file": "gamedata/missions/templates/air_templates/aat_aaa_template.blk",
+        "importAreas": true,
+        "importUnits": true,
+        "importTriggers": true,
+        "importMissionObjectives": true,
+        "importWayPoints": true,
+        "importDialogs": true,
+        "showAreas": true,
+        "showUnits": true,
+        "showTriggers": true,
+        "showMissionObjectives": true,
+        "showWayPoints": true,
+        "showDialogs": true,
+        "excludes": {}
+      }
+    ]
+  },
+  "triggers": {
+    "isCategory": true,
+    "is_enabled": true,
+    "start_mission_both": {
+      "is_enabled": true,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "initMission": {}
+      },
+      "conditions": {},
+      "actions": {
+        "varSetBool": [
+          {
+            "value": false,
+            "var": "barabashka_enabled"
+          },
+          {
+            "value": true,
+            "var": "bMirrorSpawn"
+          },
+          {
+            "value": false,
+            "var": "at_spawn_with_players"
+          },
+          {
+            "value": false,
+            "var": "assaults_air_spawn"
+          }
+        ],
+        "varSetString": [
+          {
+            "value": "bfd",
+            "var": "bdt_game_mode"
+          },
+          {
+            "value": "bfd",
+            "var": "at_game_mode"
+          }
+        ],
+        "varSetInt": [
+          {
+            "value": 9,
+            "var": [
+              "bdt_t1_total_bases_max_count",
+              "bdt_t2_total_bases_max_count"
+            ]
+          },
+          {
+            "value": 4,
+            "var": [
+              "bdt_t1_active_bases_max_count",
+              "bdt_t2_active_bases_max_count"
+            ]
+          }
+        ],
+        "comment": [
+          {
+            "value": "nastrojka vtorostepennyh yunitov"
+          },
+          {
+            "value": "nastrojki vtorostepennyh yunitov"
+          },
+          {
+            "value": "new AI assualts spawn system testing"
+          },
+          {
+            "value": "player assaults spawns in air"
+          }
+        ],
+        "varSetReal": {
+          "value": 3600.0,
+          "var": "historical_destroy_timer"
+        }
+      },
+      "else_actions": {}
+    },
+    "start_mission": {
+      "is_enabled": true,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": false
+      },
+      "events": {
+        "initMission": {}
+      },
+      "conditions": {},
+      "actions": {
+        "unitSetProperties": [
+          {
+            "object": [
+              "t1_artillery_squad",
+              "t2_artillery_squad",
+              "t1_bunkers_squad",
+              "t2_bunkers_squad"
+            ],
+            "object_marking": 0,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "effShootingRate": 0.0
+          },
+          {
+            "object": [
+              "t1_aaa_squad",
+              "t2_aaa_squad"
+            ],
+            "object_marking": 0,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "accuracy": 0.1,
+            "effShootingRate": 0.0,
+            "airEffShootingRate": 0.1,
+            "fireRandom": true,
+            "targetChangeInterval": 5.0,
+            "targetChangeProb": 0.25
+          }
+        ],
+        "unitSetIndication": [
+          {
+            "set": true,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "target": "t1_quest_units_squad",
+            "target_marking": 0,
+            "team": "B"
+          },
+          {
+            "set": true,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "target": "t2_quest_units_squad",
+            "target_marking": 0,
+            "team": "A"
+          }
+        ]
+      },
+      "else_actions": {}
+    },
+    "update_indicators": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": true
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 1.0
+        }
+      },
+      "conditions": {},
+      "actions": {
+        "missionSetTargetsIndicator": [
+          {
+            "target_type": "isActive",
+            "target_marking": 0,
+            "delta": 0,
+            "icon": "tank",
+            "icon army": 1,
+            "set": true,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "target": "t1_quest_units_squad"
+          },
+          {
+            "target_type": "isActive",
+            "target_marking": 0,
+            "delta": 0,
+            "icon": "tank",
+            "icon army": 2,
+            "set": true,
+            "object_var_name": "",
+            "object_var_comp_op": "equal",
+            "object_var_value": 0,
+            "target": "t2_quest_units_squad"
+          }
+        ]
+      },
+      "else_actions": {}
+    }
+  },
+  "mission_objectives": {
+    "isCategory": true,
+    "is_enabled": true,
+    "t1_normandy_BfD_win": {
+      "is_enabled": true,
+      "comments": "",
+      "type": "abstractMissionObjective",
+      "props": {
+        "isPrimary": true,
+        "timeLimit": 3600,
+        "team": "A"
+      },
+      "onSuccess": {},
+      "onFailed": {}
+    },
+    "t2_normandy_BfD_win": {
+      "is_enabled": true,
+      "comments": "",
+      "type": "abstractMissionObjective",
+      "props": {
+        "isPrimary": true,
+        "timeLimit": 3600,
+        "team": "B"
+      },
+      "onSuccess": {},
+      "onFailed": {}
+    }
+  },
+  "variables": {},
+  "dialogs": {},
+  "airfields": {},
+  "effects": {},
+  "units": {
+    "squad": [
+      {
+        "name": "team1_sq",
+        "tm": [
+          [
+            0.173648,
+            0.0,
+            0.984808
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.984808,
+            0.0,
+            0.173648
+          ],
+          [
+            35231.0,
+            0.0,
+            67322.5
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "t2_player01",
+            "t2_player02",
+            "t2_player03",
+            "t2_player04",
+            "t2_player05",
+            "t2_player06",
+            "t2_player07",
+            "t2_player08",
+            "t2_player09",
+            "t2_player10",
+            "t2_player11",
+            "t2_player12",
+            "t2_player13",
+            "t2_player14",
+            "t2_player15",
+            "t2_player16"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "team2_sq",
+        "tm": [
+          [
+            0.173648,
+            0.0,
+            0.984808
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            -0.984808,
+            0.0,
+            0.173648
+          ],
+          [
+            41301.8,
+            0.0,
+            64620.2
+          ]
+        ],
+        "props": {
+          "player": true,
+          "squad_members": [
+            "t1_player01",
+            "t1_player02",
+            "t1_player03",
+            "t1_player04",
+            "t1_player05",
+            "t1_player06",
+            "t1_player07",
+            "t1_player08",
+            "t1_player09",
+            "t1_player10",
+            "t1_player11",
+            "t1_player12",
+            "t1_player13",
+            "t1_player14",
+            "t1_player15",
+            "t1_player16"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "t1_land_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            33488.5,
+            110.596,
+            27523.2
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "t1_artillery_squad",
+            "t1_aaa_squad"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "t2_land_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            44808.7,
+            107.196,
+            53363.1
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "t2_artillery_squad",
+            "t2_aaa_squad"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "t1_quest_units_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            35850.9,
+            110.596,
+            24532.4
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "t1_land_squad",
+            "t1_bunkers_squad",
+            "t1_carrier_destroyers_squad",
+            "t1_carriers_squad"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "t2_quest_units_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            45067.0,
+            107.196,
+            63692.2
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "t2_bunkers_squad",
+            "t2_land_squad",
+            "t2_carrier_destroyers_squad",
+            "t2_carriers_squad"
+          ],
+          "object_marking": 0
+        }
+      },
+      {
+        "name": "t1_all_aaa_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            43579.8,
+            207.446,
+            34418.0
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "bdt_t1_aaa_squad",
+            "t1_aaa_squad"
+          ]
+        }
+      },
+      {
+        "name": "t2_all_aaa_squad",
+        "tm": [
+          [
+            0.994671,
+            0.0,
+            -0.1031
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.1031,
+            0.0,
+            0.994671
+          ],
+          [
+            43098.1,
+            207.446,
+            29770.3
+          ]
+        ],
+        "props": {
+          "squad_members": [
+            "bdt_t2_aaa_squad",
+            "t2_aaa_squad"
+          ]
+        }
+      }
+    ],
+    "armada": {
+      "name": "t1_player01",
+      "tm": [
+        [
+          0.310276,
+          0.0,
+          0.950647
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.950647,
+          0.0,
+          0.310276
+        ],
+        [
+          -2813.09,
+          3000.0,
+          44104.4
+        ]
+      ],
+      "unit_class": "b-17e_late",
+      "closed_waypoints": false,
+      "isShipSpline": false,
+      "shipTurnRadius": 100.0,
+      "weapons": "b-17e_8x1000lbs",
+      "bullets0": "",
+      "bullets1": "",
+      "bullets2": "",
+      "bullets3": "",
+      "bulletsCount0": 0,
+      "bulletsCount1": 0,
+      "bulletsCount2": 0,
+      "bulletsCount3": 0,
+      "crewSkillK": 0.0,
+      "applyAllMods": false,
+      "props": {
+        "army": 1,
+        "count": 1,
+        "free_distance": 70.0,
+        "floating_distance": 50.0,
+        "minimum_distance_to_earth": 20.0,
+        "altLimit": 6000.0,
+        "attack_type": "fire_at_will",
+        "skill": 4,
+        "player": true,
+        "plane": {
+          "wing_formation": "Diamond",
+          "row_distances": 3.0,
+          "col_distances": 3.0,
+          "super_formation": "Diamond",
+          "super_row_distances": 1.5,
+          "super_col_distances": 1.5,
+          "ai_skill": "NORMAL",
+          "task": "FLY_WAYPOINT"
+        }
+      },
+      "way": {}
+    }
+  },
+  "areas": {
+    "mission_border": {
+      "type": "Box",
+      "tm": [
+        [
+          -4800.49,
+          0.0,
+          -55793.9
+        ],
+        [
+          0.0,
+          3597.11,
+          0.0
+        ],
+        [
+          55793.9,
+          0.0,
+          -4800.49
+        ],
+        [
+          17705.0,
+          71.4375,
+          12099.4
+        ]
+      ],
+      "objLayer": 4,
+      "props": {}
+    },
+    "briefing_t1_air_spawn": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          44401.0,
+          10143.9,
+          26636.4
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_air_spawn": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          -8783.24,
+          28.0,
+          9130.57
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_def_point_01": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          18531.9,
+          741.961,
+          37853.6
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_def_point_02": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          20625.4,
+          450.859,
+          30957.9
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_def_point_03": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          19296.5,
+          406.055,
+          22036.4
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_road_01": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          24035.9,
+          443.601,
+          43447.2
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t2_road_02": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          28748.2,
+          443.516,
+          26168.9
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t1_road_01": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          32919.2,
+          274.746,
+          28366.3
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    },
+    "briefing_t1_road_02": {
+      "type": "Point",
+      "tm": [
+        [
+          0.453698,
+          0.0,
+          0.891155
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          -0.891155,
+          0.0,
+          0.453698
+        ],
+        [
+          28648.5,
+          274.75,
+          45257.7
+        ]
+      ],
+      "objLayer": 0,
+      "props": {}
+    }
+  },
+  "objLayers": {
+    "layer": [
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      },
+      {
+        "enabled": true
+      }
+    ]
+  },
+  "wayPoints": {}
+}
