@@ -131,6 +131,7 @@ return freeze({
   getPlayersInfo
   setSquadPlayersInfo = @(pInfo) playersInfo.set(pInfo ?? {})
   initListLabelsSquad
+  hasTwoDigitSquadNumber = @() max(nextLabel.team1, nextLabel.team2) > 10
   updateIconPlayersInfo
   updateTopSquadScore
   updateListLabelsSquad

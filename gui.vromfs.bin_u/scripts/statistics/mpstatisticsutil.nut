@@ -25,7 +25,7 @@ from "%scripts/teams.nut" import g_team
 from "%scripts/difficulty.nut" import g_difficulty
 from "%scripts/user/remapNick.nut" import getPlayerName
 from "%scripts/unit/unitInfoRoles.nut" import getUnitRole
-from "%scripts/statistics/squadIcon.nut" import updateTopSquadScore, isShowSquad, getSquadInfoByMemberId, getTopSquadId
+from "%scripts/statistics/squadIcon.nut" import updateTopSquadScore, isShowSquad, getSquadInfoByMemberId, getTopSquadId, hasTwoDigitSquadNumber
 from "%scripts/options/countryFlagsPreset.nut" import getCountryIcon
 from "%scripts/unit/unitInfo.nut" import getUnitName
 from "%scripts/missions/missionsText.nut" import locCurrentMissionName
@@ -649,6 +649,7 @@ function getMpTableCell(hdr, player, rowIdx, ctx) {
       squadIcon = {
         iconSquad = squadInfo?.autoSquad ? "autosquad" : "squad"
         topSquad = isTopSquad ? "yes" : "no"
+        hasTwoDigitSquadNumber = hasTwoDigitSquadNumber()
         tooltip = "".concat(format("%s %s%s", loc("options/chat_messages_squad"), loc("ui/number_sign", "#"), labelSquad),
           "\n", loc("profile/awards"), loc("ui/colon"), squadScore,
           (isTopSquad ? $"\n{loc("streaks/squad_best")}" : ""))

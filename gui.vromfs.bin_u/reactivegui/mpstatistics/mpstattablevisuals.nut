@@ -81,10 +81,11 @@ function mkCellContent(id, cell, invert, key, colors) {
   if (id == "squad") {
     if (cell?.squadIcon == null)
       return null
-    let { iconSquad, topSquad, team } = cell.squadIcon
+    let { iconSquad, topSquad, team, hasTwoDigitSquadNumber } = cell.squadIcon
     let isTop = topSquad == "yes"
     let isAuto = iconSquad == "autosquad"
     let size = isAuto ? autoSquadIcoSize : squadIcoSize
+    let fontSize = hasTwoDigitSquadNumber ? fontsState.getSizePx(13) : null
     return {
       size
       hplace = ALIGN_CENTER
@@ -93,7 +94,7 @@ function mkCellContent(id, cell, invert, key, colors) {
         mkImage(isAuto ? (isTop ? "#ui/gameuiskin#table_best_autosquad_background.svg" : "#ui/gameuiskin#table_autosquad_background")
             : $"#ui/gameuiskin#icon_{isTop ? "best_" : ""}squad{team == "red" ? "_enemy" : ""}.svg",
           size, size)
-        mkText(cell.text, fontSmall, color, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER })
+        mkText(cell.text, fontSmall, color, { hplace = ALIGN_CENTER, vplace = ALIGN_CENTER, fontSize })
       ]
     }
   }
