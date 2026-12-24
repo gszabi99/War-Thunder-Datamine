@@ -1350,7 +1350,7 @@ let Events = class {
       return res
 
     let event = events.getEventByEconomicName(economicName)
-    return loc(event?.loc_desc ?? $"events/{economicName}/desc", "")
+    return loc(event?.loc_desc ?? $"events/{economicName}/desc", event?.loc_desc ?? "")
   }
 
   function getEventLeaderboardName(event) {
