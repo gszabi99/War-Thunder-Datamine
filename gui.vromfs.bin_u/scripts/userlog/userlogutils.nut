@@ -253,12 +253,19 @@ function isUserlogVisible(blk, filter, idx) {
     return false
   if ((filter?.currentRoomOnly ?? false) && !is_user_log_for_current_room(idx))
     return false
-  if (haveHiddenItem(blk?.body.itemDefId ?? blk?.itemDefId))
+  let logData = blk?.body ?? blk
+  if (haveHiddenItem(logData?.itemDefId))
     return false
-  if (blk.type == EULT_OPEN_TROPHY && !hasKnowPrize(blk?.body ?? blk))
+  if (blk.type == EULT_OPEN_TROPHY && !hasKnowPrize(logData))
     return false
-  if (!isUserlogUnlockVisible(blk?.body ?? blk, filter))
+  if (!isUserlogUnlockVisible(logData, filter))
     return false
+
+  if ("filters" in filter)
+    foreach (f, values in filter.filters)
+      if (!isInArray(logData?[f], values))
+        return false
+
   return true
 }
 
@@ -352,17 +359,6 @@ function getUserLogsList(filter) {
 
     if (!hasVisibleItem
         && (logObj.type == EULT_INVENTORY_ADD_ITEM || logObj.type == EULT_INVENTORY_FAIL_ITEM))
-      continue
-
-    local skip = false
-    if ("filters" in filter)
-      foreach (f, values in filter.filters)
-        if (!isInArray((f in logObj) ? logObj[f] : null, values)) {
-          skip = true
-          break
-        }
-
-    if (skip)
       continue
 
     let { disableVisible = false, needStackItems = true } = filter

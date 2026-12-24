@@ -37,7 +37,8 @@ updateSceneKBCursorControl(true)
 let isEnableInput = keepref(Computed(@() !isInDaguiMsgbox.get()
   && ((!hasFullLoginState.get() && isLoginRequired.get())
     || isPointerShown.get() || inputChatVisible.get() || isWheelMenuActive.get() || isMfdWindowActive.get()
-    || battleHolderRoute.get() == "mpStatistics")))
+    || battleHolderRoute.get() == "mpStatistics"
+    || battleHolderRoute.get() == "respawn")))
 
 gui_scene.enableInput(isEnableInput.get())
 

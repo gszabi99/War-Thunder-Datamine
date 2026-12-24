@@ -11,7 +11,7 @@ from "%scripts/items/unitCoupons.nut" import hasUnitCoupon
 from "%scripts/wishlist/addWishWnd.nut" import tryAddToWishlist
 from "%scripts/wishlist/wishlistManager.nut" import canAddUnitToWishlist, isWishlistFull
 from "%scripts/missionBuilder/testFlightState.nut" import guiStartTestflight
-from "%scripts/hangar/expoBq.nut" import sendExpoBqEvent
+from "%scripts/hangar/expoBq.nut" import buildShowcaseUnitProps, sendExpoBqEvent, setGoldPurchaseProps
 from "%scripts/unit/unitWikiInfo.nut" import openUnitWikiInfo
 from "%scripts/options/options.nut" import get_gui_option_in_mode, set_gui_option_in_mode
 from "%scripts/options/optionsExtNames.nut" import OPTIONS_MODE_GAMEPLAY, USEROPT_EXPO_SHOW_INFO_CARD
@@ -165,11 +165,15 @@ let HudExpo = class (UnitHudController) {
   }
 
   function onOrder() {
-    let unitName = this.tracedUnit.name
+    let unit = this.tracedUnit
+    let unitName = unit.name
+    let actionUnitProps = buildShowcaseUnitProps(unitName)
+    if (canBuyUnit(unit) || canBuyNotResearched(unit))
+      setGoldPurchaseProps(actionUnitProps, unitName)
     sendExpoBqEvent("expo_buy_click", unitName)
-    buy(this.tracedUnit, "expo", {
+    buy(unit, "expo", {
       hideChooseCrewBtn = true
-      successCb = @() sendExpoBqEvent("expo_buy_done", unitName)
+      successCb = @() sendExpoBqEvent("expo_buy_done", unitName, actionUnitProps)
     })
   }
 

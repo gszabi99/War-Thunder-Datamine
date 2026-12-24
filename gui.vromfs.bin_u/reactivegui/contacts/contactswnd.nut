@@ -1,7 +1,7 @@
 
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/text.nut" import pictureName, mulAlpha
+from "%rGui/components/text.nut" import mkIconPicture, mulAlpha
 from "%globalScripts/loc_helpers.nut" import locByVendor
 from "%rGui/components/commonBg.nut" import commonBg
 from "%rGui/components/avatar.nut" import mkAvatarImage
@@ -129,7 +129,7 @@ let mkIcon = @(image, size, ovr = {}) {
   size
   rendObj = ROBJ_IMAGE
   keepAspect = KEEP_ASPECT_FIT
-  image = Picture($"{pictureName(image)}:{size}:{size}:K")
+  image = mkIconPicture(image, size)
 }.__update(ovr)
 
 const buttonsOrder = [

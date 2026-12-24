@@ -7,8 +7,7 @@ from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig, getUnlock
 from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc
 from "%scripts/viewUtils/objectTextUpdate.nut" import warningIfGold
 from "%scripts/purchase/purchaseConfirmationHandler.nut" import purchaseConfirmation
-from "%scripts/utils/genericTooltipTypes.nut" import addTooltipTypes, getTooltipType
-from "%scripts/customization/decoratorDescription.nut" import applyDecoratorDescriptionView
+from "%scripts/utils/genericTooltipTypes.nut" import getTooltipType
 from "%scripts/dargTooltipCards.nut" import addTooltipCardView
 from "%scripts/dagui_library.nut" import loc, colorize, hasFeature
 from "%sqstd/string.nut" import utf8ToLower
@@ -45,6 +44,10 @@ function isDamageDecalsAvailableForUnit(unit) {
 
 function getDamageDecalTypeById(decalTypeId) {
   return getDamageDecalTypes().findvalue(@(t) t.decalType == decalTypeId)
+}
+
+function getDamageDecalTypeByUnlockId(unlockId) {
+  return getDamageDecalTypes().findvalue(@(t) t.unlockId == unlockId)
 }
 
 function isDamageDecalUnlocked(damageDecalType) {
@@ -174,20 +177,6 @@ function getFilteredDamageDecalTypes(filtersOptions, favorites = null) {
     && (searchName == "" || utf8ToLower(loc(t.locId)).indexof(searchName) != null))
 }
 
-addTooltipTypes({
-  DAMAGE_DECAL = {
-    isCustomTooltipFill = true
-    fillTooltip = function(obj, handler, id, params) {
-      let damageDecalType = getDamageDecalTypeById(id)
-      if (damageDecalType == null)
-        return false
-
-      applyDecoratorDescriptionView(obj, handler, getDamageDecalDescriptionView(damageDecalType, params))
-      return true
-    }
-  }
-})
-
 addTooltipCardView("DAMAGE_DECAL", function(id, params, _onUpdate) {
   let damageDecalType = getDamageDecalTypeById(id)
   if (damageDecalType == null)
@@ -204,6 +193,7 @@ return freeze({
   DAMAGE_DECALS_CATEGORY_ID
   DAMAGE_DECALS_OBJ_ID_PREFIX
   getDamageDecalTypeById
+  getDamageDecalTypeByUnlockId
   isDamageDecalsAvailable
   isDamageDecalsAvailableForUnit
   getDamageDecalUnlockDescCfg
@@ -214,4 +204,5 @@ return freeze({
   isDamageDecalUnlocked
   getFilteredDamageDecalTypes
   getDamageDecalCostText
+  getDamageDecalDescriptionView
 })

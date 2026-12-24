@@ -13,6 +13,7 @@ require("%scripts/flightMenu/updateFlightMenuButtonTypes.nut")
 require("%scripts/mainmenu/autoStartBattleHandler.nut")
 require("%scripts/items/itemsClasses/itemsClasses.nut")
 require("%scripts/weaponry/initWeaponryTypes.nut")
+require("%scripts/customization/damageDecalsTooltip.nut")
 
 foreach (fn in [
   "%scripts/money.nut"

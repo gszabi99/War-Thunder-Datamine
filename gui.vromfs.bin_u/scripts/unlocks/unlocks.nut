@@ -30,6 +30,7 @@ from "%scripts/dagui_natives.nut" import get_unlock_type
 from "%scripts/dagui_library.nut" import *
 from "%scripts/shop/shopCountriesList.nut" import checkCountry
 from "%scripts/user/profileAppearance.nut" import getProfileAvatarFrameCfg
+from "%scripts/customization/damageDecals.nut" import getDamageDecalTypeByUnlockId
 
 let { decoratorTypes } = require("%scripts/customization/decoratorBaseType.nut")
 
@@ -223,6 +224,15 @@ function buildLogUnlockData(config) {
         res.descrImage <- res.image
         res.descrImageSize <- viewDecoratorType.getImageSize(decorator)
         res.descrImageRatio <- viewDecoratorType.getRatio(decorator)
+      }
+    }
+    else if (realId.contains("damage_decal_")) {
+      res.image = "#ui/gameuiskin#unlock_decal"
+      res.desc = unlockCfg ? getFullUnlockDesc(unlockCfg) : ""
+      let decalType = getDamageDecalTypeByUnlockId(realId)
+      if (decalType) {
+        res.descrImage <- decalType.image
+        res.descrImageSize <- "256@sf/@pf, 256@sf/@pf"
       }
     }
     else {

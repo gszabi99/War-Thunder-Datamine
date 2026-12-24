@@ -941,7 +941,9 @@ function getUserlogViewData(logObj, isUgcAllowed) {
     }
     else {
       config = buildLogUnlockData(logObj)
-      resourceType = logObj?.isAerobaticSmoke ? "smoke" : get_name_by_unlock_type(config.type)
+      resourceType = logObj?.isAerobaticSmoke ? "smoke"
+        : logObj.unlockId.contains("damage_decal_") ? "decal"
+        : get_name_by_unlock_type(config.type)
     }
 
     res.name = "".concat(format(locByVendor($"userlog/{logName}/{resourceType}"), config.name), priceText)

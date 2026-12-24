@@ -894,7 +894,7 @@ let menuKeys = [
   mkRespawnKey("^Esc", "esc")
   mkRespawnKey("^J:Start", "menu")
 ]
-let showHudKey = mkRespawnKey($"^{JB.B}", "showHud")
+let showHudKey = freeze(mkRespawnKey($"^{JB.B}", "showHud").__merge({ behavior = Behaviors.ProcessKeyInput }))
 let spectatorKeys = [
   mkRespawnKey("^J:LB | Left | PageUp", "prev")
   mkRespawnKey("^J:RB | Right | PageDown", "next")
