@@ -3,7 +3,6 @@
 
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/components/text.nut" import pictureName
-from "%rGui/utils/cacheByKey.nut" import cacheByKey
 from "string" import format
 from "dagor.time" import get_time_msec
 
@@ -25,10 +24,7 @@ let mkFrameImg = @(image, key, style = null, size = null) {
   picSaturate = style?.picSaturate
 }
 
-let getFrameAnimState = cacheByKey(@(_frameImagePath) { startTime = -1, picturesByCount = {} })
-
-
-
+let getFrameAnimState = @(_frameImagePath) { startTime = -1 }
 
 
 function mkFrameAnimElem(framePictures, framePath, key, style = null, picSize = null) {
@@ -57,10 +53,8 @@ function mkFrameAnimElem(framePictures, framePath, key, style = null, picSize = 
 
 function mkAnimFrameIcon(frameImagePath, framesCount, key = null, style = null, size = null) {
   let framePath = pictureName(frameImagePath)
-  let { picturesByCount } = getFrameAnimState(framePath)
-  let framePictures = picturesByCount?[framesCount]
-    ?? array(framesCount).map(@(_, i) Picture(pictureName(format(frameImagePath, i))))
-  picturesByCount[framesCount] <- framePictures
+  let framePictures = array(framesCount)
+    .map(@(_, i) Picture(pictureName(format(frameImagePath, i))))
   let animElem = mkFrameAnimElem(framePictures, framePath, key, style, size)
   return {
     size = size ?? FLEX

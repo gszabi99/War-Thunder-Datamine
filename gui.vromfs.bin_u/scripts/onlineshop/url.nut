@@ -41,6 +41,8 @@ function getUrlWithQrRedirect(url) {
   return QR_REDIRECT_URL.subst(lang, base64.encodeString(url))
 }
 
+let cutUrlParams = @(url) url?.split_by_chars("?#")?[0] ?? ""
+
 let canAutoLogin = @() isAuthorized.get()
 
 eventbus_subscribe("onAuthenticatedUrlResult", function(msg) {
@@ -108,8 +110,8 @@ eventbus_subscribe("openUrlImpl", function(urlConfig) {
   let { baseUrl, urlToOpen, urlTags, useExternalBrowser, urlWithoutTags } = urlConfig
   let urlType = g_url_type.getByUrl(urlWithoutTags)
 
-  log($"[URL] Open url with urlType = {urlType.typeName}: {urlToOpen}")
-  log($"[URL] Base Url = {baseUrl}")
+  log($"[URL] Open url with urlType = {urlType.typeName}: {cutUrlParams(urlToOpen)}")
+  log($"[URL] Base Url = {cutUrlParams(baseUrl)}")
   let hasFeat = urlType.isOnlineShop ? hasFeature("EmbeddedBrowserOnlineShop")
     : hasFeature("EmbeddedBrowser")
   let canUseSteamBrowser = steam_is_running() && steam_is_overlay_enabled()
@@ -127,7 +129,7 @@ eventbus_subscribe("openUrlImpl", function(urlConfig) {
     if (response > 0) {
       let errorText = get_yu2_error_text(response)
       showInfoMsgBox(errorText, "errorMessageBox")
-      log($"shell_launch() have returned {response} for URL: {urlToOpen}")
+      log($"shell_launch() have returned {response} for URL: {cutUrlParams(urlToOpen)}")
     }
     broadcastEvent("BrowserOpened", { url = urlToOpen, external = true })
   })
@@ -146,7 +148,7 @@ function open(baseUrl, forceExternal = false, isAlreadyAuthenticated = false) {
 
   let browser = forceExternal ? "external" : "any"
   let authenticated = isAlreadyAuthenticated ? " authenticated" : ""
-  log($"[URL] open {browser} browser for{authenticated} '{baseUrl}'")
+  log($"[URL] open {browser} browser for{authenticated} '{cutUrlParams(baseUrl)}'")
   requestAuthenticatedUrl(baseUrl, "openUrlImpl", isAlreadyAuthenticated, forceExternal)
 }
 
@@ -183,7 +185,7 @@ function validateLink(link) {
   if (localizedLink != "")
     return localizedLink
 
-  log($"CHECK LINK: Not found any localization string for link: {link}")
+  log($"CHECK LINK: Not found any localization string for link: {cutUrlParams(link)}")
   return null
 }
 

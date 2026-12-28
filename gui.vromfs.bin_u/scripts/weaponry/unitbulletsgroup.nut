@@ -142,6 +142,8 @@ class BulletGroup {
       return
 
     this.bulletsCount = count
+    if (this.isReadOnly)
+      return
     let countToSet = (count * this.cartridgesPerStep).tointeger()
     if (this.isBulletForRandomUnit)
       setBulletsOptForRandomUnit("USEROPT_BULLET_COUNT", this.unit.name, this.groupIndex, countToSet)

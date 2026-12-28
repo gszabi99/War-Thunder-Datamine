@@ -244,7 +244,6 @@ dmViewer = {
   xrayDescriptionCache = {}
   dockedUnitsXrayData = {}
   isDebugBatchExportProcess = false
-  bulletsManager = null
   loadedAmmo = null
   appliedXrayAmmo = null
   isXrayBreechShown = false
@@ -456,19 +455,20 @@ dmViewer = {
   function getLoadedAmmo() {
     if (this.loadedAmmo != null)
       return this.loadedAmmo
-    if (this.bulletsManager == null)
-      this.bulletsManager = UnitBulletsManager(this.unit)
-    if (this.isLoadedAmmoLoading || this.bulletsManager.isBulletDataLoading)
+    if (this.isLoadedAmmoLoading)
       return { weapons = [], counts = {}, mainGun = null, breechTriggers = [], hasRoundInGun = false }
     this.isLoadedAmmoLoading = true
-    this.bulletsManager.setUnit(this.unit, true)
-    let bulGroups = this.bulletsManager.getBulletsGroups()
+    local bulletsManager = UnitBulletsManager(this.unit, { isReadOnly = true })
+    if (bulletsManager.getBulletsGroups().findvalue(@(g) g.active && g.gunInfo != null && g.bulletsCount < 0) != null)
+      bulletsManager = UnitBulletsManager(this.unit) 
+    let bulGroups = bulletsManager.getBulletsGroups()
     this.isLoadedAmmoLoading = false
     let countByGun = {}
     foreach (bulGroup in bulGroups) {
       let gunIdx = bulGroup.gunInfo?.gunIdx
       if (bulGroup.active && gunIdx != null)
-        countByGun[gunIdx] <- (countByGun?[gunIdx] ?? 0) + max(0, bulGroup.bulletsCount) * bulGroup.cartridgesPerStep
+        countByGun[gunIdx] <- min((countByGun?[gunIdx] ?? 0) + max(0, bulGroup.bulletsCount) * bulGroup.cartridgesPerStep,
+          bulGroup.gunInfo.total * bulGroup.cartridgesPerStep)
     }
     let stowageByTrigger = this.getStowageByTrigger()
     let unitWeapons = this.getUnitWeapons()
@@ -479,7 +479,7 @@ dmViewer = {
     let weapons = []
     let counts = {}
     foreach (gunIdx, gunCount in countByGun) {
-      let gunInfo = this.bulletsManager.gunsInfo?[gunIdx]
+      let gunInfo = bulletsManager.gunsInfo?[gunIdx]
       let trigger = triggerByBlk?[gunInfo?.blk]
       if (trigger == null || trigger not in stowageByTrigger)
         continue

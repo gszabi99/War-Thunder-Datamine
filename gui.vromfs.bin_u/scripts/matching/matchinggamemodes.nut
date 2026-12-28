@@ -4,6 +4,7 @@ from "%scripts/events/eventsState.nut" import isCustomGameMode
 from "%scripts/events/eventTeamsInfo.nut" import getCountriesByTeams
 from "%scripts/events/eventInfo.nut" import getEventEconomicName
 from "%scripts/matching/api.nut" import checkMatchingError
+from "matching.errors" import CLIENT_ERROR_OFFLINE
 from "%scripts/crossModuleEvents.nut" import MATCHING_EVENTS_DATA_RECEIVED
 from "%scripts/login/logout.nut" import startLogout
 from "%scripts/matching/serviceNotifications/match.nut" import fetchGameModesDigest, fetchGameModesInfo
@@ -124,6 +125,10 @@ function loadGameModesFromList(gm_list) {
   fetchGameModesInfo({ byId = gm_list, asString = true, timeout = 60 },
     function (result) {
       fetchingInfo = false
+      if (result.error == CLIENT_ERROR_OFFLINE) {
+        addGmListToQueue(gm_list)
+        return
+      }
       if (!checkMatchingError(result, false)) {
         self(gm_list)
         return

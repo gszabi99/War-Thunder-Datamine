@@ -138,25 +138,28 @@ function getContactTooltipView(contact) {
         if (!event?.multiSlot) {
           let unitName = memberData.selAirs[memberData.country]
           let unit = getAircraftByName(unitName)
-          view.unitList.append({
-            rank = getUnitBattleRatingText(unit)
-            unit = unitName
-            icon = getUnitClassIco(unit)
-          })
-        }
-        else {
-          foreach (id, unitName in memberDataAirs) {
-            let unit = getAircraftByName(unitName)
+          if (unit != null)
             view.unitList.append({
               rank = getUnitBattleRatingText(unit)
               unit = unitName
               icon = getUnitClassIco(unit)
-              even = id % 2 == 0
+            })
+        }
+        else {
+          foreach (unitName in memberDataAirs) {
+            let unit = getAircraftByName(unitName)
+            if (unit == null)
+              continue
+            view.unitList.append({
+              rank = getUnitBattleRatingText(unit)
+              unit = unitName
+              icon = getUnitClassIco(unit)
+              even = view.unitList.len() % 2 == 0
               isWideIco = ["ships", "helicopters", "boats"].contains(unit.unitType.armyId)
             })
           }
         }
-        if (memberDataAirs.len() != 0) {
+        if (view.unitList.len() != 0) {
           let battleType = get_battle_type_by_ediff(ediff)
           let fonticon = getFontIconByBattleType(battleType)
           let difficulty = getEventDifficulty(event)

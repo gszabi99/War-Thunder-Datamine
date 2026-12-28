@@ -12,6 +12,7 @@ let countryCodeToLocId = {
   NL = "country_netherlands",
   RU = "country_russia",
   KR = "country_south_korea",
+  BR = "country_brazil",
 }
 
 

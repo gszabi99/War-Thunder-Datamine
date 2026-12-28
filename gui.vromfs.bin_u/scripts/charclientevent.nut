@@ -54,7 +54,7 @@ function charClientEvent(name, client) {
     let func = $"{name}.{handler} request"
     if (!isExternal)
       assert(handler in handlers, $"{func}: Unknown handler '{handler}'")
-    debug($"{func} {shortValue(params)}{shortValue(context)}")
+    debug($"{func} {shortValue(params.filter(@(_, key) key != "headers"))}{shortValue(context)}")
 
     let sepIdx = handler.indexof(":")
     params.action <- sepIdx == null ? handler : handler.slice(sepIdx)

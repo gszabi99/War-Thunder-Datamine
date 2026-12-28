@@ -1247,7 +1247,8 @@
             "bombers_indicator",
             "w1_bombing_done",
             "notNear_bombers",
-            "near_bombers"
+            "near_bombers",
+            "w3_near_fleet_drop_bomb"
           ]
         }
       },
@@ -1486,6 +1487,14 @@
           "object": "jpn_d3a_01",
           "speed": 215.0
         },
+        "unitSetProperties": {
+          "object": "jpn_d3a_01",
+          "object_marking": 0,
+          "object_var_name": "",
+          "object_var_comp_op": "equal",
+          "object_var_value": 0,
+          "effShootingRate": 1.0
+        },
         "unitAttackTarget": [
           {
             "playerAttracted": false,
@@ -1514,14 +1523,6 @@
             "fireRandom": true
           }
         ],
-        "unitSetProperties": {
-          "object": "jpn_d3a_01",
-          "object_marking": 0,
-          "object_var_name": "",
-          "object_var_comp_op": "equal",
-          "object_var_value": 0,
-          "effShootingRate": 1.0
-        },
         "triggerEnable": {
           "target": "f4f_fly_back"
         },
@@ -1739,6 +1740,41 @@
           "object_var_comp_op": "equal",
           "object_var_value": 0,
           "effShootingRate": 1.0
+        }
+      },
+      "else_actions": {}
+    },
+    "w3_near_fleet_drop_bomb": {
+      "is_enabled": false,
+      "comments": "",
+      "props": {
+        "actionsType": "PERFORM_ONE_BY_ONE",
+        "conditionsType": "ALL",
+        "enableAfterComplete": true
+      },
+      "events": {
+        "periodicEvent": {
+          "time": 0.1
+        }
+      },
+      "conditions": {
+        "unitWhenStatus": {
+          "object_type": "hasBombsInWorld",
+          "check_objects": "any",
+          "object_marking": 0,
+          "object_var_name": "",
+          "object_var_comp_op": "equal",
+          "object_var_value": 0,
+          "target_type": "isAlive",
+          "check_period": 1.0,
+          "object": "jpn_d3a_01"
+        }
+      },
+      "actions": {
+        "unitDropAmmo": {
+          "object": "jpn_d3a_01",
+          "useForTriggerFiltered": true,
+          "triggerGroup": "primary"
         }
       },
       "else_actions": {}
