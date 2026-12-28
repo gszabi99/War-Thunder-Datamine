@@ -51,11 +51,15 @@ def slot_attach_init_tms_impl(dt : float;
         return
 
       let wtmOfs = *animchar.nodeTree |> geomtree_getWtmOfs()
-      animchar_setTmWithOfs(attachmentAnimChar, tmpTm, wtmOfs)
       if animchar__visible
+        animchar_setTmWithOfs(attachmentAnimChar, tmpTm, wtmOfs)
         animchar_act(attachmentAnimChar, dt,  disableUpdate == null && slot_attach__calcAnim)
       else
-        animchar_recalc_wtm(attachmentAnimChar)
+        assume attachTree = *attachmentAnimChar.nodeTree
+        if (!is_dedicated() || attachTree.nodeCount == 0u || geomtree_getWtmOfs(attachTree) != wtmOfs
+            || float3x4(geomtree_getNodeTm(attachTree, 0)) != float3x4(tmpTm))
+          animchar_setTmWithOfs(attachmentAnimChar, tmpTm, wtmOfs)
+          animchar_recalc_wtm(attachmentAnimChar)
       if (animchar_node_wtm != null && animchar_render__root_pos != null)
         animchar_copy_nodes(attachmentAnimChar, *animchar_node_wtm, *animchar_render__root_pos)
 

@@ -58,6 +58,7 @@ def create_drone_entity(transform : float3x4;
     set(init, "drone__launcherEid", launcherEid)
     set(init, "transform", transform)
     set(init, "team", team)
+    set(init, "unit__ownsUnitId", true)
     if isDelayed
       set(init, "setting__isDelayed", true)
 

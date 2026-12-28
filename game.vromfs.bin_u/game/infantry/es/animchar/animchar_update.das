@@ -31,8 +31,14 @@ def animchar_server_update_es(info : ParallelUpdateFrameDelayed;
   if animchar__turnDir
     resultTm[0] = transform[2]
     resultTm[2] = -transform[0]
+  let needAct = abs(human_anim__previousHeight - human_anim__lastUpdatedDedHeight) > human_anim__diffToUpdateHeight
+  if !needAct
+    var curTm : float3x4
+    animchar |> animchar_get_tm(curTm)
+    if curTm == resultTm
+      return
   animchar_set_tm(animchar, resultTm, true)
-  if abs(human_anim__previousHeight - human_anim__lastUpdatedDedHeight) > human_anim__diffToUpdateHeight
+  if needAct
     human_anim__lastUpdatedDedHeight = human_anim__previousHeight
     animchar_act(animchar, 1., true)
   animchar |> animchar_recalc_wtm()
