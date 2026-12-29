@@ -6,6 +6,7 @@ from "%sqstd/underscore.nut" import isEqual
 let { screen, items, itemW, setField, setItem, reset } = mkScreenModel("respawn", @() {
   isHudShown = true
   canTouchBack = false
+  isHoldMap = false
   isSpectate = false
   haveSlotbar = false
   needWaitSlotbar = false

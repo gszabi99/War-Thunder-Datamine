@@ -112,10 +112,9 @@ function isEventVisibleByFeature(event) {
   return hasFeature("OnlineShopPacks") && getFeaturePurchaseData(getEventReqFeature(event)).canBePurchased
 }
 
-
-function getEventReqPack(event, checkFeature = false) {
+function getEventReqPack(event) {
   let feature = getEventReqFeature(event)
-  if (isEmpty(feature) || (checkFeature && !hasFeature(feature)))
+  if (isEmpty(feature))
     return null
   let packString = getFeaturePack(feature)
   return packString ? packString.replace(";", ",").split(",") : null
@@ -235,7 +234,6 @@ return {
   getEventReqFeature
   getEventPVETrophyName
   isEventVisibleByFeature
-  getEventReqPack
   checkEventFeaturePacks
   hasNightGameModes
   getCurGameModeMinMRankForNightBattles

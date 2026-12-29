@@ -172,6 +172,6 @@ return function(paneW, onTooltip) {
       ]
     }
   }
-  return makeSideScroll(contents, { needReservePlace = false,
-    rootBase = { size = FLEX, behavior = [Behaviors.JoystickScroll, Behaviors.Pannable] } })
+  return makeSideScroll(contents, { needReservePlace = false, joystickScrollOnOverflow = true,
+    rootBase = { behavior = Behaviors.Pannable } })
 }

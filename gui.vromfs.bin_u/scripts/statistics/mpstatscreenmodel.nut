@@ -1,6 +1,6 @@
 import "DataBlock" as DataBlock
 from "%scripts/items/orders.nut" import showActivateOrderButton, orderCanBeActivated, getActivateButtonLabel
-from "%appGlobals/controls/mousePointerInitialPos.nut" import canSetMousePointerInitialPos
+from "%appGlobals/controls/mousePointerInitialPos.nut" import isGamepadPointer
 from "%scripts/statistics/mpStatisticsInfo.nut" import getSkillBonusTooltipText
 from "%scripts/statistics/mpStatisticsTableView.nut" import mkColumnView, mkCellView
 from "%scripts/statistics/mpStatisticsUtil.nut" import mkMpTableRows
@@ -158,7 +158,7 @@ function selectLocalPlayer() {
 }
 
 function onSelectRow(selected, needFocus = false) {
-  selectMpStatRow(selected, needFocus && canSetMousePointerInitialPos())
+  selectMpStatRow(selected, needFocus && isGamepadPointer())
   this.refreshPlayerInfo()
   updateNav.call(this)
 }

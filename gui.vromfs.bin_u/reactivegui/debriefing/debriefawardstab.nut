@@ -2,7 +2,7 @@ from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
 from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
 from "%rGui/components/text.nut" import mkIconPicture, textArea
-from "%rGui/components/scrollbarBase.nut" import makeVertScroll
+from "%rGui/components/scrollbar.nut" import makeSideScroll
 from "%rGui/components/tooltip.nut" import hideTooltip, withHoverTooltip
 import "%rGui/style/cssColorTable.nut" as cssColorTable
 import "%rGui/style/fontsState.nut" as fontsState
@@ -155,7 +155,7 @@ function mkDebriefAwardsTab(resultW) {
       children = rows
     }
   }
-  return { size = FLEX, padding = tabPadding, children = makeVertScroll(grid) }
+  return { size = FLEX, padding = tabPadding, children = makeSideScroll(grid) }
 }
 
 let mkDebriefAwardTooltip = @(award) card(award, true)

@@ -556,6 +556,7 @@ let RespawnController = class (BaseGuiHandlerWT) {
     addTagsForMpPlayers()
 
     setRespawnField("canTouchBack", useTouchscreen && !this.isRespawn)
+    setRespawnField("isHoldMap", !this.isRespawn && (get_gui_option(USEROPT_HOLD_BUTTON_FOR_TACTICAL_MAP) ?? true))
     setRespawnField("hasGamercard", this.isRespawn)
 
     if (this.gameType & GT_RACE) {

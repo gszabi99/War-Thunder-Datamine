@@ -4,7 +4,7 @@ import "%rGui/style/teamColors.nut" as teamColors
 from "%rGui/ctrlsState.nut" import cursorVisible
 from "%rGui/orderState.nut" import showOrder, scoresTable, statusText, statusTextBottom
 from "%rGui/hud/hudPartVisibleState.nut" import isOrderStatusVisible
-from "%rGui/components/scrollbarBase.nut" import makeVertScroll
+from "%rGui/components/scrollbar.nut" import makeSideScroll
 from "eventbus" import eventbus_send
 from "%rGui/globals/ui_library.nut" import *
 
@@ -212,7 +212,7 @@ let mkActiveOrderLogContentInner = @() {
   children = mkActiveOrder()
 }
 
-let activeOrderLogContent = @() makeVertScroll(mkActiveOrderLogContentInner(), {
+let activeOrderLogContent = @() makeSideScroll(mkActiveOrderLogContentInner(), {
   size = const [FLEX, hdpx(158)]
   needReservePlace = false
 })

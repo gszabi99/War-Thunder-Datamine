@@ -4,9 +4,10 @@
 
 
 
+
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px, roundPx
-from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon
+from "%rGui/dagui/layersIconMarkup.nut" import mkMarkupIcon, colorOf
 from "%rGui/components/tooltip.nut" import withHint, tooltipDetach
 from "%rGui/components/text.nut" import textArea, fitTextArea, mkIconPicture
 from "%rGui/components/prizesList.nut" import mkPrizesList, tooltipPrizeSizes
@@ -106,11 +107,41 @@ function mkChanceLegend(chances, font, top) {
   }
 }
 
+
+function wagerTable(rows, headerGap, font) {
+  if (rows == null)
+    return null
+  let markSize = cssConst("unlockIconSize")
+  let tablePad = cssConst("tablePad")
+  let mark = {
+    size = 0
+    hplace = ALIGN_LEFT
+    children = {
+      size = markSize
+      pos = [0.25 * markSize, -0.3 * markSize]
+      rendObj = ROBJ_IMAGE
+      image = Picture("ui/gameuiskin#favorite")
+    }
+  }
+  return { size = FLEX_H, margin = [headerGap, tableTop, 0, 0], flow = FLOW_VERTICAL, children = rows.map(function(row) {
+    let color = row?.color == null ? cssColors.commonTextColor : colorOf(row.color)
+    let cells = [row.winCount, row.rewardText]
+    if (row?.secondaryRewardText != null)
+      cells.append(row.secondaryRewardText)
+    return { size = FLEX_H, flow = FLOW_HORIZONTAL, children = cells.map(@(s, idx) {
+      size = FLEX_H, padding = [0, tablePad], halign = ALIGN_CENTER,
+      children = [textArea(s, font, color, const { halign = ALIGN_CENTER }), idx == 0 && row?.showCheckedIcon ? mark : null]
+    }) }
+  }) }
+}
+
 function mkItemDesc(view, size, font, helpSf, helpPicture = null) {
   let { title, underTitle, typeHelp, text, aboveTable, underTable, icon, isTextUnderDiv = false,
-    isPrizeUnitBought = false, prizes = [], chanceLegend = [] } = view
+    isPrizeUnitBought = false, prizes = [], chanceLegend = [], wagerRows = null } = view
   let iconBoxSize = getIconSize(view)
   let descText = mkText(text, font, cssColors.commonTextColor)
+  let tableHeading = wagerRows != null && aboveTable.endswith("\n") ? aboveTable.slice(0, -1) : aboveTable
+  let headerGap = tableHeading != "" ? aboveTableGap : 0
   return {
     size
     flow = FLOW_VERTICAL
@@ -138,13 +169,13 @@ function mkItemDesc(view, size, font, helpSf, helpPicture = null) {
       isTextUnderDiv && descText != null
         ? { size = FLEX_H, margin = [prizes.len() > 0 ? underListTop : underDivTop, 0, 0, 0], children = descText }
         : null
-      aboveTable == "" && underTable == "" && view?.rows == null && chanceLegend.len() == 0 ? null : {
+      aboveTable == "" && underTable == "" && wagerRows == null && chanceLegend.len() == 0 ? null : {
         size = FLEX_H
         margin = [tableTop, 0, 0, 0]
         flow = FLOW_VERTICAL
-        gap = aboveTable != "" ? aboveTableGap : 0
-        children = [mkText(aboveTable, font, cssColors.commonTextColor),
-          ...(view?.rows ?? []).map(@(row) mkText(row, font, cssColors.commonTextColor)),
+        gap = wagerRows != null ? 0 : headerGap
+        children = [mkText(tableHeading, font, cssColors.commonTextColor),
+          wagerTable(wagerRows, headerGap, font),
           
           mkChanceLegend(chanceLegend, font, aboveTable == "" ? aboveTableGap : 0),
           mkText(underTable, font, cssColors.commonTextColor)]

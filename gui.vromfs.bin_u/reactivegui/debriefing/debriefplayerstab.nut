@@ -1,7 +1,6 @@
 from "%rGui/globals/ui_library.nut" import *
 from "%rGui/dagui/units.nut" import cssConst, px
-from "%rGui/components/scrollbarBase.nut" import makeVertScroll
-from "%rGui/components/scrollbar.nut" import styling as scrollbarStyle
+from "%rGui/components/scrollbar.nut" import makeSideScroll
 from "%rGui/components/tooltip.nut" import hideTooltip, isPadLastUsed, mkHoldCard, withHoverTooltip
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "daRg" import get_mouse_cursor_pos
@@ -230,7 +229,7 @@ function mkTeam(slot, playersW, selectedW, onAction, openTooltip, closeTooltip) 
     mkItem = mkRow
     containerProps = { size = FLEX_H, flow = FLOW_VERTICAL, padding = [1, 0, 0, 0] }
   })
-  let scroll = makeVertScroll(rows, { scrollHandler, barStyle, styling = scrollbarStyle,
+  let scroll = makeSideScroll(rows, { scrollHandler, barStyle,
     scrollAlign = isLeft ? ALIGN_LEFT : ALIGN_RIGHT }).__update({ gap = barGap })
   let inset = isLeft ? leftInset : cellPad
   let headerPadding = isLeft ? [0, inset, 0, barW] : [0, barW, 0, inset]

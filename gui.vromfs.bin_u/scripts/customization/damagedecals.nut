@@ -1,7 +1,7 @@
 from "%sqstd/datablock.nut" import eachBlock
 from "unitCustomization" import get_damage_decal_types_blk
 from "%scripts/unlocks/unlocksCache.nut" import getUnlockById
-from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened, getUnlockCost
+from "%scripts/unlocks/unlocksModule.nut" import isUnlockOpened, getUnlockCost, isUnlockVisible
 from "%scripts/unlocks/unlocksAction.nut" import buyUnlock
 from "%scripts/unlocks/unlocksState.nut" import buildConditionsConfig, getUnlockMainCondDescByCfg, getUnlockMultDescByCfg, getUnlockCondsDescByCfg
 from "%scripts/unlocks/unlocksViewModule.nut" import buildUnlockDesc
@@ -172,7 +172,9 @@ function askPurchaseDamageDecal(damageDecalType, onSuccessCb = null) {
 
 function getFilteredDamageDecalTypes(filtersOptions, favorites = null) {
   let { searchName = "", onlyRecieved = false } = filtersOptions
-  return getDamageDecalTypes().filter(@(t) (favorites == null || favorites.contains(t.decalType))
+  return getDamageDecalTypes().filter(@(t)
+    (t.unlockId == null || isUnlockVisible(getUnlockById(t.unlockId)))
+    && (favorites == null || favorites.contains(t.decalType))
     && (!onlyRecieved || isDamageDecalUnlocked(t))
     && (searchName == "" || utf8ToLower(loc(t.locId)).indexof(searchName) != null))
 }

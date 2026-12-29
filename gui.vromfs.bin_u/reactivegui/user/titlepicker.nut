@@ -12,6 +12,7 @@ import "%rGui/components/button.nut" as button
 import "%rGui/style/fontsState.nut" as fontsState
 import "%appGlobals/style/cssColors.nut" as cssColors
 import "%rGui/control/gui_buttons.nut" as JB
+from "%rGui/components/tooltip.nut" import isPadLastUsed
 
 let send = @(action, idx = null) eventbus_send("chooseTitle.action", { action, idx })
 let close = @() send("close")
@@ -25,7 +26,7 @@ let chromeH = cssConst("frameTopPadding") + cssConst("frameFooterHeight")
 let textPad = cssConst("buttonTextPadding")
 let unseenTextPad = iconH + cssConst("blockInterval")
 
-function mkTitle(item, idx, view, offset, visibleH) {
+function mkTitle(item, idx, view, offset, visibleH, initialFocus) {
   let state = Watched(0)
   let isUnseen = Watched(item.isUnseen)
   let selected = Computed(@() idx == selectedTitleInfo.get()?.idx)
@@ -36,11 +37,18 @@ function mkTitle(item, idx, view, offset, visibleH) {
       send("select", idx)
     isUnseen.set(false)
   }
+  function selectByStick() {
+    if (!initialFocus.isPending && showConsoleButtons.get() && isPadLastUsed() && !gui_scene.xmbMode.get())
+      select()
+  }
   let xmbNode = XmbNode({ function onFocus() {
     offset.set(clamp(offset.get(), lineY + rowStep - visibleH, lineY))
     select()
   } })
-  let focusInitial = @() gui_scene.setXmbFocus(xmbNode)
+  function focusInitial() {
+    initialFocus.isPending = false
+    gui_scene.setXmbFocus(xmbNode)
+  }
   let badge = item.isUnseen ? { size = iconH, rendObj = ROBJ_IMAGE, image = mkIconPicture("#ui/gameuiskin#new_icon.svg", iconH) } : null
   let focusFrame = mkFocusFrame()
   return function() {
@@ -56,13 +64,20 @@ function mkTitle(item, idx, view, offset, visibleH) {
       xmbNode
       pos = [margin + (idx % view.columns) * (view.titleWidth + margin), margin + lineY]
       size = [view.titleWidth, height]
-      behavior = Behaviors.Button
+      behavior = const [Behaviors.ProcessPointingInput, Behaviors.Button]
+      onPointerMove = (sf & S_HOVER) == 0 ? null
+        : @(evt) evt.hit && evt.devId == DEVID_JOYSTICK ? selectByStick() : null
       function onAttach() {
         if (selected.get() && showConsoleButtons.get())
           gui_scene.resetTimeout(0.01, focusInitial)
       }
       onElemState = @(v) state.set(v)
-      onHover = @(on) on ? requestTooltipCard(key, item.tooltipId, null) : hideTooltipCard(key)
+      function onHover(on) {
+        if (!on)
+          return hideTooltipCard(key)
+        selectByStick()
+        requestTooltipCard(key, item.tooltipId, null)
+      }
       function onDetach() {
         gui_scene.clearTimer(focusInitial)
         hideTooltipCard(key)
@@ -96,11 +111,12 @@ function mkPicker(view) {
   let visibleH = frameH - chromeH
   let startY = (max(0, view.currentIdx) / view.columns) * rowStep
   let offset = Watched(max(0, startY + rowStep - visibleH))
+  let initialFocus = { isPending = showConsoleButtons.get() }
   let content = rows == 0
     ? { size = FLEX, halign = ALIGN_CENTER, valign = ALIGN_CENTER, children = mkText(loc("title/no_titles"), font, cssColors.commonTextColor) }
     : scrollBox({ size = [listW, visibleH], contentHeight = contentH, scrollOffsY = offset },
         @(_w, _offset, _h) { size = [listW, contentH], xmbNode = XmbContainer({ isViewport = true }),
-          children = view.items.map(@(item, idx) mkTitle(item, idx, view, offset, visibleH)) })
+          children = view.items.map(@(item, idx) mkTitle(item, idx, view, offset, visibleH, initialFocus)) })
   let applyState = Watched(0)
   let trackState = Watched(0)
   let apply = function() {

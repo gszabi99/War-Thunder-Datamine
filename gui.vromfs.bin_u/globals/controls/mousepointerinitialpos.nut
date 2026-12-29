@@ -30,9 +30,11 @@ isMouseCursorVisible.subscribe(function(isVisible) {
     lastMousePointerTimeHide = now
 })
 
+let isGamepadPointer = @() showConsoleButtons.get() && !is_mouse_last_time_used()
+
 function canSetMousePointerInitialPos() {
   let now = get_time_msec()
-  let isMouseMode = !showConsoleButtons.get() || is_mouse_last_time_used()
+  let isMouseMode = !isGamepadPointer()
   let isCursorVisible = is_cursor_visible_in_gui() ?? isMouseCursorVisible.get()
 
   if (isMouseMode && isCursorVisible && now > lastMousePointerTimeShow + MOUSE_POINTER_SHOWN_RECENTLY_MS)
@@ -61,4 +63,5 @@ function setMousePointerInitialPosOnChildByValue(obj) {
 return freeze({
   canSetMousePointerInitialPos
   setMousePointerInitialPosOnChildByValue
+  isGamepadPointer
 })

@@ -18,7 +18,7 @@ from "%scripts/viewUtils/objectTextUpdate.nut" import setDoubleTextToButton
 from "%sqstd/platform.nut" import isSony
 from "%scripts/user/psnFeatures.nut" import suggestAndAllowPsnPremiumFeatures
 from "%scripts/slotbar/slotbarOverride.nut" import resetSlotbarOverrided, updateOverrideSlotbar
-from "%scripts/events/eventInfo.nut" import needShowOverrideSlotbar, getCustomViewCountryData, getEventEconomicName, isTeamSizeBalancedEvent, isEventWithLobby, getEventReqPack, checkEventFeaturePacks, isEventPlatformOnlyAllowed
+from "%scripts/events/eventInfo.nut" import needShowOverrideSlotbar, getCustomViewCountryData, getEventEconomicName, isTeamSizeBalancedEvent, isEventWithLobby, hasEventFeature, isEventPlatformOnlyAllowed
 from "%scripts/promo/promoActions.nut" import addPromoAction
 from "%scripts/promo/promoButtonsConfig.nut" import addPromoButtonConfig
 from "%scripts/user/xboxFeatures.nut" import checkAndShowMultiplayerPrivilegeWarning, isMultiplayerPrivilegeAvailable
@@ -31,7 +31,7 @@ from "%appGlobals/clientState/localProfile.nut" import saveLocalAccountSettings,
 from "%scripts/clientState/localProfileDeprecated.nut" import loadLocalByAccount, saveLocalByAccount
 from "%scripts/myStats.nut" import getMissionsComplete
 from "%scripts/gameModes/gameModeManagerState.nut" import getCurrentGameModeEdiff
-from "%scripts/clientState/contentPacks.nut" import getPkgLocName, havePackage
+from "%scripts/clientState/contentPacks.nut" import getPkgLocName, havePackage, checkPackageAndAskDownload
 from "%scripts/queue/queue/queueClasses.nut" import getQueueClass
 from "%scripts/queue/queueManager.nut" import checkQueueAndStart, leaveQueue
 from "%scripts/events/eventJoinProcess.nut" import EventJoinProcess
@@ -553,7 +553,7 @@ let EventsHandler = class (BaseGuiHandlerWT) {
   }
 
   function onDownloadPack() {
-    checkEventFeaturePacks(events.getEvent(this.curEventId))
+    checkPackageAndAskDownload(events.getEvent(this.curEventId)?.reqPacks ?? [])
   }
 
   function onQueueOptions(obj) {
@@ -690,15 +690,13 @@ let EventsHandler = class (BaseGuiHandlerWT) {
 
     showObjById("btn_rooms_list", isCurItemInFocus && isEvent && isEventWithLobby(event), this.scene)
 
-    let pack = isCurItemInFocus && isEvent ? getEventReqPack(event, true) : null
-    let missingPacks = pack != null ? pack.filter(@(p) !havePackage(p)) : []
+    let missingPacks = isCurItemInFocus && isEvent && hasEventFeature(event)
+      ? (event?.reqPacks ?? []).filter(@(p) !havePackage(p)) : []
     let needDownloadPack = missingPacks.len() > 0
     let packBtn = showObjById("btn_download_pack", needDownloadPack, this.scene)
-    if (needDownloadPack && packBtn) {
-      packBtn.tooltip = loc("ui/comma").join(missingPacks.map(@(p) getPkgLocName(p)))
+    if (needDownloadPack && packBtn)
       packBtn.setValue(" ".concat(loc("msgbox/btn_download"),
-        loc("ui/comma").join(missingPacks.map(@(p) getPkgLocName(p, true)))))
-    }
+        loc("ui/quotes", { text = loc("ui/comma").join(missingPacks.map(@(p) getPkgLocName(p))) })))
 
     showObjById("btn_queue_options", isCurItemInFocus && isEvent
       && getQueueClass("Event").hasOptions(event.name), this.scene)

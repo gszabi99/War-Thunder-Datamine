@@ -749,7 +749,7 @@ let selectButton = @() {
   children = selectButtonW.get() == null ? null : {
     key = SELECT_KEY
     behavior = Behaviors.Button
-    hotkeys = [[selectButtonW.get().hasEnterKey ? "^J:X | Enter" : "^J:X", @() sendAction("spawn")]]
+    hotkeys = [[selectButtonW.get().hasEnterKey ? "^J:X | Enter | NumEnter" : "^J:X", @() sendAction("spawn")]]
     onElemState = onSelectState
     function onDetach() {
       selectBtnSf.set(0)

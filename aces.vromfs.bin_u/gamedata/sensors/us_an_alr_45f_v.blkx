@@ -58,7 +58,24 @@
         "type": "S75 RSN-75"
       },
       {
-        "name": "AAA LOW"
+        "name": "AAA LOW",
+        "type": [
+          "AN-SPS-40",
+          "AN-SPS-48",
+          "MR-750 Fregat-MA",
+          "Type-278",
+          "Type 293q",
+          "Type-275",
+          "AN/SPY-1"
+        ]
+      },
+      {
+        "name": "AI LOW",
+        "detectLaunch": true,
+        "type": [
+          "Mk.X",
+          "PS-20"
+        ]
       },
       {
         "name": "SAM MID",
@@ -84,6 +101,11 @@
           "AN/APQ-126",
           "AN/APQ-159",
           "AN/APQ-113",
+          "AN/APG-37",
+          "AN/APQ-65",
+          "AN/APS-31",
+          "AN/APS-4",
+          "Seaspray 7400E",
           "AN/APQ-50",
           "AN/APQ-51",
           "AN/APQ-94",
@@ -112,7 +134,13 @@
           "PS-42 TT",
           "Type 1492",
           "Type 208A",
+          "Ferranti Blue Fox",
+          "JL-7A",
+          "ARI.5390",
+          "Orion",
           "AN/APG-30",
+          "AN/APG-30A",
+          "AN/APG-501",
           "AN/ASG-14",
           "AN/ASG-19",
           "SRD-1",
@@ -122,23 +150,27 @@
           "ARI.5857",
           "Marconi Type 226",
           "ELTA EL/M-2001B",
+          "WA 316LD",
           "AN/VPS-2",
           "1RL34",
           "MR-102-Baklan",
           "MR-104-Rys",
           "MR-105",
-          "4R-90-Yatagan",
           "Yakor-M",
           "MR-90",
           "H/LJP-345",
-          "Type-275",
           "Type 903",
           "AN-SPG-48",
           "AN-SPG-51",
-          "Mk-95",
           "MK25-radar",
           "WM-27",
-          "SGR-108"
+          "SGR-108",
+          "Thomson-CSF Pollux",
+          "3ST-7/250",
+          "RTN 150",
+          "MLN 1A",
+          "Type-262",
+          "Foot-B"
         ]
       },
       {
@@ -151,7 +183,10 @@
         "type": [
           "Sapphire-21",
           "Sapphire-23",
-          "Sapphire-25"
+          "Sapphire-25",
+          "ANTILOPE-5",
+          "Anemone",
+          "ARI 23274"
         ]
       }
     ]
@@ -162,7 +197,8 @@
         "text": "LO",
         "group": [
           "SAM LOW",
-          "AAA LOW"
+          "AAA LOW",
+          "AI LOW"
         ]
       },
       {
@@ -206,6 +242,10 @@
       {
         "text": "hud/rwr_threat_ai_high",
         "group": "AI HIGH"
+      },
+      {
+        "text": "hud/rwr_threat_ai",
+        "group": "AI LOW"
       }
     ]
   }

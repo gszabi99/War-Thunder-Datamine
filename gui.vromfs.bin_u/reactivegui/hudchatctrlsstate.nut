@@ -1,4 +1,6 @@
 from "%rGui/globalState.nut" import isInFlight
+from "%appGlobals/battle/battleRouteState.nut" import battleHolderRoute
+from "%appGlobals/respawn/respawnScreenState.nut" import respawnScreen
 from "%rGui/hudChatState.nut" import canWriteToChat, inputChatVisible
 from "%rGui/chat/menuChatControls.nut" import menuChatControlsMask
 from "%rGui/hud/hudPartVisibleState.nut" import isChatPlaceVisible
@@ -28,7 +30,8 @@ let hudControlsMask = Computed(function() {
     return res
   
   if (rightClickMenuState.get() != null || hasControlsModal.get())
-    return CtrlsInGui.CTRL_ALLOW_NONE
+    return (battleHolderRoute.get() == "respawn" && respawnScreen.get().isHoldMap)
+      ? CtrlsInGui.CTRL_ALLOW_TACTICAL_MAP : CtrlsInGui.CTRL_ALLOW_NONE
   if (canWriteToChat.get() && inputChatVisible.get() && isChatPlaceVisible.get())
     return CtrlsInGui.CTRL_IN_MP_CHAT
       | CtrlsInGui.CTRL_ALLOW_VEHICLE_MOUSE

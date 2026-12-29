@@ -94,6 +94,11 @@ let directionGroups = [
     originalName = "S30",
   },
   {
+    text = "S35",
+    type = ThreatType.AI,
+    originalName = "S35",
+  },
+  {
     text = "F4",
     type = ThreatType.AI,
     originalName = "F4",
@@ -222,6 +227,12 @@ let directionGroups = [
     text = "J17",
     type = ThreatType.AI,
     originalName = "J17",
+    lethalRangeMax = 40000.0
+  },
+  {
+    text = "JH7",
+    type = ThreatType.AI,
+    originalName = "JH7",
     lethalRangeMax = 40000.0
   },
   

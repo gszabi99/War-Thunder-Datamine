@@ -7,8 +7,7 @@ from "%rGui/components/tooltipCard.nut" import requestTooltipCard, hideTooltipCa
 from "%rGui/ctrlsState.nut" import showConsoleButtons
 from "%appGlobals/wndLib/daguiModalState.nut" import hasDaguiModalOverBattle
 from "%appGlobals/wndLib/dargModalState.nut" import hasDargModalWindows
-from "%rGui/components/scrollbarBase.nut" import scrollbar
-from "%rGui/components/scrollbar.nut" import styling as scrollbarStyle
+from "%rGui/components/scrollbar.nut" import scrollbar
 from "%rGui/components/leaderboardStatWidgets.nut" import mkLeaderboardStatWidgets
 import "%rGui/debriefing/debriefResearchPane.nut" as mkDebriefResearch
 from "%rGui/debriefing/debriefRewardPanes.nut" import mkDebriefAwards, mkDebriefFlyIn, mkDebriefRect
@@ -244,6 +243,7 @@ function infoText() {
 let isExtractionW = Computed(@() debriefScreen.get()?.header?.isExtraction ?? false)
 let scrollTarget = paneW("scrollTarget")
 let statsScroll = ScrollHandler()
+let statsOverflow = Watched(false)
 local pendingScroll = null
 
 function scrollToPendingStat() {
@@ -263,7 +263,7 @@ function requestStatScroll(key) {
   deferOnce(scrollToPendingStat)
 }
 
-let scrollBehaviors = const [Behaviors.WheelScroll, Behaviors.JoystickScroll, Behaviors.Pannable, Behaviors.ScrollEvent]
+let scrollBehaviors = const [Behaviors.Pannable, Behaviors.ScrollEvent]
 let scrollBlock = {
   key = "my_stats_scroll_block"
   size = FLEX_H
@@ -279,9 +279,12 @@ let scrollBlock = {
 }
 let scrollTopPad = freeze([cssConst("dp"), 0, 0, 0])
 let scrollContent = @() {
-  watch = [isExtractionW, statsWidth]
+  watch = [isExtractionW, statsWidth, modalOpen, statsOverflow]
   size = [statsWidth.get() > 0 ? statsWidth.get() : flex(), isExtractionW.get() ? SIZE_TO_CONTENT : flex()]
   behavior = scrollBehaviors
+  onScroll = @(elem) statsOverflow.set(elem.getContentHeight() > elem.getHeight())
+  joystickScroll = statsOverflow.get() && !isExtractionW.get() && !modalOpen.get()
+  globalScroll = true
   scrollHandler = statsScroll
   function onAttach() {
     scrollTarget.subscribe(requestStatScroll)
@@ -290,25 +293,26 @@ let scrollContent = @() {
   }
   function onDetach() {
     scrollTarget.unsubscribe(requestStatScroll)
+    statsOverflow.set(false)
     pendingScroll = null
   }
   children = scrollBlock
 }
 let statsBar = scrollbar(statsScroll, {
-  styling = scrollbarStyle
   needReservePlace = false
   roundThumbAsDagui = true
   barStyle = @(visible) { _width = cssConst("scrollBarSize") - cssConst("contAreaScrlOffset"),
     hplace = ALIGN_RIGHT, color = cssColors.scrollbarBgColor, rendObj = visible ? ROBJ_SOLID : null }
 })
 function clippedStats() {
-  let elem = statsScroll.elem
-  let overflow = elem != null && elem.getContentHeight() > elem.getHeight()
+  let overflow = statsOverflow.get()
   let width = statsWidth.get()
   return {
-    watch = [statsWidth, statsScroll]
+    watch = [statsWidth, statsOverflow]
     size = [overflow && width > 0 ? max(0, width - cssConst("scrollBarSize")) : flex(), flex()]
     clipChildren = true
+    behavior = Behaviors.WheelScroll
+    onWheelScroll = @(delta) statsScroll.scrollToY((statsScroll.elem?.getScrollOffsY() ?? 0) - delta)
     children = scrollContent
   }
 }

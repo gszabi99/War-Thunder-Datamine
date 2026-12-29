@@ -197,6 +197,12 @@ let directionGroups = [
     originalName = "S30"
   },
   {
+    text = "Y"
+    desc = "FLANKERH"
+
+    originalName = "S35"
+  },
+  {
     text = "F"
     desc = "F-4 AI"
 
@@ -327,6 +333,12 @@ let directionGroups = [
     desc = "THUNDER"
 
     originalName = "J17"
+  },
+  {
+    text = "V"
+    desc = "FLOUNDER"
+
+    originalName = "JH7"
   },
   {
     text = "L"

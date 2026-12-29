@@ -240,7 +240,7 @@ function mkBattleTasksSummary(rows, onClaim, onTooltip) {
   let list = @() { watch = rows, key = "current_battle_tasks", size = FLEX_H,
     behavior = Behaviors.RecalcHandler, onRecalcLayout = @(_, elem) listHeight.set(elem.getHeight()),
     padding = [0, 0, 0, padding], flow = FLOW_VERTICAL, children = rows.get().map(row) }
-  let scroll = makeSideScroll(list, { scrollAlign = ALIGN_LEFT })
+  let scroll = makeSideScroll(list, { scrollAlign = ALIGN_LEFT, joystickScrollOnOverflow = true })
   return @() {
     watch = listHeight
     key = "battle_tasks_block"

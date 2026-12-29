@@ -23,6 +23,7 @@ from "replays" import on_parse_replay, get_parsed_replay, get_replay_info, repea
 from "dagor.localize" import doesLocTextExist
 from "unitCalculcation" import calculate_tank_bullet_parameters
 from "%scripts/dagui_library.nut" import *
+from "%scripts/weaponry/weaponryPresetsWndState.nut" import isPresetsWndReserved
 
 let { handlersManager } = require("%scripts/baseGuiHandlerManagerWT.nut")
 
@@ -156,6 +157,7 @@ let HitsAnalysis = class (BaseGuiHandlerWT) {
       this.owners.map(@(role) loc(role == "offender" ? "hitsAnalisys/myHits" : "hitsAnalisys/enemyHits")))
     set_replay_hits_mode(true)
     this.selectOwner(0)
+    isPresetsWndReserved.set(true)
   }
 
   function selectOwner(ownerIdx) {
@@ -300,6 +302,7 @@ let HitsAnalysis = class (BaseGuiHandlerWT) {
     restoreState()
     hideDargTooltip(this)
     BaseGuiHandlerWT.onDestroy.call(this)
+    isPresetsWndReserved.set(false)
   }
 
   onBackgroundModelHintTimer = @(obj, _dt) updateBackgroundModelHint(obj)

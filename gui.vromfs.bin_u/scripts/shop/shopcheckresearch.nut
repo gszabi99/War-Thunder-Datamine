@@ -50,7 +50,7 @@ let ShopCheckResearch = class (ShopMenuHandler) {
   showRankLockedMsgBoxOnce = false
 
   shopResearchMode = true
-  slotbarActions = [ "research", "buy", "take", "sec_weapons", "info", "repair" ]
+  slotbarActions = [ "research", "buy", "take", "info", "repair" ]
 
   function getSceneTplView() {
     return {

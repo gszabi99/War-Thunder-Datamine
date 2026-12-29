@@ -257,10 +257,9 @@ function getItemCardView(item, params, isTimed) {
   if (longDescMarkup != "" || tableData != null)
     return null
   let { image, doubleSize, wideSize, isPrizeUnitBought } = icon
-  let rows = params?.noDaguiFallback && (item?.winParamsData?.len() ?? 0) > 0
-    ? item.createTableDataView(item.winParamsData, item.numWins).rows.map(@(r)
-        "    ".join([r.winCount, r.rewardText, r?.secondaryRewardText], true)) : null
-  let view = { title, underTitle, typeHelp, text = desc ?? "", rows, aboveTable, underTable,
+  let wagerRows = params?.noDaguiFallback && (item?.winParamsData?.len() ?? 0) > 0
+    ? item.createTableDataView(item.winParamsData, item.numWins).rows : null
+  let view = { title, underTitle, typeHelp, text = desc ?? "", wagerRows, aboveTable, underTable,
     isTextUnderDiv = !isDescTextBeforeDescDiv, icon = image ?? "", isDoubleIcon = image == null || doubleSize,
     isWideIcon = image != null && wideSize, isPrizeUnitBought,
     isTimed = isTimed || (prizes?.lists.findvalue(@(l) l?.timerId != null) != null) }

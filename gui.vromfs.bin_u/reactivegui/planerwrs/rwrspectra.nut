@@ -300,6 +300,10 @@ let directionGroups = [
     originalName = "S30"
   },
   {
+    text = "35",
+    originalName = "S35"
+  },
+  {
     text = "F4",
     originalName = "F4"
   },
@@ -350,6 +354,10 @@ let directionGroups = [
   {
     text = "J17",
     originalName = "J17"
+  },
+  {
+    text = "JH7",
+    originalName = "JH7"
   },
   
 
