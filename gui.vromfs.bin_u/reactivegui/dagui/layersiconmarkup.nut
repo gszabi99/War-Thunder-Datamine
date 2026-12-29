@@ -109,12 +109,13 @@ function readTextLayer(blk, parent, pp) {
   let maxW = blk?["max-width"]
   let align = blk?["text-align"]
   let font = fontOf(blk?.font ?? "@fontNormal")
+  let text = blk?.text ?? ""
   
   let metrics = fontHt == null ? null : get_font_metrics(font)
   let desc = {
     rendObj = ROBJ_TEXTAREA
     behavior = Behaviors.TextArea
-    text = blk?.text ?? ""
+    text = text.startswith("#") ? loc(text.slice(1)) : text
     font
     fontSize = metrics == null ? null
       : metrics._def_fontHt * sizeOf(fontHt, parent, pp)[0] / metrics.lineSpacing
