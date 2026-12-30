@@ -127410,14 +127410,17 @@
         "weaponmask": 2
       },
       "j_10a_killstreak_1xkb1": {
-        "image": "!#ui/gameuiskin#bomb_big_01.avif",
+        "image": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
         "weaponDamage": 2,
         "totalBombCount": 1,
         "hasCountermeasures": true,
         "mass_per_sec": 9.85,
-        "weaponmask": 10,
+        "weaponmask": 138,
         "sum_weapons": {
-          "bombguns_cn_kb1": 1
+          "rocketguns_cn_pl8b": 2,
+          "rocketguns_cn_pl12_default": 2,
+          "bombguns_cn_kb1": 1,
+          "drop_tank_cn_800l_fyx800_j_10_drop_tank_2": 1
         }
       },
       "j_10a_killstreak_kb1_5kt_nt": {
@@ -632512,7 +632515,7 @@
     "hasWeaponSlots": true,
     "needBuyToOpenNextInTier1": 1,
     "needBuyToOpenNextInTier2": 2,
-    "needBuyToOpenNextInTier3": 2,
+    "needBuyToOpenNextInTier3": 3,
     "needBuyToOpenNextInTier4": 2,
     "weapons": {
       "j_35_default": {
@@ -632556,6 +632559,15 @@
         "sum_weapons": {
           "rocketguns_cn_pl10_default": 2,
           "rocketguns_cn_pl10": 4
+        }
+      },
+      "j_35_pl15": {
+        "image": "!#ui/gameuiskin#air_to_air_missile.avif",
+        "aamGuidanceType": "arh",
+        "hasCountermeasures": true,
+        "weaponmask": 128,
+        "sum_weapons": {
+          "rocketguns_cn_pl15": 6
         }
       },
       "j_35_gb3": {
@@ -632669,6 +632681,15 @@
           "rocketguns_ch_kd_88_missile_ir": 4
         }
       },
+      "j_35_ld8": {
+        "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
+        "atgmVisibilityType": "armWideRange",
+        "hasCountermeasures": true,
+        "weaponmask": 64,
+        "sum_weapons": {
+          "rocketguns_cn_ld8": 12
+        }
+      },
       "j_35_ld10": {
         "image": "!#ui/gameuiskin#atgm_heli_preset.avif",
         "atgmVisibilityType": "armWideRange",
@@ -632758,6 +632779,12 @@
         "weaponmask": 64,
         "reqModification": "su_arm"
       },
+      "rocketguns_cn_ld8": {
+        "isWeaponForCustomSlot": true,
+        "atgmVisibilityType": "armWideRange",
+        "weaponmask": 64,
+        "reqModification": "su_arm"
+      },
       "bombguns_cn_ls_1000j": {
         "isWeaponForCustomSlot": true,
         "guidedBombVisibilityType": "laserGNSS",
@@ -632823,6 +632850,12 @@
         "weaponmask": 128,
         "reqModification": "cn_pl12a"
       },
+      "rocketguns_cn_pl15": {
+        "isWeaponForCustomSlot": true,
+        "aamGuidanceType": "arh",
+        "weaponmask": 128,
+        "reqModification": "cn_pl15"
+      },
       "rocketguns_cn_yj91a": {
         "isWeaponForCustomSlot": true,
         "atgmVisibilityType": "armWideRange",
@@ -632847,6 +632880,9 @@
             },
             "pl12a_slot1": {
               "rocketguns_cn_pl12a_ejection": 1
+            },
+            "ld8_slot1": {
+              "rocketguns_cn_ld8": 1
             }
           },
           {
@@ -632892,6 +632928,9 @@
             },
             "cm_102_slot2": {
               "rocketguns_cn_cm_102": 1
+            },
+            "ld8_slot2": {
+              "rocketguns_cn_ld8": 1
             },
             "yj91as_slot2": {
               "rocketguns_cn_yj91as": 1
@@ -632941,6 +632980,9 @@
             "cm_102_slot3": {
               "rocketguns_cn_cm_102": 1
             },
+            "ld8_slot3": {
+              "rocketguns_cn_ld8": 1
+            },
             "yj91as_slot3": {
               "rocketguns_cn_yj91as": 1
             }
@@ -632952,6 +632994,12 @@
             },
             "pl12a_default_slot4": {
               "rocketguns_cn_pl12a_default": 1
+            },
+            "pl15_slot4": {
+              "rocketguns_cn_pl15": 1
+            },
+            "ld8_slot4": {
+              "rocketguns_cn_ld8": 1
             }
           },
           {
@@ -632961,6 +633009,20 @@
             },
             "pl12a_slot5": {
               "rocketguns_cn_pl12a_ejection": 1
+            },
+            "pl15_x2_slot5": {
+              "rocketguns_cn_pl15": 2,
+              "BannedWeaponPreset": {
+                "ld10_slot4": 4,
+                "pl12a_default_slot4": 4
+              }
+            },
+            "ld8_x2_slot5": {
+              "rocketguns_cn_ld8": 2,
+              "BannedWeaponPreset": {
+                "ld10_slot4": 4,
+                "pl12a_default_slot4": 4
+              }
             }
           },
           {
@@ -632970,6 +633032,20 @@
             },
             "pl12a_slot6": {
               "rocketguns_cn_pl12a_ejection": 1
+            },
+            "pl15_x2_slot6": {
+              "rocketguns_cn_pl15": 2,
+              "BannedWeaponPreset": {
+                "ld10_slot7": 7,
+                "pl12a_default_slot7": 7
+              }
+            },
+            "ld8_x2_slot6": {
+              "rocketguns_cn_ld8": 2,
+              "BannedWeaponPreset": {
+                "ld10_slot7": 7,
+                "pl12a_default_slot7": 7
+              }
             }
           },
           {
@@ -632979,6 +633055,12 @@
             },
             "pl12a_default_slot7": {
               "rocketguns_cn_pl12a_default": 1
+            },
+            "pl15_slot7": {
+              "rocketguns_cn_pl15": 1
+            },
+            "ld8_slot7": {
+              "rocketguns_cn_ld8": 1
             }
           },
           {
@@ -633024,6 +633106,9 @@
             },
             "cm_102_slot8": {
               "rocketguns_cn_cm_102": 1
+            },
+            "ld8_slot8": {
+              "rocketguns_cn_ld8": 1
             },
             "yj91as_slot8": {
               "rocketguns_cn_yj91as": 1
@@ -633073,6 +633158,9 @@
             "cm_102_slot9": {
               "rocketguns_cn_cm_102": 1
             },
+            "ld8_slot9": {
+              "rocketguns_cn_ld8": 1
+            },
             "yj91as_slot9": {
               "rocketguns_cn_yj91as": 1
             }
@@ -633087,6 +633175,9 @@
             },
             "pl12a_slot10": {
               "rocketguns_cn_pl12a_ejection": 1
+            },
+            "ld8_slot10": {
+              "rocketguns_cn_ld8": 1
             }
           }
         ]
@@ -633099,7 +633190,7 @@
         "reqExp": 13000,
         "value": 20000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "f_4c_g_suit": {
         "prevModification": "new_compressor_jet",
@@ -633109,16 +633200,16 @@
         "reqExp": 18000,
         "value": 28000,
         "costGold": 0,
-        "openCostGold": 560
+        "openCostGold": 600
       },
       "cd_98": {
         "prevModification": "f_4c_g_suit",
         "tier": 3,
         "repairCostCoef": 0.062,
-        "reqExp": 20000,
-        "value": 31000,
+        "reqExp": 16000,
+        "value": 24000,
         "costGold": 0,
-        "openCostGold": 630
+        "openCostGold": 530
       },
       "hp_105_jet": {
         "prevModification": "cd_98",
@@ -633127,7 +633218,7 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 630
+        "openCostGold": 660
       },
       "f_4c_CdMin_Fuse": {
         "tier": 1,
@@ -633136,7 +633227,7 @@
         "reqExp": 13000,
         "value": 20000,
         "costGold": 0,
-        "openCostGold": 410
+        "openCostGold": 430
       },
       "structure_str": {
         "tier": 2,
@@ -633145,16 +633236,16 @@
         "reqExp": 18000,
         "value": 28000,
         "costGold": 0,
-        "openCostGold": 560
+        "openCostGold": 600
       },
       "new_cover": {
         "tier": 3,
         "modClass": "lth",
         "repairCostCoef": 0.052,
-        "reqExp": 20000,
-        "value": 31000,
+        "reqExp": 16000,
+        "value": 24000,
         "costGold": 0,
-        "openCostGold": 630
+        "openCostGold": 530
       },
       "air_extinguisher": {
         "prevModification": "new_cover",
@@ -633164,7 +633255,7 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 630
+        "openCostGold": 660
       },
       "maw_countermeasures_launcher_chaff": {
         "reqModification": "MAW_system_heli_false_thermal_targets_large",
@@ -633179,7 +633270,7 @@
         "reqExp": 13000,
         "value": 20000,
         "costGold": 0,
-        "openCostGold": 410,
+        "openCostGold": 430,
         "deactivationIsAllowed": true
       },
       "cn_pl12a": {
@@ -633188,17 +633279,27 @@
         "reqExp": 18000,
         "value": 28000,
         "costGold": 0,
-        "openCostGold": 560,
+        "openCostGold": 600,
         "tutorialMission": "aircraft_aam_arh",
         "tutorialMissionWeapon": "j_35_pl12a"
       },
-      "cn_pl10": {
+      "cn_pl15": {
         "reqModification": "cn_pl12a",
+        "tier": 3,
+        "reqExp": 16000,
+        "value": 24000,
+        "costGold": 0,
+        "openCostGold": 530,
+        "tutorialMission": "aircraft_aam_arh",
+        "tutorialMissionWeapon": "j_35_pl15"
+      },
+      "cn_pl10": {
+        "reqModification": "cn_pl15",
         "tier": 4,
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 630,
+        "openCostGold": 660,
         "tutorialMission": "aircraft_aam_ir",
         "tutorialMissionWeapon": "j_35_pl10"
       },
@@ -633207,7 +633308,7 @@
         "reqExp": 13000,
         "value": 20000,
         "costGold": 0,
-        "openCostGold": 410,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_asm_arh_tft",
         "tutorialMissionWeapon": "j_35_yj91as"
       },
@@ -633217,17 +633318,17 @@
         "reqExp": 18000,
         "value": 28000,
         "costGold": 0,
-        "openCostGold": 560,
+        "openCostGold": 600,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "j_35_ls1000"
       },
       "cn_glide_bomb": {
         "prevModification": "cn_gb_laser_bomb",
         "tier": 3,
-        "reqExp": 20000,
-        "value": 31000,
+        "reqExp": 16000,
+        "value": 24000,
         "costGold": 0,
-        "openCostGold": 630,
+        "openCostGold": 530,
         "tutorialMission": "aircraft_guided_bombs_gnss_tft",
         "tutorialMissionWeapon": "j_35_ls6_500"
       },
@@ -633237,7 +633338,7 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 630,
+        "openCostGold": 660,
         "tutorialMission": "aircraft_guided_bombs_ir_tft",
         "tutorialMissionWeapon": "j_35_ls6_500_ir"
       },
@@ -633246,17 +633347,17 @@
         "reqExp": 13000,
         "value": 20000,
         "costGold": 0,
-        "openCostGold": 410,
+        "openCostGold": 430,
         "tutorialMission": "aircraft_guided_bombs_laser_tft",
         "tutorialMissionWeapon": "j_35_gb3"
       },
       "ch_kd_88a": {
         "prevModification": "cn_sns_bomb",
         "tier": 3,
-        "reqExp": 20000,
-        "value": 31000,
+        "reqExp": 16000,
+        "value": 24000,
         "costGold": 0,
-        "openCostGold": 630,
+        "openCostGold": 530,
         "tutorialMission": "aircraft_atgm_ir_tft",
         "tutorialMissionWeapon": "j_35_kd_88_ir"
       },
@@ -633266,9 +633367,9 @@
         "reqExp": 20000,
         "value": 31000,
         "costGold": 0,
-        "openCostGold": 630,
+        "openCostGold": 660,
         "tutorialMission": "aircraft_arm_phi0_tft",
-        "tutorialMissionWeapon": "j_35_ld10"
+        "tutorialMissionWeapon": "j_35_ld8"
       },
       "premExpMul": {
         "tier": 0,

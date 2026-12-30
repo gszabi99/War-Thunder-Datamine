@@ -5373,6 +5373,43 @@
       }
     },
     {
+      "id": "2026_12_30_loading_screen_santa_preflight_27",
+      "locId": "item/2026_12_30_loading_screen_santa_preflight_27",
+      "locDescId": "common_loading_screen_trophy_gift/desc",
+      "userLogId": "2026_12_30_loading_screen_santa_preflight_27_trophy",
+      "type": "trophy",
+      "amount_trophies": 1,
+      "chapter": "holidays",
+      "group": "ny_holidays",
+      "icon": "https://staticfiles.warthunder.com/upload/image/Promo/512x512_santa_preflight_2027_0149715d2789fa47986180c8cd8a5422.jpg",
+      "lockStyle": "lock",
+      "visibleDaysAfter": 0.0,
+      "mode": {
+        "type": "missionsPlayedScore",
+        "num": 1,
+        "condition": [
+          {
+            "type": "online"
+          },
+          {
+            "type": "activity",
+            "percent": 70
+          },
+          {
+            "type": "playerUnitRank",
+            "minRank": 3,
+            "inSession": true,
+            "inSessionAnd": false
+          },
+          {
+            "type": "timeRange",
+            "beginDate": "2026-12-30 11:00:00",
+            "endDate": "2027-01-08 11:30:00"
+          }
+        ]
+      }
+    },
+    {
       "id": "2026_f_2a_adtw_xmas",
       "locDescId": "gift_skin_trophy/desc",
       "userLogId": "f_2a_adtw_xmas_trophy",
@@ -126797,6 +126834,7 @@
     },
     {
       "id": "gift_frame_film_tape_trophy",
+      "locId": "item/gift_cardicon_trophy",
       "chapter": "winter_movie_air",
       "userLogId": "frame_film_tape_trophy",
       "type": "trophy",

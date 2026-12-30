@@ -5,7 +5,9 @@
   "shotFreq": 1000.25,
   "sound": "weapon.rocketgun_132",
   "helicopterGroup": 2,
-  "mesh": "pl_12_missile",
+  "mesh": "cn_pl_8_foldable_missile_na",
+  "mesh_deployed": "cn_pl_8_foldable_missile",
+  "shellAnimChar": "cn_pl_8_foldable_missile_char",
   "tags": {},
   "rocket": {
     "dragCx": 0.018,
@@ -31,6 +33,11 @@
     "maxDistance": 200000.0,
     "minDistance": 30.0,
     "rangeMax": 200000.0,
+    "brakeTime": [
+      0.5,
+      0.55
+    ],
+    "brakeCxK": 0.0,
     "loadFactorMax": 40.0,
     "guidanceType": "radar",
     "guidanceSfx": "alarm_spin_scan",
@@ -64,7 +71,7 @@
     "hazeEffect": "haze_missile",
     "endSmokeViscosity": 0.05,
     "effectOffset": [
-      -1.6,
+      -2.0,
       0.0,
       0.0
     ],

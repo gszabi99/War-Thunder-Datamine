@@ -5,7 +5,9 @@
   "shotFreq": 1000.25,
   "sound": "weapon.rocketgun_132",
   "helicopterGroup": 2,
-  "mesh": "pl_12_missile",
+  "mesh": "cn_pl_8_foldable_missile_na",
+  "mesh_deployed": "cn_pl_8_foldable_missile",
+  "shellAnimChar": "cn_pl_8_foldable_missile_char",
   "tags": {},
   "rocket": {
     "dragCx": 0.018,
@@ -31,6 +33,11 @@
     "maxDistance": 200000.0,
     "minDistance": 30.0,
     "rangeMax": 200000.0,
+    "brakeTime": [
+      0.5,
+      0.55
+    ],
+    "brakeCxK": 0.0,
     "loadFactorMax": 40.0,
     "guidanceType": "radar",
     "guidanceSfx": "alarm_spin_scan",
@@ -67,7 +74,7 @@
     "hazeEffect": "haze_missile",
     "endSmokeViscosity": 0.05,
     "effectOffset": [
-      -1.6,
+      -2.0,
       0.0,
       0.0
     ],
@@ -102,6 +109,10 @@
       "lockTimeOut": 0.75,
       "designationError": 7.0,
       "breakLockMaxTime": 100.0,
+      "timeTableCorrection": [
+        0.109,
+        0.767
+      ],
       "inertialGuidance": {
         "inertialNavigationDriftSpeed": 0.0,
         "datalink": true,
@@ -208,6 +219,222 @@
           "velocityMin": 285.0,
           "targetClosureRateMin": 200.0
         }
+      },
+      "table0": {
+        "altitude": 1000.0,
+        "fighterMach": [
+          0.9,
+          1.2
+        ],
+        "targetMach": [
+          0.9,
+          0.9
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          532.994,
+          1601.56,
+          796.854,
+          1709.05
+        ],
+        "rangeMax": [
+          13516.2,
+          131580.0,
+          15045.2,
+          138951.0
+        ],
+        "rangeMinDogfight": [
+          625.741,
+          1913.27,
+          732.316,
+          1534.13
+        ],
+        "rangeMaxDogfight": [
+          3422.39,
+          14212.2,
+          3857.04,
+          15196.6
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "rangeMaxDogfightAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          38.1667,
+          190.0,
+          39.3333,
+          190.01
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
+      },
+      "table1": {
+        "altitude": 5000.0,
+        "fighterMach": [
+          0.9,
+          1.2
+        ],
+        "targetMach": [
+          0.9,
+          0.9
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          660.963,
+          1364.13,
+          859.401,
+          1950.56
+        ],
+        "rangeMax": [
+          23141.5,
+          139209.0,
+          25857.5,
+          151668.0
+        ],
+        "rangeMinDogfight": [
+          684.221,
+          1793.93,
+          764.757,
+          1516.32
+        ],
+        "rangeMaxDogfight": [
+          36554.0,
+          54203.5,
+          39112.5,
+          48164.1
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "rangeMaxDogfightAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          62.5007,
+          190.0,
+          65.6403,
+          190.011
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
+      },
+      "table2": {
+        "altitude": 10000.0,
+        "fighterMach": [
+          0.9,
+          1.2
+        ],
+        "targetMach": [
+          0.9,
+          0.9
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          1052.98,
+          1920.46,
+          1109.45,
+          1660.58
+        ],
+        "rangeMax": [
+          77050.4,
+          167320.0,
+          87645.3,
+          178368.0
+        ],
+        "rangeMinDogfight": [
+          879.257,
+          1784.29,
+          1090.41,
+          1718.34
+        ],
+        "rangeMaxDogfight": [
+          77047.1,
+          77819.2,
+          87640.8,
+          90769.3
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "rangeMaxDogfightAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          190.01,
+          190.0,
+          190.004,
+          190.0
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
+      },
+      "table3": {
+        "altitude": 15000.0,
+        "fighterMach": [
+          0.9,
+          1.2
+        ],
+        "targetMach": [
+          0.9,
+          0.9
+        ],
+        "targetMach2Mult": -1.0,
+        "rangeMin": [
+          1370.49,
+          2539.54,
+          1422.53,
+          2540.9
+        ],
+        "rangeMax": [
+          96472.2,
+          181263.0,
+          107060.0,
+          192400.0
+        ],
+        "rangeMinDogfight": [
+          1285.21,
+          1937.33,
+          1367.09,
+          1821.35
+        ],
+        "rangeMaxDogfight": [
+          96469.3,
+          113452.0,
+          107057.0,
+          134598.0
+        ],
+        "rangeMaxAltDiff": [
+          500.0,
+          0.0
+        ],
+        "rangeMaxDogfightAltDiff": [
+          500.0,
+          0.0
+        ],
+        "timeMax": [
+          190.0,
+          190.01,
+          190.0,
+          190.01
+        ],
+        "timeMaxAltDiff": [
+          500.0,
+          0.0
+        ]
       }
     },
     "stabilityRicochetModifier": {
